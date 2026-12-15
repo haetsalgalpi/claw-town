@@ -24,6 +24,7 @@
     grid:new Map(), trail:{}, discount:new Set(), perks:new Array(9).fill(0), gate:25, limit:12,
     charge:new Array(12).fill(0), rare:0, relic:0, shield:0, lives:0, used:false, armed:false,
     over:true, settling:false, waiting:false, practice:false,
+    rescue:false, revived:false,
     active:[], team:[], bonus:[], historyList:[], currentRun:'', record:0,
     milestonePaid:false, fresh:true
   };
@@ -388,7 +389,7 @@
     finish(msg);
   }
 
-  function finish(msg){
+  function finish(msg, manual){
     if(!S.over && S.energy < 6 && stuck()){
       if(S.team.indexOf(3) >= 0 && !S.used){
         S.energy = 10; S.used = true; msg = '🐱 기적의 주인공! 에너지 +10';
@@ -399,17 +400,72 @@
       }
     }
     if(S.over){
-      S.over = false; S.settling = true; checkpoint();
-      if(settled()){
-        S.over = true; S.settling = false;
-        sfx(S.relic ? 'gotSecret' : 'gotRare');
+      /* 행동력이 다 떨어져 끝났고, 이번 판 부활을 아직 안 썼으면 광고 부활을 먼저 제안한다.
+         ('정산하고 귀환'처럼 직접 끝낸 판에는 제안하지 않는다) */
+      if(!manual && !S.revived && reviveReady()){
+        S.over = true; S.settling = false; S.rescue = true;
+        U.party = S.active.slice();
+        paintPanel();
+        openPanel();
+        return;
       }
-      U.party = S.active.slice();
-      paintPanel();
-      openPanel();
+      S.rescue = false;
+      settleAndOpen();
     } else {
       draw(msg);
     }
+  }
+
+  /* 정산하고 탐험대 편성 창을 연다 */
+  function settleAndOpen(){
+    S.over = false; S.settling = true; checkpoint();
+    if(settled()){
+      S.over = true; S.settling = false;
+      sfx(S.relic ? 'gotSecret' : 'gotRare');
+    }
+    U.party = S.active.slice();
+    paintPanel();
+    openPanel();
+  }
+
+  /* ---------------- 📺 광고 부활 (보상형 광고) ----------------
+     · 한 판에 1번만, 하루 5번까지 (js/ads.js 의 revive 기록)
+     · 웹 브라우저·광고 ID 미설정 빌드에서는 제안하지 않는다 */
+  function reviveReady(){
+    var ads = window.ClawAds;
+    if(!ads) return false;
+    if(S.revived) return false;
+    try{ return ads.can('revive'); }catch(e){ return false; }
+  }
+  function reviveRun(){
+    S.revived = true;
+    S.rescue = false;
+    S.over = false; S.settling = false;
+    S.energy = Math.min(S.cap, Math.max(0, S.energy) + 20);
+    checkpoint();
+    closeDlg($('mnPanel'));
+    sfx('gotRare');
+    draw('📺 광고 보고 부활했어요 · ⚡ +20');
+  }
+  function reviveByAd(){
+    var ads = window.ClawAds;
+    if(!S.rescue || !reviveReady()) return;
+    var btn = $('mnRevive');
+    if(btn && btn.disabled) return;
+    if(btn){ btn.disabled = true; btn.textContent = '광고를 불러오는 중…'; }
+    ads.show('revive').then(function(r){
+      if(!r.ok){
+        toast(r.reason === 'daily-limit' ? '오늘 부활은 다 썼어요 · 내일 00:00 KST'
+          : r.reason === 'not-earned' ? '광고를 끝까지 봐야 부활할 수 있어요'
+          : '광고를 불러오지 못했어요 · 잠시 뒤 다시 시도해 주세요');
+        paintPanel();
+        return;
+      }
+      reviveRun();
+    }).catch(function(){
+      toast('광고를 불러오지 못했어요 · 잠시 뒤 다시 시도해 주세요');
+      paintPanel();
+    });
   }
 
   /* ---------------- 저장 · 정산 ---------------- */
@@ -422,7 +478,7 @@
         steps:S.steps, grid:Array.from(S.grid), trail:S.trail, rare:S.rare, relic:S.relic,
         shield:S.shield, discount:Array.from(S.discount), perks:S.perks, gate:S.gate,
         limit:S.limit, lives:S.lives, used:S.used, historyList:S.historyList,
-        waiting:S.waiting, settling:S.settling
+        waiting:S.waiting, settling:S.settling, revived:S.revived
       }));
     }catch(e){}
   }
@@ -447,6 +503,7 @@
     S.gate = data.gate || 25; S.limit = data.limit || 12; S.lives = data.lives || 0;
     S.used = !!data.used; S.historyList = data.historyList || [];
     S.waiting = !!data.waiting; S.settling = false; S.armed = false; S.over = false;
+    S.revived = !!data.revived; S.rescue = false;
     U.party = S.active.slice();
     return true;
   }
@@ -489,6 +546,7 @@
     S.grid = new Map(); S.x = 3; S.y = 0; S.deep = 0; S.loot = 0; S.steps = 0;
     S.energy = S.cap = 40 + (S.bonus[6] || 0);
     S.used = false; S.armed = false; S.over = false; S.settling = false;
+    S.rescue = false; S.revived = false;
     S.trail = {}; S.limit = 12;
     S.charge = []; for(var k = 0; k < 12; k++) S.charge.push(need(k));
     S.rare = 0; S.relic = 0; S.shield = 0; S.lives = 0;
@@ -580,7 +638,8 @@
 
     $('mnStart').disabled = U.party.length !== 3;
     $('mnSame').disabled = U.party.length !== 3 || !S.seed;
-    $('mnSame').hidden = !S.seed || S.settling;
+    /* 부활을 제안하는 창에서는 같은 지형 시작을 숨긴다 — 아직 정산하지 않은 원석을 잃지 않게 */
+    $('mnSame').hidden = !S.seed || S.settling || !!(S.rescue && !S.settling);
     $('mnInfo').textContent = U.party.length
       ? U.party.map(function(id){ return dollName(id); }).join(' · ') + ' (' + U.party.length + '/3) · 같은 재능은 교체'
       : '재능 3종을 골고루 넣으면 탐험에 유리해요';
@@ -593,15 +652,29 @@
     if(!S.seed && !bag().first25) result.push('첫 25m 도달 후 정산하면 무지개 원석 1개를 더 받아요!');
     if(S.settling) result.push('정산을 저장하지 못했어요. 다시 시도하거나 광산을 다시 열어 주세요.');
     if(S.seed && S.practice) result.push('연습 지형 (보상 없음)');
+    if(S.rescue) result.push('광고를 보면 이 자리에서 이어서 캘 수 있어요');
     $('mnResult').textContent = result.join(' · ');
-    $('mnPanelTitle').textContent = (S.over && S.seed) ? '탐험 완료' : '탐험대 편성';
+    /* 행동력 소진 — 광고 부활을 제안하는 창 */
+    var rescue = !!(S.rescue && !S.settling);
+    $('mnPanelTitle').textContent = rescue ? '⚡ 행동력 소진'
+      : (S.over && S.seed) ? '탐험 완료' : '탐험대 편성';
     $('mnStart').textContent = S.seed ? (S.over ? '새 지형' : '새로 시작') : '탐험 시작';
 
-    $('mnSettle').hidden = S.over;
+    $('mnSettle').hidden = S.over && !rescue;
     $('mnSettle').textContent = S.settling ? '정산 다시 시도' : '정산하고 귀환';
     $('mnResume').hidden = S.over || S.settling;
-    $('mnStart').hidden = S.settling;
+    $('mnStart').hidden = S.settling || rescue;
     $('mnForge').hidden = S.settling;
+    var rv = $('mnRevive');
+    if(rv){
+      var ads = window.ClawAds;
+      var left = ads ? ads.remaining('revive') : 0;
+      var cap = ads ? ads.limit('revive') : 5;
+      rv.hidden = !rescue;
+      rv.disabled = !(ads && ads.can('revive'));
+      rv.textContent = '📺 광고 보고 부활 · ⚡ +20 (오늘 ' + left + '/' + cap + ')';
+      rv.title = '한 판에 1번, 하루 ' + cap + '번까지 부활할 수 있어요';
+    }
   }
 
   function openPanel(){
@@ -686,22 +759,26 @@
     $('mnPartyBtn').onclick = function(){ if(!U.party.length) U.party = autoParty(); openPanel(); };
     $('mnStart').onclick = function(){
       if(U.party.length !== 3) return;
+      if(S.rescue && !S.settling) return;   /* 부활 제안 중에는 새 지형을 시작하지 않는다 */
       if(!S.over && !window.confirm('지금 탐험을 보상 없이 끝내고 새로 시작할까요?')) return;
       begin(true);
     };
     $('mnSame').onclick = function(){
       if(U.party.length !== 3) return;
+      if(S.rescue && !S.settling) return;   /* 부활 제안 중에는 새 지형을 시작하지 않는다 */
       if(!S.over && !window.confirm('지금 탐험을 보상 없이 끝내고 같은 지형으로 다시 시작할까요?')) return;
       begin(false);
     };
     $('mnResume').onclick = function(){ closeDlg($('mnPanel')); };
     $('mnSettle').onclick = function(){
-      if(S.over || S.settling) return;
+      if((S.over && !S.rescue) || S.settling) return;
       if(!window.confirm('지금까지 캔 원석을 정산하고 귀환할까요?')) return;
       closeDlg($('mnPanel'));
+      S.rescue = false;
       S.over = true;
-      finish('탐험 완료');
+      finish('탐험 완료', true);
     };
+    if($('mnRevive')) $('mnRevive').onclick = reviveByAd;
     $('mnExit').onclick = function(){ closeDlg($('mnPanel')); game().showScreen('myroom'); };
     $('mnForge').onclick = function(){
       closeDlg($('mnPanel'));

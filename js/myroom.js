@@ -967,7 +967,7 @@
     UI.shopPage = Math.min(UI.shopPage || 0, pages - 1);
     var now = Date.now();
     host.dataset.period = String(WorkshopCore.period(now));
-    host.innerHTML = (category === 'general' ? '<div class="shop-featured"></div><div class="shop-deals"></div>' : '') +
+    host.innerHTML = (category === 'general' ? '<div class="shop-featured"></div><div class="shop-deals"></div><div class="shop-adgift"></div>' : '') +
       (category === 'furniture' ? '<div class="shop-pages"><label>테마 <select id="shopTheme"><option value="">전체</option>' +
         D.ROOM_THEMES.filter(function(theme){
           return D.ROOM_ITEMS.some(function(it){ return it.theme === theme.id && onSale(it); });
@@ -995,8 +995,69 @@
     });
     renderFeatured(host.querySelector('.shop-featured'), now);
     renderDeals(host.querySelector('.shop-deals'), now);
+    renderAdGift(host.querySelector('.shop-adgift'), now);
     shopRestock();
     syncCoins();
+  }
+
+  /* =========================================================
+     📺 무료 광고 선물 — 보상형 광고 (js/ads.js)
+     · 코인 300개 · 기타 재화(티켓 8장 / 고급 씨앗 1개 / 공방 재료) 각각 하루 5회
+     · 횟수는 KST 00:00 에 새로 시작하고, 세이브의 ads 필드에 남긴다
+     · 웹 브라우저·ID 미설정 빌드에서는 광고를 부르지 않고 안내만 적는다
+     ========================================================= */
+  function renderAdGift(host, now){
+    if(!host) return;
+    var ads = window.ClawAds;
+    if(!ads){ host.hidden = true; host.innerHTML = ''; return; }
+    host.hidden = false;
+    var st = ads.status();
+    function card(kind, icon, title, sub){
+      var on = ads.can(kind, now);
+      var used = ads.limit(kind) - ads.remaining(kind, now);
+      return '<button type="button" class="adgift' + (on ? '' : ' is-off') + '" data-mr="ad-gift" data-v="' + kind + '"' +
+        (on ? '' : ' disabled aria-disabled="true"') + ' aria-label="' + esc(title + ' · ' + used + '/' + ads.limit(kind)) + '">' +
+        '<span class="adgift-ico" aria-hidden="true">' + icon + '</span>' +
+        '<span class="adgift-txt"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span>' +
+        '<span class="adgift-count" data-ad-count="' + kind + '">' + used + '/' + ads.limit(kind) + '</span>' +
+        '<span class="adgift-act">' + (on ? '📺 광고 보고 받기' : used >= ads.limit(kind) ? '오늘 완료' : '앱에서만') + '</span></button>';
+    }
+    var note = (!st.ready || !ads.can('coin', now) && !ads.can('item', now)) ? '<p class="adgift-note">' + esc(ads.notice(now)) + '</p>' : '';
+    host.innerHTML = '<div class="adgift-head"><b>📺 무료 광고 선물</b>' +
+        '<small>광고를 끝까지 보면 바로 받아요 · 매일 00:00 KST 새로 충전</small></div>' +
+      '<div class="adgift-grid">' +
+        card('coin', '🪙', '코인 ' + fmt(ads.COIN_REWARD) + '개', '뽑기·상점 어디에나') +
+        card('item', '🎁', '기타 재화', '티켓 8장 · 씨앗 · 공방 재료') +
+      '</div>' + note;
+  }
+
+  /* 광고를 재생하고 보상을 받는다 — 결과는 토스트로 알리고 화면을 다시 그린다 */
+  function openAdGift(kind){
+    var ads = window.ClawAds, g = game();
+    if(!ads) return;
+    if(!ads.can(kind)){ toast(ads.notice()); return; }
+    var host = document.querySelector('#shopProducts .shop-adgift');
+    if(host && host.classList.contains('busy')) return;
+    if(host) host.classList.add('busy');
+    ads.show(kind).then(function(r){
+      if(host) host.classList.remove('busy');
+      if(!r.ok){
+        toast(r.reason === 'daily-limit' ? '오늘 몫은 다 받았어요 · 내일 00:00 KST'
+          : r.reason === 'not-earned' ? '광고를 끝까지 봐야 받을 수 있어요'
+          : r.reason === 'busy' ? '광고를 준비하고 있어요 · 잠시 뒤 다시 눌러 주세요'
+          : ads.notice());
+        renderInterior();
+        return;
+      }
+      if(r.kind === 'coin'){
+        g.sfx && g.sfx('gotRare');
+        toast('🪙 광고 보상 · 코인 ' + fmt(ads.COIN_REWARD) + '개를 받았어요');
+      } else {
+        g.sfx && g.sfx('gotCommon');
+        toast((r.icon || '🎁') + ' 광고 보상 · ' + (r.itemName || '선물') + ' 받았어요');
+      }
+      renderInterior();
+    });
   }
 
   /* =========================================================
@@ -2349,6 +2410,7 @@
       }
       if(act === 'shop-detail'){ openShopDetail(t.getAttribute('data-v')); return; }
       if(act === 'shop-deal'){ openDealDetail(t.getAttribute('data-v')); return; }
+      if(act === 'ad-gift'){ openAdGift(t.getAttribute('data-v')); return; }
       if(act === 'shop-page'){ UI.shopPage += Number(t.getAttribute('data-v')); renderInterior(); return; }
       if(act === 'buy-good'){
         var goods = shopProducts().filter(function(p){ return p.id === t.getAttribute('data-v'); });
