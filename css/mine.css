@@ -262,6 +262,9 @@
 .mn-btn.primary:disabled{ background:#cbd9d2; color:#fff; box-shadow:0 3px 0 #b0c3ba; }
 .mn-btn.ghost{ background:#fff; border:1.5px solid #f0dcc0; }
 .mn-btn.link{ background:none; color:#7d9a8c; font-weight:800; text-decoration:underline; }
+/* 📺 광고 부활 — 행동력이 다 떨어졌을 때 한 번 */
+.mn-btn.ad{ grid-column:1 / -1; background:linear-gradient(#79b8e8,#4a8fc9); color:#fff; box-shadow:0 3px 0 #356f9f; }
+.mn-btn.ad:disabled{ background:#cbd9e2; color:#fff; box-shadow:0 3px 0 #b0c0cb; }
 .mn-btn[hidden]{ display:none !important; }
 .mn-acts-links{ flex:0 0 auto; display:flex; gap:6px; padding:2px 14px 0; }
 .mn-acts-links .mn-btn{ flex:1 1 0; padding:8px 4px; font-size:11px; }

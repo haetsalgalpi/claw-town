@@ -132,6 +132,41 @@
 .deal-detail s { color: var(--renewal-muted); }
 .deal-detail .deal-detail-note { display: block; margin-top: 8px; color: var(--renewal-muted); font-size: .68rem; line-height: 1.45; }
 
+/* ---------- 상점 · 무료 광고 선물 (보상형 광고 · js/ads.js) ---------- */
+.shop-adgift {
+  display: grid; gap: 5px; padding: 8px; border-radius: 12px;
+  background: linear-gradient(160deg, #e3f0ff, #f8fcff); border: 1px solid #9cc2e6;
+}
+[data-theme="dark"] .shop-adgift { background: linear-gradient(160deg, #23303f, #1b242f); border-color: #4b688a; }
+.adgift-head { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.adgift-head b { font-size: .86rem; }
+.adgift-head small { flex: 1 0 100%; color: var(--renewal-muted); font-size: .68rem; }
+.adgift-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.adgift {
+  position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 6px;
+  padding: 7px 7px 6px; min-width: 0; border-radius: 10px; font-size: .68rem; line-height: 1.2;
+  border: 1px solid var(--renewal-border); background: var(--renewal-card); color: var(--renewal-ink);
+  text-align: left; cursor: pointer;
+}
+.adgift-ico { font-size: 1.3rem; line-height: 1; }
+.adgift-txt { display: grid; gap: 1px; min-width: 0; }
+.adgift-txt b { font-size: .74rem; letter-spacing: -.02em; }
+.adgift-txt small { color: var(--renewal-muted); font-size: .58rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adgift-count {
+  position: absolute; top: 4px; right: 6px; padding: 0 5px; border-radius: 999px;
+  background: #ffffffcc; color: #2f6fa8; font-size: .58rem; font-weight: 900; font-variant-numeric: tabular-nums;
+}
+[data-theme="dark"] .adgift-count { background: #1b242fcc; color: #9fc8ee; }
+.adgift-act {
+  grid-column: 1 / -1; display: block; padding: 4px; border-radius: 8px; text-align: center;
+  background: linear-gradient(#5aa9e6, #2f7fc1); color: #fff; font-weight: 900; font-size: .66rem;
+}
+.adgift.is-off { opacity: .74; cursor: default; }
+.adgift.is-off .adgift-act { background: #e6ebf0; color: #6d7a88; }
+[data-theme="dark"] .adgift.is-off .adgift-act { background: #33414f; color: #a8b6c4; }
+.adgift-note { margin: 0; text-align: center; color: var(--renewal-muted); font-size: .64rem; }
+.shop-adgift.busy { opacity: .7; pointer-events: none; }
+
 /* 상점 타일 — 할인 출처(가구·음식) 배지 */
 .shop-off { font-style: normal; color: #b06a2a; font-size: .6rem; font-weight: 800; white-space: nowrap; }
 [data-theme="dark"] .shop-off { color: #ffb07a; }

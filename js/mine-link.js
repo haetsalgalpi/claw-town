@@ -24,6 +24,11 @@
     var w = g.state.workshop;
     if(!w.stock || typeof w.stock !== 'object') w.stock = {};
     if(!Number.isSafeInteger(w.revision)) w.revision = 0;
+    /* 공방 화면(workshop.js)이 그대로 읽는 칸 — 광산만 다녀온 세이브에도 빠지지 않게 채워 둔다 */
+    ['plans', 'locked', 'crafted'].forEach(function(k){
+      if(!w[k] || typeof w[k] !== 'object') w[k] = {};
+    });
+    if(!Number.isSafeInteger(w.gift)) w.gift = -1;
     return w;
   }
 

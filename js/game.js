@@ -123,6 +123,7 @@
     mailTitles: {}, /* 우편으로 받은 칭호 — 항상 객체(비어 있어도) */
     garden: null,   /* 마법의 정원 — 밭·물뿌리개·도감 (js/garden.js) */
     mine: null,     /* ⛏️ 새싹 광산 — 원석·장신구·프리셋 (js/mine-link.js) */
+    ads: null,      /* 📺 보상형 광고 — 오늘 받은 횟수 (js/ads.js, KST 날짜로 초기화) */
     mute: false, bgm: true, lastCoin: 0, version: 1
   };
   /* 게스트 기본값의 사본 — 로그아웃할 때 이 기기의 세이브를 버리고 여기로 되돌린다.
