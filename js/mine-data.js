@@ -66,7 +66,7 @@
     { name:'버섯 애호가',   desc:'회복량 +3',           icon:'assets/mine/boosts/b2.webp' },
     { name:'폭발 전문가',   desc:'균열 범위 5×5',       icon:'assets/mine/boosts/b3.webp' },
     { name:'작은 기적',     desc:'즉시 15 회복',        icon:'assets/mine/boosts/b4.webp' },
-    { name:'재능의 발견',   desc:'충전 2칸 단축',       icon:'assets/mine/boosts/b5.webp' },
+    { name:'재능의 발견',   desc:'충전 1칸 단축',       icon:'assets/mine/boosts/b5.webp' },
     { name:'황금 손길',     desc:'25%로 보석 +1',       icon:'assets/mine/boosts/b6.webp' },
     { name:'행운의 부적',   desc:'미공개 지형 상자 증가', icon:'assets/mine/boosts/b7.webp' },
     { name:'비상식량',      desc:'부활 1회',            icon:'assets/mine/boosts/b8.webp' }

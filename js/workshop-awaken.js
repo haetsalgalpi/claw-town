@@ -111,10 +111,11 @@
     var st = stock();
     var dupHave = Math.max(0, (A ? A.ownedCount(id) : 1) - 1);
     var doll = dollOf(id);
-    /* 재능 충전 칸 — 2각부터 2칸 줄어든다(광산 need() 와 같은 계산) */
-    var baseNeed = Math.max(k === 1 || k === 7 ? 8 : 3, 12 + (k === 4 ? 4 : 0));
-    var needNow = Math.max(2, baseNeed - (D0.AW.CHARGE_CUT[lv] || 0));
-    var needNext = lv < max ? Math.max(2, baseNeed - (D0.AW.CHARGE_CUT[lv + 1] || 0)) : needNow;
+    /* 재능 충전 칸 — 2각부터 2칸 줄어든다(광산 need() 와 같은 계산: 기본 18칸 · 신출귀몰 +4 · 하한 12/6칸) */
+    var baseFloor = (k === 1 || k === 7) ? 12 : 6;
+    var baseNeed = Math.max(baseFloor, 18 + (k === 4 ? 4 : 0));
+    var needNow = Math.max(baseFloor, baseNeed - (D0.AW.CHARGE_CUT[lv] || 0));
+    var needNext = lv < max ? Math.max(baseFloor, baseNeed - (D0.AW.CHARGE_CUT[lv + 1] || 0)) : needNow;
     var costHTML = '';
     if(!p.max){
       costHTML = '<div class="wsa-cost">' +

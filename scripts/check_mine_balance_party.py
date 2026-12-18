@@ -6,9 +6,8 @@ usage: python3 scripts/check_mine_balance_party.py [--live]
 보는 것
   A) 심층 밸런스
      - 쉼터 간격 35m (처음 35m → 다음 70m), 34m에서는 쉼터가 열리지 않는다
-     - 강화 상한: 커다란 배낭(k=1) 2 · 작은 기적(k=4) 3 · 비상식량(k=8) 1 포함 BOOST_CAPS
-     - 모든 강화가 상한이어도 보양식(에너지 +5) 카드로 쉼터를 닫을 수 있다(소프트락 없음)
-     - 남은 강화가 3종 미만이면 보양식 카드가 함께 나온다
+     - 강화 상한: 1회성 3종(폭발 전문가·황금 손길·행운의 부적)만 1회, 나머지 6종은 무제한
+       (커다란 배낭·작은 기적·비상식량 포함 — 예전 상한 수치를 넘겨도 계속 나오고 골라진다)
      - depthCost: 600m +5, 650m +6 (상한 +4 해제)
      - 250m+ 지형에 용암이 있고, 350m·500m로 갈수록 암석+용암 밀도가 오른다
      - 250m+ 별빛 심연에 황금 버섯·땅굴이 없다
@@ -371,7 +370,7 @@ with sync_playwright() as pw:
     page.click('#mnCards .mn-boost')
     page.wait_for_timeout(250)
 
-    # --- 모든 강화가 상한: 보양식 카드만 → 소프트락 없이 닫힌다 ---
+    # --- 예전 상한 수치에 닿은 상태: 무제한 강화 3종이 계속 나오고, 골라도 횟수가 더 올라간다 ---
     page.evaluate("""() => {
       const S = MineScreen.state;
       S.perks = [3, 2, 3, 1, 3, 3, 1, 1, 1];
@@ -384,38 +383,40 @@ with sync_playwright() as pw:
     }""")
     page.click('#mnBoard .mn-cell[data-i="3"][data-j="105"]')
     page.wait_for_timeout(350)
-    capped = page.evaluate("""() => {
+    uncapped = page.evaluate("""() => {
       const S = MineScreen.state;
       const cards = [...document.querySelectorAll('#mnCards .mn-boost')].map(c => ({
-        boost: c.getAttribute('data-boost'), text: c.textContent.replace(/\\s+/g, ' ').trim(),
+        boost: +c.getAttribute('data-boost'), text: c.textContent.replace(/\\s+/g, ' ').trim(),
         hasImg: !!c.querySelector('img')
       }));
       return { open: document.getElementById('mnRest').open, waiting: S.waiting, gate: S.gate,
         energy: S.energy, perks: S.perks.slice(), cards };
     }""")
-    print('CAPPED', json.dumps(capped, ensure_ascii=False)[:600])
-    shots = [c['boost'] for c in capped['cards']]
-    check('all_capped_only_fallback', capped['open'] and shots == ['-1'], shots)
-    check('fallback_card_copy', '따뜻한 보양식' in capped['cards'][0]['text'] and '에너지 +5' in capped['cards'][0]['text'], capped['cards'])
-    shot(page, '06-camp-fallback-card')
-    e_before = capped['energy']
-    page.click('#mnCards .mn-boost[data-boost="-1"]')
+    print('UNCAPPED', json.dumps(uncapped, ensure_ascii=False)[:600])
+    shots = [c['boost'] for c in uncapped['cards']]
+    check('old_caps_still_offer_three_real_cards',
+          uncapped['open'] and len(shots) == 3 and all(s in (0, 1, 2, 4, 5, 8) for s in shots) and
+          all(c['hasImg'] for c in uncapped['cards']), shots)
+    check('no_fallback_when_unlimited_remain', '-1' not in shots, shots)
+    shot(page, '06-camp-unlimited-cards')
+    pick = shots[0]
+    before_pick = uncapped['perks'][pick]
+    page.click('#mnCards .mn-boost[data-boost="%d"]' % pick)
     page.wait_for_timeout(350)
-    after_fb = page.evaluate("""() => {
+    after_un = page.evaluate("""() => {
       const S = MineScreen.state;
       return { open: document.getElementById('mnRest').open, waiting: S.waiting, gate: S.gate,
-        energy: S.energy, cap: S.cap, perks: S.perks.slice(), over: S.over,
-        note: document.getElementById('mnNote').textContent };
+        perks: S.perks.slice(), over: S.over };
     }""")
-    check('fallback_closes_without_softlock',
-          not after_fb['open'] and not after_fb['waiting'] and not after_fb['over'] and after_fb['gate'] == 140, after_fb)
-    check('fallback_heals_5', after_fb['energy'] == min(30, e_before + 5), {'before': e_before, 'after': after_fb['energy']})
-    check('fallback_does_not_touch_perks', after_fb['perks'] == [3, 2, 3, 1, 3, 3, 1, 1, 1], after_fb['perks'])
+    check('unlimited_boost_picked_past_old_cap',
+          not after_un['open'] and not after_un['waiting'] and after_un['gate'] == 140
+          and after_un['perks'][pick] == before_pick + 1,
+          {'pick': pick, 'before': before_pick, 'after': after_un})
 
-    # --- 남은 강화가 1종: 진짜 강화 1 + 보양식 1 ---
+    # --- 1회성 강화 하나만 남은 상태(황금 손길 k=6 = 0): 3장 모두 진짜 강화 카드 ---
     page.evaluate("""() => {
       const S = MineScreen.state;
-      S.perks = [3, 2, 3, 0, 3, 3, 1, 1, 1];
+      S.perks = [3, 2, 3, 1, 3, 3, 0, 1, 1];
       S.y = 139; S.x = 3; S.deep = 139; S.trail = {}; S.energy = 20; S.cap = 30;
       S.gate = 140; S.over = false; S.settling = false; S.waiting = false; S.armed = false;
       S.grid = new Map();
@@ -430,17 +431,18 @@ with sync_playwright() as pw:
         cards: [...document.querySelectorAll('#mnCards .mn-boost')].map(c => c.getAttribute('data-boost')) };
     }""")
     print('PARTIAL', json.dumps(partial, ensure_ascii=False)[:400])
-    check('partial_cards_real_plus_fallback',
-          partial['open'] and sorted(partial['cards']) == sorted(['3', '-1']), partial['cards'])
-    page.click('#mnCards .mn-boost[data-boost="3"]')
+    check('partial_cards_all_real',
+          partial['open'] and len(partial['cards']) == 3 and all(int(c) >= 0 for c in partial['cards']), partial['cards'])
+    pick2 = int(partial['cards'][0])
+    page.click('#mnCards .mn-boost[data-boost="%d"]' % pick2)
     page.wait_for_timeout(300)
     after_partial = page.evaluate("""() => {
       const S = MineScreen.state;
       return { open: document.getElementById('mnRest').open, waiting: S.waiting, gate: S.gate,
         perks: S.perks.slice(), over: S.over };
     }""")
-    check('partial_choice_applies_capped_boost',
-          not after_partial['open'] and after_partial['perks'][3] == 1 and after_partial['gate'] == 175, after_partial)
+    check('partial_choice_closes_camp_175',
+          not after_partial['open'] and after_partial['gate'] == 175, after_partial)
 
     # =========================================================
     # 4) depthCost 상한 해제

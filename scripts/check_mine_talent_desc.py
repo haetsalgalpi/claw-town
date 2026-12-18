@@ -506,7 +506,7 @@ with sync_playwright() as pw:
     page.click('#mnTeam .mn-member[data-k="0"]', force=True)
     wait(200)
     s12 = st()
-    check('active_charge_tap_toast', ('파괴의 화신' in s12['toast'] and '0/12' in s12['toast']
+    check('active_charge_tap_toast', ('파괴의 화신' in s12['toast'] and '0/18' in s12['toast']
                                       and '무료 채굴' in s12['toast']), s12['toast'])
     shot('14-toast-active-charge')
 

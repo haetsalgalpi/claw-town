@@ -11,9 +11,9 @@
   var $ = function(id){ return document.getElementById(id); };
   /* 시작 에너지 — 첫 판은 장신구 없이 15~20m에서 아쉽게 끝나고, 사파이어 목걸이로 기록을 넓혀 간다 */
   var START_ENERGY = 30;
-  /* 쉼터 간격(m)과 강화별 상한 — 예전에는 25m마다, 배낭·작은 기적·비상식량이 무한이라 깊이 제한 없이 내려갔다 */
+  /* 쉼터 간격(m)과 강화별 상한 — 1회성·비중첩 강화 3종(폭발 전문가·황금 손길·행운의 부적)만 1회, 나머지는 무제한 */
   var CAMP_STEP = 35;
-  var BOOST_CAPS = [3, 2, 3, 1, 3, 3, 1, 1, 1];
+  var BOOST_CAPS = [Infinity, Infinity, Infinity, 1, Infinity, Infinity, 1, 1, Infinity];
   var FALLBACK_BOOST = -1;   /* 남은 강화가 3종 미만일 때 함께 내주는 보양식(에너지 +5) */
   var FALLBACK_HEAL = 5;
   function game(){ return window.ClawTown && window.ClawTown.game; }
@@ -126,7 +126,7 @@
   /* ---------------- 상태 ---------------- */
   var S = {
     seed:0, x:3, y:0, energy: START_ENERGY, cap: START_ENERGY, deep:0, loot:0, steps:0,
-    grid:new Map(), trail:{}, discount:new Set(), discCut:new Map(), perks:new Array(9).fill(0), gate:CAMP_STEP, limit:12,
+    grid:new Map(), trail:{}, discount:new Set(), discCut:new Map(), perks:new Array(9).fill(0), gate:CAMP_STEP, limit:18,
     charge:new Array(12).fill(0), rare:0, relic:0, shield:0, lives:0, used:false, armed:false,
     over:true, settling:false, waiting:false, practice:false,
     active:[], team:[], bonus:[], historyList:[], currentRun:'', record:0,
@@ -699,12 +699,14 @@
     return Math.max(1, c - minus) + depth;
   }
   function need(k){
-    var base = Math.max(k === 1 || k === 7 ? 8 : 3,
+    /* 충전 하한 — 일반 재능 6칸, 치유의 천사(1)·수호천사(7) 12칸 아래로는 줄지 않는다 */
+    var floor = (k === 1 || k === 7) ? 12 : 6;
+    var base = Math.max(floor,
       S.limit + (k === 4 ? 4 : 0) - ((S.bonus[7] && S.bonus[7][k]) || 0));
     /* 2각부터 재능 충전 2칸 단축 (인형마다) */
     var idx = S.team.indexOf(k), id = idx >= 0 ? S.active[idx] : '';
     var cut = (id && window.DollAwaken) ? window.DollAwaken.chargeCut(id) : 0;
-    return Math.max(2, base - cut);
+    return Math.max(floor, base - cut);
   }
 
   /* ---------------- 화면 그리기 ---------------- */
@@ -1084,7 +1086,7 @@
     S.steps = data.steps || 0; S.grid = rows; S.trail = data.trail || {};
     S.rare = data.rare; S.relic = data.relic; S.shield = data.shield || 0;
     S.discount = new Set(data.discount); S.discCut = new Map(data.discCut || []); S.perks = data.perks || new Array(9).fill(0);
-    S.gate = data.gate || CAMP_STEP; S.limit = data.limit || 12; S.lives = data.lives || 0;
+    S.gate = data.gate || CAMP_STEP; S.limit = data.limit || 18; S.lives = data.lives || 0;
     /* 예전 25m 간격으로 저장된 탐험 — 쉼터 예정 지점을 새 간격에 맞춰 보정 */
     if(data.gateStep !== CAMP_STEP) S.gate = (data.gate || 25) + (CAMP_STEP - 25);
     S.used = !!data.used; S.historyList = data.historyList || [];
@@ -1134,8 +1136,9 @@
     S.grid = new Map(); S.x = 3; S.y = 0; S.deep = 0; S.loot = 0; S.steps = 0;
     S.energy = S.cap = START_ENERGY + (S.bonus[6] || 0);
     S.used = false; S.armed = false; S.over = false; S.settling = false;
-    S.trail = {}; S.limit = 12;
-    S.charge = []; for(var k = 0; k < 12; k++) S.charge.push(need(k));
+    S.trail = {}; S.limit = 18;
+    /* 탐험 시작은 풀충전이 아니라 50% 충전 상태에서 출발한다 */
+    S.charge = []; for(var k = 0; k < 12; k++) S.charge.push(Math.floor(need(k) / 2));
     S.rare = 0; S.relic = 0; S.shield = 0; S.lives = 0;
     S.discount = new Set(); S.discCut = new Map(); S.gate = CAMP_STEP; S.perks = new Array(9).fill(0); S.historyList = [];
     S.grade = 'normal'; S.jumpFree = false; S.colGemFree = false; S.backBonus = 0;
@@ -1187,7 +1190,7 @@
     S.historyList.push(k);
     if(k === 1){ S.cap += 10; S.energy += 10; }
     if(k === 4) S.energy = Math.min(S.cap, S.energy + 15);
-    if(k === 5){ S.limit -= 2; S.charge = S.charge.map(function(n, kk){ return Math.min(need(kk), n); }); }
+    if(k === 5){ S.limit -= 1; S.charge = S.charge.map(function(n, kk){ return Math.min(need(kk), n); }); }
     if(k === 8) S.lives++;
     closeDlg($('mnRest'));
     sfx('drop');
