@@ -1178,7 +1178,7 @@
         }
       },
       banners:[
-        { tag:'NEW', emoji:'🧤', title:'🧤 잃어버린 한 짝 보관소 오픈!',
+        { tag:'NEW', emoji:'🧤', title:'잃어버린 한 짝 보관소 오픈!',
           body:'한 짝만 남은 장갑과 목도리, 잃어버린 지갑과 손거울까지 — 1월 한정 인형 12종.', tint:'#F4A65C' },
         { tag:'SECRET', emoji:'🧵', title:'짝찾기 수선사 모아',
           body:'끊긴 첫 눈길 자수를 이어 주는 시크릿이 찾아와요', tint:'#7D9BB0' }
