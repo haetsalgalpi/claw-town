@@ -1598,7 +1598,12 @@
       var c = ctx();
       html += '<div class="cloud-pane"><p class="cloud-note">조건을 채우면 칭호가 열려요. 하나만 장착할 수 있어요. ' +
         '<span class="dex-line">도감 ' + c.dollKinds + '종 · 시크릿 ' + c.secretKinds + '종</span></p>';
-      var normalTitles = TITLES.filter(function(t){ return t.category !== 'hidden' && t.category !== 'myroom'; });
+      var normalTitles = TITLES.filter(function(t){
+        if(t.category === 'hidden' || t.category === 'myroom') return false;
+        /* 오픈 전 시즌 기계의 컬렉션 칭호는 일반 유저에게 숨긴다(시장 계정만 미리보기) */
+        if(t.machineGroup && window.ClawCollections && window.ClawCollections.visible && !window.ClawCollections.visible(t.machineGroup)) return false;
+        return true;
+      });
       var myroomTitles = TITLES.filter(function(t){ return t.category === 'myroom'; });
       var shownMyroom = myroomTitles.filter(function(t){ return !t.soon; });   /* 미출시 테마 칭호는 화면에서 숨김 */
       var hiddenTitles = window.ClawHiddenTitles.titles;

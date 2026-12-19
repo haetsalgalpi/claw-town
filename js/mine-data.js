@@ -366,7 +366,7 @@
     return L >= AW_RATE.length ? 0 : AW_RATE[L];
   }
 
-  /* ---------- 인형 172종 → 재능 ---------- */
+  /* ---------- 인형 184종 → 재능 ---------- */
   var TALENT_OF = {
     abyssinian:9, acorn_squirrel:7, alpaca_baby:4, ancient_crystal_dragon:7, apprentice_wizard_cat:9, apron_dog:3,
     aqua_beluga_prince:5, aqua_clownfish:9, aqua_jellyfish:2, aqua_manta_ray:9, aqua_octopus:4, aqua_otter:6,
@@ -383,7 +383,10 @@
     food_avocado:2, food_banana:8, food_bubbletea_bear:10, food_cherry_twins:4, food_croissant_fox:2, food_egg_sushi_chick:5,
     food_fried_egg:4, food_grapes:2, food_honey_bear:10, food_hotteok_squirrel:10, food_milk_cat:6, food_pancake_cat:0,
     food_pretzel:2, food_royal_tea_rabbit:0, food_star_churros:8, food_tangerine_duck:4, golden_black_dominant:7, golden_potato_fairy:8,
-    golden_sepia_banded:10, guardian_phoenix:7, honeybee_corgi:5, kimbap_chick:5, king_potato:0, lullaby_musicbox_cat:3,
+    golden_sepia_banded:10, guardian_phoenix:7, honeybee_corgi:5, kimbap_chick:5, king_potato:0,
+    lmd_beetle:0, lmd_coatrack:3, lmd_earmuffs:1, lmd_ferret:8, lmd_mirror:11, lmd_mitten:7,
+    lmd_moa:5, lmd_mole:6, lmd_purse:9, lmd_scarf:1, lmd_sparrow:2, lmd_top:4,
+    lullaby_musicbox_cat:3,
     magic_candle_ghost:8, magic_key_ferret:9, mainecoon:1, melon_frog:6, melonpan_turtle:3, milkyway_dream_fairy:10,
     mochi_bear:1, moon_rabbit:8, moss_frog:8, mushroom_hedgehog:5, otter_baby:10, paint_blob:8,
     paint_brush:3, paint_cat:8, paint_crayon:4, paint_creator:0, paint_dragon:8, paint_eraser:5,

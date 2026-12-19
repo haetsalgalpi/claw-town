@@ -46,8 +46,22 @@
     });
   });
   DATA.MACHINES.forEach(function(m){
-    if(m.collection) machines.push(Object.assign({id:'machine:'+m.id,machine:m.id,name:m.name,members:pools.get(m.id) || []},m.collection));
+    if(m.collection) machines.push(Object.assign({id:'machine:'+m.id,machine:m.id,name:m.name,members:pools.get(m.id) || [],season:m.season || null},m.collection));
   });
+  /* 시즌 기계 컬렉션·칭호는 오픈 전에는 일반 유저에게 보이지 않는다(시장 계정만 미리보기).
+     기계 데이터의 season.start 와 ClawCloud.isMayor() 를 그대로 따른다. */
+  function mayorPreview(){
+    try { return !!(window.ClawCloud && window.ClawCloud.isMayor && window.ClawCloud.isMayor()); } catch(e){ return false; }
+  }
+  function seasonGateVisible(season){
+    if(!season) return true;
+    var s = season.start ? Date.parse(season.start) : -Infinity;
+    if(Date.now() >= s) return true;
+    return mayorPreview();
+  }
+  function isGroupSeasonHidden(group){
+    return !!(group && group.season && !seasonGateVisible(group.season));
+  }
   var categories = { animal:'동물', food:'먹거리', color:'색상', story:'이야기' };
   // Unresolved designs stay unpublished until the corresponding released IDs are confirmed.
   var special = [
@@ -82,7 +96,9 @@
 
   function found(profile,id){ return !!((profile.found || {})[id] || (profile.got || {})[id] > 0); }
   function isVisible(group){
-    return !group.pending && group.members.length > 0 && group.members.every(function(id){ return releasedSet.has(id); });
+    if(group.pending || !group.members.length || !group.members.every(function(id){ return releasedSet.has(id); })) return false;
+    if(isGroupSeasonHidden(group)) return false;
+    return true;
   }
   function progress(profile,group,total){
     var count = group.members ? group.members.filter(function(id){ return found(profile,id); }).length : total;
@@ -117,5 +133,6 @@
   }
   window.ClawCollections = {categories:categories,machines:machines,milestones:milestones,special:special,
     gifts:gifts, isGift:function(id){ return giftSet.has(id); },
-    groups:groups,progress:progress,total:total,remember:remember,claim:claim,machineIds:machineIds};
+    groups:groups,progress:progress,total:total,remember:remember,claim:claim,machineIds:machineIds,
+    visible:isVisible, isGroupSeasonHidden:isGroupSeasonHidden};
 })();

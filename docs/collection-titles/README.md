@@ -18,3 +18,6 @@
 | 3행 2열 | 구름 위 작은 집 | 하늘의 여행자 | 예정 |
 | 3행 3열 | 버섯 요정의 숲 | 요정들의 초대 | 예정 |
 | 3행 4열 | 달빛 마법 도서관 | 비밀을 읽는 자 | 예정 |
+| 별도 아이콘 | 잃어버린 한 짝 보관소 | 한 짝을 잇는 수선사 | 시즌 (2027-01) · `assets/titles/title_lost_mitten_desk_master.png` |
+
+「한 짝을 잇는 수선사」(*The Mender of Lost Pairs*, `lost_mitten_desk_master`)는 배지 시트가 아니라 자체 256×256 아이콘 `assets/titles/title_lost_mitten_desk_master.png`를 쓴다. 2027-01-01 오픈 전에는 일반 유저의 칭호 목록·수집 목록에 보이지 않고 `클로타운 시장` 계정에만 보인다.
