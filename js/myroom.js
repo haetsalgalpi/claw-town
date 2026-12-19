@@ -1009,23 +1009,98 @@
   /* =========================================================
      상점 · 판매 탭 (정원 재료 + 광산 재료 → 코인)
      · 목록·단가·보유량·판매는 모두 ClawGarden(정원 재료 판매 시트와 같은 함수)이 읽고 쓴다
-     · 판매 버튼은 한 번 누르면 바로 팔리는 1개 / 10개 / 전부 · 보유량은 누를 때마다 다시 읽는다
+     · 카드마다 − / 숫자 입력 / + / 최대 로 판매 수량을 직접 정하고,
+       입력칸 아래 판매 버튼이 입력 수량 × 단가(+N🪙)를 실시간으로 미리 보여 준다
+     · 입력칸은 보유 수량을 넘으면 즉시 최대값으로 자동 클램핑하고, 0·음수·빈 값은 판매 버튼을 잠근다
+     · 판매 버튼은 누르는 순간 저장값을 다시 읽어 초과 판매와 연타를 막는다
      ========================================================= */
   function sellApi(){ return (window.ClawGarden && window.ClawGarden.sell) ? window.ClawGarden : null; }
   function sellCardHTML(it){
-    var have = it.have || 0, price = it.price || 0, off = have < 1 ? ' disabled' : '';
-    var key = esc(it.key);
-    return '<article class="shop-sell-card' + (have ? '' : ' is-empty') + '" data-sell-mat="' + key + '">' +
+    var have = Math.max(0, Number(it.have) || 0), price = Math.max(0, Number(it.price) || 0);
+    var empty = have < 1, init = empty ? 0 : 1, key = esc(it.key);
+    var off = empty ? ' disabled' : '';
+    return '<article class="shop-sell-card' + (empty ? ' is-empty' : '') + '" data-sell-mat="' + key +
+        '" data-price="' + price + '" data-have="' + have + '">' +
       '<span class="shop-sell-art"><em aria-hidden="true">' + (it.icon || '') + '</em>' +
         (it.img ? '<img src="' + esc(it.img) + '" alt="" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">' : '') + '</span>' +
       '<div class="shop-sell-txt"><b>' + esc(it.name) + '</b>' +
         '<em class="shop-sell-have">보유 ' + fmt(have) + '개</em>' +
         '<small>개당 ' + fmt(price) + '🪙</small></div>' +
-      '<div class="shop-sell-btns">' +
-        '<button type="button" class="shop-sell-btn" data-mr="sell-mat" data-v="' + key + '" data-qty="1"' + off + '><b>1개</b><i>+' + fmt(price) + '🪙</i></button>' +
-        '<button type="button" class="shop-sell-btn" data-mr="sell-mat" data-v="' + key + '" data-qty="10"' + (have < 10 ? ' disabled' : '') + '><b>10개</b><i>+' + fmt(price * 10) + '🪙</i></button>' +
-        '<button type="button" class="shop-sell-btn shop-sell-all" data-mr="sell-mat" data-v="' + key + '" data-qty="all"' + off + '><b>전부</b><i>+' + fmt(price * have) + '🪙</i></button>' +
+      '<div class="shop-sell-buy">' +
+        '<div class="shop-qty" role="group" aria-label="판매 수량">' +
+          '<button type="button" class="shop-qty-btn" data-mr="sell-step" data-v="' + key + '" data-step="-1" aria-label="수량 줄이기"' + (empty || init <= 1 ? ' disabled' : '') + '>−</button>' +
+          '<input type="number" class="shop-qty-input" data-mr="sell-qty" data-v="' + key + '" inputmode="numeric" pattern="[0-9]*" min="1" max="' + have + '" step="1" value="' + init + '" aria-label="판매 수량"' + off + '>' +
+          '<button type="button" class="shop-qty-btn" data-mr="sell-step" data-v="' + key + '" data-step="1" aria-label="수량 늘리기"' + (empty || init >= have ? ' disabled' : '') + '>+</button>' +
+          '<button type="button" class="shop-qty-max" data-mr="sell-max" data-v="' + key + '"' + (empty || init >= have ? ' disabled' : '') + '>최대</button>' +
+        '</div>' +
+        '<button type="button" class="shop-sell-go" data-mr="sell-mat" data-v="' + key + '"' + off + '>' +
+          '<b>판매</b><i class="shop-sell-gain">(+' + fmt(empty ? 0 : price) + '🪙)</i></button>' +
       '</div></article>';
+  }
+  function sellQtyOf(card){
+    var input = card.querySelector('.shop-qty-input');
+    var have = Number(card.getAttribute('data-have')) || 0;
+    var raw = input ? String(input.value).trim() : '';
+    var n = raw === '' ? 0 : Math.floor(Number(raw));
+    if(!isFinite(n) || n < 0) n = 0;
+    if(n > have) n = have;
+    return n;
+  }
+  /* 입력칸·버튼 상태와 미리 보기(+N🪙)를 다시 칠한다 — 목록 전체를 다시 그리지 않아 입력 포커스가 유지된다 */
+  function syncSellCard(card){
+    if(!card) return 0;
+    var price = Number(card.getAttribute('data-price')) || 0;
+    var have = Number(card.getAttribute('data-have')) || 0;
+    var n = sellQtyOf(card);
+    var gain = card.querySelector('.shop-sell-gain');
+    if(gain) gain.textContent = '(+' + fmt(n * price) + '🪙)';
+    var go = card.querySelector('.shop-sell-go');
+    if(go) go.disabled = have < 1 || n < 1 || n > have;
+    var minus = card.querySelector('[data-mr="sell-step"][data-step="-1"]');
+    if(minus) minus.disabled = have < 1 || n <= 1;
+    var plus = card.querySelector('[data-mr="sell-step"][data-step="1"]');
+    if(plus) plus.disabled = have < 1 || n >= have;
+    var maxBtn = card.querySelector('[data-mr="sell-max"]');
+    if(maxBtn) maxBtn.disabled = have < 1 || n >= have;
+    return n;
+  }
+  /* + / − 버튼 — 빈 값·0·음수는 0에서 출발해 1~보유 수량 안으로 잡는다 */
+  function stepSellQty(card, delta){
+    var input = card.querySelector('.shop-qty-input');
+    var have = Number(card.getAttribute('data-have')) || 0;
+    if(!input || have < 1) return;
+    var raw = String(input.value).trim();
+    var cur = raw === '' ? 0 : Math.floor(Number(raw));
+    if(!isFinite(cur) || cur < 0) cur = 0;
+    var next = Math.max(1, Math.min(have, cur + delta));
+    input.value = String(next);
+    syncSellCard(card);
+  }
+  /* 숫자 입력 — 보유 수량을 넘으면 즉시 최대 수량으로 클램핑, 0·음수·빈 값은 미리 보기 0·버튼 잠금 */
+  function onSellQtyInput(input){
+    var card = input && input.closest ? input.closest('.shop-sell-card') : null;
+    if(!card) return;
+    var have = Number(card.getAttribute('data-have')) || 0;
+    var raw = String(input.value).trim();
+    if(raw !== ''){
+      var n = Math.floor(Number(raw));
+      if(isFinite(n) && n > have) input.value = String(have);
+      else if(isFinite(n) && n < 1) input.value = '';
+    }
+    syncSellCard(card);
+  }
+  /* 변경 확정(포커스 아웃·엔터·스피너) — 0·음수·빈 값은 1, 초과는 보유 수량으로 맞춘다 */
+  function onSellQtyChange(input){
+    var card = input && input.closest ? input.closest('.shop-sell-card') : null;
+    if(!card) return;
+    var have = Number(card.getAttribute('data-have')) || 0;
+    if(have < 1){ input.value = '0'; syncSellCard(card); return; }
+    var raw = String(input.value).trim();
+    var n = raw === '' ? 1 : Math.floor(Number(raw));
+    if(!isFinite(n) || n < 1) n = 1;
+    if(n > have) n = have;
+    input.value = String(n);
+    syncSellCard(card);
   }
   function renderSellTab(){
     var stage = $('mrStageInt');
@@ -1050,7 +1125,7 @@
     }
     host.innerHTML = '<div class="shop-sell">' +
       '<div class="shop-sell-wallet"><span>🪙 보유 코인</span><b id="shopSellCoins">' + fmt(coins()) + '</b></div>' +
-      '<p class="shop-sell-sub">정원에서 수확한 재료와 광산에서 캔 원석을 코인으로 팔아요 · 버튼을 누르면 바로 팔리고 코인이 들어와요</p>' +
+      '<p class="shop-sell-sub">정원에서 수확한 재료와 광산에서 캔 원석을 코인으로 팔아요 · 수량을 입력하고 판매를 누르면 바로 팔려요</p>' +
       sec('🌿', '정원 재료', cat.garden) +
       sec('⛏️', '광산 재료', cat.mine) +
       '<p class="shop-sell-note">별빛 단추·별빛 보석·유물 같은 핵심 재화는 팔 수 없어요</p>' +
@@ -2409,6 +2484,15 @@
     }
     $('mrDollSearch').addEventListener('input',filterDolls);
     grade.addEventListener('change',filterDolls);
+    /* 상점 판매 탭 — 수량 입력칸의 숫자를 실시간으로 읽어 미리 보기(+N🪙)와 버튼 상태를 맞춘다 */
+    document.addEventListener('input', function(e){
+      var inp = e.target && e.target.closest ? e.target.closest('.shop-qty-input') : null;
+      if(inp) onSellQtyInput(inp);
+    });
+    document.addEventListener('change', function(e){
+      var inp = e.target && e.target.closest ? e.target.closest('.shop-qty-input') : null;
+      if(inp) onSellQtyChange(inp);
+    });
     document.querySelectorAll('[data-go="myroom-plush"]').forEach(function(button){
       button.addEventListener('click',function(){
         UI.plushTab = button.id === 'mrPartnerEntry' ? 'partner' : 'manage';
@@ -2500,9 +2584,40 @@
         renderInterior();
         return;
       }
+      if(act === 'sell-step'){
+        if(t.disabled) return;
+        var stepCard = t.closest('.shop-sell-card');
+        if(stepCard){ stepSellQty(stepCard, Number(t.getAttribute('data-step')) || 0); game().sfx && game().sfx('tap'); }
+        return;
+      }
+      if(act === 'sell-max'){
+        if(t.disabled) return;
+        var maxCard = t.closest('.shop-sell-card');
+        if(maxCard){
+          var maxInput = maxCard.querySelector('.shop-qty-input');
+          if(maxInput) maxInput.value = maxCard.getAttribute('data-have') || '0';
+          syncSellCard(maxCard);
+          game().sfx && game().sfx('tap');
+        }
+        return;
+      }
       if(act === 'sell-mat'){
         if(t.disabled) return;
-        doShopSell(t.getAttribute('data-v'), t.getAttribute('data-qty') || '1');
+        var sellKey = t.getAttribute('data-v');
+        var sellCard = t.closest('.shop-sell-card');
+        if(!sellCard){
+          doShopSell(sellKey, t.getAttribute('data-qty') || '1');
+          return;
+        }
+        var sellHave = Number(sellCard.getAttribute('data-have')) || 0;
+        var sellInput = sellCard.querySelector('.shop-qty-input');
+        var sellQty = sellQtyOf(sellCard);
+        if(sellInput){
+          if(sellHave < 1 || sellQty < 1){ onSellQtyChange(sellInput); return; }
+          if(String(sellInput.value).trim() !== String(sellQty)) sellInput.value = String(sellQty);
+        }
+        if(sellHave < 1 || sellQty < 1) return;
+        doShopSell(sellKey, sellQty);
         return;
       }
       if(act === 'shop-furniture'){
