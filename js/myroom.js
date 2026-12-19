@@ -119,9 +119,11 @@
       '<s>' + fmt(p.base) + '</s> 🪙 <b>' + fmt(p.price) + '</b>' +
       '<small>' + priceMark(p) + '-' + p.pct + '%</small></span>';
   }
-  /* 상점 타일 가격 — 할인 중이면 어느 효과(가구·음식)가 깎았는지 함께 적는다 */
-  function shopTilePrice(it){
+  /* 상점 타일 가격 — 할인 중이면 어느 효과(가구·음식)가 깎았는지 함께 적는다
+     · 재료 상점(plain)은 05 상점 할인 제외 — 정가만 적고 할인 배지도 붙이지 않는다 */
+  function shopTilePrice(it, plain){
     if(!it || !it.price) return '무료 구매';
+    if(plain) return it.price + ' 코인';
     var p = shopPrice(it.price);
     return p.price + ' 코인' + (p.pct ? ' <em class="shop-off">' + priceMark(p) + '-' + p.pct + '%</em>' : '');
   }
@@ -988,7 +990,7 @@
         var action = category === 'furniture' ? 'shop-furniture' : it.kind === 'certificate' ? 'certificate' : 'shop-detail';
         return '<button type="button" class="shop-tile' + (left === 0 ? ' sold-out' : '') +
           '" data-mr="' + action + '" data-v="' + esc(it.id) + '">' + productArt(it) +
-          '<b>' + esc(it.name) + '</b><span>' + (category === 'furniture' && ownsItem(it) ? '보유' : shopTilePrice(it)) +
+          '<b>' + esc(it.name) + '</b><span>' + (category === 'furniture' && ownsItem(it) ? '보유' : shopTilePrice(it, category === 'materials')) +
           '</span>' + (left === null ? '' : '<small>' + (left ? '남은 수량 ' + left : '품절') + '</small>') + '</button>';
       }).join('') + '</div>' + (pages > 1 ? '<div class="shop-pages">' +
         '<button data-mr="shop-page" data-v="-1"' + (UI.shopPage === 0 ? ' disabled' : '') + '>이전</button>' +
@@ -1009,23 +1011,98 @@
   /* =========================================================
      상점 · 판매 탭 (정원 재료 + 광산 재료 → 코인)
      · 목록·단가·보유량·판매는 모두 ClawGarden(정원 재료 판매 시트와 같은 함수)이 읽고 쓴다
-     · 판매 버튼은 한 번 누르면 바로 팔리는 1개 / 10개 / 전부 · 보유량은 누를 때마다 다시 읽는다
+     · 카드마다 − / 숫자 입력 / + / 최대 로 판매 수량을 직접 정하고,
+       입력칸 아래 판매 버튼이 입력 수량 × 단가(+N🪙)를 실시간으로 미리 보여 준다
+     · 입력칸은 보유 수량을 넘으면 즉시 최대값으로 자동 클램핑하고, 0·음수·빈 값은 판매 버튼을 잠근다
+     · 판매 버튼은 누르는 순간 저장값을 다시 읽어 초과 판매와 연타를 막는다
      ========================================================= */
   function sellApi(){ return (window.ClawGarden && window.ClawGarden.sell) ? window.ClawGarden : null; }
   function sellCardHTML(it){
-    var have = it.have || 0, price = it.price || 0, off = have < 1 ? ' disabled' : '';
-    var key = esc(it.key);
-    return '<article class="shop-sell-card' + (have ? '' : ' is-empty') + '" data-sell-mat="' + key + '">' +
+    var have = Math.max(0, Number(it.have) || 0), price = Math.max(0, Number(it.price) || 0);
+    var empty = have < 1, init = empty ? 0 : 1, key = esc(it.key);
+    var off = empty ? ' disabled' : '';
+    return '<article class="shop-sell-card' + (empty ? ' is-empty' : '') + '" data-sell-mat="' + key +
+        '" data-price="' + price + '" data-have="' + have + '">' +
       '<span class="shop-sell-art"><em aria-hidden="true">' + (it.icon || '') + '</em>' +
         (it.img ? '<img src="' + esc(it.img) + '" alt="" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">' : '') + '</span>' +
       '<div class="shop-sell-txt"><b>' + esc(it.name) + '</b>' +
         '<em class="shop-sell-have">보유 ' + fmt(have) + '개</em>' +
         '<small>개당 ' + fmt(price) + '🪙</small></div>' +
-      '<div class="shop-sell-btns">' +
-        '<button type="button" class="shop-sell-btn" data-mr="sell-mat" data-v="' + key + '" data-qty="1"' + off + '><b>1개</b><i>+' + fmt(price) + '🪙</i></button>' +
-        '<button type="button" class="shop-sell-btn" data-mr="sell-mat" data-v="' + key + '" data-qty="10"' + (have < 10 ? ' disabled' : '') + '><b>10개</b><i>+' + fmt(price * 10) + '🪙</i></button>' +
-        '<button type="button" class="shop-sell-btn shop-sell-all" data-mr="sell-mat" data-v="' + key + '" data-qty="all"' + off + '><b>전부</b><i>+' + fmt(price * have) + '🪙</i></button>' +
+      '<div class="shop-sell-buy">' +
+        '<div class="shop-qty" role="group" aria-label="판매 수량">' +
+          '<button type="button" class="shop-qty-btn" data-mr="sell-step" data-v="' + key + '" data-step="-1" aria-label="수량 줄이기"' + (empty || init <= 1 ? ' disabled' : '') + '>−</button>' +
+          '<input type="number" class="shop-qty-input" data-mr="sell-qty" data-v="' + key + '" inputmode="numeric" pattern="[0-9]*" min="1" max="' + have + '" step="1" value="' + init + '" aria-label="판매 수량"' + off + '>' +
+          '<button type="button" class="shop-qty-btn" data-mr="sell-step" data-v="' + key + '" data-step="1" aria-label="수량 늘리기"' + (empty || init >= have ? ' disabled' : '') + '>+</button>' +
+          '<button type="button" class="shop-qty-max" data-mr="sell-max" data-v="' + key + '"' + (empty || init >= have ? ' disabled' : '') + '>최대</button>' +
+        '</div>' +
+        '<button type="button" class="shop-sell-go" data-mr="sell-mat" data-v="' + key + '"' + off + '>' +
+          '<b>판매</b><i class="shop-sell-gain">(+' + fmt(empty ? 0 : price) + '🪙)</i></button>' +
       '</div></article>';
+  }
+  function sellQtyOf(card){
+    var input = card.querySelector('.shop-qty-input');
+    var have = Number(card.getAttribute('data-have')) || 0;
+    var raw = input ? String(input.value).trim() : '';
+    var n = raw === '' ? 0 : Math.floor(Number(raw));
+    if(!isFinite(n) || n < 0) n = 0;
+    if(n > have) n = have;
+    return n;
+  }
+  /* 입력칸·버튼 상태와 미리 보기(+N🪙)를 다시 칠한다 — 목록 전체를 다시 그리지 않아 입력 포커스가 유지된다 */
+  function syncSellCard(card){
+    if(!card) return 0;
+    var price = Number(card.getAttribute('data-price')) || 0;
+    var have = Number(card.getAttribute('data-have')) || 0;
+    var n = sellQtyOf(card);
+    var gain = card.querySelector('.shop-sell-gain');
+    if(gain) gain.textContent = '(+' + fmt(n * price) + '🪙)';
+    var go = card.querySelector('.shop-sell-go');
+    if(go) go.disabled = have < 1 || n < 1 || n > have;
+    var minus = card.querySelector('[data-mr="sell-step"][data-step="-1"]');
+    if(minus) minus.disabled = have < 1 || n <= 1;
+    var plus = card.querySelector('[data-mr="sell-step"][data-step="1"]');
+    if(plus) plus.disabled = have < 1 || n >= have;
+    var maxBtn = card.querySelector('[data-mr="sell-max"]');
+    if(maxBtn) maxBtn.disabled = have < 1 || n >= have;
+    return n;
+  }
+  /* + / − 버튼 — 빈 값·0·음수는 0에서 출발해 1~보유 수량 안으로 잡는다 */
+  function stepSellQty(card, delta){
+    var input = card.querySelector('.shop-qty-input');
+    var have = Number(card.getAttribute('data-have')) || 0;
+    if(!input || have < 1) return;
+    var raw = String(input.value).trim();
+    var cur = raw === '' ? 0 : Math.floor(Number(raw));
+    if(!isFinite(cur) || cur < 0) cur = 0;
+    var next = Math.max(1, Math.min(have, cur + delta));
+    input.value = String(next);
+    syncSellCard(card);
+  }
+  /* 숫자 입력 — 보유 수량을 넘으면 즉시 최대 수량으로 클램핑, 0·음수·빈 값은 미리 보기 0·버튼 잠금 */
+  function onSellQtyInput(input){
+    var card = input && input.closest ? input.closest('.shop-sell-card') : null;
+    if(!card) return;
+    var have = Number(card.getAttribute('data-have')) || 0;
+    var raw = String(input.value).trim();
+    if(raw !== ''){
+      var n = Math.floor(Number(raw));
+      if(isFinite(n) && n > have) input.value = String(have);
+      else if(isFinite(n) && n < 1) input.value = '';
+    }
+    syncSellCard(card);
+  }
+  /* 변경 확정(포커스 아웃·엔터·스피너) — 0·음수·빈 값은 1, 초과는 보유 수량으로 맞춘다 */
+  function onSellQtyChange(input){
+    var card = input && input.closest ? input.closest('.shop-sell-card') : null;
+    if(!card) return;
+    var have = Number(card.getAttribute('data-have')) || 0;
+    if(have < 1){ input.value = '0'; syncSellCard(card); return; }
+    var raw = String(input.value).trim();
+    var n = raw === '' ? 1 : Math.floor(Number(raw));
+    if(!isFinite(n) || n < 1) n = 1;
+    if(n > have) n = have;
+    input.value = String(n);
+    syncSellCard(card);
   }
   function renderSellTab(){
     var stage = $('mrStageInt');
@@ -1050,7 +1127,7 @@
     }
     host.innerHTML = '<div class="shop-sell">' +
       '<div class="shop-sell-wallet"><span>🪙 보유 코인</span><b id="shopSellCoins">' + fmt(coins()) + '</b></div>' +
-      '<p class="shop-sell-sub">정원에서 수확한 재료와 광산에서 캔 원석을 코인으로 팔아요 · 버튼을 누르면 바로 팔리고 코인이 들어와요</p>' +
+      '<p class="shop-sell-sub">정원에서 수확한 재료와 광산에서 캔 원석을 코인으로 팔아요 · 수량을 입력하고 판매를 누르면 바로 팔려요</p>' +
       sec('🌿', '정원 재료', cat.garden) +
       sec('⛏️', '광산 재료', cat.mine) +
       '<p class="shop-sell-note">별빛 단추·별빛 보석·유물 같은 핵심 재화는 팔 수 없어요</p>' +
@@ -1069,6 +1146,7 @@
      상점 추천 · 오늘의 추천 특가 (재료 9종 중 매일 4종 25% 할인)
      · 날짜(한국 시간)를 시드로 뽑으므로 같은 날엔 모두 같은 4종
      · 일반 재료 상점의 12시간 한도와 따로, 24시간 한도의 절반만 살 수 있다
+     · 재료 상점·추천 특가는 05 할인·06 환급 효과를 받지 않는다 — 특가(−25%) 그대로, 정가 그대로
      ========================================================= */
   var DEAL_PCT = (window.WorkshopData && WorkshopData.recommend && WorkshopData.recommend.discountPct) || 25;
   function dealNow(){ return Date.now(); }
@@ -1093,15 +1171,15 @@
         '<small>매일 00:00 KST 변경 · 다음 변경까지 <time class="shop-deals-time">' + dealClockText() + '</time></small></div>' +
       '<div class="shop-deal-grid">' + ids.map(function(id){
         var row = WorkshopData.materialShop[id];
-        var pay = shopPrice(WorkshopCore.recommendPrice(id));
+        /* 추천 특가는 −25% 특가 그대로 — shopPrice(05 할인)를 겹치지 않는다 */
+        var pay = WorkshopCore.recommendPrice(id);
         var left = WorkshopCore.recommendRemaining(g.state, id, now);
         return '<button type="button" class="shop-deal' + (left ? '' : ' sold-out') +
           '" data-mr="shop-deal" data-v="' + esc(id) + '">' +
           '<span class="shop-deal-off">-' + DEAL_PCT + '%</span>' +
           '<img src="assets/workshop/' + esc(id) + '.webp" alt="" draggable="false">' +
           '<b>' + esc(WorkshopData.names[id]) + '</b>' +
-          '<span class="shop-deal-price"><s>' + fmt(row[0]) + '</s> 🪙 <b>' + fmt(pay.price) + '</b>' +
-          (pay.pct ? '<small>' + priceMark(pay) + '-' + pay.pct + '%</small>' : '') + '</span>' +
+          '<span class="shop-deal-price"><s>' + fmt(row[0]) + '</s> 🪙 <b>' + fmt(pay) + '</b></span>' +
           '<small>' + (left ? '남은 수량 ' + left : '오늘 완료') + '</small></button>';
       }).join('') + '</div>';
   }
@@ -1123,10 +1201,10 @@
     var now = dealNow();
     if(WorkshopCore.recommendIds(now).indexOf(id) < 0) return;
     var name = WorkshopData.names[id];
+    /* 추천 특가는 −25% 특가 그대로 — 05 할인 중첩·06 환급 없음 */
     var sale = WorkshopCore.recommendPrice(id);
-    var pay = shopPrice(sale);
-    var unit = pay.price;
-    var unitNote = pay.pct ? ' (' + priceMark(pay) + '-' + pay.pct + '%)' : '';
+    var unit = sale;
+    var unitNote = '';
     var day = WorkshopCore.dayKey(now);
     var max = WorkshopCore.recommendRemaining(g.state, id, now);
     var owned = WorkshopCore.inventory(g.state).stock[id] || 0;
@@ -1163,7 +1241,6 @@
       buy.disabled = true;
       try{
         await window.Workshop.buyRecommend(id, count, unit, day);
-        refundRoll(count * unit);
         g.toast(name + ' ' + count + '개 추천 특가로 구매했어요');
       }catch(error){
         g.toast(error.message);
@@ -1226,6 +1303,11 @@
   }
   setInterval(shopRestock, 1000);
 
+  /* 일반 상품(아이템)을 한 번에 살 수 있는 최대 수량 — 1~99개 */
+  var GOOD_BUY_MAX = 99;
+
+  /* 상점 상세 모달 — 재료는 12시간 재고 한도까지, 일반 상품(아이템)은
+     지금 코인으로 살 수 있는 만큼(1~99개) − / 숫자 입력 / + / 최대로 수량을 골라 한 번에 산다 */
   function openShopDetail(id){
     var g = game();
     var row = Object.hasOwn(WorkshopData.materialShop, id) ? WorkshopData.materialShop[id] : null;
@@ -1233,44 +1315,84 @@
     if(!row && !good) return;
     var name = row ? WorkshopData.names[id] : good.name;
     var art = row ? { img:'assets/workshop/' + id + '.webp' } : good;
-    var unitPay = shopPrice(row ? row[0] : good.price);
+    /* 재료 상점은 05 할인 제외 — 정가(row[0]) 그대로. 일반 상품은 기존처럼 shopPrice 적용 */
+    var unitPay = row ? { base:row[0], price:row[0], pct:0, saved:0 } : shopPrice(good.price);
     var unit = unitPay.price;
     var unitNote = unitPay.pct ? ' (' + priceMark(unitPay) + '-' + unitPay.pct + '%)' : '';
     var period = WorkshopCore.period(Date.now());
-    var max = row ? WorkshopCore.materialRemaining(g.state, id, Date.now()) : 1;
+    /* 재료: 남은 재고 한도 / 일반 상품: 지금 코인으로 살 수 있는 최대 개수(최소 1 · 최대 99) */
+    var max = row ? WorkshopCore.materialRemaining(g.state, id, Date.now())
+      : Math.max(1, Math.min(GOOD_BUY_MAX, Math.floor(coins() / Math.max(1, unit))));
     var owned = row ? WorkshopCore.inventory(g.state).stock[id] || 0 : g.state.tickets || 0;
+    var qtyHTML = row
+      ? (max ? '<div class="shop-quantity"><button type="button" data-step="-1" aria-label="수량 줄이기">−</button>' +
+          '<output>1</output><button type="button" data-step="1" aria-label="수량 늘리기">+</button>' +
+          '<button type="button" data-step="max">최대</button></div>' : '')
+      : '<div class="shop-quantity shop-buy-qty" role="group" aria-label="구매 수량">' +
+          '<button type="button" class="shop-qty-btn" data-step="-1" aria-label="수량 줄이기">−</button>' +
+          '<input type="number" class="shop-qty-input" data-qty-input inputmode="numeric" pattern="[0-9]*" min="1" max="' + max + '" step="1" value="1" aria-label="구매 수량">' +
+          '<button type="button" class="shop-qty-btn" data-step="1" aria-label="수량 늘리기">+</button>' +
+          '<button type="button" class="shop-qty-max" data-step="max">최대</button></div>';
     var dialog = document.createElement('dialog');
     dialog.className = 'shop-detail food-detail';
     dialog.innerHTML = productArt(art) + '<h2>' + esc(name) + '</h2><p>' +
       esc(row ? '공방 제작 및 재료 교환에 사용해요.' : good.desc) + '</p><p>보유 ' + owned +
-      '개 · 개당 ' + unit + '코인' + unitNote + (row ? ' · 구매 가능 ' + max + '개' : '') + '</p>' +
-      (row && max ? '<div class="shop-quantity"><button type="button" data-step="-1" aria-label="수량 줄이기">−</button>' +
-        '<output>1</output><button type="button" data-step="1" aria-label="수량 늘리기">+</button>' +
-        '<button type="button" data-step="max">최대</button></div>' : '') +
+      '개 · 개당 ' + unit + '코인' + unitNote + (row ? ' · 구매 가능 ' + max + '개' : '') + '</p>' + qtyHTML +
       '<p data-total></p><button type="button" class="btn primary" data-purchase>구매</button> ' +
       '<button type="button" class="btn ghost" data-close>닫기</button>';
     var count = 1;
     var buy = dialog.querySelector('[data-purchase]');
+    var qtyInput = dialog.querySelector('[data-qty-input]');
+    var totalEl = dialog.querySelector('[data-total]');
+    var minusBtn = dialog.querySelector('[data-step="-1"]');
+    var plusBtn = dialog.querySelector('[data-step="1"]');
+    var maxBtn = dialog.querySelector('[data-step="max"]');
     function refresh(){
       var value = dialog.querySelector('output');
       if(value) value.textContent = count;
-      dialog.querySelector('[data-total]').textContent = max ? '총 ' + (count * unit) + '코인' : '품절';
-      buy.disabled = !max || coins() < count * unit;
+      if(qtyInput && qtyInput.value !== String(count) && document.activeElement !== qtyInput) qtyInput.value = String(count);
+      totalEl.textContent = max ? '총 ' + fmt(count * unit) + '코인' : '품절';
+      buy.disabled = !max || count < 1 || coins() < count * unit;
+      if(qtyInput){
+        if(minusBtn) minusBtn.disabled = count <= 1;
+        if(plusBtn) plusBtn.disabled = count >= max;
+        if(maxBtn) maxBtn.disabled = count >= max;
+      }
     }
-    dialog.querySelectorAll('[data-step]').forEach(function(button){
-      button.addEventListener('click', function(){
-        count = button.dataset.step === 'max' ? max : Math.max(1, Math.min(max, count + Number(button.dataset.step)));
+    function setCount(n){
+      count = Math.max(1, Math.min(max, Math.floor(Number(n) || 1)));
+      if(qtyInput) qtyInput.value = String(count);
+      refresh();
+    }
+    if(minusBtn) minusBtn.addEventListener('click', function(){ if(!minusBtn.disabled) setCount(count - 1); });
+    if(plusBtn) plusBtn.addEventListener('click', function(){ if(!plusBtn.disabled) setCount(count + 1); });
+    if(maxBtn) maxBtn.addEventListener('click', function(){ if(!maxBtn.disabled) setCount(max); });
+    if(qtyInput){
+      /* 숫자 직접 입력 — 최대를 넘으면 즉시 최대로 클램핑, 0·음수·빈 값은 구매 버튼을 잠근다 */
+      qtyInput.addEventListener('input', function(){
+        var raw = String(qtyInput.value).trim();
+        var n = raw === '' ? 0 : Math.floor(Number(raw));
+        if(!isFinite(n) || n < 0) n = 0;
+        if(n > max){ n = max; qtyInput.value = String(max); }
+        count = n;
         refresh();
       });
-    });
+      /* 확정(포커스 아웃·엔터·스피너) — 빈 값·0·음수는 1, 최대 초과는 최대로 맞춘다 */
+      qtyInput.addEventListener('change', function(){
+        var raw = String(qtyInput.value).trim();
+        var n = raw === '' ? 1 : Math.floor(Number(raw));
+        if(!isFinite(n) || n < 1) n = 1;
+        setCount(n);
+      });
+    }
     dialog.querySelector('[data-close]').onclick = function(){ dialog.close(); };
     dialog.addEventListener('close', function(){ dialog.remove(); });
     buy.addEventListener('click', async function(){
       buy.disabled = true;
       try{
-        if(row) await window.Workshop.buyMaterial(id, count, unit, period);
-        else buyGood(good);
-        if(row){ refundRoll(count * unit); g.toast(name + ' ' + count + '개 구매했어요'); }
+        if(row){ await window.Workshop.buyMaterial(id, count, unit, period); g.toast(name + ' ' + count + '개 구매했어요'); }
+        else if(count >= 1) buyGood(good, count);
+        /* 재료 상점 구매는 06 환급 없음 — 일반 상품(buyGood)만 기존처럼 환급 판정 */
       }catch(error){
         g.toast(error.message);
       }
@@ -1295,21 +1417,28 @@
     return '<span class="shop-good-emoji">' + (it.emoji || '🎁') + '</span>';
   }
 
-  function buyGood(it){
+  /* 일반 상품 구매 — count 개를 한 번에 결제하고 상품 종류별 보유량을 count 만큼 늘린다
+     · 05 할인(shopPrice)은 개당 단가, 06 환급(refundRoll)은 총 결제액 기준으로 1회만 판정 */
+  function buyGood(it, count){
     if(!it) return;
     var g = game();
+    var n = Math.floor(Number(count) || 1);
+    if(!isFinite(n) || n < 1) n = 1;
+    n = Math.min(GOOD_BUY_MAX, n);
     var pay = shopPrice(it.price);
-    if(coins() < pay.price){
+    var total = pay.price * n;
+    if(coins() < total){
       g.toast('코인이 모자라요 · 알바로 코인을 벌어 보세요');
       g.sfx('slip');
       return;
     }
-    if(!g.spendCoins(pay.price)) return;
-    if(it.kind === 'ticket') g.state.tickets = (Number(g.state.tickets) || 0) + 1;
+    if(!g.spendCoins(total)) return;
+    if(it.kind === 'ticket') g.state.tickets = (Number(g.state.tickets) || 0) + n;
     g.refreshWallet();
     g.sfx('ticket');
-    g.toast(it.bought || ('🎟️ ' + it.name + '을(를) 받았어요') + (pay.pct ? ' · ' + priceMark(pay) + ' 할인 -' + pay.pct + '%' : ''));
-    refundRoll(pay.price);
+    var msg = it.name + ' ' + n + '개 구매했어요' + (it.kind === 'ticket' ? ' · 뽑기방에서 사용' : '');
+    g.toast(msg + (pay.pct ? ' · ' + priceMark(pay) + ' 할인 -' + pay.pct + '%' : ''));
+    refundRoll(total);
     renderInterior();
   }
 
@@ -2409,6 +2538,15 @@
     }
     $('mrDollSearch').addEventListener('input',filterDolls);
     grade.addEventListener('change',filterDolls);
+    /* 상점 판매 탭 — 수량 입력칸의 숫자를 실시간으로 읽어 미리 보기(+N🪙)와 버튼 상태를 맞춘다 */
+    document.addEventListener('input', function(e){
+      var inp = e.target && e.target.closest ? e.target.closest('.shop-qty-input') : null;
+      if(inp) onSellQtyInput(inp);
+    });
+    document.addEventListener('change', function(e){
+      var inp = e.target && e.target.closest ? e.target.closest('.shop-qty-input') : null;
+      if(inp) onSellQtyChange(inp);
+    });
     document.querySelectorAll('[data-go="myroom-plush"]').forEach(function(button){
       button.addEventListener('click',function(){
         UI.plushTab = button.id === 'mrPartnerEntry' ? 'partner' : 'manage';
@@ -2500,9 +2638,40 @@
         renderInterior();
         return;
       }
+      if(act === 'sell-step'){
+        if(t.disabled) return;
+        var stepCard = t.closest('.shop-sell-card');
+        if(stepCard){ stepSellQty(stepCard, Number(t.getAttribute('data-step')) || 0); game().sfx && game().sfx('tap'); }
+        return;
+      }
+      if(act === 'sell-max'){
+        if(t.disabled) return;
+        var maxCard = t.closest('.shop-sell-card');
+        if(maxCard){
+          var maxInput = maxCard.querySelector('.shop-qty-input');
+          if(maxInput) maxInput.value = maxCard.getAttribute('data-have') || '0';
+          syncSellCard(maxCard);
+          game().sfx && game().sfx('tap');
+        }
+        return;
+      }
       if(act === 'sell-mat'){
         if(t.disabled) return;
-        doShopSell(t.getAttribute('data-v'), t.getAttribute('data-qty') || '1');
+        var sellKey = t.getAttribute('data-v');
+        var sellCard = t.closest('.shop-sell-card');
+        if(!sellCard){
+          doShopSell(sellKey, t.getAttribute('data-qty') || '1');
+          return;
+        }
+        var sellHave = Number(sellCard.getAttribute('data-have')) || 0;
+        var sellInput = sellCard.querySelector('.shop-qty-input');
+        var sellQty = sellQtyOf(sellCard);
+        if(sellInput){
+          if(sellHave < 1 || sellQty < 1){ onSellQtyChange(sellInput); return; }
+          if(String(sellInput.value).trim() !== String(sellQty)) sellInput.value = String(sellQty);
+        }
+        if(sellHave < 1 || sellQty < 1) return;
+        doShopSell(sellKey, sellQty);
         return;
       }
       if(act === 'shop-furniture'){

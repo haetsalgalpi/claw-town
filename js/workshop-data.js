@@ -33,8 +33,10 @@
       gem: '별빛 보석',
       piece: '한정 도안 조각',
     },
+    /* [단가, 구매 한도] — 정원 재료 판매 단가(js/garden-data.js SELL_PRICES 5·8·12)보다
+       정가와 추천 특가(-25%: 5·8·12)가 높거나 같게 잡아 사서 되팔아도 차익이 남지 않게 한다. */
     materialShop: {
-      cotton: [3, 100], thread: [5, 60], cloth: [10, 30],
+      cotton: [7, 100], thread: [11, 60], cloth: [16, 30],
       wood: [20, 20], fabric: [25, 20], paint: [25, 20], parts: [40, 10],
       button: [200, 3], gem: [200, 5],
     },

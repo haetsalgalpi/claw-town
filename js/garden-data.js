@@ -1,7 +1,7 @@
 /* =========================================================
    마법의 정원 — 데이터 (V1 확정 기획서 · 2026-12-14)
    · 식물 24종 (★8 · ★★7 · ★★★6 · SECRET 3) — 이름·생산 특성·기본 수확량
-   · 씨앗 4종 (15·40·120·300코인 / 1·3·10·30분 / 수확량 ×1·×2·×5·×12)
+   · 씨앗 4종 (15·40·150·400코인 / 1·3·10·30분 / 수확량 ×1·×2·×5·×12)
    · 물뿌리개 Lv.1~10 (배율 ×1.2~×3.0 · 누적 80,000코인 + 별빛 보석 158)
    · 밭 9칸 (1~3 무료 · 4~9 = 300·500·800·1,200·2,000·3,000)
    · 도감 등급 완성 보상 · 한정 칭호 '꽃의 마법사'
@@ -156,10 +156,10 @@
     { id: 2, name: '중급 씨앗', price: 40, seconds: 180, yieldMul: 2, reqCanLv: 3, img: 'assets/garden/seed-green.webp',
       c1: '#d8d0ff', c2: '#8d7be0',
       odds: { common: 40, uncommon: 45, rare: 14.5, secret: 0.5 }, line: '기본 3분 · 수확량 ×2' },
-    { id: 3, name: '고급 씨앗', price: 120, seconds: 600, yieldMul: 5, reqCanLv: 5, img: 'assets/garden/seed-violet.webp',
+    { id: 3, name: '고급 씨앗', price: 150, seconds: 600, yieldMul: 5, reqCanLv: 5, img: 'assets/garden/seed-violet.webp',
       c1: '#ffd0dc', c2: '#e06a8e',
       odds: { common: 0, uncommon: 60, rare: 38, secret: 2 }, line: '기본 10분 · 수확량 ×5' },
-    { id: 4, name: '희귀 씨앗', price: 300, seconds: 1800, yieldMul: 12, reqCanLv: 8, img: 'assets/garden/seed-star.webp',
+    { id: 4, name: '희귀 씨앗', price: 400, seconds: 1800, yieldMul: 12, reqCanLv: 8, img: 'assets/garden/seed-star.webp',
       c1: '#ffe6ad', c2: '#d19a2e',
       odds: { common: 0, uncommon: 0, rare: 90, secret: 10 }, line: '기본 30분 · 수확량 ×12' },
   ];
@@ -211,7 +211,9 @@
   /* 재료 판매 — 정원에서 수확한 기본 재료 3종을 코인으로 판매한다 (별빛 단추·별빛 보석·유물 제외)
      광산 재료(일반 원석·무지개 원석) 단가는 js/mine-data.js 의 MINE_SELL 에 있다.
      씨앗 값(15·40·120·300) 대비 전체적으로 1.3배 안팎이 남도록 잡은 단가:
-     일반 씨앗 ~1.2배 · 중급 ~1.4배 · 고급 ~1.5배 (밭·물뿌리개를 더 키우기 전에는 크게 남지 않는다) */
+     일반 씨앗 ~1.2배 · 중급 ~1.4배 · 고급 ~1.5배 (밭·물뿌리개를 더 키우기 전에는 크게 남지 않는다)
+     상점 구매 정가(js/workshop-data.js materialShop 7·11·16)와 추천 특가(-25% → 5·8·12)가
+     판매가보다 높거나 같아서 사서 되팔아도 코인이 늘지 않는다. */
   var SELL_ORDER = ['cotton', 'thread', 'cloth'];
   var SELL_PRICES = { cotton: 5, thread: 8, cloth: 12 };
   var SELL_MATS = {

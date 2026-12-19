@@ -24,7 +24,7 @@
     { name:'별을 읽는 자',  desc:'일반 원석이 무지개로 바뀔 확률 증가',     icon:'assets/mine/talents/d11.webp' }
   ];
 
-  /* ---------- 블록 17종 ---------- */
+  /* ---------- 블록 22종 (0~16 기존 + 17~21 지역 기믹) ---------- */
   /* index 6 은 '빈칸'(그림 없음) — 이미 캔 칸 */
   var TILES = [
     { name:'흙',        cost:1, color:'#c68660', art:'assets/mine/tiles/t00.webp' },
@@ -43,21 +43,56 @@
     { name:'모래시계',  cost:1, color:'#bc8f52', art:'assets/mine/tiles/t13.webp' },
     { name:'수상한 알', cost:2, color:'#a782b5', art:'assets/mine/tiles/t14.webp' },
     { name:'황금 버섯', cost:1, color:'#e8ac32', art:'assets/mine/tiles/t15.webp' },
-    { name:'자석',      cost:1, color:'#49739f', art:'assets/mine/tiles/t16.webp' }
+    { name:'자석',      cost:1, color:'#49739f', art:'assets/mine/tiles/t16.webp' },
+    { name:'못 부수는 바위', cost:0, blocked:true, color:'#5a5f7a', art:'assets/mine/tiles/t17.webp' },
+    { name:'흐르는 용암', cost:4, color:'#f08a2e', art:'assets/mine/tiles/t18.webp' },
+    { name:'열쇠',      cost:1, color:'#e8b43a', art:'assets/mine/tiles/t19.webp' },
+    { name:'잠긴 보물상자', cost:2, color:'#9a7bd0', art:'assets/mine/tiles/t20.webp' },
+    { name:'끈적 거미줄', cost:1, color:'#b8a8d8', art:'assets/mine/tiles/t21.webp' }
   ];
   var TILE_FX = ['', '', '', '', '에너지 회복', '주변 채굴', '무료 이동', '보석 2~6개', '에너지 +10',
     '일반 원석과 무지개 원석 1개 동시 획득', '3~7층 하강', '진행 방향으로 2칸 활주', '비용 6',
-    '재능 완충', '30%로 유물, 그 외 보석 2개', '최대 에너지 +5', '반경 2칸 광물 수집'];
+    '재능 완충', '30%로 유물, 그 외 보석 2개', '최대 에너지 +5', '반경 2칸 광물 수집',
+    '채굴 불가 · 우회 필요', '2턴마다 인접 칸 확산 · 얼음에 굳음', '열쇠 획득',
+    '열쇠 필요 · 고급 보상', '다음 채굴 비용 +1'];
 
   /* ---------- 지역 6 ---------- */
+  /* gimmicks = 그 지역에 배치하는 기믹 메타(rock·lava·key·web). 새싹 광산(0)은 기존 지형 그대로 */
   var REGIONS = [
-    { name:'새싹 광산',   bg:'assets/mine/bg_0.webp', shade:'#553e34', tint:'#f6ecd6' },
-    { name:'반딧불 동굴', bg:'assets/mine/bg_1.webp', shade:'#18483e', tint:'#e3f4ee' },
-    { name:'수정 광산',   bg:'assets/mine/bg_2.webp', shade:'#393863', tint:'#eee6fb' },
-    { name:'잊혀진 유적', bg:'assets/mine/bg_3.webp', shade:'#714526', tint:'#f8ecd8' },
-    { name:'마그마 동굴', bg:'assets/mine/bg_4.webp', shade:'#772a29', tint:'#fbe6da' },
-    { name:'별빛 심연',   bg:'assets/mine/bg_5.webp', shade:'#251941', tint:'#e6e2fb' }
+    { name:'새싹 광산',   bg:'assets/mine/bg_0.webp', shade:'#553e34', tint:'#f6ecd6', gimmicks:[] },
+    { name:'반딧불 동굴', bg:'assets/mine/bg_1.webp', shade:'#18483e', tint:'#e3f4ee', gimmicks:['web','rock'] },
+    { name:'수정 광산',   bg:'assets/mine/bg_2.webp', shade:'#393863', tint:'#eee6fb', gimmicks:['rock','key'] },
+    { name:'잊혀진 유적', bg:'assets/mine/bg_3.webp', shade:'#714526', tint:'#f8ecd8', gimmicks:['rock','key'], rockName:'유적 석벽' },
+    { name:'마그마 동굴', bg:'assets/mine/bg_4.webp', shade:'#772a29', tint:'#fbe6da', gimmicks:['lava','rock'] },
+    { name:'별빛 심연',   bg:'assets/mine/bg_5.webp', shade:'#251941', tint:'#e6e2fb', gimmicks:['rock','lava','key','web'] }
   ];
+
+  /* ---------- 지역 기믹 4종 (t17~t21) 수치 — 여기만 고치면 된다 ----------
+     · rock:   한 줄 최대 2칸 · 3연속 금지 · 지역 첫 줄/0~3m 금지. probByZone 은 칸마다 놓일 확률
+     · lava:   비용 4 · 2턴마다 상하좌우 빈칸(6)/흙(0)으로 확산 · 1회 최대 2칸 · 50m 구간당 12칸 상한
+                · 한 줄 위험 칸(용암 t12/t18 + 바위 t17) 4칸 이상이 되는 확산 금지 · 얼음(t11) 인접 시 돌(t01)로 굳음
+     · keyChest: 열쇠(19) 비용 1 · 잠긴 보물상자(20) 비용 2 · 보석 4~8 + 일반 원석 1~2(S.loot)
+                · 25% 확률로 유물 1 또는 무지개 원석 1 · 같은 50m 구간에서 열쇠가 위쪽(작은 j) 줄
+     · web:    끈적 거미줄(21) 비용 1 · 다음 유료 채굴 1칸 비용 +1 · 한 줄 최대 1칸 */
+  var GIMMICK = {
+    rock:     { maxPerRow:2, probByZone:[0, 0.03, 0.055, 0.055, 0.065, 0.075] },
+    lava:     { cost:4, spreadEvery:2, maxPerTurn:2, blockCap:12, maxDangerPerRow:3,
+                rowChanceByZone:[0, 0, 0, 0, 0.10, 0.14] },
+    keyChest: { zones:[2, 3, 5], pairsPerBlock:2, gemMin:4, gemMax:8, oreMin:1, oreMax:2, bonusChance:0.25 },
+    web:      { cost:1, rowChanceByZone:[0, 0.12, 0, 0, 0, 0.14] }
+  };
+
+  /* ---------- 지역별 원석 확률 — 계단식 (2026-12-20) ----------
+     zone(j) 0~5 — 깊어질수록 일반 원석(t3)과 무지개 전환(t9)이 계단처럼 오른다.
+     · oreByZone:  row(j) 기본 분포에서 보석(t3)이 차지하는 확률 폭. 줄어든 폭(0.13 − oreP)은 흙(t0)·돌(t1)에
+                   기존 비율(38:20)대로 배분한다.
+     · rainByZone: 일반 원석을 캘 때 무지개 원석(t9)으로 바뀔 확률.
+                   재능 11(별을 읽는 자) 보유 시 Math.max(zoneRainP, TP(11).rainbow) 로 재능 보너스가 손해 보지 않게 한다.
+     · zone 5(별빛 심연)는 예전 고정값(13% · 12%)과 같아 가장 깊은 지역의 체감은 그대로다. */
+  var ORE_CURVE = {
+    oreByZone:  [0.04, 0.06, 0.085, 0.105, 0.12, 0.13],
+    rainByZone: [0.02, 0.04, 0.07, 0.09, 0.11, 0.12]
+  };
 
   /* ---------- 쉼터 강화 9종 ---------- */
   var BOOSTS = [
@@ -364,8 +399,8 @@
   }
 
   root.MineData = {
-    TALENTS: TALENTS, TILES: TILES, TILE_FX: TILE_FX, REGIONS: REGIONS,
-    BOOSTS: BOOSTS, ACC: ACC, RELIC: RELIC,
+    TALENTS: TALENTS, TILES: TILES, TILE_FX: TILE_FX, REGIONS: REGIONS, GIMMICK: GIMMICK,
+    BOOSTS: BOOSTS, ACC: ACC, RELIC: RELIC, ORE_CURVE: ORE_CURVE,
     MAT_NAMES: MAT_NAMES, RECIPES: RECIPES, cost: cost,
     costOf: function(t, lv){ return cost(t, lv); },
     MINE_SELL: { order: MINE_SELL_ORDER, prices: MINE_SELL_PRICES, mats: MINE_SELL_MATS },

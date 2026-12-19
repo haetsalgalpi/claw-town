@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""🛒 클로 타운 상점 — 판매 탭(정원 재료 + 광산 재료) 검증.
+"""🛒 클로 타운 상점 — 판매 탭(정원 재료 + 광산 재료 · 수량 직접 입력) 검증.
 
   python3 scripts/check_shop_sell.py                  # 로컬 (저장소 루트 정적 서버 · 외부 요청/클라우드 쓰기 차단)
   python3 scripts/check_shop_sell.py live [URL]       # 라이브 (기본 https://haetsalgalpi.github.io/claw-town/)
 
 검증 항목
-  a) 상점 카테고리 탭에 '💰 판매'가 생기고, 판매 탭이 모바일(390×844)·PC(1280×800)에서 깨짐 없이 열린다.
+  a) 상점 카테고리 탭에 '💰 판매'가 생기고, 판매 탭이 모바일(390×844)·PC(1280×800)에서 깨짐·가로 넘침 없이 열린다.
   b) 판매 탭에 정원 재료 3종(몽글솜 5·실타래 8·자투리 원단 12)과 광산 재료 2종(일반 원석 4·무지개 원석 30)이
-     아이콘·보유 수량·개당 판매가·1개/10개/전부 버튼과 함께 보인다.
-  c) 실제 판매: 재료가 정확히 줄고 코인이 정확히 늘어난다(정원 재료는 workshop.stock, 광산 재료는 mine.ore/rainbow).
-  d) 보유 0개면 버튼 비활성, 초과·0·음수·별빛 단추·별빛 보석·유물·도안 조각 요청은 거부, 연타에도 한 번만 팔린다.
-  e) 새로고침 뒤에도 저장 유지. 정원 판매 시트(#gdSellBtn)와 같은 데이터로 연동된다.
-  f) 영어(i18n) 전환 시 탭·섹션·카드·버튼·토스트가 모두 영어로 나오고 한글이 남지 않는다.
-  g) 콘솔 오류·페이지 오류 0건, 깨진 이미지 0건, 가로 Overflow 없음.
+     아이콘·보유 수량·개당 판매가와 − / 숫자 입력칸 / + / 최대 + 판매(+N🪙) 버튼으로 보인다.
+  c) 수량 직접 입력: 숫자를 넣으면 미리 보기(+N🪙)가 바로 바뀌고, 보유 수량을 넘으면 자동 클램핑,
+     0·음수·빈 값은 판매 버튼을 잠그며 포커스를 벗어나면 1로 맞춘다. +/−/최대 버튼이 1~보유 수량 안에서 움직인다.
+  d) 실제 판매: 입력한 수량만큼 재료가 정확히 줄고 코인이 정확히 늘어난다(정원 재료는 workshop.stock, 광산 재료는 mine.ore/rainbow).
+     보유 0개면 입력칸·버튼이 모두 비활성. 초과·0·음수·별빛 단추·별빛 보석·유물·도안 조각 요청은 거부, 연타에도 한 번만 팔린다.
+  e) 구매 정가 7·11·16(추천 특가 −25% → 5·8·12)이 판매가 5·8·12와 같거나 높아 사서 되팔아도 차익이 없다.
+  f) 새로고침 뒤에도 저장 유지. 정원 판매 시트(#gdSellBtn · 1개/10개/전부)와 같은 데이터로 연동된다.
+  g) 영어(i18n) 전환 시 탭·섹션·카드·수량 버튼·최대·판매·토스트가 모두 영어로 나오고 한글이 남지 않는다.
+  h) 콘솔 오류·페이지 오류 0건, 깨진 이미지 0건, 가로 Overflow 없음.
 """
 import json
 import mimetypes
@@ -31,7 +34,10 @@ BASE = (sys.argv[2] if LIVE and len(sys.argv) > 2 else "https://haetsalgalpi.git
 OUT = os.path.join(ROOT, "screenshots", "shop_sell", "live" if LIVE else "local")
 os.makedirs(OUT, exist_ok=True)
 
+# 판매 단가 — js/garden-data.js SELL_PRICES · js/mine-data.js MINE_SELL
 PRICES = {"cotton": 5, "thread": 8, "cloth": 12, "ore": 4, "rainbow": 30}
+# 상점 구매 정가 — js/workshop-data.js materialShop [단가, 한도]
+BUY = {"cotton": 7, "thread": 11, "cloth": 16}
 NAMES = {"cotton": "몽글솜", "thread": "실타래", "cloth": "자투리 원단", "ore": "일반 원석", "rainbow": "무지개 원석"}
 EN_NAMES = {"cotton": "Soft Fluff", "thread": "Yarn Ball", "cloth": "Cloth Scrap", "ore": "Regular Ore", "rainbow": "Rainbow Ore"}
 ALL_KEYS = ["cotton", "thread", "cloth", "ore", "rainbow"]
@@ -198,17 +204,28 @@ def tab_snapshot(page):
     return page.evaluate("""() => {
       const host = document.getElementById('shopProducts');
       host.scrollIntoView({ block: 'start' });
+      const size = el => { const r = el.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; };
+      const btn = b => b ? { text: b.innerText.replace(/\\s+/g, ' ').trim(), disabled: b.disabled,
+                              aria: b.getAttribute('aria-label') || '', size: size(b) } : null;
       const cards = Array.from(host.querySelectorAll('.shop-sell-card')).map(c => {
         const im = c.querySelector('.shop-sell-art img');
+        const inp = c.querySelector('.shop-qty-input');
         return {
           mat: c.dataset.sellMat,
+          price: Number(c.dataset.price),
+          haveAttr: Number(c.dataset.have),
+          empty: c.classList.contains('is-empty'),
           text: c.innerText.replace(/\\s+/g, ' ').trim(),
           have: (c.querySelector('.shop-sell-have')||{}).textContent || '',
           art: !!im, artOk: im ? (im.complete && im.naturalWidth > 0) : false,
-          btns: Array.from(c.querySelectorAll('[data-mr="sell-mat"]')).map(b => ({
-            qty: b.dataset.qty, text: b.innerText.replace(/\\s+/g, ' ').trim(), disabled: b.disabled,
-            w: Math.round(b.getBoundingClientRect().width), h: Math.round(b.getBoundingClientRect().height)
-          }))
+          input: inp ? { value: inp.value, min: inp.getAttribute('min'), max: inp.getAttribute('max'),
+                         type: inp.type, disabled: inp.disabled, aria: inp.getAttribute('aria-label') || '', size: size(inp) } : null,
+          minus: btn(c.querySelector('[data-mr="sell-step"][data-step="-1"]')),
+          plus: btn(c.querySelector('[data-mr="sell-step"][data-step="1"]')),
+          max: btn(c.querySelector('[data-mr="sell-max"]')),
+          go: btn(c.querySelector('.shop-sell-go')),
+          gain: (c.querySelector('.shop-sell-gain')||{}).textContent || '',
+          legacyBtns: c.querySelectorAll('[data-mr="sell-mat"][data-qty]').length,
         };
       });
       const tabs = Array.from(document.querySelectorAll('#shopCats .shop-cat')).map(b => ({
@@ -232,9 +249,50 @@ def tab_snapshot(page):
     }""")
 
 
-def click_sell(page, mat, qty):
-    page.click('#shopProducts [data-mr="sell-mat"][data-v="%s"][data-qty="%s"]' % (mat, qty))
-    page.wait_for_timeout(260)
+def card_by_mat(snap, mat):
+    for c in snap["cards"]:
+        if c["mat"] == mat:
+            return c
+    return None
+
+
+def income(price, qty):
+    return "(+%s🪙)" % format(price * qty, ",")
+
+
+def input_sel(mat):
+    return '#shopProducts .shop-sell-card[data-sell-mat="%s"] .shop-qty-input' % mat
+
+
+def card_sel(mat):
+    return '#shopProducts .shop-sell-card[data-sell-mat="%s"]' % mat
+
+
+def set_qty(page, mat, value):
+    """숫자 입력칸에 직접 입력 (input 이벤트 발생 · 판매는 누르지 않음)."""
+    loc = page.locator(input_sel(mat))
+    loc.fill(str(value))
+    page.wait_for_timeout(140)
+
+
+def blur_qty(page, mat):
+    page.evaluate("(sel) => { const el = document.querySelector(sel); if (el) el.blur(); }", input_sel(mat))
+    page.wait_for_timeout(140)
+
+
+def click_step(page, mat, step):
+    page.click('%s [data-mr="sell-step"][data-step="%s"]' % (card_sel(mat), step))
+    page.wait_for_timeout(140)
+
+
+def click_max(page, mat):
+    page.click('%s [data-mr="sell-max"]' % card_sel(mat))
+    page.wait_for_timeout(140)
+
+
+def click_go(page, mat):
+    page.click('%s .shop-sell-go' % card_sel(mat))
+    page.wait_for_timeout(280)
 
 
 def expect_sale(page, mat, qty_label, amount, before):
@@ -243,13 +301,6 @@ def expect_sale(page, mat, qty_label, amount, before):
     ok = after[mat] == before[mat] - amount and after["coins"] == before["coins"] + amount * price
     return check("판매 %s %s: %d→%d, 코인 %d→%d (+%d)" % (NAMES[mat], qty_label, before[mat], after[mat],
                  before["coins"], after["coins"], amount * price), ok, {"after": after}), after
-
-
-def card_by_mat(snap, mat):
-    for c in snap["cards"]:
-        if c["mat"] == mat:
-            return c
-    return None
 
 
 def mobile_flow(b):
@@ -279,61 +330,163 @@ def mobile_flow(b):
     check("카드 5종(정원 3 + 광산 2)", [c["mat"] for c in snap["cards"]] == ALL_KEYS, [c["mat"] for c in snap["cards"]])
     check("카드마다 아이콘·이름·보유·개당 판매가 표시",
           all(c["art"] and c["artOk"] for c in snap["cards"]) and
-          all(x in snap["cards"][0]["text"] for x in ["몽글솜", "보유 25개", "5🪙"]) and
-          all(x in snap["cards"][1]["text"] for x in ["실타래", "보유 13개", "8🪙"]) and
-          all(x in snap["cards"][2]["text"] for x in ["자투리 원단", "보유 7개", "12🪙"]) and
-          all(x in snap["cards"][3]["text"] for x in ["일반 원석", "보유 34개", "4🪙"]) and
-          all(x in snap["cards"][4]["text"] for x in ["무지개 원석", "보유 6개", "30🪙"]),
+          all(x in snap["cards"][i]["text"] for i, k in enumerate(ALL_KEYS) for x in [NAMES[k], "보유 %d개" % ([25, 13, 7, 34, 6][i]), "개당 %d🪙" % PRICES[k]]),
           [c["text"] for c in snap["cards"]])
-    check("카드마다 1개 / 10개 / 전부 버튼 3개", all([b["qty"] for b in c["btns"]] == ["1", "10", "all"] for c in snap["cards"]),
-          [[b["qty"] for b in c["btns"]] for c in snap["cards"]])
-    check("버튼 터치 크기(너비 ≥ 60, 높이 ≥ 40)", all(bt["w"] >= 60 and bt["h"] >= 40 for c in snap["cards"] for bt in c["btns"]),
-          [[bt["w"], bt["h"]] for c in snap["cards"] for bt in c["btns"]])
-    check("10개 미만(자투리 원단 7 · 무지개 원석 6)만 '10개' 비활성",
-          [[bt["disabled"] for bt in c["btns"]] for c in snap["cards"]] ==
-          [[False, False, False], [False, False, False], [False, True, False], [False, False, False], [False, True, False]],
-          [[bt["qty"], bt["disabled"]] for c in snap["cards"] for bt in c["btns"]])
+    check("단가는 js/garden-data.js SELL_PRICES·mine-data.js MINE_SELL 과 일치",
+          [c["price"] for c in snap["cards"]] == [PRICES[k] for k in ALL_KEYS], [c["price"] for c in snap["cards"]])
+    # 판매가 < 구매 정가·추천 특가(−25%) — 사서 되팔아도 차익 없음
+    econ = page.evaluate("""() => {
+      const sell = GardenData.SELL_PRICES, shop = WorkshopData.materialShop, out = {};
+      for (const k of ['cotton', 'thread', 'cloth']) {
+        out[k] = { sell: sell[k], buy: shop[k][0], limit: shop[k][1], deal: WorkshopCore.recommendPrice(k) };
+      }
+      out.mine = { ore: MineData.MINE_SELL.prices.ore, rainbow: MineData.MINE_SELL.prices.rainbow };
+      return out;
+    }""")
+    S["m_econ"] = econ
+    check("구매 정가 = workshop-data materialShop (%s)" % " / ".join("%s %d" % (k, BUY[k]) for k in ("cotton", "thread", "cloth")),
+          all(econ[k]["buy"] == BUY[k] for k in BUY), econ)
+    check("판매가 ≤ 구매 정가·추천 특가(25%% 할인) → 차익 없음 (판매 %d/%d/%d ≤ 특가 %d/%d/%d < 정가 %d/%d/%d)" % tuple(
+        [PRICES[k] for k in ("cotton", "thread", "cloth")] + [econ[k]["deal"] for k in ("cotton", "thread", "cloth")] +
+        [econ[k]["buy"] for k in ("cotton", "thread", "cloth")]),
+          all(0 < econ[k]["sell"] <= econ[k]["deal"] < econ[k]["buy"] for k in ("cotton", "thread", "cloth")) and
+          econ["mine"] == {"ore": 4, "rainbow": 30}, econ)
+
+    # 수량 직접 입력 UI 구조
+    check("카드마다 − · 숫자 입력칸 · + · 최대 · 판매 버튼 존재 (옛 1개/10개/전부 버튼 없음)",
+          all(c["input"] and c["minus"] and c["plus"] and c["max"] and c["go"] and c["legacyBtns"] == 0 for c in snap["cards"]),
+          [{"mat": c["mat"], "input": bool(c["input"]), "legacy": c["legacyBtns"]} for c in snap["cards"]])
+    check("입력칸: type=number · min=1 · max=보유 수량 · 기본값 1 · aria-label '판매 수량'",
+          all(c["input"]["type"] == "number" and c["input"]["min"] == "1" and c["input"]["max"] == str([25, 13, 7, 34, 6][i]) and
+              c["input"]["value"] == "1" and c["input"]["aria"] == "판매 수량" for i, c in enumerate(snap["cards"])),
+          [c["input"] for c in snap["cards"]])
+    check("버튼 문구: − / + / 최대 / 판매 (+N🪙) · 기본 미리 보기 = 단가",
+          all(c["minus"]["text"] == "−" and c["plus"]["text"] == "+" and c["max"]["text"] == "최대" and
+              c["go"]["text"] == "판매 " + income(PRICES[c["mat"]], 1) and c["gain"] == income(PRICES[c["mat"]], 1)
+              for c in snap["cards"]),
+          [[c["minus"]["text"], c["plus"]["text"], c["max"]["text"], c["go"]["text"], c["gain"]] for c in snap["cards"]])
+    check("초기 상태: 기본값 1이라 − 비활성 · +·최대·판매 활성",
+          all(c["minus"]["disabled"] and not c["plus"]["disabled"] and not c["max"]["disabled"] and not c["go"]["disabled"] for c in snap["cards"]),
+          [[c["minus"]["disabled"], c["plus"]["disabled"], c["max"]["disabled"], c["go"]["disabled"]] for c in snap["cards"]])
+    check("버튼 터치 크기(높이 ≥ 40 · −/+ 너비 ≥ 30 · 최대 너비 ≥ 34 · 판매 너비 ≥ 70)",
+          all(c["minus"]["size"][1] >= 40 and c["plus"]["size"][1] >= 40 and c["max"]["size"][1] >= 40 and c["go"]["size"][1] >= 40 and
+              c["minus"]["size"][0] >= 30 and c["plus"]["size"][0] >= 30 and c["max"]["size"][0] >= 34 and c["go"]["size"][0] >= 70
+              for c in snap["cards"]),
+          [[c["mat"], c["minus"]["size"], c["plus"]["size"], c["max"]["size"], c["go"]["size"]] for c in snap["cards"]])
     check("모바일 가로 넘침 없음 · 깨진 이미지 0", not snap["overflowX"] and not snap["hostOverflowX"] and not snap["broken"],
           {"overflowX": snap["overflowX"], "hostOverflowX": snap["hostOverflowX"], "broken": snap["broken"]})
     check("지갑 표시 = 보유 코인 100", snap["wallet"].replace(",", "") == "100" and "보유 코인" in snap["sub"] + " 보유 코인", {"wallet": snap["wallet"], "sub": snap["sub"]})
 
-    # 정원 재료 판매
-    before = read_state(page)
-    click_sell(page, "cotton", "1")
-    expect_sale(page, "cotton", "1개", 1, before)
-    check("판매 직후 카드 보유 수량·지갑 갱신", "보유 24개" in card_by_mat(tab_snapshot(page), "cotton")["text"] and read_state(page)["shopCoins"].replace(",", "") == str(read_state(page)["coins"]),
-          {"card": card_by_mat(tab_snapshot(page), "cotton")["text"], "shopCoins": read_state(page)["shopCoins"]})
-    before = read_state(page)
-    click_sell(page, "thread", "10")
-    expect_sale(page, "thread", "10개", 10, before)
-    before = read_state(page)
-    click_sell(page, "cloth", "all")
-    expect_sale(page, "cloth", "전부", 7, before)
+    # ── 수량 직접 입력 동작 — 판매 전 미리 보기·클램핑·가드
+    set_qty(page, "cotton", 7)
+    c = card_by_mat(tab_snapshot(page), "cotton")
+    check("직접 입력 7 → 판매 전 미리 보기 (+%d🪙) 실시간 갱신" % (7 * PRICES["cotton"]),
+          c["input"]["value"] == "7" and c["gain"] == income(PRICES["cotton"], 7) and c["go"]["text"] == "판매 " + income(PRICES["cotton"], 7) and not c["go"]["disabled"],
+          {"input": c["input"]["value"], "gain": c["gain"], "go": c["go"]})
+    shot(page, "m02c_qty_typed")
 
-    # 광산 재료 판매
+    set_qty(page, "cotton", 999)
+    c = card_by_mat(tab_snapshot(page), "cotton")
+    check("보유 초과 999 입력 → 최대 보유 25로 자동 클램핑 · 미리 보기 (+%d🪙) · +·최대 비활성" % (25 * PRICES["cotton"]),
+          c["input"]["value"] == "25" and c["gain"] == income(PRICES["cotton"], 25) and c["plus"]["disabled"] and c["max"]["disabled"] and not c["minus"]["disabled"] and not c["go"]["disabled"],
+          {"input": c["input"]["value"], "gain": c["gain"], "plus": c["plus"]["disabled"], "max": c["max"]["disabled"]})
+
+    set_qty(page, "cotton", 0)
+    c = card_by_mat(tab_snapshot(page), "cotton")
+    check("0 입력 → 미리 보기 (+0🪙) · 판매 비활성", c["gain"] == "(+0🪙)" and c["go"]["disabled"], {"input": c["input"]["value"], "gain": c["gain"], "go": c["go"]["disabled"]})
+    blur_qty(page, "cotton")
+    c = card_by_mat(tab_snapshot(page), "cotton")
+    check("0 입력 후 포커스 아웃 → 1로 보정 · 판매 활성", c["input"]["value"] == "1" and c["gain"] == income(PRICES["cotton"], 1) and not c["go"]["disabled"],
+          {"input": c["input"]["value"], "gain": c["gain"], "go": c["go"]["disabled"]})
+
+    set_qty(page, "cotton", -3)
+    c = card_by_mat(tab_snapshot(page), "cotton")
+    check("음수(-3) 입력 → 판매 비활성 · 미리 보기 (+0🪙)", c["go"]["disabled"] and c["gain"] == "(+0🪙)", {"input": c["input"]["value"], "gain": c["gain"], "go": c["go"]["disabled"]})
+    blur_qty(page, "cotton")
+    c = card_by_mat(tab_snapshot(page), "cotton")
+    check("음수 입력 후 포커스 아웃 → 1로 보정", c["input"]["value"] == "1" and not c["go"]["disabled"], {"input": c["input"]["value"], "go": c["go"]["disabled"]})
+
+    set_qty(page, "cotton", "")
+    c = card_by_mat(tab_snapshot(page), "cotton")
+    check("빈 값 → 판매 비활성 · 미리 보기 (+0🪙)", c["go"]["disabled"] and c["gain"] == "(+0🪙)", {"input": c["input"]["value"], "gain": c["gain"], "go": c["go"]["disabled"]})
+    blur_qty(page, "cotton")
+    c = card_by_mat(tab_snapshot(page), "cotton")
+    check("빈 값 후 포커스 아웃 → 1로 보정", c["input"]["value"] == "1" and not c["go"]["disabled"], {"input": c["input"]["value"], "go": c["go"]["disabled"]})
+
+    # − / + / 최대 버튼
+    click_step(page, "cotton", 1)
+    c = card_by_mat(tab_snapshot(page), "cotton")
+    check("+ 버튼: 1 → 2 · 미리 보기 (+%d🪙)" % (2 * PRICES["cotton"]), c["input"]["value"] == "2" and c["gain"] == income(PRICES["cotton"], 2),
+          {"input": c["input"]["value"], "gain": c["gain"]})
+    click_step(page, "cotton", 1)
+    click_step(page, "cotton", -1)
+    c = card_by_mat(tab_snapshot(page), "cotton")
+    check("+ 두 번 · − 한 번: 2로 돌아옴", c["input"]["value"] == "2" and c["gain"] == income(PRICES["cotton"], 2),
+          {"input": c["input"]["value"], "gain": c["gain"]})
+    click_max(page, "cotton")
+    c = card_by_mat(tab_snapshot(page), "cotton")
+    check("최대 버튼: 보유 25를 입력칸에 채움 · 미리 보기 (+%d🪙) · +·최대 비활성" % (25 * PRICES["cotton"]),
+          c["input"]["value"] == "25" and c["gain"] == income(PRICES["cotton"], 25) and c["plus"]["disabled"] and c["max"]["disabled"] and not c["minus"]["disabled"],
+          {"input": c["input"]["value"], "gain": c["gain"]})
+    click_step(page, "cotton", -1)
+    c = card_by_mat(tab_snapshot(page), "cotton")
+    check("− 버튼: 25 → 24", c["input"]["value"] == "24" and c["gain"] == income(PRICES["cotton"], 24),
+          {"input": c["input"]["value"], "gain": c["gain"]})
+
+    # ── 실제 판매 — 정원 재료
     before = read_state(page)
-    click_sell(page, "ore", "1")
-    expect_sale(page, "ore", "1개", 1, before)
+    set_qty(page, "cotton", 7)
+    click_go(page, "cotton")
+    expect_sale(page, "cotton", "직접 입력 7개", 7, before)
+    snap_after = tab_snapshot(page)
+    c = card_by_mat(snap_after, "cotton")
+    check("판매 직후 카드 보유 수량·지갑 갱신 · 입력칸 기본값 1로 초기화",
+          "보유 18개" in c["text"] and c["input"]["value"] == "1" and c["gain"] == income(PRICES["cotton"], 1) and
+          read_state(page)["shopCoins"].replace(",", "") == str(read_state(page)["coins"]),
+          {"card": c["text"], "input": c["input"]["value"], "shopCoins": read_state(page)["shopCoins"]})
+
     before = read_state(page)
-    click_sell(page, "ore", "10")
-    expect_sale(page, "ore", "10개", 10, before)
+    set_qty(page, "thread", 10)
+    click_go(page, "thread")
+    expect_sale(page, "thread", "직접 입력 10개", 10, before)
+
     before = read_state(page)
-    click_sell(page, "rainbow", "all")
-    expect_sale(page, "rainbow", "전부", 6, before)
+    click_max(page, "cloth")
+    c = card_by_mat(tab_snapshot(page), "cloth")
+    check("자투리 원단 최대 → 7 · 미리 보기 (+%d🪙)" % (7 * PRICES["cloth"]), c["input"]["value"] == "7" and c["gain"] == income(PRICES["cloth"], 7),
+          {"input": c["input"]["value"], "gain": c["gain"]})
+    click_go(page, "cloth")
+    expect_sale(page, "cloth", "최대 7개", 7, before)
+
+    # ── 실제 판매 — 광산 재료
+    before = read_state(page)
+    set_qty(page, "ore", 3)
+    click_go(page, "ore")
+    expect_sale(page, "ore", "직접 입력 3개", 3, before)
+
+    before = read_state(page)
+    click_max(page, "rainbow")
+    click_go(page, "rainbow")
+    expect_sale(page, "rainbow", "최대 6개", 6, before)
 
     snap = tab_snapshot(page)
     S["m_after_sales"] = snap
     shot(page, "m03_sell_tab_after_sales")
-    check("자투리 원단 0개 → 버튼 3개 모두 비활성", all(b["disabled"] for b in card_by_mat(snap, "cloth")["btns"]),
-          card_by_mat(snap, "cloth")["btns"])
-    check("무지개 원석 0개 → 버튼 3개 모두 비활성", all(b["disabled"] for b in card_by_mat(snap, "rainbow")["btns"]),
-          card_by_mat(snap, "rainbow")["btns"])
-    check("일반 원석 23개 남음 → 10개·1개 활성", [b["disabled"] for b in card_by_mat(snap, "ore")["btns"]] == [False, False, False],
-          card_by_mat(snap, "ore")["btns"])
+    c = card_by_mat(snap, "cloth")
+    check("자투리 원단 0개 → 입력칸 0·비활성, −·+·최대·판매 모두 비활성",
+          c["input"]["value"] == "0" and c["input"]["disabled"] and c["minus"]["disabled"] and c["plus"]["disabled"] and c["max"]["disabled"] and c["go"]["disabled"] and "보유 0개" in c["text"],
+          {"input": c["input"], "go": c["go"]})
+    c = card_by_mat(snap, "rainbow")
+    check("무지개 원석 0개 → 입력칸 0·비활성, −·+·최대·판매 모두 비활성",
+          c["input"]["value"] == "0" and c["input"]["disabled"] and c["minus"]["disabled"] and c["plus"]["disabled"] and c["max"]["disabled"] and c["go"]["disabled"] and "보유 0개" in c["text"],
+          {"input": c["input"], "go": c["go"]})
+    c = card_by_mat(snap, "ore")
+    check("일반 원석 31개 남음 → 입력칸 1·전부 활성", c["input"]["value"] == "1" and not c["input"]["disabled"] and not c["go"]["disabled"],
+          c["input"])
     check("헤더 코인·판매 탭 지갑 표시 일치", snap["wallet"].replace(",", "") == str(read_state(page)["coins"]),
           {"wallet": snap["wallet"], "coins": read_state(page)["coins"]})
 
-    # 새로고침 저장 유지
+    # ── 새로고침 저장 유지
     coins_before_reload = read_state(page)["coins"]
     page.reload(wait_until="load")
     page.wait_for_timeout(2400)
@@ -341,19 +494,22 @@ def mobile_flow(b):
     st_reload = read_state(page)
     S["m_after_reload"] = st_reload
     check("새로고침 뒤 코인·재료·광산 원석 저장 유지",
-          st_reload["coins"] == coins_before_reload and st_reload["cotton"] == 24 and st_reload["thread"] == 3 and
-          st_reload["cloth"] == 0 and st_reload["ore"] == 23 and st_reload["rainbow"] == 0 and
+          st_reload["coins"] == coins_before_reload and st_reload["cotton"] == 18 and st_reload["thread"] == 3 and
+          st_reload["cloth"] == 0 and st_reload["ore"] == 31 and st_reload["rainbow"] == 0 and
           st_reload["button"] == 5 and st_reload["gem"] == 2 and st_reload["relic"] == 2, st_reload)
     open_shop(page)
     click_tab(page, "sell")
     snap_reload = tab_snapshot(page)
     S["m_sell_after_reload"] = snap_reload
-    check("새로고침 뒤 판매 탭 표시(몽글솜 24 · 일반 원석 23 · 지갑 일치)",
-          "보유 24개" in card_by_mat(snap_reload, "cotton")["text"] and
-          "보유 23개" in card_by_mat(snap_reload, "ore")["text"] and
+    c_cot = card_by_mat(snap_reload, "cotton")
+    c_ore = card_by_mat(snap_reload, "ore")
+    check("새로고침 뒤 판매 탭 표시(몽글솜 18 · 일반 원석 31 · 원단 0 비활성 · 지갑 일치)",
+          "보유 18개" in c_cot["text"] and "보유 31개" in c_ore["text"] and
+          c_cot["input"]["max"] == "18" and c_ore["input"]["max"] == "31" and
+          card_by_mat(snap_reload, "cloth")["input"]["value"] == "0" and card_by_mat(snap_reload, "cloth")["input"]["disabled"] and
           snap_reload["wallet"].replace(",", "") == str(coins_before_reload), snap_reload["wallet"])
 
-    # 가드: 초과·0·음수·별빛 단추·보석·유물·없는 재료
+    # ── 가드: 초과·0·음수·별빛 단추·보석·유물·없는 재료
     guard = page.evaluate("""() => {
       const out = {};
       const g = ClawTown.game;
@@ -378,19 +534,35 @@ def mobile_flow(b):
           all(guard[k] == 0 for k in ("over", "zero", "neg", "cloth", "rainbow", "button", "gem", "relic", "piece", "unknown")) and
           guard["before"] == guard["after"], guard)
 
-    # 연타: 전부 버튼 3연속 클릭 → 한 번만 판매
+    # ── 연타: 판매 버튼 3연속 클릭 → 한 번만 판매
     before = read_state(page)
+    click_max(page, "thread")   # 실타래 3개
     page.evaluate("""() => {
-      const b = document.querySelector('#shopProducts [data-mr="sell-mat"][data-v="thread"][data-qty="all"]');
+      const b = document.querySelector('#shopProducts .shop-sell-card[data-sell-mat="thread"] .shop-sell-go');
       b.click(); b.click(); b.click();
     }""")
-    page.wait_for_timeout(300)
+    page.wait_for_timeout(320)
     after = read_state(page)
     S["m_double"] = {"before": before, "after": after}
-    check("연타(전부 3연속 클릭) → 한 번만 판매",
+    check("연타(판매 버튼 3연속 클릭) → 한 번만 판매 (실타래 3→0, +%d)" % (3 * PRICES["thread"]),
           before["thread"] == 3 and after["thread"] == 0 and after["coins"] == before["coins"] + 3 * PRICES["thread"], S["m_double"])
 
-    # 정원 판매 시트와 100% 연동
+    # ClawGarden.sell 숫자 인자·'all' 호환
+    compat = page.evaluate("""() => {
+      const g = ClawTown.game;
+      g.state.workshop.stock.thread = 2; g.writeProfile(); ClawGarden.render();
+      const c0 = g.state.coins;
+      const one = ClawGarden.sell('thread', 1);
+      const mid = g.state.coins, left1 = g.state.workshop.stock.thread;
+      const all = ClawGarden.sell('thread', 'all');
+      return { one, mid, left1, all, left2: g.state.workshop.stock.thread, coins: g.state.coins, c0 };
+    }""")
+    S["m_compat"] = compat
+    check("ClawGarden.sell 숫자 인자·'all' 모두 호환 (+%d / +%d)" % (PRICES["thread"], PRICES["thread"]),
+          compat["one"] == PRICES["thread"] and compat["left1"] == 1 and compat["all"] == PRICES["thread"] and compat["left2"] == 0 and
+          compat["coins"] == compat["c0"] + 2 * PRICES["thread"], compat)
+
+    # ── 정원 판매 시트와 100% 연동
     page.evaluate("""() => {
       const g = ClawTown.game;
       g.state.workshop.stock.cotton = 12; g.state.workshop.stock.thread = 9;
@@ -400,8 +572,8 @@ def mobile_flow(b):
     open_shop(page)
     click_tab(page, "sell")
     before = read_state(page)
-    click_sell(page, "ore", "1")   # 상점에서 일반 원석 1개 판매
-    expect_sale(page, "ore", "1개", 1, before)
+    click_go(page, "ore")   # 상점에서 일반 원석 1개 판매 (기본값 1)
+    expect_sale(page, "ore", "기본값 1개", 1, before)
     page.evaluate("() => ClawGarden.open()")
     page.wait_for_timeout(600)
     dismiss(page)
@@ -412,27 +584,41 @@ def mobile_flow(b):
       const card = d.querySelector('.gd-sell-card[data-sell-mat="cotton"]');
       return { open: d.open, cotton: card ? card.innerText.replace(/\\s+/g, ' ').trim() : '',
                wallet: (document.getElementById('gdSellCoins')||{}).textContent || '',
-               mats: Array.from(d.querySelectorAll('.gd-sell-card')).map(c => c.dataset.sellMat) };
+               mats: Array.from(d.querySelectorAll('.gd-sell-card')).map(c => c.dataset.sellMat),
+               btns: Array.from(d.querySelectorAll('.gd-sell-card[data-sell-mat="cotton"] [data-sell]')).map(b => ({ qty: b.dataset.qty, text: b.innerText.replace(/\\s+/g, ' ').trim(), disabled: b.disabled })) };
     }""")
     S["m_garden_sheet"] = gd_snap
-    check("정원 판매 시트: 정원 3종 그대로 · 상점 판매와 같은 코인 잔고",
+    check("정원 판매 시트(#gdSellBtn) 그대로: 정원 3종 · 1개/10개/전부 버튼 · 새 단가 · 상점 판매와 같은 코인 잔고",
           gd_snap["open"] and gd_snap["mats"] == ["cotton", "thread", "cloth"] and
-          "보유 12개" in gd_snap["cotton"] and gd_snap["wallet"].replace(",", "") == str(read_state(page)["coins"]), gd_snap)
+          [b["qty"] for b in gd_snap["btns"]] == ["1", "10", "all"] and
+          "보유 12개" in gd_snap["cotton"] and ("개당 %d🪙" % PRICES["cotton"]) in gd_snap["cotton"] and
+          gd_snap["btns"][0]["text"] == "1개 +%d🪙" % PRICES["cotton"] and
+          gd_snap["btns"][1]["text"] == "10개 +%d🪙" % (10 * PRICES["cotton"]) and
+          gd_snap["btns"][2]["text"] == "전부 +%d🪙" % (12 * PRICES["cotton"]) and
+          gd_snap["wallet"].replace(",", "") == str(read_state(page)["coins"]), gd_snap)
     page.click('#gdSellList [data-sell="cotton"][data-qty="1"]')
     page.wait_for_timeout(280)
     st_mid = read_state(page)
-    check("정원 시트에서 몽글솜 1개 판매 → 코인 +5", st_mid["cotton"] == 11 and st_mid["coins"] == before["coins"] + PRICES["ore"] + PRICES["cotton"], st_mid)
+    check("정원 시트에서 몽글솜 1개 판매 → 코인 +%d" % PRICES["cotton"],
+          st_mid["cotton"] == 11 and st_mid["coins"] == before["coins"] + PRICES["ore"] + PRICES["cotton"], st_mid)
+    page.click('#gdSellList [data-sell="cotton"][data-qty="all"]')
+    page.wait_for_timeout(280)
+    st_all = read_state(page)
+    check("정원 시트에서 몽글솜 전부(11개) 판매 → 코인 +%d" % (11 * PRICES["cotton"]),
+          st_all["cotton"] == 0 and st_all["coins"] == st_mid["coins"] + 11 * PRICES["cotton"], st_all)
     page.evaluate("() => { const d = document.getElementById('gdSellSheet'); if (d.open) d.close(); }")
     page.wait_for_timeout(200)
     open_shop(page)
     click_tab(page, "sell")
     snap_sync = tab_snapshot(page)
     S["m_sync_shop"] = snap_sync
-    check("상점 판매 탭에 정원 시트 판매 결과 반영(몽글솜 11개 · 일반 원석 14개)",
-          "보유 11개" in card_by_mat(snap_sync, "cotton")["text"] and "보유 14개" in card_by_mat(snap_sync, "ore")["text"],
-          [card_by_mat(snap_sync, "cotton")["text"], card_by_mat(snap_sync, "ore")["text"]])
+    c_cot = card_by_mat(snap_sync, "cotton")
+    check("상점 판매 탭에 정원 시트 판매 결과 반영(몽글솜 0개 비활성 · 일반 원석 14개)",
+          c_cot["input"]["value"] == "0" and c_cot["input"]["disabled"] and c_cot["go"]["disabled"] and
+          "보유 14개" in card_by_mat(snap_sync, "ore")["text"],
+          [c_cot["text"], card_by_mat(snap_sync, "ore")["text"]])
 
-    # 영어 모드
+    # ── 영어 모드
     page.evaluate("() => I18n.setLang('en')")
     page.wait_for_timeout(550)
     click_tab(page, "sell")
@@ -446,22 +632,39 @@ def mobile_flow(b):
           "Sell" in tab_text and "판매" not in tab_text and
           any("Garden materials" in s for s in snap_en["secs"]) and any("Mine materials" in s for s in snap_en["secs"]) and
           not HANGUL.search(snap_en["hostText"]) and not HANGUL.search(snap_en["wallet"]) and not HANGUL.search(snap_en["sub"]) and not HANGUL.search(snap_en["note"]),
-          {"tabs": tab_text, "secs": snap_en["secs"], "text": snap_en["hostText"][:500]})
+          {"tabs": tab_text, "secs": snap_en["secs"], "text": snap_en["hostText"][:600]})
     check("영어: 카드 이름 Soft Fluff / Yarn Ball / Cloth Scrap / Regular Ore / Rainbow Ore · 단가 each",
           all(EN_NAMES[k] in texts[i] for i, k in enumerate(ALL_KEYS)) and
           all(("%d🪙 each" % PRICES[k]) in texts[i] for i, k in enumerate(ALL_KEYS)),
           texts)
-    # 영어 상태에서 판매 1회 → 토스트 영어
+    check("영어: 수량 버튼 Sell (+N🪙) · Max · aria-label 영어",
+          all(("Sell " + (income(0, 1) if c["input"]["disabled"] else income(PRICES[c["mat"]], 1))) in texts[i] and " Max " in (" " + texts[i])
+              for i, c in enumerate(snap_en["cards"])) and
+          all(c["input"]["aria"] == "Quantity to sell" and c["max"]["text"] == "Max" and c["plus"]["aria"] == "Increase quantity" and c["minus"]["aria"] == "Decrease quantity"
+              for c in snap_en["cards"]),
+          [{"text": c["text"], "inputAria": c["input"]["aria"], "max": c["max"]["text"], "plusAria": c["plus"]["aria"], "minusAria": c["minus"]["aria"], "disabled": c["input"]["disabled"]} for c in snap_en["cards"]])
+
+    # 영어 상태에서 직접 입력 → 판매 → 토스트 영어
+    page.evaluate("""() => { const g = ClawTown.game; g.state.workshop.stock.cotton = 4; g.writeProfile(); ClawGarden.render(); }""")
+    click_tab(page, "sell")
+    page.wait_for_timeout(300)
+    set_qty(page, "cotton", 4)
+    c = card_by_mat(tab_snapshot(page), "cotton")
+    check("영어: 직접 입력 4 → 미리 보기 (+%d🪙)" % (4 * PRICES["cotton"]), c["input"]["value"] == "4" and c["gain"] == income(PRICES["cotton"], 4),
+          {"input": c["input"]["value"], "gain": c["gain"]})
     before = read_state(page)
-    click_sell(page, "cotton", "1")
+    click_go(page, "cotton")
     page.wait_for_timeout(300)
     toast = page.evaluate("() => document.getElementById('toast').textContent")
     after = read_state(page)
     S["m_en_sale"] = {"toast": toast, "before": before, "after": after}
     shot(page, "m05_sell_tab_en_after")
-    check("영어: 판매 후 토스트 영어 + 코인 +5",
-          after["coins"] == before["coins"] + PRICES["cotton"] and after["cotton"] == before["cotton"] - 1 and
+    check("영어: 판매 후 토스트 영어 + 코인 +%d" % (4 * PRICES["cotton"]),
+          after["coins"] == before["coins"] + 4 * PRICES["cotton"] and after["cotton"] == 0 and
           "Sold" in toast and not HANGUL.search(toast), {"toast": toast, "coins": [before["coins"], after["coins"]]})
+    check("영어: 0개 카드 입력칸·버튼 비활성 유지",
+          all(c["input"]["disabled"] and c["go"]["disabled"] for c in tab_snapshot(page)["cards"] if c["mat"] in ("cotton", "cloth", "rainbow")),
+          [(c["mat"], c["input"]["disabled"], c["go"]["disabled"]) for c in tab_snapshot(page)["cards"]])
     page.evaluate("() => I18n.setLang('ko')")
     page.wait_for_timeout(400)
     shot(page, "m06_sell_tab_ko_again")
@@ -478,20 +681,32 @@ def pc_flow(b):
     snap = tab_snapshot(page)
     S["pc_sell"] = snap
     shot(page, "pc01_sell_tab")
-    check("PC: 카드 5종·버튼 정상 · 화면 안에 들어옴",
-          [c["mat"] for c in snap["cards"]] == ALL_KEYS and all(len(c["btns"]) == 3 for c in snap["cards"]) and
+    check("PC: 카드 5종 · −/입력/+ /최대/판매 버튼 정상 · 화면 안에 들어옴",
+          [c["mat"] for c in snap["cards"]] == ALL_KEYS and
+          all(c["input"] and c["minus"] and c["plus"] and c["max"] and c["go"] for c in snap["cards"]) and
           not snap["overflowX"] and not snap["hostOverflowX"] and snap["box"][2] <= snap["vw"],
           {"box": snap["box"], "vw": snap["vw"], "docH": snap["docH"]})
     check("PC: 깨진 이미지 0", not snap["broken"], snap["broken"])
+    check("PC: 버튼 크기 정상(−/+ ≥ 30 · 최대 ≥ 34 · 판매 ≥ 70, 높이 ≥ 40)",
+          all(c["minus"]["size"][0] >= 30 and c["plus"]["size"][0] >= 30 and c["max"]["size"][0] >= 34 and c["go"]["size"][0] >= 70 and
+              c["go"]["size"][1] >= 40 for c in snap["cards"]),
+          [c["go"]["size"] for c in snap["cards"]])
     before = read_state(page)
-    click_sell(page, "ore", "10")
-    expect_sale(page, "ore", "10개", 10, before)
+    set_qty(page, "cotton", 3)
+    click_go(page, "cotton")
+    expect_sale(page, "cotton", "직접 입력 3개", 3, before)
     before = read_state(page)
-    click_sell(page, "rainbow", "1")
-    expect_sale(page, "rainbow", "1개", 1, before)
+    set_qty(page, "ore", 10)
+    click_go(page, "ore")
+    expect_sale(page, "ore", "직접 입력 10개", 10, before)
     before = read_state(page)
-    click_sell(page, "cloth", "all")
-    expect_sale(page, "cloth", "전부", 7, before)
+    click_max(page, "rainbow")
+    click_go(page, "rainbow")
+    expect_sale(page, "rainbow", "최대 6개", 6, before)
+    before = read_state(page)
+    click_max(page, "cloth")
+    click_go(page, "cloth")
+    expect_sale(page, "cloth", "최대 7개", 7, before)
     shot(page, "pc02_sell_tab_after")
     page.context.close()
 

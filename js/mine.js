@@ -28,11 +28,13 @@
   /* ---------------- 손맛 — 타격음·진동·흔들림·파편·플로팅 텍스트 ---------------- */
   var FX = { reduce:false };
   try{ FX.reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){}
-  /* 칸 종류(0~16)별 타격음과 진동 길이(ms) */
+  /* 칸 종류(0~21)별 타격음과 진동 길이(ms) */
   var DIG_SFX = { 0:'digDirt', 1:'digStone', 2:'digRock', 3:'digGem', 4:'digHeal', 5:'digBomb',
     7:'digChest', 8:'digHeal', 9:'digRainbow', 10:'digDirt', 11:'digStone', 12:'digRock',
-    13:'digBoost', 14:'digRelic', 15:'digHeal', 16:'digBoost' };
-  var DIG_BUZZ = { 0:10, 1:18, 2:19, 3:28, 4:12, 5:32, 7:22, 8:14, 9:34, 10:10, 11:16, 12:26, 13:20, 14:32, 15:16, 16:20 };
+    13:'digBoost', 14:'digRelic', 15:'digHeal', 16:'digBoost', 17:'digRock', 18:'digRock',
+    19:'digBoost', 20:'digChest', 21:'digDirt' };
+  var DIG_BUZZ = { 0:10, 1:18, 2:19, 3:28, 4:12, 5:32, 7:22, 8:14, 9:34, 10:10, 11:16, 12:26, 13:20, 14:32, 15:16, 16:20,
+    17:24, 18:26, 19:16, 20:26, 21:12 };
   function buzz(p){ try{ if(FX.reduce) return; if(window.ClawVibration) window.ClawVibration.vibrate(p); }catch(e){} }
   function shake(kind){
     if(FX.reduce) return;
@@ -105,8 +107,8 @@
       return;
     }
     var kind = info.blast ? 'strong'
-      : (t === 2 || t === 5 || t === 9 || t === 12 || t === 14) ? 'strong'
-        : (t === 1 || t === 3 || t === 7 || t === 11) ? 'mid' : 'soft';
+      : (t === 2 || t === 5 || t === 9 || t === 12 || t === 14 || t === 18 || t === 20) ? 'strong'
+        : (t === 1 || t === 3 || t === 7 || t === 11 || t === 17 || t === 19) ? 'mid' : 'soft';
     sfx(info.blast ? 'digBomb' : (DIG_SFX[t] || 'digDirt'));
     buzz(info.blast ? 32 : (DIG_BUZZ[t] || 12));
     if(info.silent) return;                     /* 정산 팝업이 덮는 순간엔 소리만 */
@@ -132,7 +134,7 @@
     active:[], team:[], bonus:[], historyList:[], currentRun:'', record:0,
     milestonePaid:false, fresh:true, summary:null,
     grade:'normal', jumpFree:false, colGemFree:false, backBonus:0,
-    pCut:{}
+    pCut:{}, keys:0, web:false, lavaTurn:0
   };
   var U = { party:[], filter:'all', search:'', ready:false };
   var BAG = null;
@@ -640,32 +642,240 @@
   }
   /* 150m부터 100m마다 +1 — 상한 없이 계속 올라간다(깊이 도전의 벽) */
   function depthCost(j){ return Math.max(0, Math.floor((j - 50) / 100)); }
-  /* 지역별 특수 타일 풀 — 심층(200m+)은 용암·암석 위주, 별빛 심연은 황금 버섯·땅굴 없이 용암이 많다 */
+  /* 지역별 특수 타일 풀 — 심층(200m+)은 용암·암석 위주, 별빛 심연은 황금 버섯·땅굴 없이 용암이 많다.
+     마그마 동굴(4)·별빛 심연(5)에는 얼음(11) 1칸을 넣어 흐르는 용암(t18)의 얼음 상호작용이 실제 플레이에서도 나오게 했다. */
   var POOLS = [
     [8, 7, 10, 13, 14, 15, 16],
     [4, 8, 8, 10, 13, 16],
     [11, 11, 3, 9, 8, 13],
     [7, 7, 14, 14, 16, 10],
-    [12, 12, 12, 2, 9, 16],
-    [12, 12, 12, 12, 2, 9]
+    [12, 12, 12, 2, 9, 16, 11],
+    [12, 12, 12, 12, 2, 9, 11]
   ];
+  /* ---------------- 지역 기믹 4종 (t17~t21) ---------------- */
+  var GI = D.GIMMICK || {};
+  var GI_ROCK = GI.rock || { maxPerRow:2, probByZone:[0, 0.03, 0.055, 0.055, 0.065, 0.075] };
+  var GI_LAVA = GI.lava || { spreadEvery:2, maxPerTurn:2, blockCap:12, maxDangerPerRow:3, rowChanceByZone:[0, 0, 0, 0, 0.10, 0.14] };
+  var GI_WEB = GI.web || { rowChanceByZone:[0, 0.12, 0, 0, 0, 0.14] };
+  /* 지역별 원석 확률 — mine-data.js 의 ORE_CURVE (값이 없으면 예전 고정값으로 폴백) */
+  var ORE_CURVE = D.ORE_CURVE || {
+    oreByZone:  [0.13, 0.13, 0.13, 0.13, 0.13, 0.13],
+    rainByZone: [0.12, 0.12, 0.12, 0.12, 0.12, 0.12]
+  };
+  function isWallLike(t){ return t === 17 || t === 20; }   /* 바위 · 잠긴 상자는 열쇠 없이는 지나갈 수 없는 벽으로 본다 */
+  function setTile(i, j, t){
+    var r = row(j).slice();
+    r[i] = t;
+    S.grid.set(j, r);
+  }
+  function tileName(t, j){
+    var reg = D.REGIONS[zone(j)];
+    if(t === 17 && reg && reg.rockName) return reg.rockName;   /* 잊혀진 유적 — 유적 석벽 */
+    return D.TILES[t] ? D.TILES[t].name : '';
+  }
+  /* 윗줄(row(j-1))의 통과 가능 구간마다 아래줄(row(j))로 내려갈 칸이 하나 이상 있는지 — 갇힘 방지 */
+  function segmentsHaveExit(j, arr){
+    if(j <= 0) return true;
+    var prev = row(j - 1);
+    var x = 0;
+    while(x < 7){
+      if(isWallLike(prev[x])){ x++; continue; }
+      var s = x;
+      while(x < 7 && !isWallLike(prev[x])) x++;
+      var ok = false;
+      for(var c = s; c < x; c++){ if(!isWallLike(arr[c])){ ok = true; break; } }
+      if(!ok) return false;
+    }
+    return true;
+  }
+  /* 같은 50m 구간 안에서 열쇠(t19)는 위쪽 줄, 잠긴 보물상자(t20)는 그보다 아래 줄 (2쌍) */
+  function keyChestPlan(b){
+    var z = Math.min(5, b);
+    if(z !== 2 && z !== 3 && z !== 5) return null;
+    var base = b * 50;
+    var k1 = base + 6 + Math.floor(roll(0, b, 30) * 5);
+    var c1 = k1 + 8 + Math.floor(roll(1, b, 31) * 6);
+    var k2 = base + 26 + Math.floor(roll(2, b, 32) * 5);
+    var c2 = k2 + 8 + Math.floor(roll(3, b, 33) * 6);
+    return { keys:[k1, k2], chests:[c1, c2] };
+  }
+  /* 기본 지형 위에 지역 기믹을 시드 고정으로 얹는다 — 새싹 광산(zone 0)은 손대지 않는다 */
+  function applyGimmicks(a, j){
+    var z = zone(j), b = Math.floor(j / 50);
+    if(z === 0) return a;
+    var first = (j % 50 === 0);            /* 지역 첫 줄(50m 경계)은 기믹 없음 */
+    var i, k;
+    /* 1) 열쇠 · 잠긴 보물상자 */
+    var plan = keyChestPlan(b);
+    if(plan && !first){
+      var isKey = plan.keys.indexOf(j) >= 0;
+      var isChest = plan.chests.indexOf(j) >= 0;
+      if(isKey || isChest){
+        var salt = isKey ? (34 + plan.keys.indexOf(j)) : (36 + plan.chests.indexOf(j));
+        for(k = 0; k < 7; k++){
+          var ci = Math.floor(roll(k, j, salt) * 7) % 7;
+          if(a[ci] >= 17) continue;
+          if(isChest){
+            var tc = a.slice(); tc[ci] = 20;
+            if(!segmentsHaveExit(j, tc)) continue;
+          }
+          a[ci] = isChest ? 20 : 19;
+          break;
+        }
+      }
+    }
+    /* 2) 못 부수는 바위(t17) — 한 줄 최대 2칸 · 3연속 금지 · 열쇠/상자 칸 금지 · 경로 보장 */
+    var rp = (GI_ROCK.probByZone && GI_ROCK.probByZone[z]) || 0;
+    if(rp > 0 && !first){
+      var placed = 0, cap = GI_ROCK.maxPerRow || 2;
+      for(i = 0; i < 7 && placed < cap; i++){
+        if(a[i] === 19 || a[i] === 20) continue;
+        if(roll(i, j, 20) >= rp) continue;
+        if(i >= 2 && a[i-1] === 17 && a[i-2] === 17) continue;
+        if(i >= 1 && i <= 4 && a[i-1] === 17 && a[i+1] === 17) continue;
+        if(i <= 4 && a[i+1] === 17 && a[i+2] === 17) continue;
+        var tr1 = a.slice(); tr1[i] = 17;
+        var cnt = 0, dgr = 0;
+        for(k = 0; k < 7; k++){
+          if(tr1[k] === 17) cnt++;
+          if(tr1[k] === 12 || tr1[k] === 17 || tr1[k] === 18) dgr++;
+        }
+        if(cnt > cap) continue;
+        if(dgr >= 4) continue;                         /* 한 줄 위험 칸(용암+바위) 4칸 이상 금지 */
+        if(!segmentsHaveExit(j, tr1)) continue;
+        a[i] = 17; placed++;
+      }
+    }
+    /* 3) 끈적 거미줄(t21) — 한 줄 최대 1칸 */
+    var wp = (GI_WEB.rowChanceByZone && GI_WEB.rowChanceByZone[z]) || 0;
+    if(wp > 0 && !first && roll(0, j, 21) < wp){
+      for(k = 0; k < 7; k++){
+        var wi = Math.floor(roll(k + 1, j, 22) * 7) % 7;
+        if(a[wi] >= 17 || a[wi] === 6) continue;
+        a[wi] = 21; break;
+      }
+    }
+    /* 4) 흐르는 용암(t18) — 흙·돌·암석 위에만, 한 줄 위험 칸(용암+바위) 4칸 미만 */
+    var lp = (GI_LAVA.rowChanceByZone && GI_LAVA.rowChanceByZone[z]) || 0;
+    if(lp > 0 && !first && roll(0, j, 23) < lp){
+      for(k = 0; k < 7; k++){
+        var li = Math.floor(roll(k + 1, j, 24) * 7) % 7;
+        var lv = a[li];
+        if(lv !== 0 && lv !== 1 && lv !== 2) continue;
+        var tl = a.slice(); tl[li] = 18;
+        var danger = 0;
+        for(var d2 = 0; d2 < 7; d2++){ var tv = tl[d2]; if(tv === 12 || tv === 17 || tv === 18) danger++; }
+        if(danger >= 4) continue;
+        if(!segmentsHaveExit(j, tl)) continue;
+        a[li] = 18; break;
+      }
+    }
+    return a;
+  }
+  /* 흐르는 용암 확산 — 턴마다 S.lavaTurn +1, 매 2턴마다 한 번 */
+  function dangerInRow(j){
+    var r = row(j), n = 0;
+    for(var i = 0; i < 7; i++){ var t = r[i]; if(t === 12 || t === 17 || t === 18) n++; }
+    return n;
+  }
+  function hasNeighborTile(i, j, t){
+    var d = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for(var k = 0; k < 4; k++){
+      var ni = i + d[k][0], nj = j + d[k][1];
+      if(ni < 0 || ni > 6 || nj < 0) continue;
+      if(row(nj)[ni] === t) return true;
+    }
+    return false;
+  }
+  function spreadLava(){
+    var b = Math.floor(S.y / 50);
+    if(b < 4) return false;                 /* 마그마 동굴(200~249m) · 별빛 심연(250m~) 전용 */
+    var start = b * 50, end = start + 49;
+    var changed = false, sources = [];
+    /* 이번 50m 구간을 모두 펼쳐 활성 용암 상한(12칸)을 정확히 센다.
+       얼음과 맞닿은 t18은 굳고, 나머지는 위쪽 줄을 뺀 칸으로 번질 수 있다 */
+    for(var j = start; j <= end; j++){
+      var r = row(j);
+      for(var i = 0; i < 7; i++){
+        if(r[i] !== 18) continue;
+        if(hasNeighborTile(i, j, 11)){       /* 얼음(t11)과 맞닿은 흐르는 용암은 굳는다 */
+          setTile(i, j, 1);
+          changed = true;
+        } else sources.push([i, j]);
+      }
+    }
+    var count = 0;
+    for(var jc = start; jc <= end; jc++){
+      var rc = row(jc);
+      for(var ic = 0; ic < 7; ic++) if(rc[ic] === 18) count++;
+    }
+    var cap = GI_LAVA.blockCap || 12;
+    if(count >= cap) return changed;
+    var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    var cands = [], seen = {};
+    for(var s = 0; s < sources.length; s++){
+      var si = sources[s][0], sj = sources[s][1];
+      for(var d = 0; d < 4; d++){
+        var ni = si + dirs[d][0], nj = sj + dirs[d][1];
+        if(ni < 0 || ni > 6) continue;
+        if(nj < S.y || nj < start || nj > end) continue;      /* 지나온 위쪽 줄 제외 */
+        if(ni === S.x && nj === S.y) continue;                /* 플레이어 칸 제외 */
+        var tt = row(nj)[ni];
+        if(tt !== 6 && tt !== 0) continue;                    /* 빈칸·흙만 (열쇠·상자·바위·용암 제외) */
+        if(dangerInRow(nj) >= (GI_LAVA.maxDangerPerRow || 3)) continue;   /* 위험 칸 4칸 차는 줄 금지 */
+        var ck = ni + ',' + nj;
+        if(seen[ck]) continue;
+        seen[ck] = true;
+        cands.push({ i:ni, j:nj, k:roll(ni + 7 * (nj - start), S.lavaTurn, 41) });
+      }
+    }
+    if(!cands.length) return changed;
+    cands.sort(function(x, y){ return x.k - y.k || x.j - y.j || x.i - y.i; });
+    var added = 0, maxAdd = GI_LAVA.maxPerTurn || 2;
+    for(var c = 0; c < cands.length && added < maxAdd; c++){
+      if(count >= cap) break;
+      var ci2 = cands[c].i, cj2 = cands[c].j;
+      var cur = row(cj2)[ci2];
+      if(cur !== 6 && cur !== 0) continue;
+      if(dangerInRow(cj2) >= (GI_LAVA.maxDangerPerRow || 3)) continue;
+      setTile(ci2, cj2, 18);
+      count++; added++; changed = true;
+    }
+    return changed;
+  }
+  function advanceLava(){
+    S.lavaTurn = (S.lavaTurn || 0) + 1;
+    if(S.lavaTurn % (GI_LAVA.spreadEvery || 2) !== 0) return false;
+    return spreadLava();
+  }
   function row(j){
     if(!S.grid.has(j)){
       var n = S.seed ^ Math.imul(j + 1, 2654435761);
       var r = function(){ n = (Math.imul(1664525, n) + 1013904223) >>> 0; return n / 4294967296; };
+      var z = zone(j);
+      /* 지역별 계단식 원석 확률 — 보석(t3) 폭을 oreP 로 줄이고 남는 폭(0.13 − oreP)은 흙·돌에 비례(38:20) 배분.
+         보석은 [0.84 − oreP, 0.84) 구간에 놓이고 버섯·균열·빈칸 경계(0.84~0.90)는 그대로다. */
+      var oreP = ORE_CURVE.oreByZone[z];
+      if(!(oreP >= 0 && oreP <= 0.13)) oreP = 0.13;
+      var spare = 0.13 - oreP;
+      var qDirt = 0.38 + spare * (0.38 / 0.58);
+      var qStone = 0.58 + spare;
+      var qRock = 0.71 + spare;
       var a = [];
       for(var c = 0; c < 7; c++){
         var q = r();
-        a.push(q < 0.38 ? 0 : q < 0.58 ? 1 : q < 0.71 ? 2 : q < 0.84 ? 3 : q < 0.87 ? 4 : q < 0.90 ? 5 : 6);
+        a.push(q < qDirt ? 0 : q < qStone ? 1 : q < qRock ? 2 : q < 0.84 ? 3 : q < 0.87 ? 4 : q < 0.90 ? 5 : 6);
       }
       if(j === 0) a = [6, 6, 6, 6, 6, 6, 6];
       if(j === 1) a = [0, 1, 3, 0, 1, 4, 2];
       if(j === 3) a[3] = 5;
       if(j >= 4){
         var chestP = S.team.indexOf(9) >= 0 ? (TP(9).chest || 0) : 0;
-        var rainP = S.team.indexOf(11) >= 0 ? (TP(11).rainbow || 0) : 0.12;
+        var zoneRainP = ORE_CURVE.rainByZone[z];
+        if(!(zoneRainP >= 0 && zoneRainP <= 1)) zoneRainP = 0.12;
+        var rainP = Math.max(zoneRainP, S.team.indexOf(11) >= 0 ? (TP(11).rainbow || 0) : 0);
         a = a.map(function(t, i){
-          var z = zone(j), q2 = roll(i, j, 1), pool = POOLS[z];
+          var q2 = roll(i, j, 1), pool = POOLS[z];
           if(q2 < 0.065) return pool[Math.floor(roll(i, j, 2) * pool.length)];
           if(z >= 2 && q2 < 0.09) return 2;
           if((t === 1 && chestP && roll(i, j, 3) < chestP) || (S.perks[7] && q2 > 0.97)) return 7;
@@ -680,6 +890,7 @@
           }
           return t;
         });
+        applyGimmicks(a, j);
       }
       S.grid.set(j, a);
     }
@@ -687,8 +898,10 @@
   }
   function price(i, j, from){
     if(from === undefined) from = S.y;
+    var t = row(j)[i];
+    if(D.TILES[t].blocked) return Infinity;          /* 못 부수는 바위 — cost 0 이어도 최우선으로 차단 */
     if((S.armed !== 4 || i === S.x) && j === from + 1 && j <= S.deep && S.team.indexOf(5) >= 0) return 0;
-    var t = row(j)[i], c = D.TILES[t].cost;
+    var c = D.TILES[t].cost;
     if(!c || S.shield) return 0;
     if(S.discount.has(j * 7 + i)) c = Math.max(0, c - ((S.discCut && S.discCut.get(j * 7 + i)) || 2));
     if(!c) return 0;
@@ -696,7 +909,9 @@
     var braveP = (S.team.indexOf(6) >= 0 && S.energy <= S.cap * (TP(6).brave || 0.25)) ? 1 : 0;
     var minus = (t === 2 ? S.perks[0] : 0) + braveP;
     var depth = (t === 3 && S.discount.has(j * 7 + i)) ? 0 : depthCost(j);
-    return Math.max(1, c - minus) + depth;
+    var p = Math.max(1, c - minus) + depth;
+    if(S.web) p += 1;                                 /* 끈적 거미줄 — 다음 유료 채굴 1칸 +1 */
+    return p;
   }
   function need(k){
     /* 충전 하한 — 일반 재능 6칸, 치유의 천사(1)·수호천사(7) 12칸 아래로는 줄지 않는다 */
@@ -746,6 +961,8 @@
     $('mnPower').textContent = S.energy + ' / ' + S.cap;
     $('mnLoot').textContent = S.loot;
     $('mnRare').textContent = S.rare;
+    if($('mnKeys')){ $('mnKeys').hidden = !(S.keys > 0); if(S.keys > 0) $('mnKeysN').textContent = S.keys; }
+    if($('mnWeb')) $('mnWeb').hidden = !S.web;
     $('mnBest').textContent = '최고 ' + S.record + ' m';
     var bar = $('mnBar');
     bar.max = S.cap; bar.value = Math.max(0, S.energy);
@@ -767,20 +984,24 @@
       for(var i = 0; i < 7; i++){
         var t = row(j)[i], def = D.TILES[t];
         var d = Math.abs(i - S.x) + Math.abs(j - S.y);
-        var c = price(i, j);
+        var blocked = !!def.blocked;
+        var c = blocked ? 0 : price(i, j);
         if(S.armed === true || S.armed === 5) c = 0;
         var ok = target(i, j);
         var sealed = j < S.y && S.armed !== 5;
         var above = S.y - j;                 /* 지나온 위쪽 줄 — 1이 바로 위, 3까지(시간 여행자) */
         var below = Math.min(7, Math.max(0, j - S.y));   /* 앞쪽 줄 — 멀수록 랜턴 빛이 조금씩 약해진다 */
         var cls = sealed ? 'sealed passed' : !d ? 'here' : ok ? 'near' : (t === 6 ? 'open' : 'far');
+        if(blocked) cls += ' blocked';
         var inner;
         if(ok && S.armed === 5) inner = '<span class="mn-face" aria-hidden="true">⏪</span>';
         else if(!d) inner = S.active[0] ? portrait(S.active[0], 'mn-face') : '';
         else if(t === 6) inner = '';
         else inner = '<img class="mn-tile" src="' + def.art + '" alt="" draggable="false" decoding="async">' +
           (c ? '<i>' + c + '</i>' : '');
-        var label = sealed ? '지나온 층' : (i + 1) + '열 · ' + def.name + (c ? ' · 에너지 ' + c : '');
+        var label = sealed ? '지나온 층' : (i + 1) + '열 · ' + tileName(t, j) +
+          (blocked ? ' · ' + D.TILE_FX[17] : (c ? ' · 에너지 ' + c : '')) +
+          (t === 20 && S.keys <= 0 ? ' · 🔒' : '');
         html += '<button type="button" class="mn-cell ' + cls + '"' +
           ' data-i="' + i + '" data-j="' + j + '" data-t="' + t + '" style="--below:' + below + '"' +
           (sealed ? ' data-above="' + Math.min(3, above) + '"' : '') +
@@ -857,14 +1078,21 @@
 
   /* ---------------- 이동 ---------------- */
   function landing(j){ return S.trail[j] === undefined ? S.x : S.trail[j]; }
+  function blockedLanding(i, j){
+    if(j < 0 || i < 0 || i > 6) return true;
+    var t = row(j)[i];
+    return !!D.TILES[t].blocked || (t === 20 && S.keys <= 0);
+  }
   function target(i, j, mode){
     if(mode === undefined) mode = S.armed;
-    var dx = Math.abs(i - S.x), dy = j - S.y;
     if(i < 0 || i > 6 || j < 0) return false;
+    var t = row(j)[i];
+    if(D.TILES[t].blocked) return false;          /* 못 부수는 바위는 어떤 이동·재능으로도 착지 불가 */
+    var dx = Math.abs(i - S.x), dy = j - S.y;
     if(mode === 8) return j === S.y + 1;
     if(mode === 5) return dy < 0 && dy >= -(TP(5).back || 3) && i === landing(j);
     if(dy < 0 || dx + dy === 0) return false;
-    if(mode === 4) return Math.max(dx, dy) <= (TP(4).jump || 5) && price(i, j) <= S.energy;
+    if(mode === 4) return Math.max(dx, dy) <= (TP(4).jump || 5) && price(i, j) <= S.energy && !(t === 20 && S.keys <= 0);
     return dx + dy === 1;
   }
   function canJump(){
@@ -888,6 +1116,7 @@
         var i2 = nb[ni][0], j2 = nb[ni][1];
         if(i2 < 0 || i2 > 6 || j2 < 0) continue;
         var t = row(j2)[i2];
+        if(D.TILES[t].blocked || (t === 20 && S.keys <= 0)) continue;   /* 바위·열쇠 없는 잠긴 상자는 벽 */
         if(t === 6) q.push([i2, j2]);
         else if(price(i2, j2, b) <= S.energy) return false;
       }
@@ -895,12 +1124,28 @@
     return true;
   }
 
-  /* indirect = 폭파 반경 안에서 밟지 않고 함께 캐인 칸 — 에너지 회복은 절반만 */
-  function collect(i, j, out, indirect){
+  /* indirect = 폭파 반경 안에서 밟지 않고 함께 캐인 칸 — 에너지 회복은 절반만
+     stepped = 이번 이동에서 직접 밟고 들어간 칸 — 끈적 거미줄은 직접 밟았을 때만 디버프 */
+  function collect(i, j, out, indirect, stepped){
     var v = row(j)[i];
+    if(D.TILES[v].blocked) return;                       /* 못 부수는 바위 — 폭발·범위·변환에도 안 깨짐 */
+    if(v === 20 && S.keys <= 0) return;                  /* 열쇠 없는 잠긴 상자는 그대로 유지 */
     var r = row(j).slice();
     r[i] = 6;
     S.grid.set(j, r);
+    if(v === 19){ S.keys++; out.key = (out.key || 0) + 1; }
+    if(v === 20){
+      S.keys--; out.lockUsed = (out.lockUsed || 0) + 1;
+      var gem = 4 + Math.floor(roll(i, j, 25) * 5);      /* 보석 4~8 */
+      var ore = 1 + Math.floor(roll(i, j, 26) * 2);      /* 일반 원석 1~2 */
+      S.loot += gem + ore;
+      if(roll(i, j, 27) < 0.25){                         /* 25% 확률로 유물 1 또는 무지개 원석 1 */
+        if(roll(i, j, 28) < 0.5){ S.relic++; out.relic = true; }
+        else { S.rare++; out.rainbow = true; }
+      }
+      out.chest = true;
+    }
+    if(v === 21 && stepped) S.web = true;                /* 끈적 거미줄 — 다음 유료 채굴 1칸 +1 */
     if(v === 3 || v === 9){
       /* 행운의 손 — 1각부터 보석 2개, 각성할수록 셋째 보석 확률이 오른다(절대 100% 아님) */
       var luck = S.team.indexOf(2) >= 0 ? TP(2) : null;
@@ -944,11 +1189,18 @@
       return finish((a + 1) + '열 ' + (colP.layers || 5) + '칸 비용 −' + (colP.cut || 2));
     }
     var mode = S.armed, t = row(b)[a];
+    if(t === 20 && S.keys <= 0){
+      /* 잠긴 보물상자 — 열쇠가 없으면 캐지지 않고 제자리 유지 · 에너지·턴 소모 없음 */
+      sfx('tap');
+      return draw(tr('🔒 열쇠가 필요해'));
+    }
     var free = mode === true || mode === 5 || (mode === 4 && S.grade === 'great' && S.jumpFree) ||
       ((mode === false || mode === 4) && a === S.x && b === S.y + 1 && b <= S.deep && S.team.indexOf(5) >= 0);
     var cost = free ? 0 : price(a, b);
     if(cost > S.energy) return draw('에너지가 부족해. 다른 길이나 재능을 써 봐!');
+    var paid = !free && cost > 0 && !!D.TILES[t].cost;   /* 이번이 유료 채굴 1칸인가 */
     if(!free && S.shield && D.TILES[t].cost) S.shield--;
+    if(paid && S.web) S.web = false;                     /* 유료 채굴 1칸을 마쳐 거미줄 해제 */
     /* 불굴의 용사 — 각성 단계의 기준 이하에서 할인이 실제로 적용되는 채굴인가 (지불 전에 판정) */
     var braveP = S.team.indexOf(6) >= 0 ? (TP(6).brave || 0.25) : 0;
     var brave = !free && cost > 0 && !!D.TILES[t].cost &&
@@ -956,6 +1208,7 @@
     var dx = Math.sign(a - S.x), dy = Math.sign(b - S.y);
     var floor = (mode === 4 || mode === 5) ? b : S.y;
     var before = S.loot, old = S.energy, beforeRare = S.rare, beforeRelic = S.relic, extra = '';
+    var beforeKeys = S.keys;
     S.energy -= cost; S.steps++; S.trail[S.y] = S.x; S.x = a; S.y = b;
     if(t !== 6 && !mode && !free && !(cost === 0 && D.TILES[t].cost)){
       S.charge = S.charge.map(function(n, k){ return Math.min(need(k), n + 1); });
@@ -974,7 +1227,7 @@
     for(var jj = Math.max(floor, S.y - radius); jj <= S.y + radius; jj++){
       for(var ii = Math.max(0, S.x - radius); ii <= Math.min(6, S.x + radius); ii++){
         /* 파괴의 화신 — 밟은 중심 칸 말고 반경 안에서 함께 캐인 칸은 회복 절반 */
-        collect(ii, jj, out, mode === true && (ii !== S.x || jj !== S.y));
+        collect(ii, jj, out, mode === true && (ii !== S.x || jj !== S.y), ii === S.x && jj === S.y);
       }
     }
     if(t === 16){
@@ -986,12 +1239,27 @@
     }
     if(t === 10 || (t === 11 && dy >= 0)){
       S.trail[S.y] = S.x;
-      if(t === 10) S.y += 3 + Math.floor(roll(S.x, S.y, 11) * 5);
-      else { S.x = Math.max(0, Math.min(6, S.x + 2 * dx)); S.y += 2 * dy; }
-      collect(S.x, S.y, out);
+      if(t === 10){
+        /* 땅굴 — 착지 칸이 못 부수는 바위(또는 열쇠 없는 잠긴 상자)면 앞 칸에서 멈춘다 */
+        var ty = S.y + 3 + Math.floor(roll(S.x, S.y, 11) * 5);
+        while(ty > S.y && blockedLanding(S.x, ty)) ty--;
+        S.y = ty;
+      } else {
+        /* 얼음 활주 — 2칸씩 미끄러지다 막힌 칸 앞에서 멈춘다 */
+        var sx2 = S.x, sy2 = S.y;
+        for(var st = 1; st <= 2; st++){
+          var nx2 = Math.max(0, Math.min(6, S.x + st * dx));
+          var ny2 = S.y + st * dy;
+          if(blockedLanding(nx2, ny2)) break;
+          sx2 = nx2; sy2 = ny2;
+        }
+        S.x = sx2; S.y = sy2;
+      }
+      collect(S.x, S.y, out, false, true);
     }
     S.deep = Math.max(S.deep, S.y);
     if(!S.practice && S.deep > S.record) S.record = S.deep;
+    var lavaFx = advanceLava();                          /* 매 2턴마다 흐르는 용암 확산·굳음 */
     /* 시간 여행자 대성공 — 복귀하면서 에너지 +4 */
     if(mode === 5 && S.grade === 'great' && S.backBonus){
       S.energy = Math.min(S.cap, S.energy + S.backBonus);
@@ -999,9 +1267,12 @@
     S.grade = 'normal'; S.jumpFree = false; S.backBonus = 0;
     if(out.relic) extra += ' 🏺+1';
     if(S.rare > beforeRare) extra += ' 🌈+' + (S.rare - beforeRare);
-    var head = mode === 5 ? '⏪ 복귀' : mode === true ? '💥 폭파' : D.TILES[t].name;
+    if(out.key && !(t === 19 && out.key === 1)) extra += ' 🔑+' + out.key;
+    if(out.lockUsed) extra += ' 🔑-' + out.lockUsed;
+    var head = mode === 5 ? '⏪ 복귀' : mode === true ? '💥 폭파' : t === 19 ? '🔑 열쇠 +1' : D.TILES[t].name;
     var msg = head + '　⚡ ' + (S.energy > old ? '+' : '') + (S.energy - old) +
-      (S.loot > before ? '　💎 +' + (S.loot - before) : '') + extra;
+      (S.loot > before ? '　💎 +' + (S.loot - before) : '') + extra +
+      (lavaFx ? ' · 🌋 용암 확산' : '');
     var info = { t:t, i:a, j:b, blast:mode === true, cost:cost,
       gain:Math.max(0, S.energy - old + cost), loot:S.loot - before,
       rare:S.rare - beforeRare, relic:S.relic - beforeRelic };
@@ -1064,6 +1335,7 @@
         steps:S.steps, grid:Array.from(S.grid), trail:S.trail, rare:S.rare, relic:S.relic,
         shield:S.shield, discount:Array.from(S.discount), discCut:Array.from(S.discCut || []), perks:S.perks, gate:S.gate, gateStep:CAMP_STEP,
         limit:S.limit, lives:S.lives, used:S.used, historyList:S.historyList,
+        keys:S.keys, web:!!S.web, lavaTurn:S.lavaTurn || 0,
         waiting:S.waiting, settling:S.settling, pCut:S.pCut
       }));
     }catch(e){}
@@ -1085,6 +1357,10 @@
     S.energy = data.energy; S.cap = data.cap || START_ENERGY; S.deep = data.deep; S.loot = data.loot;
     S.steps = data.steps || 0; S.grid = rows; S.trail = data.trail || {};
     S.rare = data.rare; S.relic = data.relic; S.shield = data.shield || 0;
+    /* 지역 기믹 상태 — 예전 세이브에 없으면 기본값으로 복원 */
+    S.keys = (typeof data.keys === 'number' && isFinite(data.keys) && data.keys > 0) ? Math.floor(data.keys) : 0;
+    S.web = !!data.web;
+    S.lavaTurn = (typeof data.lavaTurn === 'number' && isFinite(data.lavaTurn) && data.lavaTurn >= 0) ? Math.floor(data.lavaTurn) : 0;
     S.discount = new Set(data.discount); S.discCut = new Map(data.discCut || []); S.perks = data.perks || new Array(9).fill(0);
     S.gate = data.gate || CAMP_STEP; S.limit = data.limit || 18; S.lives = data.lives || 0;
     /* 예전 25m 간격으로 저장된 탐험 — 쉼터 예정 지점을 새 간격에 맞춰 보정 */
@@ -1140,6 +1416,7 @@
     /* 탐험 시작은 풀충전이 아니라 50% 충전 상태에서 출발한다 */
     S.charge = []; for(var k = 0; k < 12; k++) S.charge.push(Math.floor(need(k) / 2));
     S.rare = 0; S.relic = 0; S.shield = 0; S.lives = 0;
+    S.keys = 0; S.web = false; S.lavaTurn = 0;
     S.discount = new Set(); S.discCut = new Map(); S.gate = CAMP_STEP; S.perks = new Array(9).fill(0); S.historyList = [];
     S.grade = 'normal'; S.jumpFree = false; S.colGemFree = false; S.backBonus = 0;
     S.pCut = {};
@@ -1635,8 +1912,10 @@
     }).join('');
     var tiles = D.TILES.map(function(t, k){
       if(k === 6) return '';
-      return '<li><img src="' + t.art + '" alt="">' + esc(t.name) + '<em>' +
-        (t.cost ? '⚡' + t.cost : '무료') + (D.TILE_FX[k] ? ' · ' + esc(D.TILE_FX[k]) : '') + '</em></li>';
+      var costTxt = t.blocked
+        ? (D.TILE_FX[k] ? esc(D.TILE_FX[k]) : '채굴 불가')
+        : ((t.cost ? '⚡' + t.cost : '무료') + (D.TILE_FX[k] ? ' · ' + esc(D.TILE_FX[k]) : ''));
+      return '<li><img src="' + t.art + '" alt="">' + esc(t.name) + '<em>' + costTxt + '</em></li>';
     }).join('');
     var boosts = S.historyList.length
       ? '<h3>이번 탐험 강화</h3><ul>' + S.historyList.map(function(k){
@@ -1651,6 +1930,8 @@
       Math.round((TP(11).rainbow || 0.14) * 100) + '%</b>' +
       (S.team.indexOf(11) >= 0 ? ' <span>· 별을 읽는 자</span>' : '') + '</p>' +
       '<p>🌈 ' + S.rare + '　🏺 ' + S.relic + '　🛡️ ' + S.shield + '　🥪 ' + S.lives + '</p>' +
+      '<h3>지역 기믹</h3>' +
+      '<p>지역마다 기믹이 나와요 — 못 부수는 바위는 못 캐고, 흐르는 용암은 2턴마다 번지며, 잠긴 보물상자는 열쇠가 필요하고, 거미줄은 다음 유료 채굴을 +1 해요.</p>' +
       boosts +
       '<h3>블록</h3><ul>' + tiles + '</ul>' +
       '<p>칸 아래 숫자는 그 칸을 캘 때 드는 에너지예요. 노란 테두리는 지금 갈 수 있는 칸!</p>';

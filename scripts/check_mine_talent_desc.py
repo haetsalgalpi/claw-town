@@ -580,7 +580,7 @@ with sync_playwright() as pw:
         hangul: hangul, txt: lines };
     }"""
     en_guide = page.evaluate(EN_GUIDE_JS)
-    check('en_guide', en_guide['h3'] == ["My team's talents", 'All 12 talents', 'This expedition', 'Blocks']
+    check('en_guide', en_guide['h3'] == ["My team's talents", 'All 12 talents', 'This expedition', 'Area Gimmicks', 'Blocks']
           and en_guide['n'] == 12, {'h3': en_guide['h3'], 'n': en_guide['n']})
     check('en_guide_no_hangul', not en_guide['hangul'], {'hangul': en_guide['hangul'][:20], 'txt': en_guide['txt'][:900]})
     shot('18-guide-en')
