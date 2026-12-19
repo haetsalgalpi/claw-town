@@ -5,6 +5,10 @@
   var tabScreens = ['dex', 'events'];
   var returnScreen = 'myroom';
 
+  // Keep the last village position across visits. First visit opens at the shops.
+  var village = document.querySelector('.village-scroll');
+  var villageOpened = false;
+
   function setRoomView(enabled) {
     document.body.classList.toggle('room-view', enabled);
     roomView.setAttribute('aria-pressed', String(enabled));
@@ -47,5 +51,9 @@
       back.textContent = returnScreen === 'myroom' ? '← 내 방으로' : '← 돌아가기';
     }
     if (screen) screen.scrollTop = 0;
+    if (name === 'map' && !villageOpened) {
+      village.scrollTop = village.firstElementChild.offsetTop + village.firstElementChild.offsetHeight * 0.46 - village.clientHeight / 2;
+      villageOpened = true;
+    }
   });
 })();

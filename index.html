@@ -67,7 +67,7 @@
 <link rel="stylesheet" href="css/push-machine.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/wish-fountain.css?v=WishV2" />
 <link rel="stylesheet" href="css/town-guide.css?v=20261212Dock1" />
-<link rel="stylesheet" href="css/game-shell.css?v=GardenIcon1">
+<link rel="stylesheet" href="css/game-shell.css?v=Village10b">
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
 <link rel="stylesheet" href="css/resident-tour.css?v=GuidedPlay2">
 <link rel="stylesheet" href="css/encounter.css?v=VoiceEnc1">
@@ -556,13 +556,29 @@
     <button class="map-banner-collapse" id="mapBannerToggle" type="button" aria-controls="mapBanner" aria-expanded="true" aria-label="이벤트 배너 접기">접기 <span aria-hidden="true">▲</span></button>
   </div>
 </div>
+<div class="village-scroll">
 <div class="atlas">
-<button class="map-pin back" type="button" style="--x:25%;--y:30%" data-go="myroom"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg>내 집</span></button>
-<button class="map-pin" type="button" style="--x:76%;--y:34%" data-go="myroom-interior"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#shop"/></svg>상점</span></button>
-<button class="map-pin" type="button" style="--x:22%;--y:59%" data-go="lobby"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#claw"/></svg>뽑기방</span></button>
-<button class="map-pin" type="button" style="--x:76%;--y:55%" data-go="diner"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#diner"/></svg>마을 식당</span></button>
-<button class="map-pin" type="button" style="--x:22%;--y:81%" data-go="workshop"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#spool"/></svg>공방</span></button>
-<button class="map-pin" type="button" style="--x:76%;--y:84.5%" id="btnHallOfFame"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#cup"/></svg>명예의 전당</span></button>
+  <div class="village-art" aria-hidden="true">
+    <img src="assets/village/castle.webp" alt="" draggable="false" style="left:17.265%;top:1.611%;width:66.298%">
+    <img src="assets/village/ethan.webp" alt="" draggable="false" style="left:6.215%;top:19.558%;width:37.293%">
+    <img src="assets/village/home.webp" alt="" draggable="false" style="left:58.702%;top:20.018%;width:37.293%">
+    <img src="assets/village/garden.webp" alt="" draggable="false" style="left:10.359%;top:28.118%;width:33.149%">
+    <img src="assets/village/shop.webp" alt="" draggable="false" style="left:30.387%;top:35.895%;width:33.149%">
+    <img src="assets/village/cafe.webp" alt="" draggable="false" style="left:52.210%;top:37.736%;width:44.890%">
+    <img src="assets/village/workshop.webp" alt="" draggable="false" style="left:42.680%;top:48.412%;width:54.834%">
+    <img src="assets/village/trophy.webp" alt="" draggable="false" style="left:10.359%;top:57.294%;width:32.873%">
+    <img src="assets/village/mine.webp" alt="" draggable="false" style="left:39.088%;top:81.684%;width:56.492%">
+    <img src="assets/village/arcade.webp" alt="" draggable="false" style="left:4.972%;top:38.334%;width:31.906%">
+  </div>
+  <button class="map-pin back" type="button" style="--x:77%;--y:30.00%;width:29%;height:8.01%" data-go="myroom"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg>내 집</span></button>
+  <button class="map-pin" type="button" style="--x:27%;--y:36.77%;width:30%;height:7.32%" data-go="garden"><span>정원</span></button>
+  <button class="map-pin" type="button" style="--x:76%;--y:49.75%;width:33%;height:9.25%" data-go="diner"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#diner"/></svg>마을 식당</span></button>
+  <button class="map-pin" type="button" style="--x:20%;--y:50.02%;width:31%;height:10.08%" data-go="lobby"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#claw"/></svg>뽑기방</span></button>
+  <button class="map-pin" type="button" style="--x:47%;--y:45.47%;width:23%;height:7.46%" data-go="myroom-interior"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#shop"/></svg>상점</span></button>
+  <button class="map-pin" type="button" style="--x:72%;--y:60.70%;width:40%;height:9.57%" data-go="workshop"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#spool"/></svg>공방</span></button>
+  <button class="map-pin" type="button" style="--x:27%;--y:66.64%;width:31%;height:8.10%" id="btnHallOfFame"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#cup"/></svg>명예의 전당</span></button>
+  <button class="map-pin" type="button" style="--x:66%;--y:95.90%;width:45%;height:11.73%" data-go="mine"><span>광산</span></button>
+</div>
 </div>
 <div class="map-bottom">
   <div class="tw-marquee" id="mapMarquee">
@@ -906,7 +922,7 @@
 <script src="js/push-screen.js?v=Paco1"></script>
 <script src="js/town-guide.js?v=Events1"></script>
 <script src="js/resident-tour.js?v=MomoTut1"></script>
-<script src="js/game-shell.js?v=Events1"></script>
+<script src="js/game-shell.js?v=Village10b"></script>
 <script src="js/paco.js?v=Ethan1"></script>
 <script src="js/workshop-practice.js?v=Ethan1"></script>
 <script src="js/workshop.js?v=MoonAtelier1"></script>
