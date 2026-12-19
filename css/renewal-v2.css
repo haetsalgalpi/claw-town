@@ -201,6 +201,10 @@
 }
 .shop-qty-input::-webkit-outer-spin-button, .shop-qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 [data-theme="dark"] .shop-qty-input { background: #2f2758; border-color: #8e79c4; color: #fff0d9; }
+/* 상점 상세 모달 수량 — 일반 상품 여러 개 구매 (− / 숫자 입력 / + / 최대) */
+.shop-buy-qty { gap: 6px; margin: 8px 0 2px; }
+.shop-buy-qty .shop-qty-btn { min-width: 44px; }
+.shop-buy-qty .shop-qty-input { flex: 0 0 72px; width: 72px; min-width: 0; }
 .shop-qty-btn:active:not(:disabled), .shop-qty-max:active:not(:disabled) { transform: translateY(1px) scale(.98); }
 .shop-qty-btn:disabled, .shop-qty-max:disabled { filter: grayscale(.55) opacity(.55); cursor: default; box-shadow: none; }
 .shop-sell-go {

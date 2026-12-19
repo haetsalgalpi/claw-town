@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 3401, "filled": 3401
+    "total": 3406, "filled": 3406
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      186개 ---------- */
@@ -1253,10 +1253,15 @@ window.I18N_EN = {
     "공방 제작 및 재료 교환에 사용해요.": "Use for crafting and material trades at the workshop.",
     "</p><p>보유": "</p><p>Owned",
     "개 · 개당": " units · Each",
+    "개당 {0}코인": "{0} coins each",
     "개 구매했어요": " purchased",
     "코인이 모자라요 · 알바로 코인을 벌어 보세요": "Short on coins? Work a shift to earn some!",
     "을(를) 받았어요": " received",
     "할인 -": "off -",
+    "기계 초기화 티켓 {0}개 구매했어요": "Machine Reset Ticket ×{0} purchased",
+    "뽑기방에서 사용": "Use it at the arcade",
+    "✨ 할인 -{0}%": "✨ off -{0}%",
+    "구매 수량": "Purchase quantity",
     "<span class=\"mr-slot-badge\">적용 중</span>": "<span class=\"mr-slot-badge\">Active</span>",
     "<p class=\"mr-empty\">이 종류의 자리가 아직 없어요</p>": "<p class=\"mr-empty\">No space for this type yet.</p>",
     "전체 미리보기</b>": "Preview All</b>",

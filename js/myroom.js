@@ -1303,6 +1303,11 @@
   }
   setInterval(shopRestock, 1000);
 
+  /* 일반 상품(아이템)을 한 번에 살 수 있는 최대 수량 — 1~99개 */
+  var GOOD_BUY_MAX = 99;
+
+  /* 상점 상세 모달 — 재료는 12시간 재고 한도까지, 일반 상품(아이템)은
+     지금 코인으로 살 수 있는 만큼(1~99개) − / 숫자 입력 / + / 최대로 수량을 골라 한 번에 산다 */
   function openShopDetail(id){
     var g = game();
     var row = Object.hasOwn(WorkshopData.materialShop, id) ? WorkshopData.materialShop[id] : null;
@@ -1315,39 +1320,78 @@
     var unit = unitPay.price;
     var unitNote = unitPay.pct ? ' (' + priceMark(unitPay) + '-' + unitPay.pct + '%)' : '';
     var period = WorkshopCore.period(Date.now());
-    var max = row ? WorkshopCore.materialRemaining(g.state, id, Date.now()) : 1;
+    /* 재료: 남은 재고 한도 / 일반 상품: 지금 코인으로 살 수 있는 최대 개수(최소 1 · 최대 99) */
+    var max = row ? WorkshopCore.materialRemaining(g.state, id, Date.now())
+      : Math.max(1, Math.min(GOOD_BUY_MAX, Math.floor(coins() / Math.max(1, unit))));
     var owned = row ? WorkshopCore.inventory(g.state).stock[id] || 0 : g.state.tickets || 0;
+    var qtyHTML = row
+      ? (max ? '<div class="shop-quantity"><button type="button" data-step="-1" aria-label="수량 줄이기">−</button>' +
+          '<output>1</output><button type="button" data-step="1" aria-label="수량 늘리기">+</button>' +
+          '<button type="button" data-step="max">최대</button></div>' : '')
+      : '<div class="shop-quantity shop-buy-qty" role="group" aria-label="구매 수량">' +
+          '<button type="button" class="shop-qty-btn" data-step="-1" aria-label="수량 줄이기">−</button>' +
+          '<input type="number" class="shop-qty-input" data-qty-input inputmode="numeric" pattern="[0-9]*" min="1" max="' + max + '" step="1" value="1" aria-label="구매 수량">' +
+          '<button type="button" class="shop-qty-btn" data-step="1" aria-label="수량 늘리기">+</button>' +
+          '<button type="button" class="shop-qty-max" data-step="max">최대</button></div>';
     var dialog = document.createElement('dialog');
     dialog.className = 'shop-detail food-detail';
     dialog.innerHTML = productArt(art) + '<h2>' + esc(name) + '</h2><p>' +
       esc(row ? '공방 제작 및 재료 교환에 사용해요.' : good.desc) + '</p><p>보유 ' + owned +
-      '개 · 개당 ' + unit + '코인' + unitNote + (row ? ' · 구매 가능 ' + max + '개' : '') + '</p>' +
-      (row && max ? '<div class="shop-quantity"><button type="button" data-step="-1" aria-label="수량 줄이기">−</button>' +
-        '<output>1</output><button type="button" data-step="1" aria-label="수량 늘리기">+</button>' +
-        '<button type="button" data-step="max">최대</button></div>' : '') +
+      '개 · 개당 ' + unit + '코인' + unitNote + (row ? ' · 구매 가능 ' + max + '개' : '') + '</p>' + qtyHTML +
       '<p data-total></p><button type="button" class="btn primary" data-purchase>구매</button> ' +
       '<button type="button" class="btn ghost" data-close>닫기</button>';
     var count = 1;
     var buy = dialog.querySelector('[data-purchase]');
+    var qtyInput = dialog.querySelector('[data-qty-input]');
+    var totalEl = dialog.querySelector('[data-total]');
+    var minusBtn = dialog.querySelector('[data-step="-1"]');
+    var plusBtn = dialog.querySelector('[data-step="1"]');
+    var maxBtn = dialog.querySelector('[data-step="max"]');
     function refresh(){
       var value = dialog.querySelector('output');
       if(value) value.textContent = count;
-      dialog.querySelector('[data-total]').textContent = max ? '총 ' + (count * unit) + '코인' : '품절';
-      buy.disabled = !max || coins() < count * unit;
+      if(qtyInput && qtyInput.value !== String(count) && document.activeElement !== qtyInput) qtyInput.value = String(count);
+      totalEl.textContent = max ? '총 ' + fmt(count * unit) + '코인' : '품절';
+      buy.disabled = !max || count < 1 || coins() < count * unit;
+      if(qtyInput){
+        if(minusBtn) minusBtn.disabled = count <= 1;
+        if(plusBtn) plusBtn.disabled = count >= max;
+        if(maxBtn) maxBtn.disabled = count >= max;
+      }
     }
-    dialog.querySelectorAll('[data-step]').forEach(function(button){
-      button.addEventListener('click', function(){
-        count = button.dataset.step === 'max' ? max : Math.max(1, Math.min(max, count + Number(button.dataset.step)));
+    function setCount(n){
+      count = Math.max(1, Math.min(max, Math.floor(Number(n) || 1)));
+      if(qtyInput) qtyInput.value = String(count);
+      refresh();
+    }
+    if(minusBtn) minusBtn.addEventListener('click', function(){ if(!minusBtn.disabled) setCount(count - 1); });
+    if(plusBtn) plusBtn.addEventListener('click', function(){ if(!plusBtn.disabled) setCount(count + 1); });
+    if(maxBtn) maxBtn.addEventListener('click', function(){ if(!maxBtn.disabled) setCount(max); });
+    if(qtyInput){
+      /* 숫자 직접 입력 — 최대를 넘으면 즉시 최대로 클램핑, 0·음수·빈 값은 구매 버튼을 잠근다 */
+      qtyInput.addEventListener('input', function(){
+        var raw = String(qtyInput.value).trim();
+        var n = raw === '' ? 0 : Math.floor(Number(raw));
+        if(!isFinite(n) || n < 0) n = 0;
+        if(n > max){ n = max; qtyInput.value = String(max); }
+        count = n;
         refresh();
       });
-    });
+      /* 확정(포커스 아웃·엔터·스피너) — 빈 값·0·음수는 1, 최대 초과는 최대로 맞춘다 */
+      qtyInput.addEventListener('change', function(){
+        var raw = String(qtyInput.value).trim();
+        var n = raw === '' ? 1 : Math.floor(Number(raw));
+        if(!isFinite(n) || n < 1) n = 1;
+        setCount(n);
+      });
+    }
     dialog.querySelector('[data-close]').onclick = function(){ dialog.close(); };
     dialog.addEventListener('close', function(){ dialog.remove(); });
     buy.addEventListener('click', async function(){
       buy.disabled = true;
       try{
         if(row){ await window.Workshop.buyMaterial(id, count, unit, period); g.toast(name + ' ' + count + '개 구매했어요'); }
-        else buyGood(good);
+        else if(count >= 1) buyGood(good, count);
         /* 재료 상점 구매는 06 환급 없음 — 일반 상품(buyGood)만 기존처럼 환급 판정 */
       }catch(error){
         g.toast(error.message);
@@ -1373,21 +1417,28 @@
     return '<span class="shop-good-emoji">' + (it.emoji || '🎁') + '</span>';
   }
 
-  function buyGood(it){
+  /* 일반 상품 구매 — count 개를 한 번에 결제하고 상품 종류별 보유량을 count 만큼 늘린다
+     · 05 할인(shopPrice)은 개당 단가, 06 환급(refundRoll)은 총 결제액 기준으로 1회만 판정 */
+  function buyGood(it, count){
     if(!it) return;
     var g = game();
+    var n = Math.floor(Number(count) || 1);
+    if(!isFinite(n) || n < 1) n = 1;
+    n = Math.min(GOOD_BUY_MAX, n);
     var pay = shopPrice(it.price);
-    if(coins() < pay.price){
+    var total = pay.price * n;
+    if(coins() < total){
       g.toast('코인이 모자라요 · 알바로 코인을 벌어 보세요');
       g.sfx('slip');
       return;
     }
-    if(!g.spendCoins(pay.price)) return;
-    if(it.kind === 'ticket') g.state.tickets = (Number(g.state.tickets) || 0) + 1;
+    if(!g.spendCoins(total)) return;
+    if(it.kind === 'ticket') g.state.tickets = (Number(g.state.tickets) || 0) + n;
     g.refreshWallet();
     g.sfx('ticket');
-    g.toast(it.bought || ('🎟️ ' + it.name + '을(를) 받았어요') + (pay.pct ? ' · ' + priceMark(pay) + ' 할인 -' + pay.pct + '%' : ''));
-    refundRoll(pay.price);
+    var msg = it.name + ' ' + n + '개 구매했어요' + (it.kind === 'ticket' ? ' · 뽑기방에서 사용' : '');
+    g.toast(msg + (pay.pct ? ' · ' + priceMark(pay) + ' 할인 -' + pay.pct + '%' : ''));
+    refundRoll(total);
     renderInterior();
   }
 
