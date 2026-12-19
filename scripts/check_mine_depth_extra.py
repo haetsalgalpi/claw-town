@@ -7,7 +7,7 @@ usage: python3 scripts/check_mine_depth_extra.py [--live] [--quick]
 보는 것 (로컬/라이브 × KO/EN × 390×844 모바일 · 1280×800 PC)
   A) 데이터 — MineData.ORE_EXTRA = [0, 0.05, 0.10, 0.15, 0.22, 0.30]
      · ORE_CURVE(원석 출현·무지개 전환)는 그대로인지
-     · 캐시버스터 MineDepthExtra1 이 실제로 로드된 mine-data.js · mine.js · i18n-en.js URL 에 붙었는지
+     · 캐시버스터가 실제로 로드된 mine-data.js · mine.js · i18n-en.js URL 에 붙었는지 (행운의 손 개편 뒤 MineLuckRework1)
   B) 구역(zone) 0~5별 실제 collect() 동작 — 원석 블록(t3)을 실제 보드 클릭으로 캔다
      · 반지 없음: 깊이 판정 실패 → 기본 1개 / 깊이 보너스만 성공 → 2개
      · 다이아몬드 반지 50%: 반지·깊이 둘 다 실패 1개 / 반지만 성공 2개 / 깊이만 성공 2개 / 둘 다 성공 3개
@@ -291,8 +291,8 @@ def run_combo(pw, tag, viewport, lang):
           data['extra'] == EXPECT_EXTRA, data['extra'])
     check(tag, 'A2 ORE_CURVE unchanged',
           data['curve'] == EXPECT_CURVE, data['curve'])
-    check(tag, 'A3 cache buster MineDepthExtra1 on mine-data.js · mine.js · i18n-en.js',
-          len(data['scripts']) == 3 and all('v=MineDepthExtra1' in s for s in data['scripts']),
+    check(tag, 'A3 cache buster MineLuckRework1 on mine-data.js · mine.js · i18n-en.js',
+          len(data['scripts']) == 3 and all('v=MineLuckRework1' in s for s in data['scripts']),
           data['scripts'])
 
     # ---------- B) 구역 0~5별 실제 collect() ----------
@@ -378,12 +378,12 @@ def run_combo(pw, tag, viewport, lang):
         check(tag, 'D1 KO guide has depth extra heading + table + 3-stack note',
               guide['open'] and '깊이별 추가 원석' in guide['text'] and
               all(x in guide['text'] for x in ['새싹 광산 0%', '반딧불 동굴 5%', '수정 광산 10%', '잊혀진 유적 15%', '마그마 동굴 22%', '별빛 심연 30%']) and
-              '최대 3개' in guide['text'], guide['text'][-500:])
+              '최대 4개' in guide['text'], guide['text'][-500:])
     else:
         check(tag, 'D1 EN guide translated (no Hangul in depth extra paragraph)',
               guide['open'] and 'Bonus Ore by Depth' in guide['text'] and
               all(x in guide['text'] for x in ['Sprout Mine 0%', 'Firefly Cave 5%', 'Crystal Mine 10%', 'Lost Ruins 15%', 'Magma Cavern 22%', 'Starlit Depths 30%']) and
-              'up to 3 ore' in guide['text'], guide['text'][-600:])
+              'up to 4 ore' in guide['text'], guide['text'][-600:])
         # 깊이별 추가 원석 절만 따로 검사
         seg = page.evaluate("""() => {
           const h = [...document.querySelectorAll('#mnBook h3')].find(x => x.textContent.indexOf('Bonus Ore by Depth') >= 0);

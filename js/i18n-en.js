@@ -1494,7 +1494,7 @@ window.I18N_EN = {
     "로그인하면 내 순위도 볼 수 있어요 ›": "Log in to see your rank ›",
     "같은 인형이 남으면 공방의 ‘인형 각성’ 탭을 열어 보렴. 중복 인형과 원석으로 재능을 깨우는데, 성공 확률이 있으니 재료를 아껴 두어야 한단다.": "When you get duplicates, open the Doll Awakening tab in the workshop. Duplicates and ore awaken a talent, but it can fail, so save your materials.",
     "에너지를 회복": "Restores energy",
-    "보석을 캐면 2개 · 각성하면 +1개 확률": "2 gems per dig · chance of +1 when awakened",
+    "원석 채굴 시 일정 확률로 +1개": "Chance of +1 ore when mining ore blocks",
     "채굴이 막히면 한 번 부활": "Revive once when you get stuck",
     "대각선 포함 멀리까지 이동": "Leap far, diagonals included",
     "이전 층으로 무료 복귀": "Return to an earlier floor for free",
@@ -1778,7 +1778,7 @@ window.I18N_EN = {
     "자수정 팔찌는 착용한 인형마다 따로 적용돼요": "Amethyst Bracelet applies separately to each plushie wearing it",
     /* --- 2026-12-20 광산 깊이별 추가 원석 확률 안 A (js/mine.js 안내) --- */
     "깊이별 추가 원석": "Bonus Ore by Depth",
-    "원석 블록을 캘 때 깊이에 따라 원석 1개를 더 얻을 수 있어요 — 새싹 광산 0% · 반딧불 동굴 5% · 수정 광산 10% · 잊혀진 유적 15% · 마그마 동굴 22% · 별빛 심연 30%. 다이아몬드 반지 효과와 따로 판정되어 함께 성공하면 한 블록에서 최대 3개까지 나와요.": "When you mine an ore block, you may get 1 extra ore depending on depth — Sprout Mine 0% · Firefly Cave 5% · Crystal Mine 10% · Lost Ruins 15% · Magma Cavern 22% · Starlit Depths 30%. This rolls separately from the Diamond Ring, so if both succeed you can get up to 3 ore from one block.",
+    "원석 블록을 캘 때 깊이에 따라 원석 1개를 더 얻을 수 있어요 — 새싹 광산 0% · 반딧불 동굴 5% · 수정 광산 10% · 잊혀진 유적 15% · 마그마 동굴 22% · 별빛 심연 30%. 다이아몬드 반지·행운의 손 효과와 각각 따로 판정되어, 모두 함께 성공하면 한 블록에서 최대 4개까지 나와요.": "When you mine an ore block, you may get 1 extra ore depending on depth — Sprout Mine 0% · Firefly Cave 5% · Crystal Mine 10% · Lost Ruins 15% · Magma Cavern 22% · Starlit Depths 30%. This rolls separately from the Diamond Ring and Lucky Touch, so if all succeed you can get up to 4 ore from one block.",
   },
   /* ---------- garden — 마법의 정원 식물·씨앗·물뿌리개·도감 (js/garden-data.js · garden.js)
      200개 ---------- */

@@ -12,7 +12,7 @@
   var TALENTS = [
     { name:'파괴의 화신',   desc:'선택한 칸과 주변 8칸을 무료 채굴',        icon:'assets/mine/talents/d00.webp' },
     { name:'치유의 천사',   desc:'에너지를 회복',                          icon:'assets/mine/talents/d01.webp' },
-    { name:'행운의 손',     desc:'보석을 캐면 2개 · 각성하면 +1개 확률',    icon:'assets/mine/talents/d02.webp' },
+    { name:'행운의 손',     desc:'원석 채굴 시 일정 확률로 +1개',          icon:'assets/mine/talents/d02.webp' },
     { name:'기적의 주인공', desc:'채굴이 막히면 한 번 부활',                icon:'assets/mine/talents/d03.webp' },
     { name:'신출귀몰',      desc:'대각선 포함 멀리까지 이동',               icon:'assets/mine/talents/d04.webp' },
     { name:'시간 여행자',   desc:'이전 층으로 무료 복귀',                   icon:'assets/mine/talents/d05.webp' },
@@ -195,7 +195,7 @@
   var AW_PARAM = {
     0:  { radius:[1, 1, 1, 1, 2, 2], gem:[0, 0, 0, 1, 1, 2] },              /* 파괴의 화신 */
     1:  { heal:[4, 6, 7, 9, 11, 13] },                                      /* 치유의 천사 */
-    2:  { gem2:[0, 1, 1, 1, 1, 1], third:[0.35, 0.35, 0.55, 0.72, 0.82, 0.88] }, /* 행운의 손 */
+    2:  { extra:[0.15, 0.25, 0.32, 0.40, 0.48, 0.55] },                     /* 행운의 손 — 원석 +1개 확률 */
     3:  { revive:[6, 10, 12, 14, 16, 18] },                                 /* 기적의 주인공 */
     4:  { jump:[3, 4, 4, 5, 6, 7] },                                        /* 신출귀몰 */
     5:  { back:[2, 3, 3, 4, 5, 6] },                                        /* 시간 여행자 */
@@ -249,7 +249,7 @@
     switch(k){
       case 0:  return '3×3 free dig' + (v.gem ? ' · gem +' + v.gem : '');
       case 1:  return 'Energy +' + v.heal;
-      case 2:  return v.gem2 ? 'Gems 2 · ' + Math.round(v.third * 100) + '% +1' : Math.round(v.third * 100) + '% +1 gem';
+      case 2:  return '+1 ore ' + Math.round((v.extra || 0) * 100) + '%';
       case 3:  return 'Revive at ' + v.revive + ' energy';
       case 4:  return 'Up to ' + v.jump + ' tiles';
       case 5:  return 'Back ' + v.back + ' floors';
@@ -272,7 +272,7 @@
     switch(k){
       case 0:  return '3×3 무료 채굴' + (v.gem ? ' · 보석 +' + v.gem : '');
       case 1:  return '에너지 +' + v.heal;
-      case 2:  return v.gem2 ? '보석 2개 · ' + Math.round(v.third * 100) + '%로 +1개' : '보석 1개';
+      case 2:  return '+1개 ' + Math.round((v.extra || 0) * 100) + '%';
       case 3:  return '부활 시 에너지 ' + v.revive;
       case 4:  return '최대 ' + v.jump + '칸 이동';
       case 5:  return v.back + '층까지 복귀';

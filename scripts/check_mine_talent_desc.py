@@ -55,7 +55,7 @@ SEED = """
     garden: null, mute: true, bgm: false, lastCoin: Date.now(), version: 1,
     workshopTour: { owner: 'guest', index: 99, skipped: true, granted: true },
     featureGuides: { mine: true },
-    awakening: { fluffy_fox: 1 },   /* 행운의 손 1각 — 보석 2개가 확정이라 패시브 컷인을 검수할 수 있다 */
+    awakening: { fluffy_fox: 1 },   /* 행운의 손 1각(25%) — 패시브 컷인 검수 때 시드를 골라 확정 발동시킨다 */
     mine: { ore: 320, rainbow: 18, next: 5,
       items: [
         { uid: 1, t: 6, lv: 2, owner: 'fluffy_fox' },      /* 사파이어 목걸이(탐험) +2 · 시작 에너지 +4 */
@@ -329,9 +329,9 @@ with sync_playwright() as pw:
     s1 = st()
     check('chip_banner_talent', bool(s1['chipNote'] and 'on' in s1['chipNote']['cls'].split()
                                      and '행운의 손' in s1['chipNote']['txt']
-                                     and '보석을 캐면 2개' in s1['chipNote']['txt']), s1['chipNote'])
+                                     and '원석 채굴 시 일정 확률로 +1개' in s1['chipNote']['txt']), s1['chipNote'])
     check('chip_banner_filters_list', page.evaluate(
-        "() => [...document.querySelectorAll('#mnPick .mn-card .mn-card-desc')].every(d => d.textContent === '보석을 캐면 2개 · 각성하면 +1개 확률')"), None)
+        "() => [...document.querySelectorAll('#mnPick .mn-card .mn-card-desc')].every(d => d.textContent === '원석 채굴 시 일정 확률로 +1개')"), None)
     shot('02-panel-ko-chip')
 
     # × — 진입 직후(새 탐험 준비)에는 마이룸으로 나간다
@@ -402,7 +402,23 @@ with sync_playwright() as pw:
                              " tag: el.querySelector('.mn-cutin-tag').textContent,"
                              " name: el.querySelector('.mn-cutin-name b').textContent }; }")
 
-    # 2) 행운의 손 — 보석을 캐 추가 보석이 붙는 순간
+    # 2) 행운의 손 — 원석을 캐 +1개가 붙는 순간 (1각 25% 확률이라 시드를 골라 확정 발동)
+    luck_seed = page.evaluate("""() => {
+      const S = MineScreen.state;
+      function rollWith(seed, i, j, salt){
+        let n = seed ^ Math.imul(i + 11, 73856093) ^ Math.imul(j + 37, 19349663) ^ Math.imul(salt + 17, 83492791);
+        n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
+        n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
+        return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+      }
+      const lv = DollAwaken.levelOf('fluffy_fox');
+      const extra = MineData.talentParams(2, lv).extra;
+      const i = S.x, j = S.y + 1;
+      for(let seed = 1; seed < 500000; seed++){
+        if(rollWith(seed, i, j, 91) < extra){ S.seed = seed; return { seed, extra, i, j }; }
+      }
+      return null;
+    }""")
     dig_tile(0, 1, 3)
     wait(160)
     c1 = cutin_now()
@@ -415,9 +431,9 @@ with sync_playwright() as pw:
     wait(650)
     c1b = cutin_now()
     check('passive_luck_second_no_cutin', c1b is None, c1b)
-    # 0각 행운의 손은 기본 1개 — 각성해야 2개/+1개가 붙는다(2026-12-17 밸런스)
-    check('passive_luck_extra_gem', page.evaluate("() => MineScreen.state.loot") >= 2,
-          {'loot': page.evaluate("() => MineScreen.state.loot")})
+    # 1각 행운의 손은 확률 25% — 시드로 확정 발동시킨 첫 캐굴에서 +1개가 빠진다(2026-12-20 개편)
+    check('passive_luck_extra_gem', luck_seed is not None and page.evaluate("() => MineScreen.state.loot") >= 2,
+          {'seed': luck_seed, 'loot': page.evaluate("() => MineScreen.state.loot")})
 
     # 6) 불굴의 용사 — 에너지 25% 이하에서 할인 적용
     page.evaluate("() => { MineScreen.state.energy = Math.max(2, Math.floor(MineScreen.state.cap * 0.14)); MineScreen.draw(''); }")
@@ -555,14 +571,15 @@ with sync_playwright() as pw:
     }""")
     check('en_panel_translated',
           ('Party setup' in en_panel['txt']) and ('Lucky Touch' in en_panel['txt'])
-          and ('내 탐험대 재능' not in en_panel['txt']) and ('보석을 캐면 2개' not in en_panel['txt']),
+          and ('내 탐험대 재능' not in en_panel['txt']) and ('보석을 캐면 2개' not in en_panel['txt'])
+          and ('원석 채굴 시 일정 확률로 +1개' not in en_panel['txt']),
           {'txt': en_panel['txt'][:600], 'hangul': en_panel['hangul'][:12]})
     check('en_slot_tag', '|' in en_panel['txt'], None)
     shot('16-panel-en')
     page.click('#mnChips [data-chip="2"]')
     wait(350)
     en_chip = page.evaluate("() => document.getElementById('mnChipNote').innerText")
-    check('en_chip_banner', 'Lucky Touch' in en_chip and '2 gems per dig' in en_chip, en_chip)
+    check('en_chip_banner', 'Lucky Touch' in en_chip and 'Chance of +1 ore when mining ore blocks' in en_chip, en_chip)
     shot('17-panel-en-chip')
     page.click('#mnChips [data-chip="all"]')
     wait(250)
@@ -580,7 +597,7 @@ with sync_playwright() as pw:
         hangul: hangul, txt: lines };
     }"""
     en_guide = page.evaluate(EN_GUIDE_JS)
-    check('en_guide', en_guide['h3'] == ["My team's talents", 'All 12 talents', 'This expedition', 'Area Gimmicks', 'Blocks']
+    check('en_guide', en_guide['h3'] == ["My team's talents", 'All 12 talents', 'This expedition', 'Bonus Ore by Depth', 'Area Gimmicks', 'Blocks']
           and en_guide['n'] == 12, {'h3': en_guide['h3'], 'n': en_guide['n']})
     check('en_guide_no_hangul', not en_guide['hangul'], {'hangul': en_guide['hangul'][:20], 'txt': en_guide['txt'][:900]})
     shot('18-guide-en')
