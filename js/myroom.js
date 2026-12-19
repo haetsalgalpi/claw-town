@@ -119,9 +119,11 @@
       '<s>' + fmt(p.base) + '</s> 🪙 <b>' + fmt(p.price) + '</b>' +
       '<small>' + priceMark(p) + '-' + p.pct + '%</small></span>';
   }
-  /* 상점 타일 가격 — 할인 중이면 어느 효과(가구·음식)가 깎았는지 함께 적는다 */
-  function shopTilePrice(it){
+  /* 상점 타일 가격 — 할인 중이면 어느 효과(가구·음식)가 깎았는지 함께 적는다
+     · 재료 상점(plain)은 05 상점 할인 제외 — 정가만 적고 할인 배지도 붙이지 않는다 */
+  function shopTilePrice(it, plain){
     if(!it || !it.price) return '무료 구매';
+    if(plain) return it.price + ' 코인';
     var p = shopPrice(it.price);
     return p.price + ' 코인' + (p.pct ? ' <em class="shop-off">' + priceMark(p) + '-' + p.pct + '%</em>' : '');
   }
@@ -988,7 +990,7 @@
         var action = category === 'furniture' ? 'shop-furniture' : it.kind === 'certificate' ? 'certificate' : 'shop-detail';
         return '<button type="button" class="shop-tile' + (left === 0 ? ' sold-out' : '') +
           '" data-mr="' + action + '" data-v="' + esc(it.id) + '">' + productArt(it) +
-          '<b>' + esc(it.name) + '</b><span>' + (category === 'furniture' && ownsItem(it) ? '보유' : shopTilePrice(it)) +
+          '<b>' + esc(it.name) + '</b><span>' + (category === 'furniture' && ownsItem(it) ? '보유' : shopTilePrice(it, category === 'materials')) +
           '</span>' + (left === null ? '' : '<small>' + (left ? '남은 수량 ' + left : '품절') + '</small>') + '</button>';
       }).join('') + '</div>' + (pages > 1 ? '<div class="shop-pages">' +
         '<button data-mr="shop-page" data-v="-1"' + (UI.shopPage === 0 ? ' disabled' : '') + '>이전</button>' +
@@ -1144,6 +1146,7 @@
      상점 추천 · 오늘의 추천 특가 (재료 9종 중 매일 4종 25% 할인)
      · 날짜(한국 시간)를 시드로 뽑으므로 같은 날엔 모두 같은 4종
      · 일반 재료 상점의 12시간 한도와 따로, 24시간 한도의 절반만 살 수 있다
+     · 재료 상점·추천 특가는 05 할인·06 환급 효과를 받지 않는다 — 특가(−25%) 그대로, 정가 그대로
      ========================================================= */
   var DEAL_PCT = (window.WorkshopData && WorkshopData.recommend && WorkshopData.recommend.discountPct) || 25;
   function dealNow(){ return Date.now(); }
@@ -1168,15 +1171,15 @@
         '<small>매일 00:00 KST 변경 · 다음 변경까지 <time class="shop-deals-time">' + dealClockText() + '</time></small></div>' +
       '<div class="shop-deal-grid">' + ids.map(function(id){
         var row = WorkshopData.materialShop[id];
-        var pay = shopPrice(WorkshopCore.recommendPrice(id));
+        /* 추천 특가는 −25% 특가 그대로 — shopPrice(05 할인)를 겹치지 않는다 */
+        var pay = WorkshopCore.recommendPrice(id);
         var left = WorkshopCore.recommendRemaining(g.state, id, now);
         return '<button type="button" class="shop-deal' + (left ? '' : ' sold-out') +
           '" data-mr="shop-deal" data-v="' + esc(id) + '">' +
           '<span class="shop-deal-off">-' + DEAL_PCT + '%</span>' +
           '<img src="assets/workshop/' + esc(id) + '.webp" alt="" draggable="false">' +
           '<b>' + esc(WorkshopData.names[id]) + '</b>' +
-          '<span class="shop-deal-price"><s>' + fmt(row[0]) + '</s> 🪙 <b>' + fmt(pay.price) + '</b>' +
-          (pay.pct ? '<small>' + priceMark(pay) + '-' + pay.pct + '%</small>' : '') + '</span>' +
+          '<span class="shop-deal-price"><s>' + fmt(row[0]) + '</s> 🪙 <b>' + fmt(pay) + '</b></span>' +
           '<small>' + (left ? '남은 수량 ' + left : '오늘 완료') + '</small></button>';
       }).join('') + '</div>';
   }
@@ -1198,10 +1201,10 @@
     var now = dealNow();
     if(WorkshopCore.recommendIds(now).indexOf(id) < 0) return;
     var name = WorkshopData.names[id];
+    /* 추천 특가는 −25% 특가 그대로 — 05 할인 중첩·06 환급 없음 */
     var sale = WorkshopCore.recommendPrice(id);
-    var pay = shopPrice(sale);
-    var unit = pay.price;
-    var unitNote = pay.pct ? ' (' + priceMark(pay) + '-' + pay.pct + '%)' : '';
+    var unit = sale;
+    var unitNote = '';
     var day = WorkshopCore.dayKey(now);
     var max = WorkshopCore.recommendRemaining(g.state, id, now);
     var owned = WorkshopCore.inventory(g.state).stock[id] || 0;
@@ -1238,7 +1241,6 @@
       buy.disabled = true;
       try{
         await window.Workshop.buyRecommend(id, count, unit, day);
-        refundRoll(count * unit);
         g.toast(name + ' ' + count + '개 추천 특가로 구매했어요');
       }catch(error){
         g.toast(error.message);
@@ -1308,7 +1310,8 @@
     if(!row && !good) return;
     var name = row ? WorkshopData.names[id] : good.name;
     var art = row ? { img:'assets/workshop/' + id + '.webp' } : good;
-    var unitPay = shopPrice(row ? row[0] : good.price);
+    /* 재료 상점은 05 할인 제외 — 정가(row[0]) 그대로. 일반 상품은 기존처럼 shopPrice 적용 */
+    var unitPay = row ? { base:row[0], price:row[0], pct:0, saved:0 } : shopPrice(good.price);
     var unit = unitPay.price;
     var unitNote = unitPay.pct ? ' (' + priceMark(unitPay) + '-' + unitPay.pct + '%)' : '';
     var period = WorkshopCore.period(Date.now());
@@ -1343,9 +1346,9 @@
     buy.addEventListener('click', async function(){
       buy.disabled = true;
       try{
-        if(row) await window.Workshop.buyMaterial(id, count, unit, period);
+        if(row){ await window.Workshop.buyMaterial(id, count, unit, period); g.toast(name + ' ' + count + '개 구매했어요'); }
         else buyGood(good);
-        if(row){ refundRoll(count * unit); g.toast(name + ' ' + count + '개 구매했어요'); }
+        /* 재료 상점 구매는 06 환급 없음 — 일반 상품(buyGood)만 기존처럼 환급 판정 */
       }catch(error){
         g.toast(error.message);
       }

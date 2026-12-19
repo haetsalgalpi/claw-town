@@ -203,7 +203,8 @@
       requireOk(row && positive(cmd.count), '구매 수량 오류');
       requireOk(cmd.period === period(now), '재입고 시간이 바뀌었어요. 다시 확인해 주세요.');
       requireOk(cmd.count <= materialRemaining(state, id, now), '구매 한도를 초과했어요.');
-      const unit = fx ? fx.price(row[0]).price : row[0];
+      /* 재료 상점은 05 상점 할인 제외 — 가구 효과가 있어도 정가(row[0]) 그대로다 */
+      const unit = row[0];
       requireOk(cmd.unit === unit, '가격이 바뀌었어요. 다시 확인해 주세요.');
       const cost = unit * cmd.count;
       requireOk(state.coins >= cost, '코인이 모자라요.');
@@ -221,8 +222,8 @@
       requireOk(positive(cmd.count), '구매 수량 오류');
       requireOk(cmd.day === dayKey(now) && recommendIds(now).includes(id), '오늘의 추천 상품이 바뀌었어요. 다시 확인해 주세요.');
       requireOk(cmd.count <= recommendRemaining(state, id, now), '구매 한도를 초과했어요.');
-      const base = recommendPrice(id);
-      const unit = fx ? fx.price(base).price : base;
+      /* 추천 특가는 −25% 특가 그대로 — 05 할인을 겹치지 않는다 */
+      const unit = recommendPrice(id);
       requireOk(cmd.unit === unit, '가격이 바뀌었어요. 다시 확인해 주세요.');
       const cost = unit * cmd.count;
       requireOk(state.coins >= cost, '코인이 모자라요.');
