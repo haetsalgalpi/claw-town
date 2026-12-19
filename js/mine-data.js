@@ -82,6 +82,18 @@
     web:      { cost:1, rowChanceByZone:[0, 0.12, 0, 0, 0, 0.14] }
   };
 
+  /* ---------- 지역별 원석 확률 — 계단식 (2026-12-20) ----------
+     zone(j) 0~5 — 깊어질수록 일반 원석(t3)과 무지개 전환(t9)이 계단처럼 오른다.
+     · oreByZone:  row(j) 기본 분포에서 보석(t3)이 차지하는 확률 폭. 줄어든 폭(0.13 − oreP)은 흙(t0)·돌(t1)에
+                   기존 비율(38:20)대로 배분한다.
+     · rainByZone: 일반 원석을 캘 때 무지개 원석(t9)으로 바뀔 확률.
+                   재능 11(별을 읽는 자) 보유 시 Math.max(zoneRainP, TP(11).rainbow) 로 재능 보너스가 손해 보지 않게 한다.
+     · zone 5(별빛 심연)는 예전 고정값(13% · 12%)과 같아 가장 깊은 지역의 체감은 그대로다. */
+  var ORE_CURVE = {
+    oreByZone:  [0.04, 0.06, 0.085, 0.105, 0.12, 0.13],
+    rainByZone: [0.02, 0.04, 0.07, 0.09, 0.11, 0.12]
+  };
+
   /* ---------- 쉼터 강화 9종 ---------- */
   var BOOSTS = [
     { name:'튼튼한 곡괭이', desc:'암석 비용 −1',        icon:'assets/mine/boosts/b0.webp' },
@@ -388,7 +400,7 @@
 
   root.MineData = {
     TALENTS: TALENTS, TILES: TILES, TILE_FX: TILE_FX, REGIONS: REGIONS, GIMMICK: GIMMICK,
-    BOOSTS: BOOSTS, ACC: ACC, RELIC: RELIC,
+    BOOSTS: BOOSTS, ACC: ACC, RELIC: RELIC, ORE_CURVE: ORE_CURVE,
     MAT_NAMES: MAT_NAMES, RECIPES: RECIPES, cost: cost,
     costOf: function(t, lv){ return cost(t, lv); },
     MINE_SELL: { order: MINE_SELL_ORDER, prices: MINE_SELL_PRICES, mats: MINE_SELL_MATS },

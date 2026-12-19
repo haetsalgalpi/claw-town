@@ -657,6 +657,11 @@
   var GI_ROCK = GI.rock || { maxPerRow:2, probByZone:[0, 0.03, 0.055, 0.055, 0.065, 0.075] };
   var GI_LAVA = GI.lava || { spreadEvery:2, maxPerTurn:2, blockCap:12, maxDangerPerRow:3, rowChanceByZone:[0, 0, 0, 0, 0.10, 0.14] };
   var GI_WEB = GI.web || { rowChanceByZone:[0, 0.12, 0, 0, 0, 0.14] };
+  /* 지역별 원석 확률 — mine-data.js 의 ORE_CURVE (값이 없으면 예전 고정값으로 폴백) */
+  var ORE_CURVE = D.ORE_CURVE || {
+    oreByZone:  [0.13, 0.13, 0.13, 0.13, 0.13, 0.13],
+    rainByZone: [0.12, 0.12, 0.12, 0.12, 0.12, 0.12]
+  };
   function isWallLike(t){ return t === 17 || t === 20; }   /* 바위 · 잠긴 상자는 열쇠 없이는 지나갈 수 없는 벽으로 본다 */
   function setTile(i, j, t){
     var r = row(j).slice();
@@ -847,19 +852,30 @@
     if(!S.grid.has(j)){
       var n = S.seed ^ Math.imul(j + 1, 2654435761);
       var r = function(){ n = (Math.imul(1664525, n) + 1013904223) >>> 0; return n / 4294967296; };
+      var z = zone(j);
+      /* 지역별 계단식 원석 확률 — 보석(t3) 폭을 oreP 로 줄이고 남는 폭(0.13 − oreP)은 흙·돌에 비례(38:20) 배분.
+         보석은 [0.84 − oreP, 0.84) 구간에 놓이고 버섯·균열·빈칸 경계(0.84~0.90)는 그대로다. */
+      var oreP = ORE_CURVE.oreByZone[z];
+      if(!(oreP >= 0 && oreP <= 0.13)) oreP = 0.13;
+      var spare = 0.13 - oreP;
+      var qDirt = 0.38 + spare * (0.38 / 0.58);
+      var qStone = 0.58 + spare;
+      var qRock = 0.71 + spare;
       var a = [];
       for(var c = 0; c < 7; c++){
         var q = r();
-        a.push(q < 0.38 ? 0 : q < 0.58 ? 1 : q < 0.71 ? 2 : q < 0.84 ? 3 : q < 0.87 ? 4 : q < 0.90 ? 5 : 6);
+        a.push(q < qDirt ? 0 : q < qStone ? 1 : q < qRock ? 2 : q < 0.84 ? 3 : q < 0.87 ? 4 : q < 0.90 ? 5 : 6);
       }
       if(j === 0) a = [6, 6, 6, 6, 6, 6, 6];
       if(j === 1) a = [0, 1, 3, 0, 1, 4, 2];
       if(j === 3) a[3] = 5;
       if(j >= 4){
         var chestP = S.team.indexOf(9) >= 0 ? (TP(9).chest || 0) : 0;
-        var rainP = S.team.indexOf(11) >= 0 ? (TP(11).rainbow || 0) : 0.12;
+        var zoneRainP = ORE_CURVE.rainByZone[z];
+        if(!(zoneRainP >= 0 && zoneRainP <= 1)) zoneRainP = 0.12;
+        var rainP = Math.max(zoneRainP, S.team.indexOf(11) >= 0 ? (TP(11).rainbow || 0) : 0);
         a = a.map(function(t, i){
-          var z = zone(j), q2 = roll(i, j, 1), pool = POOLS[z];
+          var q2 = roll(i, j, 1), pool = POOLS[z];
           if(q2 < 0.065) return pool[Math.floor(roll(i, j, 2) * pool.length)];
           if(z >= 2 && q2 < 0.09) return 2;
           if((t === 1 && chestP && roll(i, j, 3) < chestP) || (S.perks[7] && q2 > 0.97)) return 7;
