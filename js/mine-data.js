@@ -94,6 +94,15 @@
     rainByZone: [0.02, 0.04, 0.07, 0.09, 0.11, 0.12]
   };
 
+  /* ---------- 깊이별 추가 원석 확률 — 안 A (2026-12-20) ----------
+     원석 블록(t3·t9)을 캘 때 기본 원석 1개에 더해, 깊이 구역(zone 0~5)마다 독립 판정
+     (js/mine.js collect() 의 roll(i, j, 92) < ORE_EXTRA[zone(j)])으로 성공하면 원석 +1개.
+     · 다이아몬드 반지 판정(roll(i, j, 90))과 독립이라 같은 블록에서 둘 다 성공하면
+       기본 1 + 반지 1 + 깊이 1 = 최대 3개가 된다.
+     · 실패해도 기본 1개(와 반지 보상)는 그대로다.
+     · zone 0(새싹 광산)은 0% — 예전처럼 추가 원석이 나오지 않는다. */
+  var ORE_EXTRA = [0, 0.05, 0.10, 0.15, 0.22, 0.30];
+
   /* ---------- 쉼터 강화 9종 ---------- */
   var BOOSTS = [
     { name:'튼튼한 곡괭이', desc:'암석 비용 −1',        icon:'assets/mine/boosts/b0.webp' },
@@ -400,7 +409,7 @@
 
   root.MineData = {
     TALENTS: TALENTS, TILES: TILES, TILE_FX: TILE_FX, REGIONS: REGIONS, GIMMICK: GIMMICK,
-    BOOSTS: BOOSTS, ACC: ACC, RELIC: RELIC, ORE_CURVE: ORE_CURVE,
+    BOOSTS: BOOSTS, ACC: ACC, RELIC: RELIC, ORE_CURVE: ORE_CURVE, ORE_EXTRA: ORE_EXTRA,
     MAT_NAMES: MAT_NAMES, RECIPES: RECIPES, cost: cost,
     costOf: function(t, lv){ return cost(t, lv); },
     MINE_SELL: { order: MINE_SELL_ORDER, prices: MINE_SELL_PRICES, mats: MINE_SELL_MATS },

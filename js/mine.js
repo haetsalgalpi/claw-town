@@ -682,6 +682,8 @@
     oreByZone:  [0.13, 0.13, 0.13, 0.13, 0.13, 0.13],
     rainByZone: [0.12, 0.12, 0.12, 0.12, 0.12, 0.12]
   };
+  /* 깊이별 추가 원석 확률(안 A) — mine-data.js 의 ORE_EXTRA (값이 없으면 예전처럼 추가 없음) */
+  var ORE_EXTRA = D.ORE_EXTRA || [0, 0, 0, 0, 0, 0];
   function isWallLike(t){ return t === 17 || t === 20; }   /* 바위 · 잠긴 상자는 열쇠 없이는 지나갈 수 없는 벽으로 본다 */
   function setTile(i, j, t){
     var r = row(j).slice();
@@ -1170,6 +1172,9 @@
       /* 행운의 손 — 1각부터 보석 2개, 각성할수록 셋째 보석 확률이 오른다(절대 100% 아님) */
       var luck = S.team.indexOf(2) >= 0 ? TP(2) : null;
       var gain = 1 + ((S.bonus[8] && roll(i, j, 90) * 100 < S.bonus[8]) ? 1 : 0);
+      /* 깊이별 추가 원석 — 다이아몬드 반지 판정(90)과 독립인 salt 92. 실패해도 기본 1개는 그대로 */
+      var extraChance = ORE_EXTRA[zone(j)] || 0;
+      if(extraChance > 0 && roll(i, j, 92) < extraChance) gain += 1;
       if(luck && luck.gem2){ gain += 1; out.luck = true; }
       if(luck && luck.third && roll(i, j, 91) < luck.third){ gain += 1; out.luck = true; }
       S.loot += gain + ((S.perks[6] && roll(i, j, 7) < 0.25) ? 1 : 0);
@@ -1974,6 +1979,8 @@
       Math.round((TP(11).rainbow || 0.14) * 100) + '%</b>' +
       (S.team.indexOf(11) >= 0 ? ' <span>· 별을 읽는 자</span>' : '') + '</p>' +
       '<p>🌈 ' + S.rare + '　🏺 ' + S.relic + '　🛡️ ' + S.shield + '　🥪 ' + S.lives + '</p>' +
+      '<h3>깊이별 추가 원석</h3>' +
+      '<p>원석 블록을 캘 때 깊이에 따라 원석 1개를 더 얻을 수 있어요 — 새싹 광산 0% · 반딧불 동굴 5% · 수정 광산 10% · 잊혀진 유적 15% · 마그마 동굴 22% · 별빛 심연 30%. 다이아몬드 반지 효과와 따로 판정되어 함께 성공하면 한 블록에서 최대 3개까지 나와요.</p>' +
       '<h3>지역 기믹</h3>' +
       '<p>지역마다 기믹이 나와요 — 못 부수는 바위는 못 캐고, 흐르는 용암은 2턴마다 번지며, 잠긴 보물상자는 열쇠가 필요하고, 거미줄은 다음 유료 채굴을 +1 해요.</p>' +
       boosts +
