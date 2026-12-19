@@ -101,7 +101,7 @@
       desc:'깊은 바닷속에 당신만의 아름다운 궁전이 완성되었어요. 진주처럼 빛나는 행복이 이곳에 오래도록 머물기를.' },
     /* 🌸 정원 도감 완성 — garden.js 의 garden.titleEarned 에 영구 소장을 기록한다.
        goal 은 지금 도감 종수(D.PLANTS.length)를 쓰고, 24는 데이터가 없을 때의 값이다. */
-    { id:'flower_magician', name:'꽃의 마법사', icon:'flower_magician.png', emoji:'🌸',
+    { id:'flower_magician', name:'꽃의 마법사', icon:'flower_magician.png', chipIcon:'flower_magician_chip.png', emoji:'🌸',
       category:'garden', rarity:'legendary', metric:'gardenDex', goal:24, unit:'종',
       cond:'정원의 모든 꽃 수집 완료',
       desc:'작은 씨앗에서 시작된 마법, 마침내 세상의 모든 꽃을 피워냈어요.' },
@@ -136,7 +136,11 @@
       var pos = (t.badge%4)*100/3 + '% ' + Math.floor(t.badge/4)*50 + '%';
       return '<span class="collection-title-badge ' + (cls || 'ti-ico') + '" style="background-position:' + pos + '" aria-hidden="true"></span>';
     }
-    if (t && t.icon) return '<img class="' + (cls || 'ti-ico') + '" src="' + TITLE_ICON_PATH + t.icon + '?v=' + TITLE_ICON_VER + '" alt="" loading="lazy" decoding="async">';
+    /* chipIcon — 30px 칩(tc-ico)처럼 아주 작게 그릴 때만 쓰는 확대 크롭 그림 */
+    if (t && t.icon){
+      var icoFile = (cls === 'tc-ico' && t.chipIcon) ? t.chipIcon : t.icon;
+      return '<img class="' + (cls || 'ti-ico') + '" src="' + TITLE_ICON_PATH + icoFile + '?v=' + TITLE_ICON_VER + '" alt="" loading="lazy" decoding="async">';
+    }
     return '<span class="' + (cls || 'ti-emoji') + '" aria-hidden="true">' + esc((t && t.emoji) || '') + '</span>';
   }
 

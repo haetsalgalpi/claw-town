@@ -57,7 +57,9 @@ KEEPSAKE = ['pini_pink', 'gipi_butter']
 SEED = """
 (function(arg){
   const dolls = arg.dolls, keep = arg.keep, owned = arg.owned;
-  const got = {}; dolls.forEach(d => got[d] = 4);
+  /* 12/18 각성 재료 상향(중복 3·5·10마리) 뒤에도 bath_capybara(1각→2각, 중복 5마리 필요)의
+     '각성하기' 버튼이 열리도록 중복을 넉넉히 둔다. */
+  const got = {}; dolls.forEach(d => got[d] = 8);
   const found = Object.assign({}, got);
   if (owned) keep.forEach(d => { got[d] = 1; found[d] = true; });
   const profile = {

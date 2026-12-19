@@ -3726,6 +3726,8 @@ window.I18N_EN = {
     "잠깐, 좋은 생각 났어!": "Wait — I have a good idea!",
     "“맡겨만 주세요!”": "“Leave it to me!”",
     "“잠깐, 좋은 생각 났어!”": "“Wait — I have a good idea!”",
-    "피니가 수첩을 펼치면 지피의 연필이 바빠져요.": "When Pini opens her notebook, Gipi's pencil starts scribbling."
+    "피니가 수첩을 펼치면 지피의 연필이 바빠져요.": "When Pini opens her notebook, Gipi's pencil starts scribbling.",
+    "닉네임으로 로그인하면 클로타운 시장님이 보낸 편지와 선물을 받을 수 있어요.": "Log in with your nickname to get letters and gifts from the Mayor.",
+    "· 전환": "· Switch"
   },
 };
