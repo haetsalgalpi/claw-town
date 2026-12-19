@@ -4,6 +4,9 @@
   const { game, storage } = window.ClawTown;
   const certificate = 'citizen_certificate';
   const $ = (s) => document.querySelector(s);
+  /* 지금 언어로 번역한다. refresh()가 120ms마다 문구를 다시 써 넣기 때문에, 한국어를
+     그대로 넣고 I18n 관찰자에게 맡기면 영어 모드에서 번역 전 한국어가 잠깐씩 보인다. */
+  const tr = (s) => (window.I18n ? I18n.t(s) : s);
   const tour = () => game.state.residentTour;
   const account = () => window.ClawCloud.account;
   const shifts = () => game.state.shiftsCompleted;
@@ -347,6 +350,10 @@
     );
   }
   function present(actor, step, index, [pose, phrase, voiceFile], last) {
+    /* 상단 안내(focus)에서 하단으로 내린 건너뛰기 버튼이 대화 장면까지
+       남아 대화창 '다음 ▶' 쪽과 겹치지 않게, 대화 시작 때 위치를 되돌린다.
+       게스트 가이드는 present 뒤 positionGuide()가 위치를 다시 정한다. */
+    skip.classList.remove('low');
     const id = actor.id + '.' + step + '.' + index;
     if (cue === id) return;
     stop();
@@ -362,7 +369,10 @@
       const cell = poses[pose] ?? poses.wave;
       art.style.backgroundPosition = (cell % 3) * 50 + '% ' + Math.floor(cell / 3) * 50 + '%';
     }
-    text = phrase;
+    /* 영어 모드에서는 표시할 문장을 미리 번역해 둔다. 화면 글자를 나중에 I18n 이 바꾸면
+       talk.onclick 의 "아직 타이핑 중" 비교(line.textContent !== text)가 계속 어긋나
+       대화를 넘길 수 없게 된다. */
+    text = tr(phrase);
     talk.setAttribute('aria-label', actor.name + ' · ' + text);
     talk.querySelector('small').textContent = last ? (actor.nextLabel || '마치기 ♥') : '다음 ▶';
     line.textContent = '';
@@ -390,9 +400,12 @@
   }
   talk.onclick = () => {
     if ((!guest && !active()) || !cue) return;
-    if (line.textContent !== text) {
+    /* 대화 도중 언어를 바꾸면 text 는 이전 언어 그대로라 I18n 이 바꾼 화면 글자와
+       비교가 어긋난다. 지금 언어로 다시 구한 문장과 견준다(한국어에서는 그대로 text). */
+    const shown = tr(text);
+    if (line.textContent !== shown) {
       clearInterval(typing);
-      line.textContent = text;
+      line.textContent = shown;
       return;
     }
     if (guest) return advanceGuest();
@@ -442,7 +455,7 @@
       width: w + 8 + 'px',
       height: h + 8 + 'px',
     });
-    hint.textContent = label;
+    hint.textContent = tr(label);
     hint.hidden = ring.hidden;
     hint.style.top =
       (y > innerHeight / 2 ? Math.max(8, y - 58) : Math.min(innerHeight - 62, y + h + 16)) + 'px';
@@ -490,10 +503,11 @@
         }
         if (screen === 'room') {
           if (game.phase !== 'idle') return clear();
-          $('#grabSub').textContent = '무료';
+          $('#grabSub').textContent = tr('무료');
           if (!game.world.pit.length) return back();
-          $('#cabHint').textContent =
-            '◀ ▶ 로 이동한 뒤 뽑기 · 무료 ' + Math.min(3, t.attempts + 1) + '/3';
+          $('#cabHint').textContent = tr(
+            `◀ ▶ 로 이동한 뒤 뽑기 · 무료 ${Math.min(3, t.attempts + 1)}번째 시도 (최대 3회)`
+          );
           focus('#screen-room .controls', '좌우로 이동한 뒤 뽑기!', '#btnLeft,#btnRight,#btnGrab');
           ring.classList.add('rt-controls');
           hint.hidden = true;

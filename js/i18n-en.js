@@ -2612,7 +2612,7 @@ window.I18N_EN = {
     "마을 지도를 열어 봐!": "Open the town map!",
     "분홍색 뽑기방으로 가자!": "Let's visit the pink arcade!",
     "마음에 드는 집게 기계를 골라 봐!": "Pick a claw machine you like!",
-    "◀ ▶ 로 이동한 뒤 뽑기 · 무료": "◀ ▶  to move, then Grab · Free",
+    "◀ ▶ 로 이동한 뒤 뽑기 · 무료 {0}번째 시도 (최대 3회)": "◀ ▶ to move, then Grab · Free attempt {0} of 3",
     "좌우로 이동한 뒤 뽑기!": "Move left or right, then grab!",
     "나의 단짝을 눌러 봐!": "Tap My Buddy!",
     "첫 인형을 찾아보자!": "Let's find your first plushie!",
