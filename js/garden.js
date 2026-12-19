@@ -70,7 +70,27 @@
     }
     return p.workshop || null;
   }
-  function stockOf(key) { var w = workshopBag(false); return w && w.stock ? (w.stock[key] || 0) : 0; }
+  /* 판매 탭에서 파는 광산 재료(일반 원석·무지개 원석)는 profile.mine 에 있다.
+     보유량은 언제나 저장된 상태에서 다시 읽어 초과 판매·연타를 막는다. */
+  var MINE_SELL_KEYS = ['ore', 'rainbow'];
+  function mineSellData() {
+    try { return (window.MineData && window.MineData.MINE_SELL) || null; } catch (e) { return null; }
+  }
+  function minePiece() {
+    try {
+      if (window.MineLink && window.MineLink.mine) return window.MineLink.mine();
+    } catch (e) {}
+    var p = profile();
+    return p && p.mine && typeof p.mine === 'object' ? p.mine : null;
+  }
+  function mineStock(key) {
+    var m = minePiece();
+    return m ? Math.max(0, Math.floor(Number(m[key]) || 0)) : 0;
+  }
+  function stockOf(key) {
+    if (MINE_SELL_KEYS.indexOf(key) >= 0) return mineStock(key);
+    var w = workshopBag(false); return w && w.stock ? (w.stock[key] || 0) : 0;
+  }
   function addStock(key, n, bag) {
     n = Math.floor(n || 0);
     if (!n) return;
@@ -1024,10 +1044,35 @@
     return true;
   }
 
-  /* ---------- 재료 판매 (정원 수확 재료 → 코인) ----------
-     몽글솜·실타래·자투리 원단 3종만 판다(별빛 단추·원석 제외).
+  /* ---------- 재료 판매 (정원 수확 재료 + 광산 원석 → 코인) ----------
+     · 정원 재료: 몽글솜·실타래·자투리 원단 (workshop.stock)
+     · 광산 재료: 일반 원석·무지개 원석 (mine.ore · mine.rainbow, MineData.MINE_SELL)
+     · 별빛 단추·별빛 보석·유물·도안 조각처럼 핵심 재화는 팔지 않는다.
+     정원 시트(#gdSellSheet)와 상점 판매 탭이 둘 다 이 sellMaterial 하나를 쓴다.
      한 번 누르면 바로 팔리는 1개 / 10개 / 전부 버튼 · 보유량을 다시 읽어 초과 판매와 연타를 막는다. */
-  function sellPrice(key) { return (D.SELL_PRICES && D.SELL_PRICES[key]) || 0; }
+  function sellMat(key) {
+    if (D.SELL_MATS && D.SELL_MATS[key]) return D.SELL_MATS[key];
+    var ms = mineSellData();
+    return ms && ms.mats ? ms.mats[key] || null : null;
+  }
+  function sellPrice(key) {
+    if (D.SELL_PRICES && D.SELL_PRICES[key]) return D.SELL_PRICES[key];
+    var ms = mineSellData();
+    return (ms && ms.prices && ms.prices[key]) || 0;
+  }
+  function sellEntry(key) {
+    var m = sellMat(key);
+    if (!m) return null;
+    return { key: key, name: m.name, icon: m.icon || '', img: m.img || '', price: sellPrice(key), have: stockOf(key) };
+  }
+  /* 상점 판매 탭이 읽는 목록 — 정원 재료·광산 재료를 나눠 돌려준다 */
+  function sellCatalog() {
+    var ms = mineSellData();
+    return {
+      garden: (D.SELL_ORDER || []).map(sellEntry).filter(Boolean),
+      mine: ((ms && ms.order) || []).map(sellEntry).filter(Boolean),
+    };
+  }
   function sellSheetHTML() {
     var html = '<div class="gd-sell-wallet"><span>🪙 보유 코인</span><b id="gdSellCoins">' + fmt(coinNow()) + '</b></div>';
     D.SELL_ORDER.forEach(function (key) {
@@ -1054,18 +1099,29 @@
   }
   function openSellSheet() { renderSellSheet(); openSheet('gdSellSheet'); }
 
+  /* qty 에 'all' 을 넘기면 지금 보유량을 다시 읽어 전부 판다(상점 판매 탭·정원 시트 공용) */
   function sellMaterial(key, qty) {
-    var m = D.SELL_MATS[key], price = sellPrice(key);
+    var m = sellMat(key), price = sellPrice(key);
     if (!m || !price) return 0;
-    var bag = workshopBag(false);
+    var isMine = MINE_SELL_KEYS.indexOf(key) >= 0;
+    var bag = isMine ? null : workshopBag(false);
     var have = stockOf(key);
+    if (qty === 'all') qty = have;
     qty = Math.floor(Number(qty));
-    if (!bag || !bag.stock || !(qty >= 1) || have < 1) { sound('clawMiss'); say('팔 수 있는 재료가 없어요'); return 0; }
+    if (!(qty >= 1) || have < 1) { sound('clawMiss'); say('팔 수 있는 재료가 없어요'); return 0; }
     if (qty > have) { sound('clawMiss'); say('보유한 재료보다 많이 팔 수 없어요'); return 0; }
+    if (isMine ? !minePiece() : (!bag || !bag.stock)) { sound('clawMiss'); say('팔 수 있는 재료가 없어요'); return 0; }
     var gain = qty * price;
-    bag.stock[key] = have - qty;
-    bag.revision = (bag.revision || 0) + 1;
-    earn(gain);                       /* changeCoins + 기기 저장 + 지갑 HUD 갱신 */
+    if (isMine) {
+      var mm = minePiece();
+      mm[key] = Math.max(0, have - qty);
+      earn(gain);                     /* changeCoins + 기기 저장 + 지갑 HUD 갱신 */
+      try { if (window.MineLink && window.MineLink.save) window.MineLink.save(); } catch (e) {}
+    } else {
+      bag.stock[key] = have - qty;
+      bag.revision = (bag.revision || 0) + 1;
+      earn(gain);                     /* changeCoins + 기기 저장 + 지갑 HUD 갱신 */
+    }
     try { if (window.ClawCloud && window.ClawCloud.pushSave) window.ClawCloud.pushSave(); } catch (e) {}
     sound('gotCommon');
     render();
@@ -1268,7 +1324,7 @@
       var b = e.target.closest('[data-sell]');
       if (!b || b.disabled) return;
       var key = b.getAttribute('data-sell'), q = b.getAttribute('data-qty');
-      sellMaterial(key, q === 'all' ? stockOf(key) : Number(q));
+      sellMaterial(key, q === 'all' ? 'all' : Number(q));
     });
     var wa = $('gdWaterAll');
     if (wa) wa.addEventListener('click', waterAll);
@@ -1369,6 +1425,7 @@
     upgradeCan: upgradeCan, unlockPlot: unlockPlot,
     openSeedSheet: openSeedSheet, openSeedPick: openSeedPick, openDex: openDex, openCanSheet: openCanSheet,
     openSellSheet: openSellSheet, sell: sellMaterial, sellPrice: sellPrice,
+    sellCatalog: sellCatalog, sellEntry: sellEntry, sellHave: stockOf,
     buySeed: buySeed, claimDexReward: claimDexReward, rewardDone: rewardDone,
     readyCount: readyCount, dexCount: dexCount, dexGradeCount: dexGradeCount,
     art: { plant: plantArt, stage: stageArt, can: canArt, seed: seedArt },

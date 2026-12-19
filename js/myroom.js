@@ -214,7 +214,8 @@
     { id:'general', name:'추천', art:'recommended' },
     { id:'items', name:'아이템', art:'items' },
     { id:'materials', name:'재료', art:'materials' },
-    { id:'furniture', name:'가구', art:'furniture' }
+    { id:'furniture', name:'가구', art:'furniture' },
+    { id:'sell', name:'판매', emoji:'💰' }
   ];
 
   var UI = {
@@ -808,6 +809,7 @@
     $('hudVoucher').textContent = fmt(voucherCount());
     var list = document.querySelectorAll('.mr-coin b');
     for(var i=0;i<list.length;i++) list[i].textContent = fmt(coins());
+    var sc = $('shopSellCoins'); if(sc) sc.textContent = fmt(coins());
   }
 
   /* =========================================================
@@ -850,12 +852,16 @@
         return c.id !== 'items' || shopProducts().length;
       }).map(function(c){
         var on = c.id === UI.shopCat;
+        var catIco = c.emoji
+          ? '<em class="shop-cat-emoji">' + c.emoji + '</em>'
+          : '<img src="assets/renewal-v2/' + c.art + '.png" alt="">';
         return '<button class="shop-cat' + (on ? ' on' : '') + '" type="button" role="tab"' +
           ' aria-selected="' + on + '" data-mr="shop-cat" data-v="' + c.id + '">' +
-          '<span class="shop-cat-ico" aria-hidden="true">' + ('<img src="assets/renewal-v2/' + c.art + '.png" alt="">') + '</span>' +
+          '<span class="shop-cat-ico" aria-hidden="true">' + catIco + '</span>' +
           esc(c.name) + '</button>';
       }).join('');
     }
+    if(UI.shopCat === 'sell'){ renderSellTab(); return; }
     if(UI.shopCat !== 'furniture'){ renderGeneral(); return; }
     if(UI.interiorTab === 'catalog'){ renderGeneral(); return; }
 
@@ -944,6 +950,7 @@
     var host = $('shopProducts');
     if(!host) return;
     host.hidden = false;
+    delete host.dataset.period;
     var g = game();
     var certificate = D.itemById('citizen_certificate');
     var owned = !!S.owned[certificate.id] || S.layout[certificate.slot] === certificate.id;
@@ -997,6 +1004,65 @@
     renderDeals(host.querySelector('.shop-deals'), now);
     shopRestock();
     syncCoins();
+  }
+
+  /* =========================================================
+     상점 · 판매 탭 (정원 재료 + 광산 재료 → 코인)
+     · 목록·단가·보유량·판매는 모두 ClawGarden(정원 재료 판매 시트와 같은 함수)이 읽고 쓴다
+     · 판매 버튼은 한 번 누르면 바로 팔리는 1개 / 10개 / 전부 · 보유량은 누를 때마다 다시 읽는다
+     ========================================================= */
+  function sellApi(){ return (window.ClawGarden && window.ClawGarden.sell) ? window.ClawGarden : null; }
+  function sellCardHTML(it){
+    var have = it.have || 0, price = it.price || 0, off = have < 1 ? ' disabled' : '';
+    var key = esc(it.key);
+    return '<article class="shop-sell-card' + (have ? '' : ' is-empty') + '" data-sell-mat="' + key + '">' +
+      '<span class="shop-sell-art"><em aria-hidden="true">' + (it.icon || '') + '</em>' +
+        (it.img ? '<img src="' + esc(it.img) + '" alt="" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">' : '') + '</span>' +
+      '<div class="shop-sell-txt"><b>' + esc(it.name) + '</b>' +
+        '<em class="shop-sell-have">보유 ' + fmt(have) + '개</em>' +
+        '<small>개당 ' + fmt(price) + '🪙</small></div>' +
+      '<div class="shop-sell-btns">' +
+        '<button type="button" class="shop-sell-btn" data-mr="sell-mat" data-v="' + key + '" data-qty="1"' + off + '><b>1개</b><i>+' + fmt(price) + '🪙</i></button>' +
+        '<button type="button" class="shop-sell-btn" data-mr="sell-mat" data-v="' + key + '" data-qty="10"' + (have < 10 ? ' disabled' : '') + '><b>10개</b><i>+' + fmt(price * 10) + '🪙</i></button>' +
+        '<button type="button" class="shop-sell-btn shop-sell-all" data-mr="sell-mat" data-v="' + key + '" data-qty="all"' + off + '><b>전부</b><i>+' + fmt(price * have) + '🪙</i></button>' +
+      '</div></article>';
+  }
+  function renderSellTab(){
+    var stage = $('mrStageInt');
+    if(stage) stage.hidden = true;
+    var wrap = stage ? stage.closest('.mr-stage-wrap') : null;
+    if(wrap) wrap.hidden = true;
+    var tabs = $('mrIntTabs');
+    if(tabs) tabs.hidden = true;
+    ['mrCats','mrSlots','mrThemes','mrPicker','mrAppliedBadge'].forEach(function(id){
+      var e = $(id); if(e) e.hidden = true;
+    });
+    var host = $('shopProducts');
+    if(!host) return;
+    host.hidden = false;
+    delete host.dataset.period;
+    var api = sellApi();
+    if(!api){ host.innerHTML = '<p class="shop-restock">지금은 판매할 수 없어요</p>'; return; }
+    var cat = api.sellCatalog ? api.sellCatalog() : { garden: [], mine: [] };
+    function sec(icon, title, list){
+      return '<section class="shop-sell-sec"><h3>' + icon + ' ' + esc(title) + '</h3><div class="shop-sell-list">' +
+        list.map(sellCardHTML).join('') + '</div></section>';
+    }
+    host.innerHTML = '<div class="shop-sell">' +
+      '<div class="shop-sell-wallet"><span>🪙 보유 코인</span><b id="shopSellCoins">' + fmt(coins()) + '</b></div>' +
+      '<p class="shop-sell-sub">정원에서 수확한 재료와 광산에서 캔 원석을 코인으로 팔아요 · 버튼을 누르면 바로 팔리고 코인이 들어와요</p>' +
+      sec('🌿', '정원 재료', cat.garden) +
+      sec('⛏️', '광산 재료', cat.mine) +
+      '<p class="shop-sell-note">별빛 단추·별빛 보석·유물 같은 핵심 재화는 팔 수 없어요</p>' +
+      '</div>';
+    syncCoins();
+  }
+  function doShopSell(key, qty){
+    var api = sellApi();
+    if(!api) return 0;
+    var gained = api.sell(key, qty === 'all' ? 'all' : Number(qty));
+    if(gained > 0){ syncCoins(); renderInterior(); }
+    return gained;
   }
 
   /* =========================================================
@@ -2432,6 +2498,11 @@
         if(UI.shopCat === 'furniture') UI.interiorTab = 'kind';
         resetPreview();
         renderInterior();
+        return;
+      }
+      if(act === 'sell-mat'){
+        if(t.disabled) return;
+        doShopSell(t.getAttribute('data-v'), t.getAttribute('data-qty') || '1');
         return;
       }
       if(act === 'shop-furniture'){

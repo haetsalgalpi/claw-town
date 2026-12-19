@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 3397, "filled": 3397
+    "total": 3401, "filled": 3401
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      186개 ---------- */
@@ -1246,6 +1246,10 @@ window.I18N_EN = {
     "<small class=\"deal-detail-note\">매일 00:00 KST 에 추천 4종이 바뀌고, 한도도 함께 처음으로 돌아가요.</small>": "<small class=\"deal-detail-note\">Daily 00:00 KST  · All 4 picks change and purchase limits reset.</small>",
     "오늘은 다 샀어요": "Daily limit reached",
     "개 추천 특가로 구매했어요": " bought at today's special price",
+    "광산 재료": "Mine materials",
+    "정원에서 수확한 재료와 광산에서 캔 원석을 코인으로 팔아요 · 버튼을 누르면 바로 팔리고 코인이 들어와요": "Sell your garden harvests and mined ore for coins — tap a button and the coins arrive right away!",
+    "별빛 단추·별빛 보석·유물 같은 핵심 재화는 팔 수 없어요": "Core items like Starlight Buttons, Starlight Gems and Relics can't be sold.",
+    "지금은 판매할 수 없어요": "Selling isn't available right now.",
     "공방 제작 및 재료 교환에 사용해요.": "Use for crafting and material trades at the workshop.",
     "</p><p>보유": "</p><p>Owned",
     "개 · 개당": " units · Each",
@@ -1527,7 +1531,7 @@ window.I18N_EN = {
     "주변 변환": "Transmute nearby",
     "무지개 23%": "Rainbow 23%",
     "알바": "Shift",
-    "판매": "Sale",
+    "판매": "Sell",
     "2배": "2×",
     "환급": "Refund",
     "시작": "Start",

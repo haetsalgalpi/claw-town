@@ -92,6 +92,21 @@
 
   /* ---------- 제작·강화 재료 [몽글솜, 실타래, 자투리 원단, 일반 원석, 무지개 원석, 코인] ---------- */
   var MAT_NAMES = ['몽글솜','실타래','자투리 원단','일반 원석','무지개 원석','코인'];
+  /* ---------- 광산 재료 판매 단가 (상점 판매 탭) ----------
+     광산에서 캔 일반 원석·무지개 원석만 코인으로 판다.
+     · 유물(relic)은 각성 전용 핵심 재화라 팔지 않는다(별빛 단추·별빛 보석·도안 조각과 같은 취급).
+     · 일반 원석 4코인 — 한 판에 5~12개 남짓(보석 칸 1개 = 에너지 3, 시작 30)이라 1판 ≈ 20~50코인.
+       식당 알바 한 판(감자 45초·샌드위치 60초, 40~60코인)보다 조금 적게 잡아 광산이 코인 벌이의
+       주 수단이 되지 않게 했다. 정원 기본 재료(몽글솜 5)보다도 살짝 낮은 단가다.
+     · 무지개 원석 30코인 — 제작·각성 레시피가 원석 1개를 7~20개 값으로 쓴다
+       (첫 제작 2개 ↔ 30~50원석, 4강 3개 ↔ 60원석, 각성 3개 ↔ 40원석).
+       레시피 가치보다 낮게 잡아 장신구·각성에 쓸 재료를 팔아 손해 보지 않게 했다. */
+  var MINE_SELL_ORDER = ['ore', 'rainbow'];
+  var MINE_SELL_PRICES = { ore: 4, rainbow: 30 };
+  var MINE_SELL_MATS = {
+    ore: { key:'ore', name:'일반 원석', icon:'💎', img:'assets/mine/tiles/t03.webp', price:4 },
+    rainbow: { key:'rainbow', name:'무지개 원석', icon:'🌈', img:'assets/mine/tiles/t09.webp', price:30 },
+  };
   /* [솜·실·원단 중 한 가지, 일반 원석, 무지개 원석, 코인] — 1~5강 */
   var RECIPES = [[20,10,0,30],[40,20,0,60],[70,35,1,100],[120,60,3,200],[200,100,5,350]];
   function cost(t, lv){
@@ -353,6 +368,7 @@
     BOOSTS: BOOSTS, ACC: ACC, RELIC: RELIC,
     MAT_NAMES: MAT_NAMES, RECIPES: RECIPES, cost: cost,
     costOf: function(t, lv){ return cost(t, lv); },
+    MINE_SELL: { order: MINE_SELL_ORDER, prices: MINE_SELL_PRICES, mats: MINE_SELL_MATS },
     talentOf: talentOf, TALENT_OF: TALENT_OF,
     /* ✨ 각성 */
     AW: {

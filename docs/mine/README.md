@@ -38,6 +38,21 @@ profile.game.awakening { 인형id: 단계 }   ← ✨ 인형 각성 (0~3각, 표
 - `MineLink.apply(vec)` → 재료·코인을 바로 더하고 빼기(음수 = 소모)
 - 진행 중인 탐험은 기기 안(`localStorage: claw.mine.run.v7:<계정>`)에만 체크포인트합니다. 보상은 **정산할 때** 한 번에 들어갑니다.
 
+## 광산 재료 판매 (2026-12-20)
+
+상점 `💰 판매` 탭에서 정원 재료와 함께 광산 재료를 코인으로 팔 수 있다. 단가는 `js/mine-data.js` 의 `MINE_SELL`.
+
+| 재료 | 저장 위치 | 단가 | 비고 |
+| --- | --- | ---: | --- |
+| 일반 원석 (`ore`) | `mine.ore` | 4 코인 | 한 판 5~12개 남짓 → 1판 ≈ 20~50코인 |
+| 무지개 원석 (`rainbow`) | `mine.rainbow` | 30 코인 | 레시피 가치(원석 7~20개)보다 낮게 잡음 |
+| 유물 (`relic`) | `mine.relic` | 판매 안 함 | 각성(2각·3각) 전용 핵심 재화 |
+
+판매는 `ClawGarden.sell('ore'|'rainbow', 개수|'all')` 하나로 처리한다(정원 재료 판매와 같은 함수).
+보유량은 누를 때마다 `MineLink.mine()` 에서 다시 읽어 초과·음수·연타를 막고,
+차감 → `earnCoins` → `MineLink.save()` → `ClawCloud.pushSave()` 순으로 저장·동기화한다.
+검수: `python3 scripts/check_shop_sell.py [live]`.
+
 ## 생활 효과 (진열대 인형이 낀 장신구만)
 
 | 장신구 | 효과 | 가구 효과 코드 |

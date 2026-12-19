@@ -70,6 +70,7 @@
 #screen-myroom-interior .shop-cat.on { background: var(--renewal-cream); border-color: #c17949; }
 .shop-cat-ico { display: flex; }
 .shop-cat-ico img { width: 26px; height: 26px; object-fit: contain; }
+.shop-cat-ico .shop-cat-emoji { display: grid; place-items: center; width: 26px; height: 26px; font-style: normal; font-size: 19px; line-height: 1; }
 .shop-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .shop-tile, .shop-pages, .shop-restock {
   background: var(--renewal-card); border: 1px solid var(--renewal-border); border-radius: 10px; color: var(--renewal-ink);
@@ -135,3 +136,65 @@
 /* 상점 타일 — 할인 출처(가구·음식) 배지 */
 .shop-off { font-style: normal; color: #b06a2a; font-size: .6rem; font-weight: 800; white-space: nowrap; }
 [data-theme="dark"] .shop-off { color: #ffb07a; }
+
+/* ---------- 상점 · 판매 탭 (정원 재료 + 광산 재료 → 코인) ---------- */
+.shop-sell { display: grid; gap: 8px; }
+.shop-sell-wallet {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 12px; border-radius: 12px; border: 1px solid var(--renewal-border);
+  background: var(--renewal-card); color: var(--renewal-muted); font-size: .78rem; font-weight: 800;
+}
+.shop-sell-wallet b { font-size: .95rem; font-weight: 900; color: var(--renewal-ink); font-variant-numeric: tabular-nums; }
+.shop-sell-sub {
+  margin: 0; padding: 7px 10px; border-radius: 11px; border: 1px solid var(--renewal-border);
+  background: var(--renewal-card); font-size: .72rem; line-height: 1.5; color: var(--renewal-muted); font-weight: 700;
+}
+.shop-sell-sec { display: grid; gap: 6px; }
+.shop-sell-sec h3 {
+  justify-self: start; display: inline-flex; align-items: center; gap: 5px; margin: 2px 0 0;
+  padding: 3px 11px; border-radius: 999px; border: 1px solid var(--renewal-border);
+  background: var(--renewal-card); font-size: .8rem; font-weight: 900; color: var(--renewal-ink);
+}
+.shop-sell-list { display: grid; gap: 6px; }
+.shop-sell-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px;
+  padding: 9px 10px; border-radius: 13px; border: 1px solid var(--renewal-border);
+  background: var(--renewal-card); color: var(--renewal-ink);
+  box-shadow: 0 2px 6px #39221022;
+}
+.shop-sell-art { position: relative; width: 46px; height: 46px; display: grid; place-items: center; }
+.shop-sell-art em { font-style: normal; font-size: 25px; line-height: 1; }
+.shop-sell-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1; }
+.shop-sell-card.is-empty .shop-sell-art { filter: grayscale(.55) opacity(.6); }
+.shop-sell-txt { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 6px; line-height: 1.25; }
+.shop-sell-txt b { grid-column: 1; font-size: .8rem; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shop-sell-txt .shop-sell-have {
+  grid-column: 2; grid-row: 1; justify-self: end; font-style: normal; font-size: .64rem; font-weight: 900;
+  color: var(--renewal-ink); background: var(--renewal-cream); border: 1px solid var(--renewal-border);
+  border-radius: 999px; padding: 1px 7px; white-space: nowrap;
+}
+.shop-sell-txt small { grid-column: 1 / -1; font-size: .68rem; font-weight: 800; color: #b0577c; }
+[data-theme="dark"] .shop-sell-txt small { color: #ffb6d3; }
+.shop-sell-card.is-empty .shop-sell-txt b { opacity: .65; }
+.shop-sell-btns { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.shop-sell-btn {
+  display: grid; justify-items: center; gap: 0; padding: 6px 4px 5px; min-height: 42px;
+  border: 1px solid #e6c98b; border-radius: 11px; cursor: pointer;
+  background: linear-gradient(#ffe9a8, #ffcf72); color: #66401a;
+  box-shadow: 0 2px 0 #cf9c4a88; transition: transform .12s;
+}
+.shop-sell-btn b { font-size: .72rem; font-weight: 900; line-height: 1.15; }
+.shop-sell-btn i { font-style: normal; font-size: .6rem; font-weight: 900; opacity: .85; }
+.shop-sell-btn.shop-sell-all { background: linear-gradient(#ffd3e4, #ffa9cb); color: #6a2342; box-shadow: 0 2px 0 #cf6f95aa; border-color: #f0afc9; }
+[data-theme="dark"] .shop-sell-btn { color: #3a2a12; }
+[data-theme="dark"] .shop-sell-btn.shop-sell-all { color: #4a1530; }
+.shop-sell-btn:active:not(:disabled) { transform: translateY(1px) scale(.98); }
+.shop-sell-btn:disabled { filter: grayscale(.55) opacity(.55); cursor: default; box-shadow: none; }
+.shop-sell-btn:focus-visible { outline: 3px solid #ff9ec6; outline-offset: 2px; }
+.shop-sell-note {
+  margin: 0; padding: 6px 10px; border-radius: 10px; border: 1px dashed var(--renewal-border);
+  background: var(--renewal-card); font-size: .68rem; line-height: 1.45; color: var(--renewal-muted); font-weight: 700; text-align: center;
+}
+@media (min-width: 640px) {
+  .shop-sell-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
