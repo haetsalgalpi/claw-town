@@ -347,6 +347,10 @@
     );
   }
   function present(actor, step, index, [pose, phrase, voiceFile], last) {
+    /* 상단 안내(focus)에서 하단으로 내린 건너뛰기 버튼이 대화 장면까지
+       남아 대화창 '다음 ▶' 쪽과 겹치지 않게, 대화 시작 때 위치를 되돌린다.
+       게스트 가이드는 present 뒤 positionGuide()가 위치를 다시 정한다. */
+    skip.classList.remove('low');
     const id = actor.id + '.' + step + '.' + index;
     if (cue === id) return;
     stop();
@@ -493,7 +497,9 @@
           $('#grabSub').textContent = '무료';
           if (!game.world.pit.length) return back();
           $('#cabHint').textContent =
-            '◀ ▶ 로 이동한 뒤 뽑기 · 무료 ' + Math.min(3, t.attempts + 1) + '/3';
+            '◀ ▶ 로 이동한 뒤 뽑기 · 무료 ' +
+            Math.min(3, t.attempts + 1) +
+            '번째 시도 (최대 3회)';
           focus('#screen-room .controls', '좌우로 이동한 뒤 뽑기!', '#btnLeft,#btnRight,#btnGrab');
           ring.classList.add('rt-controls');
           hint.hidden = true;
