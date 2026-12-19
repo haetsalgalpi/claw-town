@@ -335,6 +335,25 @@
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 
+/* ---------- 장신구 합산 효과 — 준비 화면 실제 수치 · 중복 착용 감쇠 안내 ---------- */
+.mn-bonus{
+  flex:0 0 auto; margin:0 14px 2px; padding:7px 10px 8px;
+  display:grid; gap:4px; border-radius:13px;
+  border:1.5px solid #cfe9dd; background:linear-gradient(#f3fcf7, #e8f7ef);
+  text-align:left;
+}
+.mn-bonus-head{ display:flex; align-items:center; gap:4px; margin:0; font:900 10.5px/1.2 system-ui; color:#256b50; }
+.mn-bonus-head i{ font-style:normal; font-size:11px; line-height:1; }
+.mn-bonus-chips{ display:flex; flex-wrap:wrap; gap:4px; }
+.mn-bonus-chip{
+  display:inline-flex; align-items:baseline; padding:2px 7px 2.5px; border-radius:999px;
+  border:1px solid #9fd6bd; background:#fff; color:#1f6048; font:900 10px/1.2 system-ui;
+  white-space:nowrap;
+}
+.mn-bonus-chip.amethyst{ border-color:#c9b6ea; background:#f7f2ff; color:#5a3f8f; }
+.mn-bonus-chip.none{ border-style:dashed; border-color:#cfdcd6; color:#6f857c; font-weight:800; }
+.mn-bonus-note{ margin:0; font:700 9.5px/1.35 system-ui; color:#5d8073; }
+
 /* ---------- 장신구 표시 (탐험용=초록 · 생활용=분홍) ---------- */
 .mn-acc{
   display:inline-flex; align-items:baseline; gap:2px; max-width:100%;

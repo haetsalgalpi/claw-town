@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 3406, "filled": 3406
+    "total": 3410, "filled": 3410
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      186개 ---------- */
@@ -1771,6 +1771,11 @@ window.I18N_EN = {
     "{0}열 · 못 부수는 바위 · 채굴 불가 · 우회 필요": "Column {0} · Unbreakable Rock · Can't mine · detour needed",
     "{0}열 · 유적 석벽 · 채굴 불가 · 우회 필요": "Column {0} · Ruin Wall · Can't mine · detour needed",
     "{0}열 · 잠긴 보물상자 · 에너지 {0} · 🔒": "Column {0} · Locked Treasure Chest · Energy {0} · 🔒",
+    /* --- 2026-12-20 장신구 중복 착용 감쇠 (100% / 60% / 40%) — 준비 화면 합산 효과 --- */
+    "장신구 합산 효과": "Combined accessory effects",
+    "장신구 효과 없음": "No accessory effects",
+    "같은 종류의 장신구를 여러 인형이 착용하면 효과가 큰 순서대로 100% · 60% · 40%만 적용돼요": "When several plushies wear the same kind of accessory, only 100% · 60% · 40% applies, strongest first",
+    "자수정 팔찌는 착용한 인형마다 따로 적용돼요": "Amethyst Bracelet applies separately to each plushie wearing it",
   },
   /* ---------- garden — 마법의 정원 식물·씨앗·물뿌리개·도감 (js/garden-data.js · garden.js)
      200개 ---------- */

@@ -300,16 +300,36 @@
     for(var i = 0; i < items.length; i++) if(items[i].owner === dollId) return items[i];
     return null;
   }
+  /* ---------------- 장신구 합산 · 중복 착용 감쇠 ----------------
+     탐험대 공용 효과 장신구(사파이어 목걸이 6 · 다이아몬드 반지 8 · 월장석 펜던트 9)를
+     여러 인형이 같이 착용하면, 같은 종류 안에서 효과가 큰 순서대로 100% · 60% · 40%만 적용한다.
+     · 서로 다른 종류는 각각 100% · 기본 수치(시작 에너지 30, 버섯 회복 6)는 감쇠 없음
+     · 에너지(6)·회복(9) 보너스는 감쇠 합산 뒤 한 번만 반올림, 확률(8)은 소수를 그대로 둔다
+     · 자수정 팔찌(7)는 착용자 재능별 개별 처리(begin 에서 S.bonus[7] 을 따로 채움) · 생활 장신구(0~5)는 감쇠 없음 */
+  var ACC_DECAY = [1, 0.6, 0.4];
+  var ACC_SHARED = [6, 8, 9];
   function sum(ids){
-    var totals = new Array(10).fill(0), seen = {};
+    var totals = new Array(10).fill(0), seen = {}, groups = {};
     ids.forEach(function(id){
       if(seen[id]) return;
       seen[id] = true;
       var a = equipped(id);
-      if(a && D.ACC[a.t]) totals[a.t] += D.ACC[a.t].scales[a.lv] || 0;
+      if(!a || !D.ACC[a.t]) return;
+      var v = D.ACC[a.t].scales[a.lv] || 0;
+      if(ACC_SHARED.indexOf(a.t) >= 0) (groups[a.t] = groups[a.t] || []).push(v);
+      else totals[a.t] += v;
+    });
+    ACC_SHARED.forEach(function(t){
+      var vals = groups[t] || [];
+      vals.sort(function(a, b){ return b - a; });
+      var s = 0;
+      for(var i = 0; i < vals.length; i++) s += vals[i] * (ACC_DECAY[i] || 0);
+      totals[t] = t === 8 ? Math.round(s * 100) / 100 : Math.round(s);
     });
     return totals;
   }
+  /* 소수 확률(다이아몬드 반지)을 짧게 표시 — 43.4 / 25 */
+  function fmtBonus(n){ return String(Math.round(n * 100) / 100); }
   function talentIcon(k){ return D.TALENTS[k] ? D.TALENTS[k].icon : ''; }
   /* ---------------- 장신구 표시 ----------------
      탐험대 인형이 낀 장신구를 이름·강화·효과까지 짧게 보여 준다.
@@ -1491,6 +1511,28 @@
       '<span class="mn-chip-note-txt"><b>' + esc(t.name) + '</b><em>' + esc(t.desc) + '</em></span>';
   }
 
+  /* 준비 화면의 장신구 합산 효과 — 지금 고른 탐험대에 실제로 적용될 수치(감쇠 포함)를 보여 주고,
+     같은 종류 중복 착용 감쇠(100% · 60% · 40%) 안내를 함께 붙인다. */
+  function bonusHTML(ids){
+    var eff = sum(ids), chips = [], am = [];
+    if(eff[6]) chips.push('<span class="mn-bonus-chip">시작 에너지 +' + fmtBonus(eff[6]) + '</span>');
+    if(eff[8]) chips.push('<span class="mn-bonus-chip">원석 추가 +' + fmtBonus(eff[8]) + '%</span>');
+    if(eff[9]) chips.push('<span class="mn-bonus-chip">버섯 회복 +' + fmtBonus(eff[9]) + '</span>');
+    (ids || []).forEach(function(id){
+      var a = equipped(id);
+      if(!a || a.t !== 7) return;                        /* 자수정 팔찌 — 감쇠 없이 착용자별 적용 */
+      var k = talentOf(id);
+      am.push('<span class="mn-bonus-chip amethyst">본인 충전 −' + fmtBonus(D.ACC[7].scales[a.lv] || 0) + '칸 · ' + esc(D.TALENTS[k].name) + '</span>');
+    });
+    var all = chips.concat(am);
+    return '<p class="mn-bonus-head"><i aria-hidden="true">💍</i><span>장신구 합산 효과</span></p>' +
+      '<div class="mn-bonus-chips">' +
+      (all.length ? all.join('') : '<span class="mn-bonus-chip none">장신구 효과 없음</span>') +
+      '</div>' +
+      '<p class="mn-bonus-note">같은 종류의 장신구를 여러 인형이 착용하면 효과가 큰 순서대로 100% · 60% · 40%만 적용돼요</p>' +
+      (am.length ? '<p class="mn-bonus-note">자수정 팔찌는 착용한 인형마다 따로 적용돼요</p>' : '');
+  }
+
   function paintPanel(){
     var slots = [0, 1, 2].map(function(i){
       var id = U.party[i];
@@ -1509,6 +1551,8 @@
         '</div>';
     }).join('');
     $('mnSlots').innerHTML = slots;
+    var bonusHost = $('mnBonus');
+    if(bonusHost) bonusHost.innerHTML = bonusHTML(U.party);
 
     var chips = [{ id:'all', name:'전체', icon:'' }].concat(D.TALENTS.map(function(t, k){
       return { id:String(k), name:t.name, icon:t.icon };
@@ -1988,6 +2032,8 @@
     ui: U,
     begin: begin,
     draw: draw,
+    /* 검수·미리보기용 — 장신구 합산 효과(감쇠 포함)를 그대로 계산한다 */
+    bonusOf: function(ids){ return sum(ids || (S.active.length ? S.active : U.party)); },
     /* 검수·미리보기용 — 재능 컷인을 그대로 띄운다(효과는 적용하지 않음) */
     cutin: function(k, dollId, passive){
       return cutin(k, dollId || S.active[0], null, { passive: !!passive });
