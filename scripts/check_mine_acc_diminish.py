@@ -237,7 +237,7 @@ def run_combo(pw, tag, viewport, lang):
                         timezone_id='Asia/Seoul')
     page = ctx.new_page()
     page.set_default_timeout(30000)
-    page.on('console', lambda m: console_errs.append(m.text) if m.type == 'error' else None)
+    page.on('console', lambda m: console_errs.append(m.text + ' @ ' + str((m.location or {}).get('url', ''))) if m.type == 'error' else None)
     page.on('pageerror', lambda e: page_errs.append(str(e)))
     page.on('dialog', lambda d: d.accept())
     page.set_extra_http_headers({'Cache-Control': 'no-cache', 'Pragma': 'no-cache'})
@@ -509,6 +509,9 @@ with sync_playwright() as pw:
             ('ko', {'width': 1280, 'height': 800}),
             ('en', {'width': 1280, 'height': 800}),
         ]
+    only = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--only=')), '')
+    if only:
+        combos = [c for c in combos if ('%s-%dx%d' % (c[0], c[1]['width'], c[1]['height'])) == only]
     for lang, vp in combos:
         tag = '%s-%s-%dx%d' % ('live' if LIVE else 'local', lang, vp['width'], vp['height'])
         print('=== COMBO', tag, '===', flush=True)
