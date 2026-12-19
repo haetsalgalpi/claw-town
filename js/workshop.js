@@ -115,16 +115,13 @@
   const grade = (n) => (n === 4 ? 'SECRET' : '★'.repeat(n));
   const icons = ['exchange', 'gacha', 'craft', 'blueprint_exchange', 'inventory', 'accessory', 'awaken'];
   const img = (key, size = 32) =>
-    key === 'awaken'
-      ? '<svg class="ws-icon ws-icon-awaken" aria-hidden="true" width="' + size + '" height="' + size +
-        '"><use href="assets/ui/game-icons.svg#awaken"/></svg>'
-      : '<img class="ws-icon" src="' +
-        (key === 'coins' ? 'assets/ui/wish_coin.png' : 'assets/workshop/' + key + '.webp') +
-        '" width="' +
-        size +
-        '" height="' +
-        size +
-        '" alt="">';
+    '<img class="ws-icon" src="' +
+    (key === 'coins' ? 'assets/ui/wish_coin.png' : 'assets/workshop/' + key + '.webp') +
+    '" width="' +
+    size +
+    '" height="' +
+    size +
+    '" alt="">';
   const qty = (k) => bag().stock[k] || 0;
   const groups = [
     ['정원 재료', 'cotton', 'thread', 'cloth', 'button'],

@@ -168,9 +168,11 @@
   padding: 12px;
   border: 2px solid #ffe9c7;
   border-radius: 26px;
-  background: linear-gradient(#a6bed5f5, #7e9dbdf7);
+  background: linear-gradient(rgba(166, 190, 213, 0.54), rgba(126, 157, 189, 0.66));
+  -webkit-backdrop-filter: blur(4px) saturate(1.08);
+  backdrop-filter: blur(4px) saturate(1.08);
   box-shadow:
-    0 5px 0 #547494,
+    0 5px 0 #547494c4,
     0 9px 18px #51321e55,
     inset 0 0 0 4px #ffffff36;
 }
@@ -194,6 +196,15 @@
   width: 38%;
   height: 96%;
   filter: drop-shadow(0 2px 1px #97623930);
+}
+/* 버튼이 홀수(7개)라 마지막 한 칸은 두 열을 합쳐 가로로 채운다 */
+#bench nav button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+#bench nav button:last-child:nth-child(odd) img {
+  width: auto;
+  max-width: 56px;
+  max-height: 96%;
 }
 #bench nav button:active {
   transform: translateY(3px);
