@@ -420,6 +420,30 @@
         '<p>보유한 도안이 없어요. 도안 뽑기에서 별빛 보석을 모아 도안을 뽑아 보세요.</p>'
     );
   }
+  /* 🏮 천장 전등 히트박스 — 작은 작업실(atelier) 진입
+     · 공방 배경은 864×1536 원화를 `right top / cover` 로 깐다
+     · 전등 차양의 오른쪽 아래(그림 x 430~560 · y 145~245)가 헤더·이용 가이드 버튼과 겹치지 않는 자리
+     · 화면에 맞춘 배율·잘림을 적용하고 최소 44px 를 보장한다 */
+  const LAMP_IMG = { x0: 430, y0: 145, x1: 560, y1: 245 };
+  const LAMP_BG = { w: 864, h: 1536 };
+  function placeLamp(host) {
+    host = host || $('bench');
+    const el = host && host.querySelector('.ws-lamp');
+    if (!el) return;
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    const s = Math.max(w / LAMP_BG.w, h / LAMP_BG.h);
+    const dw = LAMP_BG.w * s, dh = LAMP_BG.h * s;
+    const ox = w - dw, oy = 0; /* background-position: right top */
+    let left = ox + LAMP_IMG.x0 * s, top = oy + LAMP_IMG.y0 * s;
+    let right = ox + LAMP_IMG.x1 * s, bottom = oy + LAMP_IMG.y1 * s;
+    if (right - left < 44) { const cx = (left + right) / 2; left = cx - 22; right = cx + 22; }
+    if (bottom - top < 44) { const cy = (top + bottom) / 2; top = cy - 22; bottom = cy + 22; }
+    el.style.left = left + 'px';
+    el.style.top = top + 'px';
+    el.style.width = (right - left) + 'px';
+    el.style.height = (bottom - top) + 'px';
+  }
   /* 💍 장신구 — workshop-mine.js 가 그린다 */
   function accessory() {
     setTimeout(function () { if (window.WorkshopMine) window.WorkshopMine.render(); }, 0);
@@ -465,7 +489,11 @@
             awaken,
           ][tab](s) +
           '</div>');
-    if (home) host.querySelector('.ws-replay').onclick = () => WorkshopPractice.replay(render);
+    if (home) {
+      host.querySelector('.ws-replay').onclick = () => WorkshopPractice.replay(render);
+      host.insertAdjacentHTML('beforeend', '<button type="button" class="ws-lamp" data-go="atelier" aria-label="천장 전등 · 작은 작업실"></button>');
+      placeLamp(host);
+    }
     host.querySelectorAll('[data-ws=trade]').forEach((b) => {
       const [cost, reward] = C.trades[b.dataset.id],
         a = b.closest('article'),
@@ -704,5 +732,9 @@
     reconcile();
     tick();
     setInterval(tick, 10000);
+    window.addEventListener('resize', () => placeLamp());
+    if (window.ResizeObserver) {
+      try { new ResizeObserver(() => placeLamp()).observe($('bench')); } catch (e) {}
+    }
   });
 })();

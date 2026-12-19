@@ -1,7 +1,7 @@
 /* =========================================================
    test-furniture-effects.cjs — ✨ 가구 효과 시스템 V1.1 (1차) 단위 검증
    실행: node scripts/test-furniture-effects.cjs
-   · 92종 전체 가구 매핑 누락 0건 · ID 실존 · 기획서 수치 그대로인지
+   · 104종 전체 가구 매핑 누락 0건 · ID 실존 · 기획서 수치 그대로인지
    · 슬롯 장착/해제 · 중복 장착 차단 · 할인 50% · 확률 100% 상한
    · 소수점(0.8%) 합산 · 일일 생산 합산 · room_fx 아이템 독립 동작
    ========================================================= */
@@ -27,10 +27,10 @@ function ok(name, fn) {
 console.log('✨ 가구 효과 시스템 V1.1 — 단위 검증');
 
 /* ---------- 1. 매핑 완전성 ---------- */
-ok('가구 92종 · 효과 배정 92행', () => {
-  assert.equal(D.ROOM_ITEMS.length, 92);
-  assert.equal(FX.ITEM_ROWS.length, 92);
-  assert.equal(new Set(FX.ITEM_ROWS.map((r) => r[0])).size, 92, '중복 배정');
+ok('가구 104종 · 효과 배정 104행', () => {
+  assert.equal(D.ROOM_ITEMS.length, 104);
+  assert.equal(FX.ITEM_ROWS.length, 104);
+  assert.equal(new Set(FX.ITEM_ROWS.map((r) => r[0])).size, 104, '중복 배정');
 });
 
 ok('모든 가구 ID가 실존하고 빠짐없이 배정됨', () => {
@@ -44,11 +44,11 @@ ok('모든 가구 ID가 실존하고 빠짐없이 배정됨', () => {
   });
 });
 
-ok('효과 없는 기본 자취방 12종 / 효과 가구 80종', () => {
+ok('효과 없는 기본 자취방 12종 / 효과 가구 92종', () => {
   const none = FX.ITEM_ROWS.filter((r) => !r[1]).map((r) => r[0]);
   assert.equal(none.length, 12);
   none.forEach((id) => assert.equal(D.itemById(id).theme, 'starter_room'));
-  assert.equal(FX.ITEM_ROWS.filter((r) => !!r[1]).length, 80);
+  assert.equal(FX.ITEM_ROWS.filter((r) => !!r[1]).length, 92);
   assert.equal(FX.hasEffect('starter_clock'), false);
   assert.equal(FX.label('starter_clock'), '');
 });
@@ -96,6 +96,18 @@ ok('테마별 대표 배정 확인', () => {
     ['starlit_bed', '20', 40],
     ['starlit_background', '19', 8],
     ['starlit_secret', '30', 1],
+    ['moonlight_clock', '01', 5],
+    ['moonlight_shelf', '28', 1],
+    ['moonlight_bed', '20', 5],
+    ['moonlight_window', '04', 5],
+    ['moonlight_basket', '21', 3],
+    ['moonlight_table', '14', -3],
+    ['moonlight_slippers', '09', 3],
+    ['moonlight_lamp', '29', 1],
+    ['moonlight_background', '05', 3],
+    ['moonlight_floor', '24', 1],
+    ['moonlight_rug', '10', 1],
+    ['moonlight_display', '03', 5],
     ['xmas_wreath', '05', 10],
     ['xmas_gifts', '06', 3],
     ['xmas_snowman', '21', 10],
@@ -120,6 +132,7 @@ ok('테마별 대표 배정 확인', () => {
 ok('등급 표기 — B · ★ · ★★ · ★★★ · SECRET · 한정', () => {
   assert.equal(FX.grade('strawberry_clock'), 'B');
   assert.equal(FX.grade('atelier_display'), 'B');
+  assert.equal(FX.grade('moonlight_display'), 'B');
   assert.equal(FX.grade('starlit_clock'), '★');
   assert.equal(FX.grade('starlit_window'), '★★');
   assert.equal(FX.grade('starlit_bed'), '★★★');

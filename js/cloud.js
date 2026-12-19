@@ -87,7 +87,7 @@
     { id:'myroom_world50',    name:'나만의 작은 세계', icon:'myroom_world50.png',   emoji:'🌍', category:'myroom', rarity:'legendary', metric:'furniture', goal:50,  unit:'개', cond:'가구 50개 구매 · 기본 가구 제외' },
     { id:'myroom_strawberry', name:'딸기우유 주민',   icon:'myroom_strawberry.png', emoji:'🍓', category:'myroom', rarity:'legendary', themeId:'strawberry_cottage', cond:'딸기우유 코티지 12종 완성' },
     { id:'myroom_christmas',  name:'겨울 마을 주민',  icon:'myroom_christmas.png',  emoji:'🎄', category:'myroom', rarity:'legendary', themeId:'christmas_village',  cond:'크리스마스 마을 12종 완성' },
-    { id:'myroom_moonlight',  name:'별빛 아래 우리 집', icon:'myroom_moonlight.png', emoji:'🌙', category:'myroom', rarity:'legendary', themeId:'moonlight_observatory', cond:'달빛 천문대 12종 완성', soon:true },
+    { id:'myroom_moonlight',  name:'별빛 아래 우리 집', icon:'myroom_moonlight.png', emoji:'🌙', category:'myroom', rarity:'legendary', themeId:'moonlight_observatory', cond:'달빛 천문대 12종 완성' },
     { id:'myroom_magic_dorm', name:'마법 같은 일상',  icon:'myroom_magic_dorm.png', emoji:'🪄', category:'myroom', rarity:'legendary', themeId:'magic_dorm',         cond:'마법학교 기숙사 12종 완성', soon:true },
     { id:'myroom_forest_cabin', name:'숲속에 살아요', icon:'myroom_forest_cabin.png', emoji:'🌳', category:'myroom', rarity:'legendary', themeId:'forest_cabin',      cond:'숲속의 작은 오두막 12종 완성', soon:true },
     { id:'myroom_exhibition7', name:'작은 전시회',    icon:'myroom_exhibition7.png', emoji:'🖼️', category:'myroom', rarity:'rare',     metric:'displayPlaced', goal:7, unit:'명', cond:'진열장·진열대에 인형 7명 동시 진열' },

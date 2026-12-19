@@ -1,0 +1,175 @@
+/* =========================================================
+   atelier.css — 햇살갈피의 작은 작업실 (공방 천장 전등에서 진입)
+   · 공방과 같은 세로 무대(864×1536 원화)를 화면에 맞춰 cover 로 깔고
+     전등·대상 좌표는 js/atelier.js · js/workshop.js 가 화면 px 로 환산한다.
+   · 색: 장미 #EF9493 · 버터 #FFDA82 · 원목 #AD6B4C · 크림 #FFF1D8
+   ========================================================= */
+#app > #screen-atelier.active {
+  max-width: none;
+  overflow: hidden;
+  padding: 0;
+  background: #3a2d4a;
+  isolation: isolate;
+  position: relative;
+}
+#screen-atelier::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url(../assets/workshop/atelier_office.webp) center/cover;
+  filter: blur(20px) brightness(0.72);
+  z-index: -1;
+  pointer-events: none;
+}
+#atelierStage {
+  position: relative;
+  width: min(100%, max(360px, 60dvh));
+  height: 100%;
+  margin: auto;
+  background: url(../assets/workshop/atelier_office.webp) center top/cover;
+  box-shadow: 0 0 38px #382a2840;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* 뒤로가기 — 공방 복귀 */
+#atelierStage .atk-back {
+  position: absolute;
+  z-index: 5;
+  left: 12px;
+  top: 12px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 15px;
+  border: 2px solid #d5b48d;
+  border-radius: 22px;
+  background: #fff8edf2;
+  color: #685447;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #72482442;
+  -webkit-tap-highlight-color: transparent;
+}
+#atelierStage .atk-back:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+/* 대상 터치 영역 — 원화 위에 그려진 피니·빈 의자·지피 한가운데 */
+#atelierStage .atk-target {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 42%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s;
+}
+#atelierStage .atk-target:active {
+  background: radial-gradient(closest-side, rgba(255, 241, 216, 0.34), rgba(255, 241, 216, 0) 76%);
+}
+#atelierStage .atk-target:focus-visible {
+  outline: 3px solid #ef9493;
+  outline-offset: -4px;
+}
+
+/* 말풍선 — 한 번에 한 줄, 대화창 초상은 투명 컷 3장 */
+#atelierStage .atk-bubble {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  max-width: min(78%, 320px);
+  min-width: 176px;
+  margin: 0;
+  padding: 10px 13px 11px 10px;
+  background: #fff1d8;
+  border: 3px solid #ef9493;
+  border-radius: 20px;
+  box-shadow:
+    0 4px 0 #ad6b4c55,
+    0 8px 20px #6b425033;
+  color: #6b4250;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+#atelierStage .atk-bubble[hidden] {
+  display: none;
+}
+#atelierStage .atk-bubble.show {
+  animation: atkPop 0.2s ease-out;
+}
+#atelierStage .atk-portrait {
+  width: 54px;
+  height: 54px;
+  flex: none;
+  object-fit: contain;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 62%, #ffda82 0%, #ffe9b8 55%, #fff6e0 100%);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 0 #ad6b4c40;
+}
+#atelierStage .atk-copy {
+  min-width: 0;
+  padding-top: 1px;
+}
+#atelierStage .atk-name {
+  display: block;
+  margin-bottom: 2px;
+  color: #ad6b4c;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+#atelierStage .atk-line {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+#atelierStage .atk-tail {
+  position: absolute;
+  bottom: -12px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  background: #fff1d8;
+  border-right: 3px solid #ef9493;
+  border-bottom: 3px solid #ef9493;
+  border-radius: 0 0 3px 0;
+  transform: translateX(-50%) rotate(45deg);
+}
+@keyframes atkPop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.94);
+  }
+}
+@media (max-width: 420px) {
+  #atelierStage .atk-bubble {
+    gap: 8px;
+    padding: 9px 11px 10px 9px;
+  }
+  #atelierStage .atk-portrait {
+    width: 46px;
+    height: 46px;
+  }
+  #atelierStage .atk-line {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #atelierStage .atk-bubble.show {
+    animation: none;
+  }
+}

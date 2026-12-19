@@ -140,6 +140,20 @@
     ['atelier_rug',       '26',  1, 'B', 'shop'],
     ['atelier_display',   '17',  5, 'B', 'shop'],
 
+    /* 🌙 달빛 천문대 12종 (등급 B) */
+    ['moonlight_clock',     '01',  5, 'B', 'shop'],
+    ['moonlight_shelf',     '28',  1, 'B', 'shop'],
+    ['moonlight_bed',       '20',  5, 'B', 'shop'],
+    ['moonlight_window',    '04',  5, 'B', 'shop'],
+    ['moonlight_basket',    '21',  3, 'B', 'shop'],
+    ['moonlight_table',     '14', -3, 'B', 'shop'],
+    ['moonlight_slippers',  '09',  3, 'B', 'shop'],
+    ['moonlight_lamp',      '29',  1, 'B', 'shop'],
+    ['moonlight_background','05',  3, 'B', 'shop'],
+    ['moonlight_floor',     '24',  1, 'B', 'shop'],
+    ['moonlight_rug',       '10',  1, 'B', 'shop'],
+    ['moonlight_display',   '03',  5, 'B', 'shop'],
+
     /* ⛲ 소원의 분수 한정 4종 */
     ['wish_star_lamp',     '20', 10, '한정', 'wish'],
     ['wish_moon_musicbox', '03', 10, '한정', 'wish'],

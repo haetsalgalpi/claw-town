@@ -113,6 +113,10 @@
       sub:'은하수가 흐르는 밤, 별을 담으러 온 작은 오두막. 초승달 러그와 별사탕 상자, 유성 유리돔이 함께 반짝이는 방.',
       note:'상시 인테리어 컬렉션 · 12종 · 공방 상시 뽑기', accent:'#7f78c9',
       cover:'assets/myroom/starlit_cottage_cover.jpg' },
+    { id:'moonlight_observatory', name:'달빛 천문대', emoji:'🌙',
+      sub:'별을 관측하고 돌아와 이불을 덮는 작은 방',
+      note:'상시 인테리어 컬렉션 · 12종', accent:'#bbaadc', total:1550,
+      cover:'assets/myroom/moonlight_cover.jpg' },
     { id:'upcoming', name:'새로운 방', emoji:'🔮', sub:'다음 컬렉션 준비 중', soon:true }
   ];
 
@@ -489,6 +493,52 @@
     price:null, limited:true, craftOnly:true, secret:true, effect:'meteor',
     acquire:'🌠 공방 상시 SECRET',
     desc:'소원을 담아 매단 별등. 밤이 되면 마이룸 위로 유성우가 사르르 흘러내려요.'
+  });
+
+  /* =========================================================
+     인테리어 컬렉션 · 🌙 달빛 천문대 (12종 · 총 1,550코인)
+     · 남보라 벽과 별자리 원목 바닥, 금빛 관측 도구와 봉제 가구
+     · 창문은 낮·밤 그림을 같은 좌표(473×442)에서 교체한다
+     ========================================================= */
+  [
+    { id:'moonlight_clock', slot:'wall_left', name:'졸린 달 괘종시계', price:70, w:294, h:467,
+      desc:'달이 졸린 듯 눈을 감고 있는 괘종시계. 추가 천천히 흔들리며 밤 시간을 알려요.' },
+    { id:'moonlight_shelf', slot:'main_display', name:'별자리 책장', price:280, w:396, h:532,
+      /* 3단 선반 · 두 칸씩 총 6명 — 판자 윗면(아래에서 59 / 40 / 19%)에 인형이 선다 */
+      plushSlots:[ {x:36,y:59,w:30}, {x:64,y:59,w:30},
+                   {x:36,y:40,w:30}, {x:64,y:40,w:30},
+                   {x:36,y:19,w:30}, {x:64,y:19,w:30} ],
+      desc:'초승달과 별자리가 새겨진 책장. 세 칸에 소중한 인형을 차곡차곡 놓아요 · 인형 6명' },
+    { id:'moonlight_bed', slot:'rest_area', name:'달잠 소파', price:230, w:525, h:472,
+      desc:'달을 닮은 등받이와 별무늬 이불이 포근한 소파. 이불을 덮으면 달콤한 꿈을 꿔요.' },
+    { id:'moonlight_window', slot:'wall_right', name:'초승달 모빌 창', price:90, w:473, h:442,
+      img:'assets/myroom/moonlight_window.png', night:'assets/myroom/moonlight_window_night.png',
+      desc:'초승달 모빌이 은은하게 흔들리는 창. 밤이 되면 별이 가득한 밤하늘로 바뀌어요.' },
+    { id:'moonlight_basket', slot:'decor_left', name:'별이불 바구니', price:50, w:430, h:436,
+      desc:'별이 수놓인 이불을 가지런히 담아 둔 바구니. 살짝 눌러 보면 이불이 들썩여요.' },
+    { id:'moonlight_table', slot:'table', name:'공전 궤도 탁자', price:120, w:553, h:432,
+      desc:'행성들이 궤도를 따라 도는 탁자. 잠시 앉아 우주를 바라보세요.' },
+    { id:'moonlight_slippers', slot:'decor_center', name:'새벽별 실내화', price:50, w:498, h:320,
+      desc:'새벽별이 반짝이는 실내화. 한 짝씩 까딱이며 하루를 맞이해요.' },
+    { id:'moonlight_lamp', slot:'decor_right', name:'별을 찾는 망원등', price:70, w:321, h:527,
+      nightGlows:[ {x:78,y:41,r:20} ],
+      desc:'별을 찾아 하늘을 비추는 망원경 스탠드 램프. 밤이 되면 등불이 은은하게 빛나요.' },
+    { id:'moonlight_background', slot:'background', name:'은하수 벽지', price:230,
+      w:1280, h:768, kind:'bg', nightTint:'soft',
+      desc:'은하수와 별자리가 흐르는 라벤더빛 벽지.' },
+    { id:'moonlight_floor', slot:'floor', name:'노을빛 마루', price:120,
+      w:1600, h:640, kind:'bg', nightTint:'soft',
+      desc:'노을빛이 감도는 남보라 마룻바닥.' },
+    { id:'moonlight_rug', slot:'rug', name:'한밤의 별자리 러그', price:70, w:549, h:383,
+      desc:'한밤의 별자리와 구름을 수놓은 폭신한 러그.' },
+    { id:'moonlight_display', slot:'special_display', name:'천구 유리 진열대', price:170, w:480, h:623,
+      /* 돔 안 원통 받침 윗면(아래에서 41%) 가운데 — 인형 1명 */
+      plushSlots:[ {x:50.5,y:41,w:42} ],
+      desc:'유리 돔 안 보랏빛 받침에 가장 아끼는 인형을 전시하는 진열대 · 인형 1명' }
+  ].forEach(function(it){
+    it.theme = 'moonlight_observatory';
+    it.img = it.img || 'assets/myroom/' + it.id + (it.kind === 'bg' ? '.jpg' : '.png');
+    registerItem(it);
   });
 
   window.ClawWishData.furniture.forEach(registerItem);
