@@ -1,7 +1,7 @@
 /* =========================================================
    마법의 정원 — 데이터 (V1 확정 기획서 · 2026-12-14)
    · 식물 24종 (★8 · ★★7 · ★★★6 · SECRET 3) — 이름·생산 특성·기본 수확량
-   · 씨앗 4종 (15·40·120·300코인 / 1·3·10·30분 / 수확량 ×1·×2·×5·×12)
+   · 씨앗 4종 (15·40·150·400코인 / 1·3·10·30분 / 수확량 ×1·×2·×5·×12)
    · 물뿌리개 Lv.1~10 (배율 ×1.2~×3.0 · 누적 80,000코인 + 별빛 보석 158)
    · 밭 9칸 (1~3 무료 · 4~9 = 300·500·800·1,200·2,000·3,000)
    · 도감 등급 완성 보상 · 한정 칭호 '꽃의 마법사'
@@ -156,10 +156,10 @@
     { id: 2, name: '중급 씨앗', price: 40, seconds: 180, yieldMul: 2, reqCanLv: 3, img: 'assets/garden/seed-green.webp',
       c1: '#d8d0ff', c2: '#8d7be0',
       odds: { common: 40, uncommon: 45, rare: 14.5, secret: 0.5 }, line: '기본 3분 · 수확량 ×2' },
-    { id: 3, name: '고급 씨앗', price: 120, seconds: 600, yieldMul: 5, reqCanLv: 5, img: 'assets/garden/seed-violet.webp',
+    { id: 3, name: '고급 씨앗', price: 150, seconds: 600, yieldMul: 5, reqCanLv: 5, img: 'assets/garden/seed-violet.webp',
       c1: '#ffd0dc', c2: '#e06a8e',
       odds: { common: 0, uncommon: 60, rare: 38, secret: 2 }, line: '기본 10분 · 수확량 ×5' },
-    { id: 4, name: '희귀 씨앗', price: 300, seconds: 1800, yieldMul: 12, reqCanLv: 8, img: 'assets/garden/seed-star.webp',
+    { id: 4, name: '희귀 씨앗', price: 400, seconds: 1800, yieldMul: 12, reqCanLv: 8, img: 'assets/garden/seed-star.webp',
       c1: '#ffe6ad', c2: '#d19a2e',
       odds: { common: 0, uncommon: 0, rare: 90, secret: 10 }, line: '기본 30분 · 수확량 ×12' },
   ];
