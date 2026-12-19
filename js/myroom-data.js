@@ -274,10 +274,11 @@
     { id:'xmas_shelf', slot:'main_display', theme:'christmas_village', name:'산타의 장난감 가게', price:630,
       img:'assets/myroom/xmas_shelf.png', w:447, h:497,
       place:{ left:8.76, bottom:33.0, w:30.49 },
-      /* 공통 2열×3행 — 1·2 위 / 3·4 가운데 / 5·6 아래 */
-      plushSlots:[ { x:33.5, y:49.5, w:30 }, { x:64, y:49.5, w:30 },
-                   { x:33.5, y:32, w:30 }, { x:64, y:32, w:30 },
-                   { x:33.5, y:15.5, w:30 }, { x:64, y:15.5, w:30 } ],
+      /* 공통 2열×3행 — 1·2 위 / 3·4 가운데 / 5·6 아래
+         칸 중심 실측: 왼쪽 39.0% · 오른쪽 64.5% / 선반 윗면 49.5 · 32.0 · 15.5% */
+      plushSlots:[ { x:39.0, y:49.5, w:28 }, { x:64.5, y:49.5, w:28 },
+                   { x:39.0, y:32.0, w:28 }, { x:64.5, y:32.0, w:28 },
+                   { x:39.0, y:15.5, w:28 }, { x:64.5, y:15.5, w:28 } ],
       desc:'산타 할아버지가 소중한 선물들을 보관하던 작은 가게. 이제는 여러분의 인형들이 머무는 특별한 공간이에요.' },
 
     { id:'xmas_sleigh', slot:'rest_area', theme:'christmas_village', name:'루돌프의 썰매', price:530,
@@ -340,7 +341,7 @@
       place:{ left:77.0, bottom:2.0, w:18.0 },
       plushSlots:[ { x:50, y:36, w:94 } ],
       /* 유리구슬 앞면 반사광 — 인형 앞에 얇게 덮어 구슬 속에 들어간 것처럼 */
-      glass:{ left:5.5, top:0.5, w:89, h:67 },
+      glass:{ left:4.4, top:0.6, w:90.1, h:68.5 },
       desc:'가장 소중한 인형과 함께 아름다운 겨울의 순간을 영원히 간직할 수 있는 마법의 유리구슬.' }
   );
 
@@ -443,14 +444,18 @@
     { id:'starlit_clock', slot:'wall_left', name:'별빛 시계', w:366, h:512,
       desc:'별가루가 흩날리는 달빛 시계. 밤이 깊어도 소원의 시간은 천천히 흘러요.' },
     { id:'starlit_shelf', slot:'main_display', name:'작은 천문대', w:321, h:512,
-      /* 돔 지붕 진열장 — 2열×3층, 칸마다 인형 1명 */
-      plushSlots:[ {x:44,y:41.8,w:29}, {x:77,y:41.8,w:29},
-                   {x:44,y:30.1,w:29}, {x:77,y:30.1,w:29},
-                   {x:44,y:21.9,w:29}, {x:77,y:21.9,w:29} ],
+      /* 돔 지붕 진열장 — 2열×3층, 칸마다 인형 1명
+         실측 칸 중심: 왼쪽 36.6% · 오른쪽 68.1% / 선반 윗면(아래에서) 50.0·51.0 / 35.0·36.3 / 19.5·20.8% */
+      plushSlots:[ {x:36.6,y:50.0,w:28}, {x:68.1,y:51.0,w:28},
+                   {x:36.6,y:35.0,w:28}, {x:68.1,y:36.3,w:28},
+                   {x:36.6,y:19.5,w:28}, {x:68.1,y:20.8,w:28} ],
       desc:'별이 그려진 돔 지붕 아래, 소중한 인형들이 별자리처럼 놓이는 진열장 · 인형 6명' },
     { id:'starlit_bed', slot:'rest_area', name:'구름 침대', w:498, h:512,
       desc:'구름 머리판과 초승달 아치가 감싸 주는 침대. 누우면 별이 내려앉은 꿈을 꿔요.' },
     { id:'starlit_window', slot:'wall_right', name:'은하수 창문', w:400, h:512,
+      /* 세로로 긴 창이라 기본 자리(area 900)로는 모바일에서 윗아치가 화면 밖으로 잘림 —
+         창 틀(380/290) 높이가 아래 65% + 31% 안에 들어오도록 폭을 36.5%로 맞춘다 */
+      place:{ left:52.75, bottom:65.0, w:36.5 },
       desc:'창을 열면 은하수가 흐르고 초승달이 걸린 밤하늘이 펼쳐져요.' },
     { id:'starlit_chest', slot:'decor_left', name:'별사탕 상자', w:512, h:466,
       desc:'별사탕을 가득 담아 둔 보물함. 뚜껑을 열면 달콤한 별빛이 쏟아져요.' },
@@ -480,7 +485,7 @@
     it.limited = true;
     it.craftOnly = true;
     it.acquire = '🌠 공방 상시 뽑기';
-    if(it.kind !== 'bg') it.place = placeForItem(it.slot, it.w, it.h, it.id);
+    if(it.kind !== 'bg') it.place = it.place || placeForItem(it.slot, it.w, it.h, it.id);
     registerItem(it);
   });
 
