@@ -58,6 +58,17 @@ DOLL_OF = {0: 'baby_seal', 1: 'bath_capybara', 4: 'alpaca_baby', 5: 'aqua_beluga
            7: 'acorn_squirrel', 8: 'crystal_ball_rabbit', 10: 'bath_duck'}
 # 검수에서 쓸 각성 단계 (AW_PARAM 열)
 LVL_OF = {0: 3, 1: 2, 4: 1, 5: 3, 7: 0, 8: 2, 10: 1}
+# 인형 성급(1~4성 등급별 재능 차등) — DOLL_OF 인형들의 data.js 성급
+STARS_OF = {0: 2, 1: 3, 4: 2, 5: 4, 7: 2, 8: 3, 10: 1}
+STAR_BONUS = {
+    0:  {'gem': [0, 0, 1, 2]},
+    1:  {'heal': [0, 1, 2, 3]},
+    4:  {'jump': [0, 0, 1, 2]},
+    5:  {'back': [0, 0, 1, 2]},
+    7:  {'shield': [0, 0, 1, 2]},
+    8:  {'layers': [0, 0, 1, 2]},
+    10: {'convert': [0, 0, 1, 2]},
+}
 # mine-data.js AW_PARAM 사본 — 기대 문구를 파이썬에서 독립적으로 계산한다
 PARAM = {
     0: {'radius': [1, 1, 1, 1, 2, 2], 'gem': [0, 0, 0, 1, 1, 2]},
@@ -116,6 +127,8 @@ def expected(k, grade, lang='ko'):
     """mine-data gradeFx 와 같은 식 — 기대 (badge, main, add, tag, delta)"""
     lvl = LVL_OF[k]
     p = {key: v[lvl] for key, v in PARAM[k].items()}
+    for key, bonus in STAR_BONUS.get(k, {}).items():
+        p[key] = p[key] + bonus[STARS_OF[k] - 1] if key in p else bonus[STARS_OF[k] - 1]
     good = grade == 'good'
     if lang == 'en':
         badge = EN['badge'][grade]

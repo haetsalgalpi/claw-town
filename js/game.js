@@ -3531,8 +3531,8 @@
     var talName = MD ? (MD.TALENTS[talIdx] || {}).name || '' : '';
     var awLv = AWK ? AWK.levelOf(def.id) : 0;
     var awMaxLv = MD ? MD.AW.ACTIVE_MAX : 3;
-    var awStat = MD ? MD.statText(talIdx, awLv) : '';
-    var awNext = (MD && awLv < awMaxLv) ? MD.statText(talIdx, awLv + 1) : '';
+    var awStat = MD ? MD.statText(talIdx, awLv, def.stars || 1) : '';
+    var awNext = (MD && awLv < awMaxLv) ? MD.statText(talIdx, awLv + 1, def.stars || 1) : '';
     var awPlan = AWK ? AWK.plan(def.id) : null;
     /* 기념 인형은 각성·광산 재능 대상이 아니다 — 상세에서 각성 칸을 그리지 않는다 */
     var awHtml = (found && !gift) ? (

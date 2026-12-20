@@ -171,7 +171,8 @@ MEASURE = r"""() => {
     const id = c.getAttribute('data-pick');
     const k = MineData.talentOf(id);
     const lv = window.DollAwaken ? DollAwaken.levelOf(id) : 0;
-    const want = MineData.statText(k, lv);
+    const def = window.ClawTown && ClawTown.game && ClawTown.game.dollById ? ClawTown.game.dollById(id) : null;
+    const want = MineData.statText(k, lv, (def && def.stars) || 1);
     const got = (c.querySelector('.mn-card-stat') || {}).textContent || '';
     return got === want ? null : { id: id, want: want, got: got };
   }).filter(Boolean);

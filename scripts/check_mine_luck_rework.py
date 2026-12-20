@@ -8,7 +8,7 @@ usage: python3 scripts/check_mine_luck_rework.py [--live] [--quick]
   A) 데이터 — TALENTS[2].desc = '원석 채굴 시 일정 확률로 +1개'
      · AW_PARAM[2] = { extra:[0.15, 0.25, 0.32, 0.40, 0.48, 0.55] } (gem2·third 없음)
      · talentParams(2, 0~5각).extra · statText '+1개 XX%' · statTextEn '+1 ore XX%'
-     · 캐시버스터 MineLuckRework1 이 실제로 로드된 mine-data.js · mine.js · i18n-en.js URL 에 붙었는지
+     · 캐시버스터 MineTalentStars1(mine-data·mine)이 실제로 로드된 mine-data.js · mine.js · i18n-en.js URL 에 붙었는지
   B) 0각~5각 실제 collect() 동작 — 원석 블록(t3)을 실제 보드 클릭으로 캔다
      · 원석 +1 판정 실패 → 기본 1개 / 성공 → 2개 + 패시브 컷인(행운의 손 · '+1개 XX%')
      · zone 5 + 다이아몬드 반지 50%: 행운의 손 실패 → 3개 / 반지·깊이·행운의 손 모두 성공 → 4개
@@ -39,7 +39,7 @@ OLD_DESC = '보석을 캐면 2개 · 각성하면 +1개 확률'
 TRIALS = 200
 ZONE5_EXTRA = 0.30   # 깊이별 추가 원석(ORE_EXTRA[5]) — 4개 중첩 검증용
 
-DOLLS = ['fluffy_fox', 'mainecoon', 'ragdoll', 'abyssinian', 'baby_seal', 'cloud_sheep',
+DOLLS = ['food_avocado', 'mainecoon', 'ragdoll', 'abyssinian', 'baby_seal', 'cloud_sheep',
          'melon_frog', 'bath_capybara', 'acorn_squirrel', 'wish_lucky_cat', 'cheesetabby',
          'redpanda', 'quokka', 'siamese', 'tuxedo']
 
@@ -60,9 +60,9 @@ SEED = """
     garden: null, mute: true, bgm: false, lastCoin: Date.now(), version: 1,
     workshopTour: { owner: 'guest', index: 99, skipped: true, granted: true },
     featureGuides: { mine: true },
-    awakening: { fluffy_fox: 1 },
+    awakening: { food_avocado: 1 },
     mine: { ore: 400, rainbow: 24, items: [], sets: [null, null, null], next: 1,
-      best: 0, relic: 6, first25: true, lastRun: '', party: ['fluffy_fox', 'mainecoon', 'ragdoll'] },
+      best: 0, relic: 6, first25: true, lastRun: '', party: ['food_avocado', 'mainecoon', 'ragdoll'] },
     workshop: { revision: 7, stock: { cotton: 1800, thread: 1500, cloth: 1200, button: 40, wood: 10,
       fabric: 8, paint: 6, parts: 5, gem: 24, piece: 12 },
       plans: {}, locked: {}, crafted: {}, gift: -1 }
@@ -71,7 +71,7 @@ SEED = """
   const myroom = {
     v: 1, layout: {}, owned: {}, partner: null, granted: true, welcome: true,
     effectSlots: [null, null, null], unlockedEffectSlots: 3,
-    plush: { main_display: ['fluffy_fox', 'mainecoon', 'ragdoll'], special_display: [] }
+    plush: { main_display: ['food_avocado', 'mainecoon', 'ragdoll'], special_display: [] }
   };
   localStorage.setItem('claw_town_orig_v1:myroom', JSON.stringify(myroom));
   localStorage.removeItem('claw_town_orig_v1:account');
@@ -149,13 +149,13 @@ def page_health(page, dialog_sel=None):
 
 
 # 보드를 실제 클릭하기 전에 S 를 시드 하나짜리 시험 상태로 맞춘다.
-# 행운의 손 = 재능 2(솜털 아기여우 fluffy_fox) · 나머지 두 자리는 재능 1(mainecoon)·3(ragdoll)
+# 행운의 손 = 재능 2(아보카도 food_avocado (1성 · 성급 보정 +0)) · 나머지 두 자리는 재능 1(mainecoon)·3(ragdoll)
 SETUP = """(o) => {
   const S = MineScreen.state;
-  try { ClawTown.game.state.awakening = o.aw > 0 ? { fluffy_fox: o.aw } : {}; } catch(e){}
+  try { ClawTown.game.state.awakening = o.aw > 0 ? { food_avocado: o.aw } : {}; } catch(e){}
   document.querySelectorAll('.mn-cutin').forEach(e => { if(e.parentNode) e.parentNode.removeChild(e); });
   S.seed = o.seed; S.currentRun = 'luck-rework-probe';
-  S.active = ['fluffy_fox','mainecoon','ragdoll']; S.team = [2, 1, 3];
+  S.active = ['food_avocado','mainecoon','ragdoll']; S.team = [2, 1, 3];
   S.bonus = [0,0,0,0,0,0,0,0,0,0]; S.bonus[7] = {}; S.bonus[8] = o.ring || 0;
   S.practice = false; S.x = 3; S.y = o.j - 1; S.deep = o.j;
   S.energy = 300; S.cap = 300; S.loot = 0; S.rare = 0; S.relic = 0; S.shield = 0;
@@ -227,13 +227,13 @@ TRIAL = """(o) => {
 # 각성 단계별 200회 표본 — 한 번의 evaluate 안에서 시드만 바꿔 반복 클릭한다.
 SAMPLE = """(o) => {
   const S = MineScreen.state;
-  try { ClawTown.game.state.awakening = o.aw > 0 ? { fluffy_fox: o.aw } : {}; } catch(e){}
+  try { ClawTown.game.state.awakening = o.aw > 0 ? { food_avocado: o.aw } : {}; } catch(e){}
   const out = { one: 0, two: 0, three: 0, four: 0, other: 0, cutins: 0 };
   for(let t = 0; t < o.trials; t++){
     const seed = 1000 + t * 7919;
     document.querySelectorAll('.mn-cutin').forEach(e => { if(e.parentNode) e.parentNode.removeChild(e); });
     S.seed = seed; S.currentRun = 'luck-rework-sample';
-    S.active = ['fluffy_fox','mainecoon','ragdoll']; S.team = [2, 1, 3];
+    S.active = ['food_avocado','mainecoon','ragdoll']; S.team = [2, 1, 3];
     S.bonus = [0,0,0,0,0,0,0,0,0,0]; S.bonus[7] = {}; S.bonus[8] = 0;
     S.practice = false; S.x = 3; S.y = o.j - 1; S.deep = o.j;
     S.energy = 300; S.cap = 300; S.loot = 0; S.rare = 0; S.relic = 0; S.shield = 0;
@@ -334,8 +334,8 @@ def run_combo(pw, tag, viewport, lang):
     check(tag, 'A4 statText(2, 0~5각) = +1개 XX%% (%s)' % ('KO' if lang == 'ko' else 'EN mode'),
           data['stats'] == (exp_stats if lang == 'ko' else exp_en), data['stats'])
     check(tag, 'A5 statTextEn(2, 0~5각) = +1 ore XX%', data['statsEn'] == exp_en, data['statsEn'])
-    check(tag, 'A6 cache buster MineLuckRework1 on mine-data.js · mine.js · i18n-en.js',
-          len(data['scripts']) == 3 and all('v=MineLuckRework1' in s for s in data['scripts']),
+    check(tag, 'A6 cache buster — mine-data.js · mine.js MineTalentStars1 (i18n-en.js 별개)',
+          len(data['scripts']) == 3 and all(('v=MineTalentStars1' in s) if 'i18n-en.js' not in s else ('?v=' in s) for s in data['scripts']),
           data['scripts'])
 
     # ---------- B) 0각~5각 실제 collect() ----------
@@ -405,7 +405,7 @@ def run_combo(pw, tag, viewport, lang):
     page.evaluate(SETUP, {'seed': 12345, 'j': 1, 'tile': 3, 'ring': 0, 'aw': 1})
     page.evaluate("""() => {
       MineScreen.state.over = true; MineScreen.state.settling = false;
-      try { ClawTown.game.state.awakening = { fluffy_fox: 1 }; } catch(e){}
+      try { ClawTown.game.state.awakening = { food_avocado: 1 }; } catch(e){}
       const p = document.getElementById('mnPanel'); if(p && !p.open) p.showModal();
     }""")
     page.wait_for_timeout(400)

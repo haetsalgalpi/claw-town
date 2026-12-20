@@ -116,7 +116,7 @@ profile.game.awakening { 인형id: 단계 }   ← ✨ 인형 각성 (0~3각, 표
 | 단계별 공통 효과 | 1각 재능 성능 해금 · **2각 재능 충전 −2칸** · 3각 재능 강화 + 반짝 테두리 |
 
 재능별 수치는 `js/mine-data.js` 의 `AW_PARAM` 에 `[0각, 1각, 2각, 3각, 4각, 5각]` 배열로 있습니다.
-`MineData.talentParams(k, 단계)` · `MineData.statText(k, 단계)` · `MineData.awakenCost(단계)` ·
+`MineData.talentParams(k, 단계, 성급?)` · `MineData.statText(k, 단계, 성급?)` · `MineData.awakenCost(단계)` ·
 `MineData.awakenRate(단계)` 로 읽고, 저장·판정은 `js/mine-link.js` 의 `window.DollAwaken` 이 맡습니다.
 
 | 재능 | 0각 | 1각 | 2각 | 3각 |
@@ -469,3 +469,35 @@ if(luck && luck.extra && roll(i, j, 91) < luck.extra){ gain += 1; out.luck = tru
 - `js/i18n-en.js`: `🏕️ 50 m 쉼터` · `🏕️ 쉼터에 도착했어요!` · `특수능력 고르기`(`Choose a perk`) · 안내판 문장(50m) 갱신. (2026-12-21 시은 님 피드백으로 보호 단계 아래 안내 한 줄 `연타로 실수하지 않게 한 번 더 확인해요`는 삭제하고 버튼 문구를 `특수능력 고르기`로 바꿨다 — 이전 키 `터치해서 선택하기`·`연타로 실수하지 않게 한 번 더 확인해요`와 `.mn-rest-tip` 스타일도 정리.)
 - 검수: `python3 scripts/check_mine_shelter_guard.py [--live]` — 49m 무쉼터 / 50m 쉼터(다음 게이트 100m) / 100m·150m 쉼터, 보호 단계에서 연타·꾹 누르기 클릭 차단, 보호 버튼 1번 터치 후 카드 잠금·해제, 카드 선택 정상 적용, 예전 35m·25m 세이브 보정, KO/EN 문구, 콘솔·페이지 오류 0.
   기존 `check_mine_balance_party.py` · `check_mine_charge_nerf.py` · `check_mine_gimmicks.py` · `check_mine_flows.py` · `check_mine_local/live.py` 도 50m 간격과 보호 단계에 맞춰 갱신했다.
+
+## 1·2·3·4성(시크릿) 등급별 재능 차등 (2026-12-21)
+
+같은 재능이라도 그 재능을 가진 인형의 성급(★1~★4, ★4 = 시크릿)에 따라 광산 재능 수치가 달라진다.
+성급 보정은 `js/mine-data.js` 의 `STAR_BONUS` 한 곳에 모여 있고, `talentParams(k, lvl, stars)` · `statText(k, lvl, stars)` ·
+`statTextEn(k, lvl, stars)` · `gradeFx(k, lvl, grade, stars)` 가 `stars` 를 받는다. `stars` 를 생략하면 1성(+0)이라 기존 호출과 그대로 호환된다.
+
+- 정수형 수치(gem · heal · revive · jump · back · shield · layers · convert)는 각성 단계 수치에 성급 보너스를 더한다.
+- 확률형(extra · brave · chest · rainbow)은 0~1 값에 더하고, 어느 조합에서도 패시브 확률 상한 `PASSIVE_CAP = 0.88`(88%)을 넘지 않는다.
+- 4성 천재 전략가(8)의 `chargeCut` 은 +1 — 재능 충전이 1칸 줄어든다.
+
+| 재능 | 수치 | 1성 | 2성 | 3성 | 4성(시크릿) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 0 파괴의 화신 | 보석 추가 | +0 | +0 | +1 | +2 (3×3 무료 채굴 유지) |
+| 1 치유의 천사 | 회복 | +0 | +1 | +2 | +3 |
+| 2 행운의 손 | +1개 확률 | +0% | +3% | +6% | +10% |
+| 3 기적의 주인공 | 부활 에너지 | +0 | +1 | +2 | +4 |
+| 4 신출귀몰 | 이동 칸 | +0 | +0 | +1칸 | +2칸 |
+| 5 시간 여행자 | 되돌리기 | +0 | +0 | +1칸 | +2칸 |
+| 6 불굴의 용사 | 버티기 확률 | +0% | +3% | +6% | +10% |
+| 7 수호천사 | 보호막 | +0 | +0 | +1회 | +2회 |
+| 8 천재 전략가 | 투시 층 | +0 | +0 | +1층 | +2층 · 충전 −1 |
+| 9 보물 사냥꾼 | 상자 확률 | +0% | +3% | +6% | +10% |
+| 10 연금술사 | 변환 | +0 | +0 | +1개 | +2개 |
+| 11 별을 읽는 자 | 무지개 확률 | +0% | +3% | +6% | +10% |
+
+### 화면 반영
+- 광산 편성 모달(`#mnPick` 카드 · `#mnSlots` 슬롯)과 `재능 · 블록 보기` 안내판(`guideHTML`)은 그 인형의 성급을 넘겨 `statText` 를 표시한다.
+- 재능 버튼 · 컷인 · 판정 효과(`gradeFx`) · 도감 상세(`openDetail`) · 공방 `인형 각성` 탭(`workshop-awaken.js`, 전→후 수치와 충전 칸) 모두 같은 성급을 쓴다.
+- 성급이 반영된 값 예시: 3성 파괴의 화신 1각 → `3×3 무료 채굴 · 보석 +1` / 4성 치유의 천사 0각 → `에너지 +7` / 4성 행운의 손 1각 → `+1개 35%`.
+- 캐시버스터: `index.html` — `game.js` · `mine-data.js` · `mine.js` · `workshop-awaken.js` `MineTalentStars1`.
+- 검수: `python3 scripts/check_mine_talent_stars.py [--live]`.

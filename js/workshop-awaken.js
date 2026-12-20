@@ -106,16 +106,20 @@
     var lv = levelOf(id), k = D0.talentOf(id), tal = D0.TALENTS[k];
     var p = planOf(id) || { max:true };
     var max = D0.AW.ACTIVE_MAX;
-    var now = D0.statText(k, lv);
-    var next = lv < max ? D0.statText(k, lv + 1) : '';
+    var doll = dollOf(id);
+    var stars = (doll && doll.stars) || 1;        /* 성급(1~4) 보정도 함께 넘긴다 */
+    var now = D0.statText(k, lv, stars);
+    var next = lv < max ? D0.statText(k, lv + 1, stars) : '';
     var st = stock();
     var dupHave = Math.max(0, (A ? A.ownedCount(id) : 1) - 1);
-    var doll = dollOf(id);
-    /* 재능 충전 칸 — 2각부터 2칸 줄어든다(광산 need() 와 같은 계산: 기본 18칸 · 신출귀몰 +4 · 하한 12/6칸) */
+    /* 재능 충전 칸 — 2각부터 2칸 줄고, 4성 천재 전략가(8)는 1칸 더 줄어든다
+       (광산 need() 와 같은 계산: 기본 18칸 · 신출귀몰 +4 · 하한 12/6칸) */
     var baseFloor = (k === 1 || k === 7) ? 12 : 6;
     var baseNeed = Math.max(baseFloor, 18 + (k === 4 ? 4 : 0));
-    var needNow = Math.max(baseFloor, baseNeed - (D0.AW.CHARGE_CUT[lv] || 0));
-    var needNext = lv < max ? Math.max(baseFloor, baseNeed - (D0.AW.CHARGE_CUT[lv + 1] || 0)) : needNow;
+    var cutNow = D0.talentParams ? (D0.talentParams(k, lv, stars).chargeCut || 0) : (D0.AW.CHARGE_CUT[lv] || 0);
+    var cutNext = lv < max && D0.talentParams ? (D0.talentParams(k, lv + 1, stars).chargeCut || 0) : cutNow;
+    var needNow = Math.max(baseFloor, baseNeed - cutNow);
+    var needNext = lv < max ? Math.max(baseFloor, baseNeed - cutNext) : needNow;
     var costHTML = '';
     if(!p.max){
       costHTML = '<div class="wsa-cost">' +
@@ -154,8 +158,8 @@
           '<small class="wsa-charge' + (needNext < needNow ? ' up' : '') + '">' + t('충전 ' + needNext + '칸', 'Charge ' + needNext) + '</small></div>' +
       '</div>' +
       '<p class="wsa-perk">' + (isEn()
-        ? '<b>★2</b> talent charge −2 tiles · <b>★3</b> stronger talent + sparkling ring'
-        : '★2각 <b>재능 충전 2칸 단축</b> · ★3각 <b>재능 강화 + 반짝 테두리</b>') + '</p>' +
+        ? '<b>★2</b> talent charge −2 tiles · <b>★3</b> stronger talent + sparkling ring · higher doll grade = stronger talent'
+        : '★2각 <b>재능 충전 2칸 단축</b> · ★3각 <b>재능 강화 + 반짝 테두리</b> · 인형 등급이 높을수록 재능이 강해져요') + '</p>' +
       costHTML + rateHTML +
       '<div class="wsa-acts">' + btn +
         '<button type="button" class="wsa-btn ghost" data-go="mine">⛏️ 광산</button>' +

@@ -191,7 +191,8 @@
   /* 인형 하나가 받는 공통 보너스 */
   /*  2각부터 재능 충전 2칸 단축 · 3각부터 반짝 테두리(표시용) */
   var AW_CHARGE_CUT = [0, 0, 2, 2, 3, 3];
-  /* 재능별 수치 — [0각, 1각, 2각, 3각, 4각, 5각] */
+  /* 재능별 수치 — [0각, 1각, 2각, 3각, 4각, 5각]
+     여기에 인형 성급 보정(STAR_BONUS)이 stars(1~4)에 따라 더해진다. */
   var AW_PARAM = {
     0:  { radius:[1, 1, 1, 1, 2, 2], gem:[0, 0, 0, 1, 1, 2] },              /* 파괴의 화신 */
     1:  { heal:[4, 6, 7, 9, 11, 13] },                                      /* 치유의 천사 */
@@ -206,6 +207,35 @@
     10: { convert:[2, 4, 5, 6, 7, 8] },                                     /* 연금술사 */
     11: { rainbow:[0.14, 0.23, 0.27, 0.30, 0.35, 0.40] }                    /* 별을 읽는 자 */
   };
+  /* ---------- 1·2·3·4성(시크릿) 등급별 재능 보정 (2026-12-21) ----------
+     인형 성급(stars)에 따라 광산 재능 수치를 차등한다. 1성은 기본(+0)이고
+     2성 → 3성 → 4성(시크릿) 순으로 보너스가 커진다. stars 생략(또는 범위 밖) 시 1성 기준이라
+     기존 호출(talentParams(k, lvl) 등)과 그대로 호환된다.
+     · 정수형 키(gem·heal·revive·jump·back·shield·layers·convert)는 AW_PARAM 값에 그대로 더한다.
+     · 확률형 키(extra·brave·chest·rainbow)는 0~1 값에 더하고, 최종값은 PASSIVE_CAP(0.88)을 넘지 않는다.
+     · chargeCut 은 4성 천재 전략가(8)만 얻는 재능 충전 1칸 단축 보너스다. */
+  var STAR_MAX = 4;
+  var PASSIVE_CAP = 0.88;
+  var STAR_PCT = { extra:1, brave:1, chest:1, rainbow:1 };
+  var STAR_BONUS = {
+    0:  { gem:[0, 0, 1, 2] },                        /* 파괴의 화신 — 3성 +1 · 4성 +2 */
+    1:  { heal:[0, 1, 2, 3] },                       /* 치유의 천사 */
+    2:  { extra:[0, 0.03, 0.06, 0.10] },             /* 행운의 손 — +1개 확률 */
+    3:  { revive:[0, 1, 2, 4] },                     /* 기적의 주인공 */
+    4:  { jump:[0, 0, 1, 2] },                       /* 신출귀몰 — 3성 +1칸 · 4성 +2칸 */
+    5:  { back:[0, 0, 1, 2] },                       /* 시간 여행자 */
+    6:  { brave:[0, 0.03, 0.06, 0.10] },             /* 불굴의 용사 */
+    7:  { shield:[0, 0, 1, 2] },                     /* 수호천사 */
+    8:  { layers:[0, 0, 1, 2], chargeCut:[0, 0, 0, 1] },  /* 천재 전략가 — 4성 +2층 · 충전 −1 */
+    9:  { chest:[0, 0.03, 0.06, 0.10] },             /* 보물 사냥꾼 */
+    10: { convert:[0, 0, 1, 2] },                    /* 연금술사 */
+    11: { rainbow:[0, 0.03, 0.06, 0.10] }            /* 별을 읽는 자 */
+  };
+  function starLevel(v){
+    var n = Math.floor(Number(v));
+    if(!Number.isFinite(n) || n < 1) return 1;
+    return Math.min(STAR_MAX, n);
+  }
   /* 재능별 연출 색·파티클 — 풀스크린 컷인(css/mine.css)이 읽는다.
      g = 위→아래 그라데이션 3색, spark = 파티클 종류(fire·leaf·coin·heart·speed·clock·ember·shield·grid·shard·gem·star)
      frame = 컷인 전체를 감싸는 고퀄 이펙트 프레임(assets/mine/cutin/*.webp, 가운데가 투명한 액자 그림).
@@ -230,22 +260,30 @@
     if(!Number.isFinite(n) || n < 0) return 0;
     return Math.min(AW_HARD_MAX, n);
   }
-  /* 재능 k · 각성 단계 lvl 의 실제 수치 */
-  function talentParams(k, lvl){
+  /* 재능 k · 각성 단계 lvl · 인형 성급 stars(1~4, 생략 시 1성)의 실제 수치 */
+  function talentParams(k, lvl, stars){
     var L = Math.min(AW_HARD_MAX, awLevel(lvl));
+    var S = starLevel(stars);
     var p = AW_PARAM[k] || {};
+    var b = STAR_BONUS[k] || {};
     var out = {};
     for(var key in p){
       if(!Object.prototype.hasOwnProperty.call(p, key)) continue;
-      out[key] = Array.isArray(p[key]) ? p[key][L] : p[key];
+      var v = Array.isArray(p[key]) ? p[key][L] : p[key];
+      if(typeof v === 'number' && isFinite(v) && b[key]){
+        v += b[key][S - 1] || 0;
+        if(STAR_PCT[key]) v = Math.min(PASSIVE_CAP, v);
+      }
+      out[key] = v;
     }
     out.lvl = L;
-    out.chargeCut = AW_CHARGE_CUT[L];
+    out.stars = S;
+    out.chargeCut = AW_CHARGE_CUT[L] + ((b.chargeCut && b.chargeCut[S - 1]) || 0);
     return out;
   }
   /* 영어 모드용 수치 문구 — 화면 문구가 조합형이라 사전 패턴으로는 못 바꾼다 */
-  function statTextEn(k, lvl){
-    var v = talentParams(k, lvl);
+  function statTextEn(k, lvl, stars){
+    var v = talentParams(k, lvl, stars);
     switch(k){
       case 0:  return '3×3 free dig' + (v.gem ? ' · gem +' + v.gem : '');
       case 1:  return 'Energy +' + v.heal;
@@ -265,10 +303,10 @@
   function isEn(){
     try{ return !!(root.I18n && root.I18n.getLang && root.I18n.getLang() === 'en'); }catch(e){ return false; }
   }
-  /* 재능 k · 단계 lvl 의 한 줄 수치 문구 — 배지·미리보기용 (영어 모드면 영어) */
-  function statText(k, lvl){
-    if(isEn()) return statTextEn(k, lvl);
-    var v = talentParams(k, lvl);
+  /* 재능 k · 단계 lvl · 성급 stars 의 한 줄 수치 문구 — 배지·미리보기용 (영어 모드면 영어) */
+  function statText(k, lvl, stars){
+    if(isEn()) return statTextEn(k, lvl, stars);
+    var v = talentParams(k, lvl, stars);
     switch(k){
       case 0:  return '3×3 무료 채굴' + (v.gem ? ' · 보석 +' + v.gem : '');
       case 1:  return '에너지 +' + v.heal;
@@ -290,9 +328,9 @@
      돌려주는 값: { grade, badge, main, add, tag, delta } · 일반 판정이면 null
        badge = 컷인에 붙는 배지(성공 보너스 / 대성공 보너스)
        main  = 판정 뒤 실제 효과 · add = 기본 대비 더 붙은 부분(강조) · tag·delta = 보드 한 줄용 */
-  function gradeFx(k, lvl, grade){
+  function gradeFx(k, lvl, grade, stars){
     if(grade !== 'good' && grade !== 'great') return null;
-    var v = talentParams(k, lvl);
+    var v = talentParams(k, lvl, stars);
     var en = isEn();
     var good = grade === 'good';
     var o = {
@@ -421,8 +459,10 @@
     AW: {
       ACTIVE_MAX: AW_ACTIVE_MAX, HARD_MAX: AW_HARD_MAX,
       RATE: AW_RATE, COST: AW_COST, PARAM: AW_PARAM, THEME: AW_THEME,
-      CHARGE_CUT: AW_CHARGE_CUT
+      CHARGE_CUT: AW_CHARGE_CUT,
+      STAR_MAX: STAR_MAX, STAR_BONUS: STAR_BONUS, PASSIVE_CAP: PASSIVE_CAP
     },
+    starLevel: starLevel,
     awLevel: awLevel, awakenCost: awakenCost, awakenRate: awakenRate,
     talentParams: talentParams, statText: statText, statTextEn: statTextEn, gradeFx: gradeFx
   };

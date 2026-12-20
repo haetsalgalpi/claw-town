@@ -222,8 +222,18 @@
     if(!id || !window.DollAwaken) return 0;
     return window.DollAwaken.levelOf(id);
   }
-  function TP(k){ return D.talentParams ? D.talentParams(k, awLevelOf(k)) : {}; }
-  function statOf(k, lvl){ return D.statText ? D.statText(k, lvl === undefined ? awLevelOf(k) : lvl) : ''; }
+  /* 재능 k 를 가진 탐험대 인형의 성급(1~4) — 등급별 재능 보정에 쓴다 */
+  function starOf(k){
+    var idx = S.team.indexOf(k);
+    var id = idx >= 0 ? S.active[idx] : '';
+    return id ? (dollStars(id) || 1) : 1;
+  }
+  function TP(k){ return D.talentParams ? D.talentParams(k, awLevelOf(k), starOf(k)) : {}; }
+  function statOf(k, lvl, stars){
+    if(lvl === undefined) lvl = awLevelOf(k);
+    if(stars === undefined) stars = starOf(k);
+    return D.statText ? D.statText(k, lvl, stars) : '';
+  }
   /* 재능 버튼·카드에 붙는 각성 배지 */
   function awBadge(lvl, cls){
     if(!lvl) return '';
@@ -535,9 +545,9 @@
       '<b class="mn-cutin-fx-main">' + esc(fx.main) + '</b>' +
       (fx.add ? '<span class="mn-cutin-fx-add">' + esc(fx.add) + '</span>' : '');
   }
-  /* 재능 k · 지금 각성 단계의 성공/대성공 효과 — 수치는 mine-data 의 gradeFx 하나로 맞춘다 */
+  /* 재능 k · 지금 각성 단계와 인형 성급의 성공/대성공 효과 — 수치는 mine-data 의 gradeFx 하나로 맞춘다 */
   function cutinFx(k, grade){
-    return (D.gradeFx && isFinite(k)) ? D.gradeFx(k, awLevelOf(k), grade) : null;
+    return (D.gradeFx && isFinite(k)) ? D.gradeFx(k, awLevelOf(k), grade, starOf(k)) : null;
   }
   /* 보드 한 줄 뒤에 붙는 판정 꼬리 — ' · 성공 ⚡ +2' 처럼 짧게(일반이면 빈 문자열) */
   function noteFx(k, grade){
@@ -561,7 +571,8 @@
     var tal = D.TALENTS[k];
     var theme = (D.AW && D.AW.THEME[k]) || { key:'blast', g:['#ff6a3d', '#ff9f43', '#4a0d14'], spark:'fire' };
     var lvl = awLevelOf(k);
-    var statNow = D.statText ? D.statText(k, lvl) : tal.desc;
+    var starLv = dollId ? (dollStars(dollId) || 1) : starOf(k);
+    var statNow = D.statText ? D.statText(k, lvl, starLv) : tal.desc;
     var el = document.createElement('div');
     el.className = 'mn-cutin k-' + theme.key + (passive ? ' passive' : '') + ' lv' + lvl;
     el.setAttribute('data-k', k);
@@ -940,9 +951,9 @@
     var floor = (k === 1 || k === 7) ? 12 : 6;
     var base = Math.max(floor,
       S.limit + (k === 4 ? 4 : 0) - ((S.bonus[7] && S.bonus[7][k]) || 0));
-    /* 2각부터 재능 충전 2칸 단축 (인형마다) */
+    /* 2각부터 재능 충전 2칸 단축 + 4성 천재 전략가(8)는 1칸 더 단축 (인형마다) */
     var idx = S.team.indexOf(k), id = idx >= 0 ? S.active[idx] : '';
-    var cut = (id && window.DollAwaken) ? window.DollAwaken.chargeCut(id) : 0;
+    var cut = (id && window.DollAwaken && D.talentParams) ? (D.talentParams(k, awLevelOf(k), starOf(k)).chargeCut || 0) : 0;
     return Math.max(floor, base - cut);
   }
 
@@ -1643,7 +1654,7 @@
         '<img src="assets/dolls/' + esc(id) + '.png" alt="" draggable="false">' +
         '<b>' + esc(dollName(id)) + awBadge(lv) + '</b>' +
         '<span class="mn-talent-mini"><img src="' + talentIcon(k) + '" alt="">' + esc(D.TALENTS[k].name) + '</span>' +
-        '<span class="mn-slot-tag">' + esc(statOf(k, lv)) + '</span>' +
+        '<span class="mn-slot-tag">' + esc(statOf(k, lv, dollStars(id) || 1)) + '</span>' +
         accTag(id, 'mn-slot-acc', true, true) +
         '</div>';
     }).join('');
@@ -1680,7 +1691,7 @@
         '<span class="mn-card-txt"><b>' + esc(d.name) + awBadge(lv) + '</b>' +
         '<small><img src="' + talentIcon(k) + '" alt=""><span class="mn-card-tal">' + esc(D.TALENTS[k].name) + '</span>' +
           '<em class="mn-card-star">' + stars + '</em></small></span>' +
-        '<span class="mn-card-stat">' + esc(statOf(k, lv)) + '</span>' +
+        '<span class="mn-card-stat">' + esc(statOf(k, lv, d.stars || 1)) + '</span>' +
         '<span class="mn-card-desc">' + esc(D.TALENTS[k].desc) + '</span>' +
         accTag(d.id, 'mn-card-acc', true, true) +
         (d.owned ? '' : '<span class="mn-card-trial">체험 인형</span>') +
@@ -2038,14 +2049,14 @@
     /* 내 탐험대 3인 재능 → 전체 재능 12종 → 이번 탐험·강화 → 블록 순서 */
     var team = S.active.length ? S.active : U.party;
     var teamRows = team.length ? team.map(function(id){
-      var k = talentOf(id), t = D.TALENTS[k], lv = awOf(id);
+      var k = talentOf(id), t = D.TALENTS[k], lv = awOf(id), starLv = dollStars(id) || 1;
       /* 문구는 조각마다 따로 넣는다 — 조각 하나가 사전과 똑같아야 영어로 바뀐다 */
       return '<li class="mn-guide-talent on"><img src="' + t.icon + '" alt="">' +
         '<span><b><span>' + esc(t.name) + '</span>' + awBadge(lv) + '</b>' +
-        '<em><span class="mn-g-stat">' + esc(statOf(k, lv)) + '</span><span class="mn-g-desc">' + esc(t.desc) + '</span></em>' +
+        '<em><span class="mn-g-stat">' + esc(statOf(k, lv, starLv)) + '</span><span class="mn-g-desc">' + esc(t.desc) + '</span></em>' +
         '<small><span>' + esc(dollName(id)) + '</span>' +
         (lv < D.AW.ACTIVE_MAX
-          ? '<span class="mn-g-next"> → <b>★' + (lv + 1) + '각</b> ' + esc(statOf(k, lv + 1)) + '</span>'
+          ? '<span class="mn-g-next"> → <b>★' + (lv + 1) + '각</b> ' + esc(statOf(k, lv + 1, starLv)) + '</span>'
           : '<span class="mn-g-next"> · 최고 단계</span>') +
         '</small>' + accTag(id) + '</span></li>';
     }).join('') : '<li class="mn-guide-none"><span>탐험대를 아직 고르지 않았어요</span></li>';

@@ -112,7 +112,9 @@ def shot(page, name):
 
 
 DOLLS = ['mainecoon', 'ragdoll', 'abyssinian', 'siamese', 'tuxedo', 'cheesetabby',
-         'calico_orig', 'redpanda', 'quokka', 'melon_frog', 'star_ghost', 'cloud_sheep']
+         'calico_orig', 'redpanda', 'quokka', 'melon_frog', 'star_ghost', 'cloud_sheep',
+         # 성급 보정 +0인 1·2성 인형 — 수동 team 배열과 active 인형을 맞춰 기존 기대값 유지
+         'custard_pudding_duck', 'dwarf_pudding', 'blanket_hamster', 'xmas_penguin', 'kimbap_chick']
 SEED = """(function(){
   const dolls = %s; const got = {}; dolls.forEach(d => got[d] = 1);
   const profile = { coins: 4200, tickets: 3, pity: 0, tries: 0, streak: 0, got, found: Object.assign({}, got),
@@ -175,7 +177,10 @@ def boot(b, w, h, mobile, tag):
 
 SETUP = """(o) => {
   const S = MineScreen.state;
-  S.seed = o.seed || 12345; S.currentRun = o.currentRun || 'probe'; S.active = ['mainecoon','ragdoll','abyssinian']; S.team = o.team || [3, 0, 1];
+  S.seed = o.seed || 12345; S.currentRun = o.currentRun || 'probe'; S.team = o.team || [3, 0, 1];
+  /* team 재능 순서에 맞는 성급 보정 +0 인형(1~2성)을 active 에 둔다 — 4성 맹이(치유 +3)가 재능 0에 섞이지 않게 */
+  const TDOLL = { 0:'custard_pudding_duck', 1:'dwarf_pudding', 3:'blanket_hamster', 4:'xmas_penguin', 5:'kimbap_chick' };
+  S.active = [TDOLL[S.team[0]] || 'dwarf_pudding', TDOLL[S.team[1]] || 'custard_pudding_duck', TDOLL[S.team[2]] || 'dwarf_pudding'];
   S.bonus = [0,0,0,0,0,0,0,0,0,0]; S.bonus[7] = {};
   S.practice = false; S.x = o.x; S.y = o.y; S.deep = o.deep === undefined ? o.y : o.deep;
   S.energy = o.energy === undefined ? 50 : o.energy; S.cap = o.cap || Math.max(50, S.energy); S.loot = o.loot || 0; S.rare = o.rare || 0; S.relic = o.relic || 0; S.shield = o.shield || 0;
