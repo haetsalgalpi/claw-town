@@ -122,6 +122,14 @@ def shot(page, name):
     page.screenshot(path=os.path.join(OUT, PREFIX + '-' + name + '.png'))
 
 
+def open_guard(page):
+    """쉼터 보호 단계(1번 터치)를 통과해 강화 카드를 연다 (2026-12-21 오터치 방지)."""
+    page.wait_for_selector('#mnRestGuard.ready #mnRestGo', timeout=4000)
+    page.click('#mnRestGo')
+    page.wait_for_selector('#mnRestPick.ready .mn-boost', timeout=4000)
+    page.wait_for_timeout(60)
+
+
 def open_mine(page, reload=False):
     if reload:
         page.reload(wait_until='load')
@@ -369,7 +377,7 @@ with sync_playwright() as pw:
     page.evaluate("() => { MineScreen.ui.party = ['baby_seal', 'bath_capybara', 'alpaca_baby']; MineScreen.begin(true); }")
     page.wait_for_timeout(300)
     stc = page.evaluate(STATE_JS)
-    check('camp_run_fresh_limit_18', stc['limit'] == 18 and stc['gate'] == 35, stc)
+    check('camp_run_fresh_limit_18', stc['limit'] == 18 and stc['gate'] == 50, stc)
 
     OLD_CAP = {1: 2, 4: 3, 8: 1, 5: 3, 0: 3, 2: 3}
     ONETIME = (3, 6, 7)
@@ -434,13 +442,14 @@ with sync_playwright() as pw:
             shot(page, '04-camp-cards')
             camp_shot = True
         before_limit = info['limit']
+        open_guard(page)
         page.click('#mnCards .mn-boost[data-boost="%d"]' % choose)
         page.wait_for_timeout(220)
         post = page.evaluate(STATE_JS)
         counts[choose] += 1
         if choose == 5:
             limit_trace.append((before_limit, post['limit']))
-        if post['waiting'] or post['over'] or post['gate'] != gate + 35:
+        if post['waiting'] or post['over'] or post['gate'] != gate + 50:
             bad_cards.append({'camp': camps, 'why': 'after_pick', 'choose': choose, 'post': post})
             break
         gate = post['gate']

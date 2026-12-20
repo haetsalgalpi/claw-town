@@ -714,7 +714,7 @@ def save_checks(page):
       S.seed = 424242; S.currentRun = 'runA'; S.active = ['mainecoon','ragdoll','abyssinian']; S.team = [3, 0, 1]; S.bonus = [0,0,0,0,0,0,0,0,0,0]; S.bonus[7] = {};
       S.practice = false; S.x = 3; S.y = 1; S.deep = 2; S.energy = 25; S.cap = 30; S.loot = 3; S.rare = 1; S.relic = 0; S.shield = 0;
       S.keys = 2; S.web = true; S.lavaTurn = 7; S.charge = new Array(12).fill(5); S.discount = new Set(); S.discCut = new Map(); S.perks = new Array(9).fill(0);
-      S.armed = false; S.grade = 'normal'; S.over = false; S.settling = false; S.waiting = false; S.steps = 3; S.trail = {}; S.gate = 35; S.limit = 18; S.pCut = {}; S.used = false; S.lives = 0;
+      S.armed = false; S.grade = 'normal'; S.over = false; S.settling = false; S.waiting = false; S.steps = 3; S.trail = {}; S.gate = 50; S.limit = 18; S.pCut = {}; S.used = false; S.lives = 0;
       S.grid = new Map([[0,[6,6,6,6,6,6,6]],[1,[0,0,0,0,0,0,0]],[2,[0,3,16,19,0,21,0]],[3,[0,0,17,0,0,20,0]]]);
       const p = document.getElementById('mnPanel'); if (p && p.open) p.close();
       MineScreen.draw('저장 테스트');

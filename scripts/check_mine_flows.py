@@ -67,9 +67,14 @@ with sync_playwright() as pw:
             break
         cell.click()
         page.wait_for_timeout(320)
-        if page.query_selector('#mnRest[open] .mn-boost'):
-            page.click('#mnRest .mn-boost')
-            page.wait_for_timeout(420)
+        if page.query_selector('#mnRest[open]'):
+            page.wait_for_selector('#mnRestGuard.ready #mnRestGo', timeout=4000)
+            page.click('#mnRestGo')
+            page.wait_for_selector('#mnRestPick.ready .mn-boost', timeout=4000)
+            page.wait_for_timeout(60)
+            if page.query_selector('#mnRest .mn-boost'):
+                page.click('#mnRest .mn-boost')
+                page.wait_for_timeout(420)
     page.screenshot(path=os.path.join(OUT, '21-mine-run.png'))
     before = page.evaluate("() => ({ore: ClawTown.game.state.mine.ore, rainbow: ClawTown.game.state.mine.rainbow, coins: ClawTown.game.state.coins, loot: MineScreen.state.loot, rare: MineScreen.state.rare, deep: MineScreen.state.deep, y: MineScreen.state.y})")
     # 정산

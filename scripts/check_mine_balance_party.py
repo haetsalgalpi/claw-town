@@ -5,7 +5,7 @@ usage: python3 scripts/check_mine_balance_party.py [--live]
 
 보는 것
   A) 심층 밸런스
-     - 쉼터 간격 35m (처음 35m → 다음 70m), 34m에서는 쉼터가 열리지 않는다
+     - 쉼터 간격 50m (처음 50m → 다음 100m), 49m에서는 쉼터가 열리지 않는다
      - 강화 상한: 1회성 3종(폭발 전문가·황금 손길·행운의 부적)만 1회, 나머지 6종은 무제한
        (커다란 배낭·작은 기적·비상식량 포함 — 예전 상한 수치를 넘겨도 계속 나오고 골라진다)
      - depthCost: 600m +5, 650m +6 (상한 +4 해제)
@@ -115,6 +115,14 @@ failed_req = []
 
 def shot(page, name):
     page.screenshot(path=os.path.join(OUT, PREFIX + '-' + name + '.png'))
+
+
+def pass_guard(page):
+    """쉼터 보호 단계(1번 터치)를 통과해 강화 카드를 연다 (2026-12-21 오터치 방지)."""
+    page.wait_for_selector('#mnRestGuard.ready #mnRestGo', timeout=4000)
+    page.click('#mnRestGo')
+    page.wait_for_selector('#mnRestPick.ready .mn-boost', timeout=4000)
+    page.wait_for_timeout(60)
 
 
 def open_mine(page, reload=False):
@@ -232,7 +240,7 @@ with sync_playwright() as pw:
     check('reload_restores_changed_party', st['party'] == want2 and st['slots'] == want2, st)
     shot(page, '03-party-changed-restored')
 
-    # 탐험 시작 → 시작 시 저장 확인, 35m 쉼터 간격
+    # 탐험 시작 → 시작 시 저장 확인, 50m 쉼터 간격
     page.click('#mnStart')
     page.wait_for_timeout(700)
     info = page.evaluate("""() => {
@@ -243,8 +251,8 @@ with sync_playwright() as pw:
         profileParty: (JSON.parse(localStorage.getItem('claw_town_orig_v1:profile')).mine || {}).party };
     }""")
     print('START', json.dumps(info, ensure_ascii=False)[:600])
-    check('begin_gate_35', info['gate'] == 35, info['gate'])
-    check('begin_next_text_35m', '쉼터 35m' in info['next'], info['next'])
+    check('begin_gate_50', info['gate'] == 50, info['gate'])
+    check('begin_next_text_50m', '쉼터 50m' in info['next'], info['next'])
     check('begin_active_matches_party', info['active'] == want2, info['active'])
     check('begin_saves_party', info['profileParty'] == want2, info['profileParty'])
 
@@ -258,7 +266,7 @@ with sync_playwright() as pw:
     }""")
     print('RESUME', json.dumps(info2, ensure_ascii=False)[:500])
     check('resume_run_keeps_team', info2['active'] == want2 and info2['party'] == want2, info2)
-    check('resume_run_gate_35', info2['gate'] == 35, info2['gate'])
+    check('resume_run_gate_50', info2['gate'] == 50, info2['gate'])
     shot(page, '04-resumed-run')
 
     # =========================================================
@@ -286,7 +294,7 @@ with sync_playwright() as pw:
     check('filter_unowned_doll', s3['party'] == ['bath_capybara', 'alpaca_baby'], s3['party'])
 
     # =========================================================
-    # 3) 심층 밸런스 — 쉼터 35m · 강화 상한 · 보양식 폴백
+    # 3) 심층 밸런스 — 쉼터 50m · 강화 상한 · 보양식 폴백
     # =========================================================
     page.evaluate("""() => {
       MineScreen.ui.party = ['baby_seal', 'bath_capybara', 'alpaca_baby'];
@@ -300,73 +308,81 @@ with sync_playwright() as pw:
         perks: S.perks.slice(), team: S.team.slice(), active: S.active.slice() };
     }""")
     print('BASE', json.dumps(base, ensure_ascii=False)[:400])
-    check('fresh_begin_gate_35', base['gate'] == 35, base)
+    check('fresh_begin_gate_50', base['gate'] == 50, base)
 
-    # 33 → 34 (쉼터 아님) → 35 (쉼터)
+    # 48 → 49 (쉼터 아님) → 50 (쉼터)
     page.evaluate("""() => {
       const S = MineScreen.state;
       S.seed = 20261218;
-      S.y = 33; S.x = 3; S.deep = 34; S.trail = {}; S.energy = 30; S.cap = 30;
-      S.gate = 35; S.over = false; S.settling = false; S.waiting = false; S.armed = false;
+      S.y = 48; S.x = 3; S.deep = 49; S.trail = {}; S.energy = 30; S.cap = 30;
+      S.gate = 50; S.over = false; S.settling = false; S.waiting = false; S.armed = false;
       S.perks = new Array(9).fill(0); S.lives = 0; S.used = false; S.pHistory = null;
       S.historyList = []; S.grid = new Map();
-      for(let j = 33; j <= 39; j++) S.grid.set(j, [0,0,0,0,0,0,0]);
+      for(let j = 48; j <= 55; j++) S.grid.set(j, [0,0,0,0,0,0,0]);
       MineScreen.draw('');
     }""")
-    page.click('#mnBoard .mn-cell[data-i="3"][data-j="34"]')
+    page.click('#mnBoard .mn-cell[data-i="3"][data-j="49"]')
     page.wait_for_timeout(300)
-    at34 = page.evaluate("""() => {
+    at49 = page.evaluate("""() => {
       const S = MineScreen.state;
       return { open: document.getElementById('mnRest').open, waiting: S.waiting,
         y: S.y, deep: S.deep, gate: S.gate };
     }""")
-    check('no_camp_at_34m', not at34['open'] and not at34['waiting'] and at34['y'] == 34 and at34['gate'] == 35, at34)
+    check('no_camp_at_49m', not at49['open'] and not at49['waiting'] and at49['y'] == 49 and at49['gate'] == 50, at49)
 
-    page.click('#mnBoard .mn-cell[data-i="3"][data-j="35"]')
+    page.click('#mnBoard .mn-cell[data-i="3"][data-j="50"]')
     page.wait_for_timeout(350)
-    camp35 = page.evaluate("""() => {
+    camp50 = page.evaluate("""() => {
       const S = MineScreen.state;
       return { open: document.getElementById('mnRest').open, waiting: S.waiting,
         title: document.getElementById('mnCamp').textContent, gate: S.gate,
+        guardHidden: document.getElementById('mnRestGuard').hidden,
+        pickHidden: document.getElementById('mnRestPick').hidden,
+        stage: MineScreen.restStage(),
         cards: [...document.querySelectorAll('#mnCards .mn-boost')].map(c => ({
           boost: c.getAttribute('data-boost'), text: c.textContent.replace(/\\s+/g, ' ').trim(),
           hasImg: !!c.querySelector('img')
         })) };
     }""")
-    print('CAMP35', json.dumps(camp35, ensure_ascii=False)[:700])
-    check('camp_opens_at_35m', camp35['open'] and camp35['waiting'], camp35)
-    check('camp_title_35m', '35 m 쉼터' in camp35['title'], camp35['title'])
-    check('camp_next_gate_70', camp35['gate'] == 70, camp35['gate'])
+    print('CAMP50', json.dumps(camp50, ensure_ascii=False)[:700])
+    check('camp_opens_at_50m', camp50['open'] and camp50['waiting'], camp50)
+    check('camp_title_50m', '50 m 쉼터' in camp50['title'], camp50['title'])
+    check('camp_next_gate_100', camp50['gate'] == 100, camp50['gate'])
+    check('camp_guard_first', (not camp50['guardHidden']) and camp50['pickHidden'] and camp50['stage'] == 'guard', camp50)
     check('camp_three_real_cards',
-          len(camp35['cards']) == 3 and all(int(c['boost']) >= 0 and c['hasImg'] for c in camp35['cards']), camp35['cards'])
-    shot(page, '05-camp-35m')
+          len(camp50['cards']) == 3 and all(int(c['boost']) >= 0 and c['hasImg'] for c in camp50['cards']), camp50['cards'])
+    shot(page, '05-camp-50m-guard')
+    pass_guard(page)
+    shot(page, '05b-camp-50m-cards')
     page.click('#mnCards .mn-boost')
     page.wait_for_timeout(300)
-    after35 = page.evaluate("""() => {
+    after50 = page.evaluate("""() => {
       const S = MineScreen.state;
       return { open: document.getElementById('mnRest').open, waiting: S.waiting,
         gate: S.gate, perks: S.perks.slice(), history: S.historyList.slice(), over: S.over };
     }""")
-    check('camp_choice_closes_and_keeps_gate_70',
-          not after35['open'] and not after35['waiting'] and after35['gate'] == 70 and sum(after35['perks']) == 1, after35)
+    check('camp_choice_closes_and_keeps_gate_100',
+          not after50['open'] and not after50['waiting'] and after50['gate'] == 100 and sum(after50['perks']) == 1, after50)
 
-    # 다음 쉼터는 70m
+    # 다음 쉼터는 100m
     page.evaluate("""() => {
       const S = MineScreen.state;
-      S.y = 69; S.x = 3; S.deep = 69; S.trail = {}; S.energy = 30; S.cap = 30;
+      S.y = 99; S.x = 3; S.deep = 99; S.trail = {}; S.energy = 30; S.cap = 30;
       S.over = false; S.settling = false; S.waiting = false; S.armed = false;
       S.grid = new Map();
-      for(let j = 69; j <= 75; j++) S.grid.set(j, [0,0,0,0,0,0,0]);
+      for(let j = 99; j <= 105; j++) S.grid.set(j, [0,0,0,0,0,0,0]);
       MineScreen.draw('');
     }""")
-    page.click('#mnBoard .mn-cell[data-i="3"][data-j="70"]')
+    page.click('#mnBoard .mn-cell[data-i="3"][data-j="100"]')
     page.wait_for_timeout(350)
-    camp70 = page.evaluate("""() => {
+    camp100 = page.evaluate("""() => {
       const S = MineScreen.state;
       return { open: document.getElementById('mnRest').open, title: document.getElementById('mnCamp').textContent,
-        gate: S.gate, cards: [...document.querySelectorAll('#mnCards .mn-boost')].map(c => c.getAttribute('data-boost')) };
+        gate: S.gate, stage: MineScreen.restStage(),
+        cards: [...document.querySelectorAll('#mnCards .mn-boost')].map(c => c.getAttribute('data-boost')) };
     }""")
-    check('camp_at_70m', camp70['open'] and '70 m 쉼터' in camp70['title'] and camp70['gate'] == 105, camp70)
+    check('camp_at_100m', camp100['open'] and '100 m 쉼터' in camp100['title'] and camp100['gate'] == 150 and camp100['stage'] == 'guard', camp100)
+    pass_guard(page)
     page.click('#mnCards .mn-boost')
     page.wait_for_timeout(250)
 
@@ -375,13 +391,13 @@ with sync_playwright() as pw:
       const S = MineScreen.state;
       S.perks = [3, 2, 3, 1, 3, 3, 1, 1, 1];
       S.lives = 0; S.historyList = [];
-      S.y = 104; S.x = 3; S.deep = 104; S.trail = {}; S.energy = 8; S.cap = 30;
-      S.gate = 105; S.over = false; S.settling = false; S.waiting = false; S.armed = false;
+      S.y = 149; S.x = 3; S.deep = 149; S.trail = {}; S.energy = 8; S.cap = 30;
+      S.gate = 150; S.over = false; S.settling = false; S.waiting = false; S.armed = false;
       S.grid = new Map();
-      for(let j = 104; j <= 110; j++) S.grid.set(j, [0,0,0,0,0,0,0]);
+      for(let j = 149; j <= 155; j++) S.grid.set(j, [0,0,0,0,0,0,0]);
       MineScreen.draw('');
     }""")
-    page.click('#mnBoard .mn-cell[data-i="3"][data-j="105"]')
+    page.click('#mnBoard .mn-cell[data-i="3"][data-j="150"]')
     page.wait_for_timeout(350)
     uncapped = page.evaluate("""() => {
       const S = MineScreen.state;
@@ -398,7 +414,9 @@ with sync_playwright() as pw:
           uncapped['open'] and len(shots) == 3 and all(s in (0, 1, 2, 4, 5, 8) for s in shots) and
           all(c['hasImg'] for c in uncapped['cards']), shots)
     check('no_fallback_when_unlimited_remain', '-1' not in shots, shots)
-    shot(page, '06-camp-unlimited-cards')
+    shot(page, '06-camp-unlimited-cards-guard')
+    pass_guard(page)
+    shot(page, '06b-camp-unlimited-cards')
     pick = shots[0]
     before_pick = uncapped['perks'][pick]
     page.click('#mnCards .mn-boost[data-boost="%d"]' % pick)
@@ -409,7 +427,7 @@ with sync_playwright() as pw:
         perks: S.perks.slice(), over: S.over };
     }""")
     check('unlimited_boost_picked_past_old_cap',
-          not after_un['open'] and not after_un['waiting'] and after_un['gate'] == 140
+          not after_un['open'] and not after_un['waiting'] and after_un['gate'] == 200
           and after_un['perks'][pick] == before_pick + 1,
           {'pick': pick, 'before': before_pick, 'after': after_un})
 
@@ -417,13 +435,13 @@ with sync_playwright() as pw:
     page.evaluate("""() => {
       const S = MineScreen.state;
       S.perks = [3, 2, 3, 1, 3, 3, 0, 1, 1];
-      S.y = 139; S.x = 3; S.deep = 139; S.trail = {}; S.energy = 20; S.cap = 30;
-      S.gate = 140; S.over = false; S.settling = false; S.waiting = false; S.armed = false;
+      S.y = 199; S.x = 3; S.deep = 199; S.trail = {}; S.energy = 20; S.cap = 30;
+      S.gate = 200; S.over = false; S.settling = false; S.waiting = false; S.armed = false;
       S.grid = new Map();
-      for(let j = 139; j <= 145; j++) S.grid.set(j, [0,0,0,0,0,0,0]);
+      for(let j = 199; j <= 205; j++) S.grid.set(j, [0,0,0,0,0,0,0]);
       MineScreen.draw('');
     }""")
-    page.click('#mnBoard .mn-cell[data-i="3"][data-j="140"]')
+    page.click('#mnBoard .mn-cell[data-i="3"][data-j="200"]')
     page.wait_for_timeout(350)
     partial = page.evaluate("""() => {
       const S = MineScreen.state;
@@ -433,6 +451,7 @@ with sync_playwright() as pw:
     print('PARTIAL', json.dumps(partial, ensure_ascii=False)[:400])
     check('partial_cards_all_real',
           partial['open'] and len(partial['cards']) == 3 and all(int(c) >= 0 for c in partial['cards']), partial['cards'])
+    pass_guard(page)
     pick2 = int(partial['cards'][0])
     page.click('#mnCards .mn-boost[data-boost="%d"]' % pick2)
     page.wait_for_timeout(300)
@@ -441,8 +460,8 @@ with sync_playwright() as pw:
       return { open: document.getElementById('mnRest').open, waiting: S.waiting, gate: S.gate,
         perks: S.perks.slice(), over: S.over };
     }""")
-    check('partial_choice_closes_camp_175',
-          not after_partial['open'] and after_partial['gate'] == 175, after_partial)
+    check('partial_choice_closes_camp_250',
+          not after_partial['open'] and after_partial['gate'] == 250, after_partial)
 
     # =========================================================
     # 4) depthCost 상한 해제
@@ -531,7 +550,7 @@ with sync_playwright() as pw:
       S.seed = 987654321;
       S.perks = new Array(9).fill(0); S.lives = 0; S.shield = 0; S.used = true;
       S.x = 3; S.y = 0; S.deep = 1; S.trail = {}; S.energy = 10; S.cap = 100;
-      S.gate = 35; S.over = false; S.settling = false; S.waiting = false;
+      S.gate = 50; S.over = false; S.settling = false; S.waiting = false;
       S.armed = true; S.grade = 'normal'; S.loot = 0; S.rare = 0; S.relic = 0;
       S.grid = new Map();
       for(let j = 0; j <= 4; j++) S.grid.set(j, [4,4,4,4,4,4,4]);
@@ -556,7 +575,7 @@ with sync_playwright() as pw:
       const S = MineScreen.state;
       S.x = 3; S.y = 0; S.deep = 1; S.trail = {}; S.energy = 10; S.cap = 100;
       S.armed = false; S.grade = 'normal'; S.over = false; S.settling = false; S.waiting = false;
-      S.gate = 35; S.grid = new Map();
+      S.gate = 50; S.grid = new Map();
       S.grid.set(0, [0,0,0,0,0,0,0]);
       S.grid.set(1, [0,0,0,4,0,0,0]);
       MineScreen.draw('');
@@ -573,7 +592,7 @@ with sync_playwright() as pw:
     page.wait_for_timeout(400)
     guide = page.evaluate("""() => document.getElementById('mnBook').textContent.replace(/\\s+/g, ' ')""")
     check('guide_mentions_uncapped_depth_cost',
-          '150m부터 100m마다 유료 채굴 비용이 +1씩 계속 늘어나고' in guide and '35m마다 쉼터' in guide,
+          '150m부터 100m마다 유료 채굴 비용이 +1씩 계속 늘어나고' in guide and '50m마다 쉼터' in guide,
           guide[:300])
     page.click('#mnGuideClose')
     page.wait_for_timeout(200)

@@ -76,7 +76,7 @@
 <link rel="stylesheet" href="css/renewal-v2.css?v=ShopBuyMulti1">
 <link rel="stylesheet" href="css/garden.css?v=GardenSell1">
 <link rel="stylesheet" href="css/bag.css?v=Bag1">
-<link rel="stylesheet" href="css/mine.css?v=MineAccDiminish1">
+<link rel="stylesheet" href="css/mine.css?v=MineShelter50m1">
 <link rel="stylesheet" href="css/arcade-lobby.css?v=ArcadeLobby2">
 <link rel="stylesheet" href="css/typography.css?v=TownType1">
 </head>
@@ -730,9 +730,16 @@
     </dialog>
 
     <dialog id="mnRest" class="mn-dlg mn-dlg-rest" aria-labelledby="mnCamp">
-      <h2 id="mnCamp">🏕️ 35 m 쉼터</h2>
-      <p>이번 탐험에 적용할 강화 하나를 골라 줘!</p>
-      <div class="mn-cards" id="mnCards"></div>
+      <h2 id="mnCamp">🏕️ 50 m 쉼터</h2>
+      <div class="mn-rest-guard" id="mnRestGuard">
+        <p class="mn-rest-lead">🏕️ 쉼터에 도착했어요!</p>
+        <button type="button" class="mn-btn primary mn-rest-go" id="mnRestGo">터치해서 선택하기</button>
+        <p class="mn-rest-tip">연타로 실수하지 않게 한 번 더 확인해요</p>
+      </div>
+      <div class="mn-rest-pick" id="mnRestPick" hidden>
+        <p>이번 탐험에 적용할 강화 하나를 골라 줘!</p>
+        <div class="mn-cards" id="mnCards"></div>
+      </div>
     </dialog>
 
     <dialog id="mnGuide" class="mn-dlg mn-dlg-guide" aria-labelledby="mnGuideTitle">
@@ -894,7 +901,7 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=Dub31"></script>
+<script src="js/i18n-en.js?v=Dub32"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
 <script src="js/data.js?v=R4Mitten1"></script>
@@ -935,7 +942,7 @@
 <script src="js/wish-fountain.js?v=SyncFix1"></script>
 <script src="js/push-screen.js?v=Paco1"></script>
 <script src="js/town-guide.js?v=Replay1"></script>
-<script src="js/resident-tour.js?v=Replay1"></script>
+<script src="js/resident-tour.js?v=Replay2"></script>
 <script src="js/game-shell.js?v=Village10c"></script>
 <script src="js/paco.js?v=Voices31"></script>
 <script src="js/workshop-practice.js?v=Voices31"></script>
@@ -945,11 +952,11 @@
 <script src="js/workshop-awaken.js?v=ChargeNerf1"></script>
 <script src="js/feature-guides.js?v=MineVoice1"></script>
 <script src="js/encounter.js?v=Voices30"></script>
-<script src="js/mine.js?v=MineLuckRework1"></script>
+<script src="js/mine.js?v=MineShelter50m1"></script>
 <script src="js/garden-data.js?v=SeedPrice1"></script>
 <script src="js/garden.js?v=SyncFix1"></script>
 <script src="js/bag.js?v=Bag1"></script>
-<script src="js/ethan.js?v=Voices31"></script>
+<script src="js/ethan.js?v=Replay2"></script>
 <script src="js/android.js?v=VibeToggle1"></script>
 <script src="js/village-effects.js?v=Fireflies1"></script>
 </body>

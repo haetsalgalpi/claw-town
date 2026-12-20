@@ -12,7 +12,7 @@
   /* 시작 에너지 — 첫 판은 장신구 없이 15~20m에서 아쉽게 끝나고, 사파이어 목걸이로 기록을 넓혀 간다 */
   var START_ENERGY = 30;
   /* 쉼터 간격(m)과 강화별 상한 — 1회성·비중첩 강화 3종(폭발 전문가·황금 손길·행운의 부적)만 1회, 나머지는 무제한 */
-  var CAMP_STEP = 35;
+  var CAMP_STEP = 50;
   var BOOST_CAPS = [Infinity, Infinity, Infinity, 1, Infinity, Infinity, 1, 1, Infinity];
   var FALLBACK_BOOST = -1;   /* 남은 강화가 3종 미만일 때 함께 내주는 보양식(에너지 +5) */
   var FALLBACK_HEAL = 5;
@@ -1387,8 +1387,14 @@
     S.lavaTurn = (typeof data.lavaTurn === 'number' && isFinite(data.lavaTurn) && data.lavaTurn >= 0) ? Math.floor(data.lavaTurn) : 0;
     S.discount = new Set(data.discount); S.discCut = new Map(data.discCut || []); S.perks = data.perks || new Array(9).fill(0);
     S.gate = data.gate || CAMP_STEP; S.limit = data.limit || 18; S.lives = data.lives || 0;
-    /* 예전 25m 간격으로 저장된 탐험 — 쉼터 예정 지점을 새 간격에 맞춰 보정 */
-    if(data.gateStep !== CAMP_STEP) S.gate = (data.gate || 25) + (CAMP_STEP - 25);
+    /* 예전 간격(35m·25m)으로 저장된 탐험 — 다음 쉼터 예정 지점을 새 간격(50m 배수)에 맞춰 보정.
+       예전 간격의 쉼터에서 멈춰 있던 저장은 그 자리에서 강화를 고르게 두고, 다음 쉼터는 새 간격을 따른다. */
+    legacyCampStops = 0;
+    if(data.gateStep !== CAMP_STEP){
+      var oldStops = (data.gate || data.gateStep || 35) - (data.gateStep || 35);
+      if(data.waiting && oldStops > 0) legacyCampStops = oldStops;
+      S.gate = (Math.floor(S.deep / CAMP_STEP) + 1) * CAMP_STEP;
+    }
     S.used = !!data.used; S.historyList = data.historyList || [];
     S.pCut = (data.pCut && typeof data.pCut === 'object') ? data.pCut : {};
     S.waiting = !!data.waiting; S.settling = false; S.armed = false; S.over = false;
@@ -1449,9 +1455,86 @@
     draw('← ↓ → 노란 칸으로 이동해. 위로는 못 돌아가!');
   }
 
+  /* ---------------- 쉼터 오터치 방지 ----------------
+     쉼터에 도착하면 강화 카드를 바로 내주지 않고, 먼저 '터치해서 선택하기' 보호 화면을 한 번 거친다.
+     꾹 누르거나 연타하던 손가락이 쉼터 선택을 그대로 누르지 않도록,
+     보호 버튼과 강화 카드 모두 (1) 쉼터가 뜬 뒤·선택지가 열린 뒤 일정 시간이 지나고,
+     (2) 기준 시점보다 나중에 새로 누른 포인터(pointerdown)에서 온 탭일 때만 반응한다. */
+  var REST_GUARD_MS = 350;
+  var REST_ARM_MS = 350;
+  var rest = { stage:'closed', shownAt:0, pickAt:0, timer:0, pointers:{}, downAt:0, bound:false };
+  var legacyCampStops = 0;
+  function nowMs(){ return Date.now(); }
+  function restReset(){
+    if(rest.timer){ clearTimeout(rest.timer); rest.timer = 0; }
+    rest.stage = 'closed'; rest.shownAt = 0; rest.pickAt = 0;
+    var guard = $('mnRestGuard'), pick = $('mnRestPick');
+    if(guard){ guard.hidden = false; guard.classList.remove('ready'); }
+    if(pick){ pick.hidden = true; pick.classList.remove('ready'); }
+  }
+  function restPaint(){
+    var guard = $('mnRestGuard'), pick = $('mnRestPick');
+    if(rest.stage === 'guard'){
+      if(guard){ guard.hidden = false; guard.classList.toggle('ready', nowMs() >= rest.shownAt + REST_GUARD_MS); }
+      if(pick){ pick.hidden = true; pick.classList.remove('ready'); }
+    } else if(rest.stage === 'pick'){
+      if(guard){ guard.hidden = true; guard.classList.remove('ready'); }
+      if(pick){ pick.hidden = false; pick.classList.toggle('ready', nowMs() >= rest.pickAt + REST_ARM_MS); }
+    } else {
+      if(guard){ guard.hidden = false; guard.classList.remove('ready'); }
+      if(pick){ pick.hidden = true; pick.classList.remove('ready'); }
+    }
+  }
+  function restTimer(ms, fn){
+    if(rest.timer){ clearTimeout(rest.timer); rest.timer = 0; }
+    rest.timer = setTimeout(function(){ rest.timer = 0; fn(); }, ms);
+  }
+  function restPointerHeld(){
+    for(var id in rest.pointers) if(rest.pointers[id]) return true;
+    return false;
+  }
+  /* since(기준 시점) 이후에 새로 누른 탭이고, 잠금 시간 armMs가 지났을 때만 통과 */
+  function restTapReady(e, since, armMs){
+    if(restPointerHeld()) return false;
+    if(nowMs() - since < armMs) return false;
+    if(e && e.detail > 0 && rest.downAt < since) return false;   /* 기준 시점 전에 누른 손가락에서 온 클릭 */
+    return true;
+  }
+  function bindRestPointers(){
+    if(rest.bound) return;
+    rest.bound = true;
+    document.addEventListener('pointerdown', function(e){
+      rest.pointers[e.pointerId] = true;
+      rest.downAt = nowMs();
+    }, true);
+    var release = function(e){ delete rest.pointers[e.pointerId]; };
+    document.addEventListener('pointerup', release, true);
+    document.addEventListener('pointercancel', release, true);
+    /* 창을 벗어나 손을 떼면 pointerup 이 오지 않을 수 있다 — 누른 손가락 상태를 비운다 */
+    window.addEventListener('blur', function(){ rest.pointers = {}; });
+  }
+  function openRestPick(e){
+    if(rest.stage !== 'guard') return;
+    if(!restTapReady(e, rest.shownAt, REST_GUARD_MS)) return;
+    rest.stage = 'pick'; rest.pickAt = nowMs();
+    restPaint();
+    restTimer(REST_ARM_MS, function(){
+      if(rest.stage === 'pick'){
+        rest.pickAt = Math.min(rest.pickAt, nowMs() - REST_ARM_MS);
+        var pick = $('mnRestPick'); if(pick) pick.classList.add('ready');
+      }
+    });
+    sfx('tap');
+  }
+  function closeRest(){
+    restReset();
+    closeDlg($('mnRest'));
+  }
+
   function camp(resuming){
     var dlg = $('mnRest');
-    var stops = resuming ? S.gate - CAMP_STEP : S.gate;
+    var stops = resuming ? (legacyCampStops || (S.gate - CAMP_STEP) || S.deep) : S.gate;
+    legacyCampStops = 0;
     if(!resuming) S.gate += CAMP_STEP;
     S.waiting = true;
     checkpoint();
@@ -1473,14 +1556,24 @@
         '<img src="' + D.BOOSTS[k].icon + '" alt="" draggable="false" decoding="async">' +
         '<span><b>' + esc(D.BOOSTS[k].name) + '</b><small>' + esc(D.BOOSTS[k].desc) + '</small></span></button>';
     }).join('');
+    /* 강화 카드는 바로 활성화하지 않고 보호 화면(1번 터치)부터 — 연타 중 오터치 방지 */
+    rest.stage = 'guard'; rest.shownAt = nowMs(); rest.pickAt = 0;
+    restPaint();
+    restTimer(REST_GUARD_MS, function(){
+      if(rest.stage === 'guard'){
+        rest.shownAt = Math.min(rest.shownAt, nowMs() - REST_GUARD_MS);
+        var guard = $('mnRestGuard'); if(guard) guard.classList.add('ready');
+      }
+    });
     if(!dlg.open) dlg.showModal();
   }
-  function chooseBoost(k){
-    if(!S.waiting) return;
+  function chooseBoost(k, e){
+    if(!S.waiting || rest.stage !== 'pick') return;
+    if(!restTapReady(e, rest.pickAt, REST_ARM_MS)) return;
     if(k === FALLBACK_BOOST){
       S.waiting = false;
       S.energy = Math.min(S.cap, S.energy + FALLBACK_HEAL);
-      closeDlg($('mnRest'));
+      closeRest();
       sfx('drop');
       finish('따뜻한 보양식 — 에너지 +' + FALLBACK_HEAL);
       return;
@@ -1493,7 +1586,7 @@
     if(k === 4) S.energy = Math.min(S.cap, S.energy + 15);
     if(k === 5){ S.limit -= 1; S.charge = S.charge.map(function(n, kk){ return Math.min(need(kk), n); }); }
     if(k === 8) S.lives++;
-    closeDlg($('mnRest'));
+    closeRest();
     sfx('drop');
     finish(D.BOOSTS[k].name + ' 적용!');
   }
@@ -1722,8 +1815,11 @@
     var screen = $('screen-mine');
     if(!screen || screen.dataset.bound) return;
     screen.dataset.bound = '1';
+    bindRestPointers();
 
     screen.addEventListener('click', function(e){
+      var restGo = e.target.closest('#mnRestGo');
+      if(restGo){ openRestPick(e); return; }
       var cell = e.target.closest('.mn-cell');
       if(cell && !cell.disabled){
         move(Number(cell.getAttribute('data-i')), Number(cell.getAttribute('data-j')));
@@ -1824,7 +1920,7 @@
       var rm = e.target.closest('[data-remove]');
       if(rm){ U.party.splice(Number(rm.getAttribute('data-remove')), 1); saveParty(); paintPanel(); return; }
       var boost = e.target.closest('[data-boost]');
-      if(boost){ chooseBoost(Number(boost.getAttribute('data-boost'))); return; }
+      if(boost){ chooseBoost(Number(boost.getAttribute('data-boost')), e); return; }
     });
 
     $('mnSearch').addEventListener('input', function(){ U.search = this.value; paintPanel(); });
@@ -1907,6 +2003,7 @@
       if(e.detail.name === 'mine'){ open(); return; }
       /* 다른 화면으로 나가면 광산 대화상자를 모두 닫는다(모달이 남아 화면을 가리지 않게) */
       cutinDrop();
+      restReset();
       closeDlg($('mnPanel')); closeDlg($('mnRest')); closeDlg($('mnGuide')); closeDlg($('mnSummary'));
     });
     document.addEventListener('mine:change', function(){ refreshBag(); });
@@ -1973,7 +2070,7 @@
     return '<h3>내 탐험대 재능</h3><ul class="mn-guide-list">' + teamRows + '</ul>' +
       '<h3>전체 재능 12종</h3><ul class="mn-guide-all">' + talents + '</ul>' +
       '<h3>이번 탐험</h3>' +
-      '<p>150m부터 100m마다 유료 채굴 비용이 +1씩 계속 늘어나고, 35m마다 쉼터가 나와요.</p>' +
+      '<p>150m부터 100m마다 유료 채굴 비용이 +1씩 계속 늘어나고, 50m마다 쉼터가 나와요.</p>' +
       '<p><span>4m부터 일반 원석이 무지개 원석으로 바뀌어요</span> · <span>무지개 전환</span> <b>' +
       Math.round((TP(11).rainbow || 0.14) * 100) + '%</b>' +
       (S.team.indexOf(11) >= 0 ? ' <span>· 별을 읽는 자</span>' : '') + '</p>' +
@@ -2009,6 +2106,7 @@
       }
     }
     if(S.currentRun && !S.over){
+      if(S.waiting){ camp(true); return; }   /* 쉼터 선택 중에 화면을 나갔다 돌아오면 보호 단계부터 다시 */
       draw($('mnNote').textContent);
       return;
     }
@@ -2038,6 +2136,7 @@
     ui: U,
     begin: begin,
     draw: draw,
+    restStage: function(){ return rest.stage; },
     /* 검수·미리보기용 — 장신구 합산 효과(감쇠 포함)를 그대로 계산한다 */
     bonusOf: function(ids){ return sum(ids || (S.active.length ? S.active : U.party)); },
     /* 검수·미리보기용 — 재능 컷인을 그대로 띄운다(효과는 적용하지 않음) */

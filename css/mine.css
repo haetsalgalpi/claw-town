@@ -496,6 +496,22 @@
 
 /* 쉼터 */
 .mn-dlg-rest{ padding:16px; gap:8px; text-align:center; }
+.mn-rest-guard, .mn-rest-pick{ display:flex; flex-direction:column; gap:8px; }
+.mn-rest-guard[hidden], .mn-rest-pick[hidden]{ display:none; }
+.mn-dlg-rest .mn-rest-lead{ margin:2px 0; font:900 14px/1.35 system-ui; color:#5b4038; }
+.mn-rest-go{ width:100%; min-height:56px; padding:14px 10px; font-size:14px; touch-action:manipulation; }
+/* 보호 단계 — 쉼터가 뜬 직후엔 잠깐 잠겨 연타로 열리지 않는다 */
+.mn-rest-guard:not(.ready) .mn-rest-go{ opacity:.55; pointer-events:none; }
+.mn-rest-guard.ready .mn-rest-go{ animation:mn-rest-pop .2s ease-out; }
+.mn-dlg-rest .mn-rest-tip{ margin:0; font:800 10.5px/1.45 system-ui; color:#a0846f; }
+/* 선택지 — 열린 직후엔 카드가 잠깐 잠겨 연타로 골라지지 않는다 */
+.mn-rest-pick:not(.ready) .mn-boost{ opacity:.5; pointer-events:none; }
+.mn-rest-pick.ready .mn-cards{ animation:mn-rest-in .2s ease-out; }
+@keyframes mn-rest-pop{ from{ transform:scale(.97); } to{ transform:scale(1); } }
+@keyframes mn-rest-in{ from{ opacity:.35; transform:translateY(3px); } to{ opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce){
+  .mn-rest-guard.ready .mn-rest-go, .mn-rest-pick.ready .mn-cards{ animation:none; }
+}
 .mn-cards{ display:grid; gap:7px; margin-top:4px; }
 .mn-boost{
   display:grid; grid-template-columns:44px 1fr; align-items:center; gap:9px;

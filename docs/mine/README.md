@@ -187,7 +187,7 @@ profile.game.awakening { 인형id: 단계 }   ← ✨ 인형 각성 (0~3각, 표
 
 | 항목 | 이전 | 지금 |
 | --- | --- | --- |
-| 쉼터 간격 (`CAMP_STEP`) | 25m | **35m** (35·70·105… / 예전 25m 세이브는 `gateStep` 로 자동 보정) |
+| 쉼터 간격 (`CAMP_STEP`) | 25m | 35m (35·70·105…) → **50m** (50·100·150…, 2026-12-21 / 예전 간격 세이브는 `gateStep` 로 50m 배수에 자동 보정) |
 | 강화 상한 (`BOOST_CAPS`) | 배낭·작은 기적·비상식량 무한 | `[3, 2, 3, 1, 3, 3, 1, 1, 1]` — 커다란 배낭 2 · 작은 기적 3 · 비상식량 1 |
 | 강화가 3종 미만 / 0종 | 카드가 0장이면 막힘 | **따뜻한 보양식**(`data-boost="-1"`, 에너지 +5) 카드를 함께 내줌 |
 | 깊이 비용 (`depthCost`) | `+1`/100m, 최대 +4 (450m+) | **상한 없음** — 150m +1 · 250m +2 · 550m +5 · 650m +6 |
@@ -198,7 +198,7 @@ profile.game.awakening { 인형id: 단계 }   ← ✨ 인형 각성 (0~3각, 표
 
 - `js/mine.js` 의 `CAMP_STEP` · `BOOST_CAPS` · `FALLBACK_BOOST` · `depthCost()` · `POOLS` · `row()` · `collect(i, j, out, indirect)`.
 - 황금 버섯의 최대 에너지 +5는 함께 캐여도 그대로 오르고, 에너지 회복만 +5 → +2로 줄어든다.
-- 검수: `python3 scripts/check_mine_balance_party.py [--live]` (35m 쉼터·34m 무쉼터 · 상한 강화 미노출 · 보양식 폴백 · 600m +5 / 650m +6 ·
+- 검수: `python3 scripts/check_mine_balance_party.py [--live]` (50m 쉼터·49m 무쉼터 · 상한 강화 미노출 · 보양식 폴백 · 600m +5 / 650m +6 ·
   250m+ 용암·암석 증가 및 황금버섯·땅굴 0 · 폭파 반경 회복 절반 · 콘솔 오류 0).
 
 ### 마지막 탐험대 유지
@@ -451,3 +451,21 @@ if(luck && luck.extra && roll(i, j, 91) < luck.extra){ gain += 1; out.luck = tru
 - `js/i18n-en.js`: `'원석 채굴 시 일정 확률로 +1개'` → `'Chance of +1 ore when mining ore blocks'` (기존 `'보석을 캐면 2개 · 각성하면 +1개 확률'` 번역 대체) · 깊이별 추가 원석 문장 번역 `up to 4 ore`로 갱신.
 - 캐시버스터: `index.html` — `mine-data.js` · `mine.js` · `i18n-en.js` 모두 `MineLuckRework1`.
 - 검수: `python3 scripts/check_mine_luck_rework.py [--live] [--quick]` — 로컬·라이브 × KO/EN × 390×844 · 1280×800, 각성 0~5각별 실제 `collect()` 클릭(실패 1개 · 성공 2개 · 반지·깊이·행운의 손 동시 성공 4개), 0~5각 200회 표본 발동률, 패시브 컷인·안내판·수치 문구 KO/EN, 콘솔/페이지 오류 0 · 깨진 이미지 0 · 가로 넘침 0.
+
+## 쉼터 50m 간격 · 선택 오터치 방지 (2026-12-21)
+
+시은 님이 "광산 쭉 누르다가 자꾸 실수한다"며 쉼터 간격 50m와 선택 1번 보호를 요청해 바꿨다.
+
+| 항목 | 이전 | 지금 |
+| --- | --- | --- |
+| 쉼터 간격 (`CAMP_STEP`) | 35m (35·70·105…) | **50m** (50·100·150… · 안내판 문구 `50m마다 쉼터가 나와요` · `#mnCamp` 기본 문구 `🏕️ 50 m 쉼터`) |
+| 예전 간격 세이브 (`gateStep !== 50`) | `gate + (35-25)` | **다음 50m 배수** `(floor(deep/50)+1)*50` 로 보정. 예전 간격 쉼터에서 멈춰 있던 저장(`waiting`)은 그 자리에서 강화를 고른 뒤 다음 쉼터부터 50m 간격을 따른다(`legacyCampStops`) |
+| 쉼터 도착 | 강화 카드 3장이 바로 열림 | **1번 터치 보호 단계** — `🏕️ 쉼터에 도착했어요!` + `터치해서 선택하기` 버튼(`#mnRestGo`)을 한 번 눌러야 `#mnRestPick` 강화 카드가 열림 |
+| 연타 · 꾹 누르기 보호 | 없음 | 쉼터가 뜬 뒤 `REST_GUARD_MS` 350ms · 선택지가 열린 뒤 `REST_ARM_MS` 350ms 동안 버튼·카드가 잠기고(`pointer-events:none`, 흐리게 표시), 기준 시점보다 먼저 눌린 포인터(`pointerdown`, `e.detail > 0 && downAt < since`)나 아직 누르고 있는 포인터(`pointers`)로는 클릭이 통하지 않는다 |
+
+- `js/mine.js`: `CAMP_STEP = 50` · `rest` 상태(`stage: guard → pick → closed`) · `restPaint()` · `restTapReady(e, since, armMs)` · `bindRestPointers()` · `openRestPick(e)` · `chooseBoost(k, e)` · `closeRest()` · `MineScreen.restStage()`.
+- `index.html`: `#mnRest` 안에 `#mnRestGuard`(보호 단계)와 `#mnRestPick`(선택지, `hidden`) 분리. 캐시버스터 `mine.css?v=MineShelter50m1` · `mine.js?v=MineShelter50m1` · `i18n-en.js?v=Dub32`.
+- `css/mine.css`: `.mn-rest-guard` / `.mn-rest-go` / `.mn-rest-pick`, 잠금 중 `.ready` 전에는 `pointer-events:none` + 흐림, `prefers-reduced-motion` 에서 애니메이션 없음.
+- `js/i18n-en.js`: `🏕️ 50 m 쉼터` · `🏕️ 쉼터에 도착했어요!` · `터치해서 선택하기` · `연타로 실수하지 않게 한 번 더 확인해요` · 안내판 문장(50m) 갱신.
+- 검수: `python3 scripts/check_mine_shelter_guard.py [--live]` — 49m 무쉼터 / 50m 쉼터(다음 게이트 100m) / 100m·150m 쉼터, 보호 단계에서 연타·꾹 누르기 클릭 차단, 보호 버튼 1번 터치 후 카드 잠금·해제, 카드 선택 정상 적용, 예전 35m·25m 세이브 보정, KO/EN 문구, 콘솔·페이지 오류 0.
+  기존 `check_mine_balance_party.py` · `check_mine_charge_nerf.py` · `check_mine_gimmicks.py` · `check_mine_flows.py` · `check_mine_local/live.py` 도 50m 간격과 보호 단계에 맞춰 갱신했다.
