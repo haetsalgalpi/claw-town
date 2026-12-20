@@ -127,7 +127,7 @@
         kind: 'always',
         set: 'starlit',
         name: '별빛 오두막',
-        cost: 1,
+        cost: 2,
         // 전체 가중치 합 1000. 재료 수량은 당첨 후 따로 추첨한다.
         weights: {
           materials: { wood: 210, fabric: 140, paint: 120, parts: 60 },
