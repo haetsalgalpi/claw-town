@@ -397,7 +397,7 @@
           me.title_badge = r.player.title_badge;
           if (typeof r.player.save_seq === 'number') me.save_seq = Math.floor(r.player.save_seq);
           saveAcc();
-          adoptServerGrants(r.player);
+          adoptServerGrants(r.player, coins, tickets);
           saveSyncBase(account, r.player.state || {}, me.save_seq);
         } else if (typeof r.save_seq === 'number') {
           setBaseSeq(r.save_seq);
@@ -479,12 +479,21 @@
       return origSet('profile', out);
     } catch (e) { return false; }
   }
-  function adoptServerGrants(player){
+  function adoptServerGrants(player, sentCoins, sentTickets){
     try {
       var g = window.ClawTown && window.ClawTown.game;
       var st = (player && player.state) || {};
       var srv = st.game && st.game.mailbox;
       if (!g || !g.state || !srv || typeof srv !== 'object') return;
+      /* 지급 차액 판단용 — 마커를 덮기 전 이 기기가 알고 있던 서버 지급 누계 */
+      var prevMailC = Number(g.state.mailbox && g.state.mailbox.coinCredits) || 0;
+      var prevMailT = Number(g.state.mailbox && g.state.mailbox.ticketCredits) || 0;
+      var prevWishC = Number(g.state.wishFountain && g.state.wishFountain.coinCredits) || 0;
+      var prevWishT = Number(g.state.wishFountain && g.state.wishFountain.ticketCredits) || 0;
+      var respMailC = Number(srv.coinCredits) || 0;
+      var respMailT = Number(srv.ticketCredits) || 0;
+      var respWishC = Number(st.game && st.game.wishFountain && st.game.wishFountain.coinCredits) || 0;
+      var respWishT = Number(st.game && st.game.wishFountain && st.game.wishFountain.ticketCredits) || 0;
       var mailbox = {
         coinCredits: Number(srv.coinCredits) || 0,
         ticketCredits: Number(srv.ticketCredits) || 0
@@ -502,11 +511,29 @@
       /* 메모리(S)와 이 기기 저장(profile)에 함께 적는다 — 새로고침해도 누락되지 않게 */
       adoptMarkers(markers);
       var adopted = false;
-      if (typeof player.coins === 'number' && player.coins > (Number(g.state.coins) || 0)) {
-        g.state.coins = player.coins; adopted = true;
+      var curCoins = Number(g.state.coins) || 0;
+      var curTickets = Number(g.state.tickets) || 0;
+      /* 🔒 지연 저장 응답 경합 보정 — 응답의 player.coins 는 '보낸 시점의 잔액 + 서버 지급 차액'이다.
+         응답이 늦게 도착한 사이 이 기기에서 코인을 썼다면(뽑기 등) 그 값을 그대로 덮어쓰면 차감이 사라진다.
+         그래서 응답 잔액으로 되돌리지 않고, 보낸 잔액과 응답 잔액의 차이(서버가 얹은 지급분)만
+         지금 이 기기 잔액에 더한다. (받은 지급이 없으면 아무 것도 하지 않는다) */
+      if (typeof player.coins === 'number' && isFinite(player.coins)) {
+        if (typeof sentCoins === 'number' && isFinite(sentCoins)) {
+          var grantCoins = Math.max(0, Math.floor(player.coins) - Math.floor(sentCoins));
+          var newCreditC = (respMailC + respWishC) > (prevMailC + prevWishC);
+          if (grantCoins > 0 && newCreditC) { g.state.coins = curCoins + grantCoins; adopted = true; }
+        } else if (player.coins > curCoins) {
+          g.state.coins = player.coins; adopted = true;
+        }
       }
-      if (typeof player.tickets === 'number' && player.tickets > (Number(g.state.tickets) || 0)) {
-        g.state.tickets = player.tickets; adopted = true;
+      if (typeof player.tickets === 'number' && isFinite(player.tickets)) {
+        if (typeof sentTickets === 'number' && isFinite(sentTickets)) {
+          var grantTickets = Math.max(0, Math.floor(player.tickets) - Math.floor(sentTickets));
+          var newCreditT = (respMailT + respWishT) > (prevMailT + prevWishT);
+          if (grantTickets > 0 && newCreditT) { g.state.tickets = curTickets + grantTickets; adopted = true; }
+        } else if (player.tickets > curTickets) {
+          g.state.tickets = player.tickets; adopted = true;
+        }
       }
       if (adopted && g.refreshWallet) g.refreshWallet();
     } catch (e) {}
