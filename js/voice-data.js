@@ -15,9 +15,9 @@ window.ClawVoiceCues = {
   'rina.payday.1': 'rina_07',
   'rina.furnished.1': 'rina_08',
 
-  /* 파코의 공방 대화(js/paco.js) */
+  /* 파코의 공방 대화(js/paco.js) — 시즌 id 가 붙는 큐(secretCraft:시즌·사진 photo2)는
+     js/paco.js 줄 배열의 세 번째 값으로 음성 ID 를 적는다(paco_05·07·08·09). */
   'paco.visit.0': 'paco_01',
   'paco.visit.4': 'paco_02',
   'paco.craft.0': 'paco_03',
-  'paco.photo3.0': 'paco_09',
 };

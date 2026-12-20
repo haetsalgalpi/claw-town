@@ -18,6 +18,8 @@ NPC가 먼저 말을 거는 "우연한 만남"을 담당한다.
 - 파일 경로: `assets/voices/{rina|paco|ethan}/{voiceId}.mp3`
   (예: `assets/voices/rina/rina_06.mp3`)
 - 납품은 WAV, 게임 탑재는 mp3 변환본. 형식은 44.1kHz · 모노 · -16 LUFS 목표.
+- 2026-12-20: 시은 님이 고른 30개 테이크를 다운로드·변환해 `assets/voices/{rina,paco,ethan}/`에 넣었다
+  (모노 44.1kHz 128kbps, -16 LUFS, 앞뒤 무음 정리, `rina_02`는 앞부분 '크흠' 컷).
 - `npm run build:www` 가 `assets/voices/**/*.mp3` 를 스캔해 `assets/voices/manifest.js` 를 다시 쓴다.
   **목록에 없는 음성은 요청조차 하지 않으므로** 녹음 전에도 404·지연 없이 대사가 그대로 진행된다.
 
@@ -52,11 +54,25 @@ ClawVoice.playing / pending / current / isMuted / available(id)
 | `paco.visit.0` | paco_01 | 공방 첫 방문 인사 |
 | `paco.visit.4` | paco_02 | 공방 마무리 인사 |
 | `paco.craft.0` | paco_03 | 첫 가구 제작 |
-| `paco.photo3.0` | paco_09 | 리나 이야기(사진) |
 
-> 원문이 30선 녹음 대본과 **완전히 같을 때만** 연결했다. 문장이 다르면 더빙이 끝난 뒤
-> 같은 말이 한 번 더 나와 어색해지기 때문이다. 문장 단위가 다른 줄은 대사 쪽을 맞춘 뒤
-> 이 표에 한 줄씩 추가하면 된다.
+시즌 id 가 붙는 큐(`paco.secretCraft:<시즌>`)나 사진(`paco.photo<번호>`), 정원 안내·달성 보상은
+키 대신 **줄 배열의 세 번째 값**으로 음성 ID 를 적는다(대사 원문 그대로, 2026-12-20 30개 탑재).
+
+| 장면 | 줄 | 음성 |
+| --- | --- | --- |
+| `paco.secretCraft` | 비밀 도안으로 가구 완성 | paco_05 |
+| `paco.dex100` | 도감 100종 | paco_07 |
+| `paco.dex200` | 도감 200종 | paco_08 |
+| `paco.photo2` | 사진 memories[2] (리나 이야기) | paco_09 |
+| `ethan.garden9` | 정원 안내 마지막 줄 | ethan_04 |
+| `ethan.garden10` | 정원 안내 "궁금한 게 생기면…" | ethan_05 |
+| `ethan.all_plots_unlocked` | 밭 전체 개방 | ethan_07 |
+| `ethan.watering_can_max` | 물뿌리개 최대 | ethan_08 |
+
+> 원문이 30선 녹음 대본과 **완전히 같을 때만** 연결했다. 문장이 다르거나 한 줄이 여러 줄로
+> 나뉜 대본(예: rina_01·04·09·10, paco_04·06·10, ethan_01·02·03·06·09·10)은 연결하지 않았다.
+> 문장을 맞춘 뒤 한 줄씩 추가하면 된다. 인카운터에서 `ethan_garden_02` 에 붙어 있던 ethan_04 는
+> 원문이 달라 2026-12-20 에 정원 안내(`ethan.garden9.3`)로 옮겼다.
 
 ## 4. 우연한 만남 (`js/encounter.js`)
 
@@ -80,7 +96,7 @@ ClawVoice.playing / pending / current / isMuted / available(id)
 - 건너뛰는 상황 요약: 마을 안내(`ResidentTour.active()`/미완료), 기능 안내·NPC 대화(`NpcDialogue.busy`),
   에단 정원 안내, 공방 연습, 다른 창(`.modal`, `dialog[open]`, 오버레이), 마을 안내서 미확인,
   신규 게스트 온보딩, 뽑기 진행 중, 방 구경 화면, 탭 숨김.
-- 대사 21종 = 리나 7 · 파코 7 · 에단 7. 이 중 6종만 더빙이 연결돼 있다.
+- 대사 21종 = 리나 7 · 파코 7 · 에단 7. 이 중 원문이 같은 4종만 더빙이 연결돼 있다.
 
 ### 대사 21종
 
@@ -101,7 +117,7 @@ ClawVoice.playing / pending / current / isMuted / available(id)
 | paco_shop_06 | 파코 | 공방 | gentle | — |
 | paco_shop_07 | 파코 | 공방 | default | — |
 | ethan_garden_01 | 에단 | 정원 | default | **ethan_05** |
-| ethan_garden_02 | 에단 | 정원 | thinking | **ethan_04** |
+| ethan_garden_02 | 에단 | 정원 | thinking | — |
 | ethan_garden_03 | 에단 | 정원 | default | — |
 | ethan_garden_04 | 에단 | 정원 | happy | — |
 | ethan_garden_05 | 에단 | 정원 | shy | — |

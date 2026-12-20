@@ -12,8 +12,8 @@
      아직 아무것도 해 보지 않은 비로그인 신규 방문자면 띄우지 않는다.
      앱 첫 로드 직후에도 공지·안내가 뜰 시간을 두고, 초기 화면 전환은
      예약하지 않는다.
-   · 대사 21종 중 일부(6종)만 음성 ID가 연결돼 있고, 나머지는
-     말풍선과 표정만으로 진행한다. 음성 파일이 없어도 그대로 진행된다.
+   · 대사 21종 중 원문이 녹음 대본과 똑같은 4종만 음성 ID가 연결돼 있고,
+     나머지는 말풍선과 표정만으로 진행한다. 음성 파일이 없어도 그대로 진행된다.
    ========================================================= */
 (function () {
   'use strict';
@@ -65,8 +65,8 @@
     /* 🌿 에단 7종 — 정원 */
     { id: 'ethan_garden_01', npc: 'ethan', screen: 'garden', pose: 'default', voice: 'ethan_05',
       text: '궁금한 게 생기면 언제든 편하게 물어보세요. 이웃이잖아요, 우리.' },
-    { id: 'ethan_garden_02', npc: 'ethan', screen: 'garden', pose: 'thinking', voice: 'ethan_04',
-      text: '천천히 하셔도 돼요. 전 매일 새싹이 얼마나 컸나 보는 게 참 좋더라고요.' },
+    { id: 'ethan_garden_02', npc: 'ethan', screen: 'garden', pose: 'thinking',
+      text: '천천히 하셔도 돼요. 전 매일 새싹이 얼마나 컸나 보는 게 참 좋더라고요.' },   /* ethan_04는 원문이 달라 정원 안내(garden9.3)에만 붙인다 */
     { id: 'ethan_garden_03', npc: 'ethan', screen: 'garden', pose: 'default',
       text: '오늘은 어떤 씨앗을 심어 볼까요? 저는 아직 못 본 꽃이 있으면 좋겠네요.' },
     { id: 'ethan_garden_04', npc: 'ethan', screen: 'garden', pose: 'happy',
