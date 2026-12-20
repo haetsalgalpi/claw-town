@@ -1,11 +1,12 @@
 (() => {
-  const host = document.querySelector("#screen-map .atlas"),
-    c = document.createElement("canvas"),
+  const host = document.querySelector("#screen-map .atlas");
+  if (!host) return;
+  const c = document.createElement("canvas"),
     g = c.getContext("2d");
   c.setAttribute("aria-hidden", "true");
+  c.dataset.fx = "petals";
   c.style.cssText =
     "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1";
-  if (!host) return;
   host.append(c);
   const motion = matchMedia("(prefers-reduced-motion: reduce)"),
     period = 20;
@@ -54,26 +55,26 @@
       a.arc(-33, -14, 4, 0, 7);
       a.fillStyle = "white";
       a.fill();
-    } else {
-      let fill = a.createLinearGradient(-28, -33, 18, 36);
-      fill.addColorStop(0, "#fff9f5");
-      fill.addColorStop(0.52, "#ffcadf");
-      fill.addColorStop(1, "#ef759d");
-      a.beginPath();
-      a.moveTo(0, -24);
-      a.bezierCurveTo(-30, -65, -52, 0, 0, 44);
-      a.bezierCurveTo(51, 1, 31, -62, 0, -24);
-      a.fillStyle = fill;
-      a.fill();
-      a.strokeStyle = "#d46f9699";
-      a.lineWidth = 2;
-      a.stroke();
     }
     return e;
   }
-  let tiles = [tile(false), tile(true)],
+  // PR #29 미리보기의 벚꽃잎·꽃 아틀라스(768×512). 낱개 모양을 잘라 회전·흔들림을 준다.
+  const atlas = new Image();
+  atlas.src = "assets/village/day/petals-atlas.webp";
+  const crops = [
+    [165, 177, 119, 118],
+    [1245, 66, 111, 83],
+    [313, 398, 97, 61],
+    [801, 482, 152, 135],
+    [286, 716, 134, 124],
+    [838, 840, 139, 106],
+    [1044, 637, 83, 53],
+    [432, 80, 219, 212],
+    [1071, 235, 202, 182],
+  ];
+  let tiles = [atlas, tile(true)],
     lists = tiles.map((_, i) =>
-      Array.from({ length: i ? 42 : 110 }, () => ({
+      Array.from({ length: i ? 42 : 72 }, () => ({
         x: rand(),
         y: rand(),
         p: rand() * 6.28,
@@ -104,7 +105,7 @@
               : (2 * period + 1 - u) / 2;
     lists.forEach((list, i) => {
       let opacity = i ? mix : 1 - mix;
-      if (opacity <= 0) return;
+      if (opacity <= 0 || (!i && !atlas.naturalWidth)) return;
       for (let s of list) {
         let y = (s.y + ((i ? -1 : 1) * t * s.v) / H + 10000) % 1;
         let x =
@@ -125,11 +126,27 @@
           let a = 0.043 * Math.sin(t * 2 + s.p);
           g.scale(1 + a, 1 - a);
           g.rotate(0.14 * Math.sin(t + s.p));
+          g.drawImage(tiles[i], -r, -r, 2 * r, 2 * r);
         } else {
-          g.rotate(s.p + t * 0.93 + 0.63 * Math.sin(t * 1.6 + s.p));
-          g.scale(0.24 + 0.76 * Math.abs(Math.sin(s.p + 1.4 * t)), 1);
+          const k = Math.floor(s.p * 12) % 19,
+            idx = k < 17 ? k % 7 : 7 + (k % 2);
+          const [a, b, w, h] = crops[idx],
+            R = r * (idx > 6 ? 1.55 : 1.02);
+          g.rotate(s.p + 0.62 * Math.sin(t * 1.17 + s.p) + 0.29 * t);
+          if (idx < 7)
+            g.scale(1, 0.48 + 0.52 * Math.abs(Math.sin(s.p + t * 1.73)));
+          g.drawImage(
+            atlas,
+            (a - 6) / 2,
+            (b - 6) / 2,
+            (w + 12) / 2,
+            (h + 12) / 2,
+            -R,
+            (-R * h) / w,
+            2 * R,
+            (2 * R * h) / w,
+          );
         }
-        g.drawImage(tiles[i], -r, -r, 2 * r, 2 * r);
         g.restore();
       }
     });
@@ -150,6 +167,9 @@
     last = performance.now();
     if (!motion.matches) id = requestAnimationFrame(tick);
   }
+  atlas.addEventListener("load", () => {
+    if (motion.matches) update();
+  });
   new ResizeObserver(() => {
     c.width = host.clientWidth * 2;
     c.height = host.clientHeight * 2;
@@ -169,14 +189,15 @@
 })();
 
 (() => {
-  const host = document.querySelector("#screen-map .atlas"),
-    c = document.createElement("canvas");
+  const host = document.querySelector("#screen-map .atlas");
+  if (!host) return;
+  const c = document.createElement("canvas");
   c.setAttribute("aria-hidden", "true");
+  c.dataset.fx = "sky";
   c.style.cssText =
     "position:absolute;top:0;left:0;width:100%;height:auto;pointer-events:none;mix-blend-mode:screen";
   c.width = 1040;
   c.height = 520;
-  if (!host) return;
   host.append(c);
   const ctx = c.getContext("2d"),
     motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -328,5 +349,413 @@
   sky.observe(c);
   motion.addEventListener("change", update);
   document.addEventListener("visibilitychange", update);
+  update();
+})();
+
+// PR #29 — 산들바람(가지·잎 흔들림), 연못 수련잎과 물결, 밤 반딧불이.
+// 좌표계는 지도 원화(724×2172) 그대로 쓰고, 낮/밤 지형 그림에서 잎·수련잎을 잘라
+// 캔버스 위에서 다시 그려 흔든다. 반딧불이는 성·정원 주변에는 드문드문, 광산 쪽에 더 많이 띄운다.
+(() => {
+  const host = document.querySelector("#screen-map .atlas");
+  if (!host) return;
+  const c = document.createElement("canvas");
+  c.setAttribute("aria-hidden", "true");
+  c.dataset.fx = "wind";
+  c.width = 724;
+  c.height = 2172;
+  c.style.cssText =
+    "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1";
+  host.insertBefore(c, host.querySelector("canvas"));
+  const g = c.getContext("2d"),
+    sin = Math.sin,
+    cos = Math.cos,
+    motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const dayImg = new Image(),
+    nightImg = new Image();
+  dayImg.src = "assets/village/day/terrain.webp";
+  nightImg.src = "assets/village/night/terrain.webp";
+  let seed = 37;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // Only localized branch fans and floating rosettes are sampled.
+  const shapes = [];
+  function cut(x, y, w, h, path, kind = 0, flip = false) {
+    shapes.push({ x, y, w, h, path, kind, flip, p: rand() * 6.28 });
+  }
+  const leaves =
+    "M4 48 Q-3 34 11 36 Q1 17 25 24 Q16 8 37 14 Q42 -6 55 12 Q76 0 71 23 Q97 15 87 37 Q107 36 94 53 Q99 72 79 66 Q83 87 64 78 Q52 92 41 78 Q13 95 23 68 Q-3 75 4 48";
+  for (const [x, y, w, h] of [
+    [56, 1190, 69, 57],
+    [107, 1197, 62, 54],
+    [30, 1214, 64, 52],
+    [125, 1233, 66, 54],
+    [66, 1232, 68, 54],
+    [9, 1259, 53, 43],
+    [616, 1135, 57, 48],
+    [651, 1106, 68, 56],
+    [669, 1150, 54, 46],
+    [14, 417, 72, 53],
+    [36, 356, 54, 46],
+    [109, 320, 56, 48],
+    [76, 373, 64, 47],
+    [630, 710, 52, 42],
+    [667, 692, 55, 46],
+    [18, 691, 60, 39],
+    [21, 728, 40, 35],
+  ])
+    cut(x, y, w, h, leaves);
+  const fan =
+    "M98 3 Q69 33 35 35 L43 42 L3 62 Q13 77 32 71 L21 88 Q44 87 63 67 L60 86 Q87 71 98 3";
+  for (const [x, y, w] of [
+    [666, 1410, 34],
+    [704, 1372, 22],
+    [596, 1454, 17],
+    [650, 1571, 31],
+    [684, 1708, 34],
+    [31, 1911, 30],
+    [123, 1962, 25],
+    [182, 2038, 22],
+    [706, 1910, 26],
+    [656, 2048, 21],
+    [417, 1643, 18],
+    [669, 400, 21],
+  ]) {
+    for (let i = 0; i < 3; i++)
+      for (let f = 0; f <= 1; f++) {
+        const W = Math.round(w * (0.67 + i * 0.2));
+        if (x + W * f <= 724)
+          cut(x - W * (1 - f), y + ((i * w * 0.61) | 0), W, W, fan, 1, !!f);
+      }
+  }
+  const pad =
+    "M3 66 Q0 46 17 45 Q1 13 36 24 Q43 0 62 18 Q97 5 84 47 Q105 65 89 81 Q55 103 16 87 Z";
+  for (const p of [
+    [342, 708, 33, 24],
+    [366, 723, 36, 22],
+    [325, 742, 22, 13],
+  ])
+    cut(...p, pad, 2);
+  function sample(s, img) {
+    const e = document.createElement("canvas");
+    e.width = s.w;
+    e.height = s.h;
+    const a = e.getContext("2d");
+    a.save();
+    a.scale(s.w / 100, s.h / 100);
+    if (s.flip) {
+      a.translate(100, 0);
+      a.scale(-1, 1);
+    }
+    a.clip(new Path2D(s.path));
+    a.setTransform(1, 0, 0, 1, 0, 0);
+    a.drawImage(img, -s.x, -s.y);
+    a.restore();
+    return e;
+  }
+  const lights = Array.from({ length: 126 }, () => ({
+    x: rand() * 724,
+    y: 760 + 1345 * Math.sqrt(rand()),
+    phase: rand() * 6.28,
+    rate: 0.7 + rand() * 0.9,
+    r: 9 + rand() ** 2 * 14,
+  }));
+  for (const [i, [x, y]] of [
+    [92, 263],
+    [600, 306],
+    [174, 381],
+    [527, 418],
+    [65, 474],
+    [391, 480],
+    [644, 550],
+    [207, 573],
+    [483, 619],
+    [49, 661],
+    [326, 681],
+    [593, 718],
+    [252, 765],
+    [456, 798],
+    [656, 853],
+    [118, 894],
+    [398, 940],
+  ].entries()) {
+    lights.push({
+      x,
+      y,
+      phase: ((i * 0.382) % 1) * Math.PI * 2,
+      rate: 0.86 + rand() * 0.48,
+      r: 14 + rand() * 6,
+    });
+  }
+  const halo = document.createElement("canvas");
+  halo.width = halo.height = 64;
+  const hctx = halo.getContext("2d"),
+    glow = hctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  for (let [p, v] of [
+    [0, "#ffffed"],
+    [0.1, "#fffcb7"],
+    [0.18, "#fff387b8"],
+    [0.43, "#fbd75248"],
+    [1, "#ffd45900"],
+  ])
+    glow.addColorStop(p, v);
+  hctx.fillStyle = glow;
+  hctx.fillRect(0, 0, 64, 64);
+  const scroller = document.querySelector("#screen-map .village-scroll");
+  let source,
+    top = 0,
+    end = 2172;
+  function bounds() {
+    const r = c.getBoundingClientRect();
+    if (!r.height) {
+      top = 0;
+      end = 2172;
+      return;
+    }
+    const k = 2172 / r.height,
+      view = scroller
+        ? scroller.getBoundingClientRect()
+        : { top: 0, bottom: innerHeight };
+    top = (view.top - r.top) * k - 90;
+    end = (view.bottom - r.top) * k + 180;
+  }
+  function draw(t, night, img) {
+    if (source !== img) {
+      for (const s of shapes) s.tile = sample(s, img);
+      source = img;
+    }
+    g.clearRect(0, 0, 724, 2172);
+    for (const s of shapes) {
+      const { x, y, w, h, kind, p } = s;
+      if (y + h < top || y > end) continue;
+      const gust = (0.5 + 0.5 * sin(t * 0.91 - x * 0.0039)) ** 5;
+      const wind = 0.46 * sin(1.9 * t + p) + 0.16 * sin(3 * t + p) + gust;
+      g.save();
+      if (kind === 2) {
+        const dx = 0.85 * sin(t * 1.28 + p),
+          dy = 1.16 * sin(t * 1.68 + p);
+        g.translate(x + w / 2, y + h * 0.7);
+        const f = (t * 0.36 + p) % 1;
+        g.beginPath();
+        g.ellipse(dx, dy + 2, w * (0.34 + 0.27 * f), h * (0.14 + 0.13 * f), 0, 0.08, 3.04);
+        g.strokeStyle = night ? "#b0ecff" : "#e6ffff";
+        g.globalAlpha = 0.68 * sin(f * Math.PI);
+        g.stroke();
+        g.globalAlpha = 1;
+        g.translate(dx, dy);
+        g.rotate(0.035 * sin(t * 1.3 + p));
+        g.drawImage(s.tile, -w / 2, -h * 0.7);
+      } else {
+        const pivot = kind ? (s.flip ? 0 : w) : w * 0.5,
+          base = kind ? 0 : h * 0.92;
+        g.translate(x + pivot, y + base);
+        g.rotate((kind ? 0.11 : 0.067) * wind);
+        g.drawImage(s.tile, -pivot, -base);
+      }
+      g.restore();
+    }
+    if (night) {
+      g.save();
+      g.globalCompositeOperation = "screen";
+      for (const l of lights) {
+        if (l.y < top || l.y > end) continue;
+        const u = t * l.rate + l.phase,
+          age = (u * 0.083) % 1;
+        const X = l.x + 18 * sin(u * 0.67) + 7 * cos(u * 1.4),
+          Y = l.y + 36 - 72 * age + 7 * sin(u * 1.22);
+        g.globalAlpha =
+          sin(age * Math.PI) * (0.48 + 0.52 * (0.5 + 0.5 * sin(2.75 * u)) ** 2);
+        g.drawImage(halo, X - l.r, Y - l.r, 2 * l.r, 2 * l.r);
+      }
+      g.restore();
+    }
+  }
+  let id,
+    last = -100,
+    visible = false;
+  function step(ms) {
+    if (ms - last >= 40) {
+      bounds();
+      const dark = document.documentElement.dataset.theme === "dark",
+        pic = dark ? nightImg : dayImg;
+      if (pic.complete && pic.naturalWidth) draw(ms / 1000, dark, pic);
+      last = ms;
+    }
+    id = requestAnimationFrame(step);
+  }
+  function update() {
+    cancelAnimationFrame(id);
+    bounds();
+    g.clearRect(0, 0, 724, 2172);
+    if (!visible || document.hidden) return;
+    const dark = document.documentElement.dataset.theme === "dark",
+      pic = dark ? nightImg : dayImg;
+    if (pic.complete && pic.naturalWidth)
+      draw(motion.matches ? 1 : performance.now() / 1000, dark, pic);
+    last = performance.now();
+    if (!motion.matches) id = requestAnimationFrame(step);
+  }
+  dayImg.addEventListener("load", update);
+  nightImg.addEventListener("load", update);
+  new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    update();
+  }).observe(c);
+  new MutationObserver(update).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+  if (scroller) scroller.addEventListener("scroll", bounds, { passive: true });
+  addEventListener("resize", bounds);
+  document.addEventListener("visibilitychange", update);
+  motion.addEventListener("change", update);
+  update();
+})();
+
+// PR #29 — 분수·계곡·물가 물결(낮/밤 모두). 좌표는 지도 원화 580×480 영역(가로 580, 세로 480).
+(() => {
+  const map = document.querySelector("#screen-map .atlas");
+  if (!map || map.querySelector("[data-fx=water]")) return;
+  const el = document.createElement("canvas"),
+    g = el.getContext("2d");
+  el.dataset.fx = "water";
+  el.setAttribute("aria-hidden", "true");
+  el.width = 1160;
+  el.height = 960;
+  el.style.cssText =
+    "position:absolute;pointer-events:none;left:0;top:" +
+    (1260 / 2172) * 100 +
+    "%;width:" +
+    (580 / 724) * 100 +
+    "%;height:" +
+    (480 / 2172) * 100 +
+    "%;z-index:1";
+  map.append(el);
+  g.scale(2, 2);
+  g.lineCap = "round";
+  let seed = 83;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const paths = [
+    "M526 253 Q526 263 514 264 Q491 266 491 281 Q473 281 471 298 Q465 310 442 315",
+    "M515 312 Q483 310 453 321 T392 321 Q373 317 350 332",
+    "M478 309 Q451 311 435 317 T389 326 L381 338 Q350 337 327 352 L279 361 L264 371",
+    "M457 325 Q432 320 411 333 T371 343 Q342 354 323 351 Q296 340 269 350 L236 355",
+    "M351 332 Q316 331 296 338 T251 345 L214 344",
+    "M122 385 Q102 390 95 395 L88 407 Q82 417 57 418 T0 430",
+    "M119 393 Q104 396 99 413 Q94 421 70 425 T38 439 L30 469",
+    "M78 406 Q58 411 47 410 T0 421",
+  ];
+  const streams = paths.map((d, i) => {
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", d);
+    const len = Math.floor(p.getTotalLength());
+    return {
+      points: Array.from({ length: len + 1 }, (_, j) => p.getPointAtLength(j)),
+      speed: [53, 31, 37, 28, 35, 44, 48, 32][i],
+      drops: Array.from({ length: Math.ceil(len / 10) }, () => [
+        rand(),
+        rand() * 6 - 3,
+        rand() * 8 + 2,
+        rand() * 1.3 + 0.55,
+      ]),
+    };
+  });
+  function stroke(x, y, u, v, w, a) {
+    g.globalAlpha = a;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(u, v);
+    g.stroke();
+  }
+  function frame(t) {
+    g.clearRect(0, 0, 580, 480);
+    g.strokeStyle =
+      document.documentElement.dataset.theme === "dark" ? "#a1eaff" : "#f2ffff";
+    for (const { points: p, speed, drops } of streams) {
+      const n = p.length - 1;
+      for (const [phase, offset, size, w] of drops) {
+        let j = (phase * n + t * speed) % n,
+          a = p[Math.floor(j)],
+          b = p[Math.min(n, Math.floor(j + size))],
+          dy = offset + Math.sin(t * 4 + phase * 31);
+        stroke(
+          a.x,
+          a.y + dy,
+          b.x,
+          b.y + dy + Math.sin(t * 6 + phase * 48),
+          w,
+          0.72 * Math.min(1, j / 10, (n - j) / 10),
+        );
+      }
+    }
+    for (const [x, y, dx] of [
+      [166, 70, -2],
+      [192, 75, 0],
+      [215, 70, 2],
+    ]) {
+      for (let i = 0; i < 11; i++) {
+        let h = (i * 0.371 + t * (1.4 + i * 0.061)) % 1,
+          u = x + Math.sin(i * 2.7) * 4 + dx * h,
+          v = y + (103 - y) * h * h;
+        stroke(u, v, u + dx * 0.1, Math.min(104, v + 3 + 6 * h), 1.35, 0.36 + 0.32 * h);
+      }
+    }
+    for (const [x, y, r] of [
+      [164, 103, 10],
+      [192, 108, 12],
+      [217, 103, 10],
+      [470, 306, 12],
+      [91, 417, 14],
+      [491, 282, 7],
+    ]) {
+      for (let i = 0; i < 2; i++) {
+        let a = (t * 1.26 + i * 0.5 + x * 0.17) % 1;
+        g.globalAlpha = 0.85 * (1 - a);
+        g.lineWidth = 1;
+        g.beginPath();
+        g.ellipse(x, y, r * a, r * a * 0.32, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+      for (let i = 0; i < 9; i++) {
+        let a = (t * 2.8 + i * 0.376 + x) % 1,
+          u = x + Math.cos(i * 9) * a * r * 0.72,
+          v = y - 4 * a * (1 - a) * (2 + (i % 5));
+        stroke(u, v, u + 0.4, v, 1.7, 0.9 * (1 - a * a));
+      }
+    }
+  }
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  let id,
+    last = -100,
+    visible = false;
+  function tick(ms) {
+    if (ms - last >= 32) {
+      frame(ms / 1000);
+      last = ms;
+    }
+    id = requestAnimationFrame(tick);
+  }
+  function update() {
+    cancelAnimationFrame(id);
+    if (!visible || document.hidden) {
+      g.clearRect(0, 0, 580, 480);
+      return;
+    }
+    if (motion.matches) {
+      frame(1);
+      return;
+    }
+    last = performance.now();
+    id = requestAnimationFrame(tick);
+  }
+  new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    update();
+  }).observe(el);
+  new MutationObserver(update).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+  document.addEventListener("visibilitychange", update);
+  motion.addEventListener("change", update);
   update();
 })();
