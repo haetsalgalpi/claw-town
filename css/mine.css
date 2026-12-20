@@ -503,7 +503,6 @@
 /* 보호 단계 — 쉼터가 뜬 직후엔 잠깐 잠겨 연타로 열리지 않는다 */
 .mn-rest-guard:not(.ready) .mn-rest-go{ opacity:.55; pointer-events:none; }
 .mn-rest-guard.ready .mn-rest-go{ animation:mn-rest-pop .2s ease-out; }
-.mn-dlg-rest .mn-rest-tip{ margin:0; font:800 10.5px/1.45 system-ui; color:#a0846f; }
 /* 선택지 — 열린 직후엔 카드가 잠깐 잠겨 연타로 골라지지 않는다 */
 .mn-rest-pick:not(.ready) .mn-boost{ opacity:.5; pointer-events:none; }
 .mn-rest-pick.ready .mn-cards{ animation:mn-rest-in .2s ease-out; }

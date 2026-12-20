@@ -10,6 +10,7 @@ usage: python3 scripts/check_mine_shelter_guard.py [--live]
      - 100m·150m 쉼터도 열리고 게이트가 50m씩 늘어난다
   B) 선택 오터치 방지 (터치 1번 보호)
      - 쉼터가 뜨면 강화 카드가 바로 열리지 않고 보호 단계(#mnRestGuard)가 먼저 뜬다
+     - 보호 단계 문구: '🏕️ 쉼터에 도착했어요!' + '특수능력 고르기' 버튼만 있고, 안내 한 줄(.mn-rest-tip)은 없다
      - 쉼터가 뜬 직후(잠금 중) 보호 버튼 클릭·카드 클릭은 먹지 않는다
      - 보호 버튼 1번 터치 후에도 카드가 잠깐 잠겨, 연타로 카드가 골라지지 않는다
      - 꾹 누르기(pointerdown 유지) 중 쉼터가 뜨면 손을 떼도 보호 단계가 열리지 않는다
@@ -258,6 +259,7 @@ with sync_playwright() as pw:
         goPointer: getComputedStyle(go).pointerEvents,
         cardPointer: getComputedStyle(card).pointerEvents,
         goText: go.textContent.trim(), guardText: guard.textContent.replace(/\\s+/g, ' ').trim(),
+        tipCount: guard.querySelectorAll('.mn-rest-tip').length,
         cardCount: document.querySelectorAll('#mnCards .mn-boost').length,
         perksBefore: S.perks.slice()
       };
@@ -273,7 +275,8 @@ with sync_playwright() as pw:
     check('camp_title_50m', '50 m 쉼터' in early['title'], early['title'])
     check('camp_next_gate_100', early['gate'] == 100, early['gate'])
     check('guard_stage_first', early['stage'] == 'guard' and (not early['guardHidden']) and early['pickHidden'], early)
-    check('guard_button_texts', '쉼터에 도착했어요!' in early['guardText'] and '터치해서 선택하기' in early['guardText'], early['guardText'])
+    check('guard_button_texts', '쉼터에 도착했어요!' in early['guardText'] and early['goText'] == '특수능력 고르기'
+          and '연타로 실수하지 않게' not in early['guardText'] and early['tipCount'] == 0, early['guardText'])
     check('guard_locked_immediately', early['goPointer'] == 'none' and early['cardPointer'] == 'none', early)
     check('early_click_blocked', early['afterGuardClick']['stage'] == 'guard' and early['afterGuardClick']['pickHidden']
           and early['afterGuardClick']['waiting'] and sum(early['afterGuardClick']['perks']) == 0, early['afterGuardClick'])
@@ -473,8 +476,8 @@ with sync_playwright() as pw:
     en = snap(page)
     print('EN', json.dumps({'title': en['title'], 'guard': en['guardText']}, ensure_ascii=False)[:400])
     check('en_title_200m', 'Camp at 200 m' in en['title'], en['title'])
-    check('en_guard_texts', "You've reached a rest stop!" in en['guardText'] and 'Tap to choose' in en['guardText']
-          and "rapid taps won't pick by mistake" in en['guardText'], en['guardText'])
+    check('en_guard_texts', "You've reached a rest stop!" in en['guardText'] and 'Choose a perk' in en['guardText']
+          and 'Tap to choose' not in en['guardText'] and 'rapid taps' not in en['guardText'], en['guardText'])
     shot(page, '07-en-guard-200m')
     page.evaluate("() => { I18n.setLang('ko'); }")
     page.wait_for_timeout(200)

@@ -460,12 +460,12 @@ if(luck && luck.extra && roll(i, j, 91) < luck.extra){ gain += 1; out.luck = tru
 | --- | --- | --- |
 | 쉼터 간격 (`CAMP_STEP`) | 35m (35·70·105…) | **50m** (50·100·150… · 안내판 문구 `50m마다 쉼터가 나와요` · `#mnCamp` 기본 문구 `🏕️ 50 m 쉼터`) |
 | 예전 간격 세이브 (`gateStep !== 50`) | `gate + (35-25)` | **다음 50m 배수** `(floor(deep/50)+1)*50` 로 보정. 예전 간격 쉼터에서 멈춰 있던 저장(`waiting`)은 그 자리에서 강화를 고른 뒤 다음 쉼터부터 50m 간격을 따른다(`legacyCampStops`) |
-| 쉼터 도착 | 강화 카드 3장이 바로 열림 | **1번 터치 보호 단계** — `🏕️ 쉼터에 도착했어요!` + `터치해서 선택하기` 버튼(`#mnRestGo`)을 한 번 눌러야 `#mnRestPick` 강화 카드가 열림 |
+| 쉼터 도착 | 강화 카드 3장이 바로 열림 | **1번 터치 보호 단계** — `🏕️ 쉼터에 도착했어요!` + `특수능력 고르기` 버튼(`#mnRestGo`)을 한 번 눌러야 `#mnRestPick` 강화 카드가 열림 |
 | 연타 · 꾹 누르기 보호 | 없음 | 쉼터가 뜬 뒤 `REST_GUARD_MS` 350ms · 선택지가 열린 뒤 `REST_ARM_MS` 350ms 동안 버튼·카드가 잠기고(`pointer-events:none`, 흐리게 표시), 기준 시점보다 먼저 눌린 포인터(`pointerdown`, `e.detail > 0 && downAt < since`)나 아직 누르고 있는 포인터(`pointers`)로는 클릭이 통하지 않는다 |
 
 - `js/mine.js`: `CAMP_STEP = 50` · `rest` 상태(`stage: guard → pick → closed`) · `restPaint()` · `restTapReady(e, since, armMs)` · `bindRestPointers()` · `openRestPick(e)` · `chooseBoost(k, e)` · `closeRest()` · `MineScreen.restStage()`.
-- `index.html`: `#mnRest` 안에 `#mnRestGuard`(보호 단계)와 `#mnRestPick`(선택지, `hidden`) 분리. 캐시버스터 `mine.css?v=MineShelter50m1` · `mine.js?v=MineShelter50m1` · `i18n-en.js?v=Dub32`.
+- `index.html`: `#mnRest` 안에 `#mnRestGuard`(보호 단계)와 `#mnRestPick`(선택지, `hidden`) 분리. 캐시버스터 `mine.css?v=MineShelter50m2` · `mine.js?v=MineShelter50m2` · `i18n-en.js?v=Dub33`.
 - `css/mine.css`: `.mn-rest-guard` / `.mn-rest-go` / `.mn-rest-pick`, 잠금 중 `.ready` 전에는 `pointer-events:none` + 흐림, `prefers-reduced-motion` 에서 애니메이션 없음.
-- `js/i18n-en.js`: `🏕️ 50 m 쉼터` · `🏕️ 쉼터에 도착했어요!` · `터치해서 선택하기` · `연타로 실수하지 않게 한 번 더 확인해요` · 안내판 문장(50m) 갱신.
+- `js/i18n-en.js`: `🏕️ 50 m 쉼터` · `🏕️ 쉼터에 도착했어요!` · `특수능력 고르기`(`Choose a perk`) · 안내판 문장(50m) 갱신. (2026-12-21 시은 님 피드백으로 보호 단계 아래 안내 한 줄 `연타로 실수하지 않게 한 번 더 확인해요`는 삭제하고 버튼 문구를 `특수능력 고르기`로 바꿨다 — 이전 키 `터치해서 선택하기`·`연타로 실수하지 않게 한 번 더 확인해요`와 `.mn-rest-tip` 스타일도 정리.)
 - 검수: `python3 scripts/check_mine_shelter_guard.py [--live]` — 49m 무쉼터 / 50m 쉼터(다음 게이트 100m) / 100m·150m 쉼터, 보호 단계에서 연타·꾹 누르기 클릭 차단, 보호 버튼 1번 터치 후 카드 잠금·해제, 카드 선택 정상 적용, 예전 35m·25m 세이브 보정, KO/EN 문구, 콘솔·페이지 오류 0.
   기존 `check_mine_balance_party.py` · `check_mine_charge_nerf.py` · `check_mine_gimmicks.py` · `check_mine_flows.py` · `check_mine_local/live.py` 도 50m 간격과 보호 단계에 맞춰 갱신했다.
