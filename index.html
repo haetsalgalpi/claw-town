@@ -67,7 +67,7 @@
 <link rel="stylesheet" href="css/push-machine.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/wish-fountain.css?v=WishV2" />
 <link rel="stylesheet" href="css/town-guide.css?v=20261212Dock1" />
-<link rel="stylesheet" href="css/game-shell.css?v=Village10c">
+<link rel="stylesheet" href="css/game-shell.css?v=TownSeasons1">
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
 <link rel="stylesheet" href="css/resident-tour.css?v=GuidedPlay2">
 <link rel="stylesheet" href="css/encounter.css?v=VoiceEnc1">
@@ -559,25 +559,39 @@
 <div class="village-scroll">
 <div class="atlas">
   <div class="village-art" aria-hidden="true">
-    <img src="assets/village/castle.webp" alt="" draggable="false" style="left:17.265%;top:1.611%;width:66.298%">
-    <img src="assets/village/ethan.webp" alt="" draggable="false" style="left:6.215%;top:19.558%;width:37.293%">
-    <img src="assets/village/home.webp" alt="" draggable="false" style="left:58.702%;top:20.018%;width:37.293%">
-    <img src="assets/village/garden.webp" alt="" draggable="false" style="left:10.359%;top:28.118%;width:33.149%">
-    <img src="assets/village/shop.webp" alt="" draggable="false" style="left:30.387%;top:35.895%;width:33.149%">
-    <img src="assets/village/cafe.webp" alt="" draggable="false" style="left:52.210%;top:37.736%;width:44.890%">
-    <img src="assets/village/workshop.webp" alt="" draggable="false" style="left:42.680%;top:48.412%;width:54.834%">
-    <img src="assets/village/trophy.webp" alt="" draggable="false" style="left:10.359%;top:57.294%;width:32.873%">
-    <img src="assets/village/mine.webp" alt="" draggable="false" style="left:39.088%;top:81.684%;width:56.492%">
-    <img src="assets/village/arcade.webp" alt="" draggable="false" style="left:4.972%;top:38.334%;width:31.906%">
+    <div class="village-day">
+      <img src="assets/village/day/castle.webp" alt="" draggable="false" style="left:21.6851%;top:1.7495%;width:57.4586%;height:16.2063%">
+      <img src="assets/village/day/garden.webp" alt="" draggable="false" style="left:13.3978%;top:28.8674%;width:23.0663%;height:6.4917%">
+      <img src="assets/village/day/shop.webp" alt="" draggable="false" style="left:34.1160%;top:36.5101%;width:24.8619%;height:7.5967%">
+      <img src="assets/village/day/cafe.webp" alt="" draggable="false" style="left:58.1492%;top:38.8582%;width:33.8398%;height:9.6685%">
+      <img src="assets/village/day/arcade.webp" alt="" draggable="false" style="left:6.4917%;top:39.2265%;width:27.4862%;height:9.5764%">
+      <img src="assets/village/day/workshop.webp" alt="" draggable="false" style="left:50.0000%;top:48.9871%;width:31.7680%;height:9.3002%">
+      <img src="assets/village/day/trophy.webp" alt="" draggable="false" style="left:18.6464%;top:59.1621%;width:15.4696%;height:5.7551%">
+      <img src="assets/village/day/mine.webp" alt="" draggable="false" style="left:38.5359%;top:79.3738%;width:48.6188%;height:14.5488%">
+      <img src="assets/village/day/ethan.webp" alt="" draggable="false" style="left:6.9061%;top:21.2247%;width:29.4199%;height:7.5967%">
+      <img src="assets/village/day/home.webp" alt="" draggable="false" style="left:63.1215%;top:21.4549%;width:26.7956%;height:8.4254%">
+    </div>
+    <div class="village-night">
+      <img src="assets/village/night/castle.webp" alt="" draggable="false" style="left:21.6851%;top:1.7495%;width:57.4586%;height:16.2063%">
+      <img src="assets/village/night/garden.webp" alt="" draggable="false" style="left:13.3978%;top:28.8674%;width:23.0663%;height:6.4917%">
+      <img src="assets/village/night/shop.webp" alt="" draggable="false" style="left:34.1160%;top:36.5101%;width:24.8619%;height:7.5967%">
+      <img src="assets/village/night/cafe.webp" alt="" draggable="false" style="left:58.1492%;top:38.8582%;width:33.8398%;height:9.6685%">
+      <img src="assets/village/night/arcade.webp" alt="" draggable="false" style="left:6.4917%;top:39.2265%;width:27.4862%;height:9.5764%">
+      <img src="assets/village/night/workshop.webp" alt="" draggable="false" style="left:50.0000%;top:48.9871%;width:31.7680%;height:9.3002%">
+      <img src="assets/village/night/trophy.webp" alt="" draggable="false" style="left:18.6464%;top:59.1621%;width:15.4696%;height:5.7551%">
+      <img src="assets/village/night/mine.webp" alt="" draggable="false" style="left:38.5359%;top:79.3738%;width:48.6188%;height:14.5488%">
+      <img src="assets/village/night/ethan.webp" alt="" draggable="false" style="left:6.9061%;top:21.2247%;width:29.4199%;height:7.5967%">
+      <img src="assets/village/night/home.webp" alt="" draggable="false" style="left:63.1215%;top:21.4549%;width:26.7956%;height:8.4254%">
+    </div>
   </div>
-  <button class="map-pin back" type="button" style="--x:77%;--y:30.00%;width:29%;height:8.01%" data-go="myroom"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg>내 집</span></button>
-  <button class="map-pin" type="button" style="--x:27%;--y:36.77%;width:30%;height:7.32%" data-go="garden"><span>정원</span></button>
-  <button class="map-pin" type="button" style="--x:76%;--y:49.75%;width:33%;height:9.25%" data-go="diner"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#diner"/></svg>마을 식당</span></button>
-  <button class="map-pin" type="button" style="--x:20%;--y:50.02%;width:31%;height:10.08%" data-go="lobby"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#claw"/></svg>뽑기방</span></button>
-  <button class="map-pin" type="button" style="--x:47%;--y:45.47%;width:23%;height:7.46%" data-go="myroom-interior"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#shop"/></svg>상점</span></button>
-  <button class="map-pin" type="button" style="--x:72%;--y:60.70%;width:40%;height:9.57%" data-go="workshop"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#spool"/></svg>공방</span></button>
-  <button class="map-pin" type="button" style="--x:27%;--y:66.64%;width:31%;height:8.10%" id="btnHallOfFame"><span><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#cup"/></svg>명예의 전당</span></button>
-  <button class="map-pin" type="button" style="--x:66%;--y:91.50%;width:45%;height:11.73%" data-go="mine"><span>광산</span></button>
+  <button class="map-pin back" type="button" style="--x:76.5193%;--y:30.2026%;width:26.7956%;height:8.4254%" data-go="myroom"><span>내 집</span></button>
+  <button class="map-pin" type="button" style="--x:24.9309%;--y:35.6814%;width:23.0663%;height:6.4917%" data-go="garden"><span>정원</span></button>
+  <button class="map-pin" type="button" style="--x:75.0691%;--y:48.8490%;width:33.8398%;height:9.6685%" data-go="diner"><span>마을 식당</span></button>
+  <button class="map-pin" type="button" style="--x:20.2348%;--y:49.1252%;width:27.4862%;height:9.5764%" data-go="lobby"><span>뽑기방</span></button>
+  <button class="map-pin" type="button" style="--x:46.5470%;--y:44.4291%;width:24.8619%;height:7.5967%" data-go="myroom-interior"><span>상점</span></button>
+  <button class="map-pin" type="button" style="--x:65.8840%;--y:58.6096%;width:31.7680%;height:9.3002%" data-go="workshop"><span>공방</span></button>
+  <button class="map-pin" type="button" style="--x:26.3812%;--y:65.2394%;width:15.4696%;height:5.7551%" id="btnHallOfFame"><span>명예의 전당</span></button>
+  <button class="map-pin" type="button" style="--x:62.8453%;--y:94.2449%;width:48.6188%;height:14.5488%" data-go="mine"><span>광산</span></button>
 </div>
 </div>
 <div class="map-bottom">
@@ -937,5 +951,6 @@
 <script src="js/bag.js?v=Bag1"></script>
 <script src="js/ethan.js?v=TownType1"></script>
 <script src="js/android.js?v=VibeToggle1"></script>
+<script src="js/village-effects.js?v=TownSeasons1"></script>
 </body>
 </html>

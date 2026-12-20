@@ -27,7 +27,7 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; h
 .claim-count:not([hidden]) { position:absolute; right:-2px; top:-4px; min-width:20px; height:20px; padding:0 4px; border-radius:20px; background:#d92646; border:2px solid white; color:white; font:800 12px/16px system-ui; }
 .map-pin span { display:inline-flex; align-items:center; justify-content:center; gap:5px; color:#67464f; font-weight:900; }
 #screen-map { background:#bdc997; container-type:size; }
-#screen-map::before { content:''; position:absolute; inset:-24px; background:linear-gradient(#fff0da55,#ede6c977),url(../assets/village/terrain.webp) center/cover; filter:blur(15px); z-index:-1; }
+#screen-map::before { content:''; position:absolute; inset:-24px; background:linear-gradient(#fff0da55,#ede6c977),url(../assets/village/day/terrain.webp) center/cover; filter:blur(15px); z-index:-1; }
 [data-theme="dark"] #screen-map::before { filter: blur(15px) brightness(.45) saturate(.75) hue-rotate(10deg); }
 /* V10: terrain and landmarks share the same 1:3 coordinate space. */
 .village-scroll {
@@ -36,32 +36,28 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; h
   padding:0;
 }
 .atlas { position:relative; width:min(100%,580px); margin:auto; aspect-ratio:1/3; }
-.village-art {
-  position:absolute; inset:0; pointer-events:none;
-  background:url(../assets/village/terrain.webp) center/100% 100%;
-}
+.atlas { container-type:inline-size; isolation:isolate; }
+.village-art, .village-art > div { position:absolute; inset:0; pointer-events:none; }
+.village-day { background:url(../assets/village/day/ground.svg),url(../assets/village/day/terrain.webp); }
+.village-night { display:none; background:url(../assets/village/night/ground.svg),url(../assets/village/night/terrain.webp); }
+.village-art > div { background-size:100% 100%; }
 .village-art img { position:absolute; height:auto; }
-.village-art img:last-child { filter:drop-shadow(0 3px 2px #59361652); }
-[data-theme="dark"] .village-art { filter:brightness(.62) saturate(.83) hue-rotate(10deg); }
-[data-theme="dark"] .atlas::before {
-  content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
-  background:linear-gradient(#192962ad, #28386850 25%, #20294c55);
-}
-[data-theme="dark"] .atlas::after {
-  content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
-  background:
-    radial-gradient(ellipse 12% 3% at 47% 16%, #ffcf8199, transparent),
-    radial-gradient(ellipse 10% 3% at 24% 27%, #ffc47080, transparent),
-    radial-gradient(ellipse 10% 3% at 75% 27%, #ffc47080, transparent),
-    radial-gradient(ellipse 12% 3% at 22% 45%, #ffd08a94, transparent),
-    radial-gradient(ellipse 10% 3% at 47% 42%, #ffd08a85, transparent),
-    radial-gradient(ellipse 12% 3% at 77% 45%, #ffd08a94, transparent),
-    radial-gradient(ellipse 10% 3% at 74% 54%, #ffbe7088, transparent),
-    radial-gradient(ellipse 15% 4% at 66% 89%, #ffb24f94, transparent);
-}
+[data-theme="dark"] .village-day { display:none; }
+[data-theme="dark"] .village-night { display:block; }
+.atlas canvas[hidden] { display:none; }
 .atlas .map-pin { position:absolute; left:var(--x); bottom:calc(100% - var(--y)); transform:translateX(-50%); z-index:2; min-height:44px; background:transparent; border:0; padding:0; display:flex; justify-content:center; align-items:flex-end; box-shadow:none; }
-.map-pin span { background:#fff6e4f5; border:2px solid white; border-radius:20px; padding:3px 6px; box-shadow:0 2px 0 #a08265,0 3px 6px #57433350; font-size:clamp(11px,3cqw,13px); white-space:nowrap; }
-.map-pin .game-icon { width:19px; height:19px; }
+.atlas .map-pin span {
+  position:relative; transform:translateY(50%); white-space:nowrap;
+  font-size:clamp(11px,3.42cqw,17px); line-height:1.14; font-weight:400;
+  color:#563b34; background:linear-gradient(165deg,#fffbee,#ffedcd);
+  border:.42cqw solid var(--edge,#b98862); border-radius:.75cqw;
+  box-shadow:0 .4cqw .5cqw #654a3655; padding:1.1cqw 2.45cqw;
+}
+.atlas .map-pin span::after { content:''; position:absolute; inset:.45cqw; border:.23cqw dashed var(--edge,#b98862); opacity:.65; }
+.atlas [data-go=garden],.atlas [data-go=myroom-interior] { --edge:#658869; }
+.atlas [data-go=lobby],.atlas [data-go=myroom] { --edge:#c6787a; }
+.atlas [data-go=mine],.atlas [data-go=workshop] { --edge:#79789d; }
+[data-theme="dark"] .atlas .map-pin span { background:linear-gradient(#f6e5cd,#efcfac); }
 /* 지도 위에 얹는 상단 이벤트 배너 · 하단 소식 전광판 — 지도 그림은 그대로 두고 위에 띄운다 */
 #screen-map .map-top {
   position:absolute; z-index:3; inset:0 0 auto;
