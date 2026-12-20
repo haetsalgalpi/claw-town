@@ -422,8 +422,6 @@
     food_fried_egg:4, food_grapes:2, food_honey_bear:10, food_hotteok_squirrel:10, food_milk_cat:6, food_pancake_cat:0,
     food_pretzel:2, food_royal_tea_rabbit:0, food_star_churros:8, food_tangerine_duck:4, golden_black_dominant:7, golden_potato_fairy:8,
     golden_sepia_banded:10, guardian_phoenix:7, honeybee_corgi:5, kimbap_chick:5, king_potato:0,
-    lmd_beetle:0, lmd_coatrack:3, lmd_earmuffs:1, lmd_ferret:8, lmd_mirror:11, lmd_mitten:7,
-    lmd_moa:5, lmd_mole:6, lmd_purse:9, lmd_scarf:1, lmd_sparrow:2, lmd_top:4,
     lullaby_musicbox_cat:3,
     magic_candle_ghost:8, magic_key_ferret:9, mainecoon:1, melon_frog:6, melonpan_turtle:3, milkyway_dream_fairy:10,
     mochi_bear:1, moon_rabbit:8, moss_frog:8, mushroom_hedgehog:5, otter_baby:10, paint_blob:8,
@@ -439,7 +437,9 @@
     xmas_cocoa_otter:6, xmas_fairy:1, xmas_gift_hamster:8, xmas_gingerbread:10, xmas_nutcracker:6, xmas_penguin:4,
     xmas_rudolph:11, xmas_santa_bear:7, xmas_snow_bunny:0, xmas_tree_cat:0,
   };
-  function talentOf(id){
+  /* 🛡 시즌 번들(오픈 후·시장 계정)이 등록한 인형 재능 — 기본 번들에는 시즌 인형이 없다 */
+  if(root.ClawSeason && root.ClawSeason.talents) Object.assign(TALENT_OF, root.ClawSeason.talents);
+    function talentOf(id){
     var k = TALENT_OF[id];
     if(typeof k === 'number') return k;
     /* 표에 없는 새 인형은 id 글자로 고정 배정 — 저장할 때마다 바뀌지 않게 */
