@@ -206,6 +206,23 @@
      처음부터 다시 본다. 정원 상태(tour)와 씨앗 지급은 건드리지 않는다. */
   let reviewStep = 0;
   function reviewSkip() { reviewStep = 0; return true; }
+  /* 정원 안내를 마친 유저는 정원 화면을 배경으로 다시 본다. 아직 안내를 마치지 않은
+     유저를 정원 화면으로 옮기면 실제 안내가 시작돼 진행 상태가 바뀌므로, 그때는
+     화면을 옮기지 않고 대사만 다시 보여 준다. */
+  function tourDone() {
+    const t = state().tour;
+    return !!(t && (t.completed || t.done));
+  }
+  function reviewScreen() {
+    try {
+      game.closeModal?.();
+      game.closeDailyBanner?.();
+      window.ClawCloud?.closeRankings?.();
+      window.ClawMail?.close?.();
+      window.ClawCloud?.close?.();
+      if (tourDone() && document.querySelector('.screen.active')?.id !== 'screen-garden') game.showScreen('garden');
+    } catch (e) {}
+  }
   function reviewPlay(step) {
     if (step > 10) { reviewStep = 0; return; }
     reviewStep = step;
@@ -216,6 +233,7 @@
       () => { if (reviewStep === step) reviewPlay(step + 1); },
     );
     if (!opened) reviewStep = 0;
+    else if (step === 1) reviewScreen();
   }
   function replay() {
     if (active() || NpcDialogue.busy || reviewStep) return false;

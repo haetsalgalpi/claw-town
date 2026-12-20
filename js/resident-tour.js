@@ -306,20 +306,48 @@
     'arrival', 'lobby', 'miss1', 'miss2', 'prize', 'house', 'friends', 'diner', 'payday',
     'shop', 'citizen', 'decor', 'furnished', 'well', 'bye',
   ];
+  /* 다시 보기는 장면마다 어울리는 화면을 배경으로 보여 준다. 사라진 화면 이름이 아니라
+     실제 게임 화면 id 를 쓴다(상점은 myroom-interior, 소원의 분수는 events). */
+  const REPLAY_SCREENS = {
+    arrival: 'map',
+    lobby: 'lobby', miss1: 'lobby', miss2: 'lobby', prize: 'lobby',
+    house: 'myroom',
+    friends: 'dex',
+    diner: 'diner', payday: 'diner',
+    shop: 'myroom-interior', citizen: 'myroom-interior',
+    decor: 'myroom', furnished: 'myroom',
+    well: 'events',
+    bye: 'map',
+  };
+  /* 내 정보·우편·랭킹처럼 화면 위를 덮고 있던 창을 닫고 장면의 화면으로 옮긴다.
+     다시 보기는 진행 상태·보상을 건드리지 않고 화면과 대사만 바꾼다. */
+  function replayScreen(name) {
+    if (!name) return;
+    try {
+      game.closeModal?.();
+      game.closeDailyBanner?.();
+      window.ClawCloud?.closeRankings?.();
+      window.ClawMail?.close?.();
+      window.ClawCloud?.close?.();
+      if (document.querySelector('.screen.active')?.id !== 'screen-' + name) game.showScreen(name);
+    } catch (e) {}
+  }
   let replayAt = -1;
   function replaySkip() { replayAt = -1; return true; }
   function replayScene(i) {
     if (i >= REPLAY_SCENES.length) { replayAt = -1; return; }
     replayAt = i;
     const key = REPLAY_SCENES[i];
+    const last = i === REPLAY_SCENES.length - 1;
     const opened = NpcDialogue.show(
-      { id: 'rina', name: '리나', onSkip: replaySkip },
+      { id: 'rina', name: '리나', onSkip: replaySkip, nextLabel: last ? '마치기 ♥' : '다음 ▶' },
       key,
       scenes[key].slice(1),
       () => { if (replayAt === i) replayScene(i + 1); },
       1,
     );
-    if (!opened) replayAt = -1;
+    if (!opened) { replayAt = -1; return; }
+    replayScreen(REPLAY_SCREENS[key]);
   }
   function replay() {
     if (active() || NpcDialogue.busy || replayAt >= 0) return false;
