@@ -156,6 +156,8 @@ async function installMockAudio(page, ids) {
     console.log('\n[1] 음성 파일 없음 — 무음 진행');
     {
       const { page, errors, voiceRequests } = await boot(browser);
+      /* 실제 mp3 30개가 탑재된 뒤에도 "음성 파일이 없을 때"를 재현한다 */
+      await page.evaluate(() => { if (window.ClawVoiceManifest) window.ClawVoiceManifest.ids = []; });
       /* 자동 등장은 끄고, 검증에서 직접 호출해 확인한다 */
       await page.evaluate(() => { window.ClawEncounter.chance = 0; });
       const loggedIn = await signup(page);

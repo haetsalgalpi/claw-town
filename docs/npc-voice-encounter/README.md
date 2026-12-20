@@ -104,7 +104,7 @@ ClawVoice.playing / pending / current / isMuted / available(id)
 | --- | --- | --- | --- | --- |
 | rina_food_01 | 리나 | 식당 | cheer | **rina_06** |
 | rina_food_02 | 리나 | 식당 | praise | — |
-| rina_food_03 | 리나 | 식당 | hug | **rina_07** |
+| rina_food_03 | 리나 | 식당 | hug | — |
 | rina_food_04 | 리나 | 식당 | wave | — |
 | rina_lobby_01 | 리나 | 뽑기방 | point | — |
 | rina_lobby_02 | 리나 | 뽑기방 | surprise | — |
