@@ -25,3 +25,10 @@
 .town-guide-footer [data-guide=next]{background:#895437;color:white}
 @keyframes town-guide-in{from{opacity:.55;transform:translateY(3px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.town-guide-body{animation:none}}
+/* 튜토리얼 다시 보기 — 안내서 본문 아래 작은 두 칸 (메인 HUD 자리 없음) */
+.town-guide-replay{margin-top:8px;padding-top:7px;border-top:1px dashed #e0c59c}
+.town-guide-replay>b{display:block;margin-bottom:5px;font-size:.74rem;color:#885631}
+.tg-replay-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tg-replay{min-height:40px;padding:6px 6px;border:1px solid #ca9d70;border-radius:10px;color:#583820;background:#fff9eb;font-size:.74rem;font-weight:700;line-height:1.25;word-break:keep-all;cursor:pointer}
+.tg-replay:active{transform:translateY(1px);background:#fbe8c4}
+.tg-replay:focus-visible{outline:2px solid #895437;outline-offset:1px}

@@ -31,8 +31,7 @@
   const scenes = {
     arrival: [
       'toLobby',
-      ['wave', '어? 처음 보는 얼굴이다!'],
-      ['wave', '혹시 오늘 우리 마을로 이사 온 사람이야? 반가워!'],
+      ['wave', '어? 처음 보는 얼굴이다! 혹시 오늘 우리 마을로 이사 온 사람이야? 반가워!'],
       ['cheer', '아직 마을에 대해 잘 모르지? 내가 구경시켜 줄게!'],
       ['point', '우리 마을에는 귀여운 인형이 아주 많아. 먼저 인형 뽑기방에 가 보자!'],
     ],
@@ -45,8 +44,7 @@
     miss2: ['pull', ['cheer', '이번에는 꼭 성공할 수 있을 것 같은데? 내가 응원해 줄게!']],
     prize: [
       'toHome',
-      ['success', '우와! 성공했다!'],
-      ['hug', '네 첫 번째 인형이네! 정말 귀엽다!'],
+      ['success', '우와! 성공했다! 네 첫 번째 인형이네! 정말 귀엽다!'],
       ['point', '이 친구한테도 지낼 곳이 필요하겠지? 네 집으로 가 보자!'],
     ],
     house: [
@@ -106,11 +104,11 @@
     ],
     bye: [
       'done',
-      ['hug', '네 소원이 꼭 이루어졌으면 좋겠다!'],
+      ['hug', '쉿, 소원은 비밀이야! 네 소원, 꼭 이루어질 거야!'],
       ['wave', '이제 우리 마을이 조금 익숙해졌어?'],
       ['hug', '앞으로 좋아하는 인형도 잔뜩 만나고, 집도 예쁘게 꾸미면서 지내 봐!'],
       ['point', '나는 아빠가 운영하는 공방에 자주 있으니까 놀러 와!'],
-      ['praise', '우리 이제 이웃이잖아. 앞으로 잘 부탁해!'],
+      ['praise', '이제 우리 이웃이다! 내일도 같이 놀자!'],
       ['wave', '클로타운에 온 걸 진심으로 환영해!'],
     ],
   };
@@ -183,7 +181,7 @@
   function worked() {
     if (active() && tour().step === 'work') change('payday', { worked: true }, false);
   }
-  window.ResidentTour = { create, start, active, free, reserve, miss, won, worked };
+  window.ResidentTour = { create, start, active, free, reserve, miss, won, worked, replay };
 
   const root = document.createElement('div');
   root.id = 'residentTour';
@@ -226,9 +224,9 @@
     if (complete) previous.done();
   }
   function guestLine() {
-    const { key, lines, index, actor } = guest;
+    const { key, lines, index, actor, base } = guest;
     actor.onLine?.(index);
-    present(actor, key, index, lines[index], index === lines.length - 1);
+    present(actor, key, index + base, lines[index], index === lines.length - 1);
     positionGuide();
   }
 
@@ -279,9 +277,11 @@
     get busy() {
       return !!guest || active();
     },
-    show(actor, key, lines, done) {
+    /* base: 첫 줄의 대사 ID 번호. 리나 장면 복습은 장면 배열 0번(행동)을 건너뛰므로
+       1을 넘겨 원래 대사 ID(rina.arrival.1 등)와 음성 연결표를 그대로 쓴다. */
+    show(actor, key, lines, done, base = 0) {
       if (this.busy || !lines.length) return false;
-      guest = { actor, key, lines, index: 0, done, owner: account()?.id };
+      guest = { actor, key, lines, index: 0, done, owner: account()?.id, base: Number(base) || 0 };
       document.body.append(root);
       root.hidden = false;
       root.classList.add('rt-guest');
@@ -299,6 +299,33 @@
       closeGuest(true);
     },
   };
+  /* 리나 마을 안내 다시 보기 — 완료한 유저도 안내서에서 장면 대사와 음성을
+     처음부터 다시 본다. 진행 상태(tour)·보상·저장은 건드리지 않고,
+     장면 사이의 이동·행동 안내 없이 대화만 차례로 보여 준다. */
+  const REPLAY_SCENES = [
+    'arrival', 'lobby', 'miss1', 'miss2', 'prize', 'house', 'friends', 'diner', 'payday',
+    'shop', 'citizen', 'decor', 'furnished', 'well', 'bye',
+  ];
+  let replayAt = -1;
+  function replaySkip() { replayAt = -1; return true; }
+  function replayScene(i) {
+    if (i >= REPLAY_SCENES.length) { replayAt = -1; return; }
+    replayAt = i;
+    const key = REPLAY_SCENES[i];
+    const opened = NpcDialogue.show(
+      { id: 'rina', name: '리나', onSkip: replaySkip },
+      key,
+      scenes[key].slice(1),
+      () => { if (replayAt === i) replayScene(i + 1); },
+      1,
+    );
+    if (!opened) replayAt = -1;
+  }
+  function replay() {
+    if (active() || NpcDialogue.busy || replayAt >= 0) return false;
+    replayScene(0);
+    return replayAt === 0;
+  }
   function stop() {
     clearInterval(typing);
     /* 세 NPC가 함께 쓰는 단일 음성 채널 — 예약된 재생까지 함께 취소한다 */
@@ -340,7 +367,9 @@
       finish(true);
   };
   function say(scene) {
-    const { step, line: index } = tour();
+    const { step, line } = tour();
+    /* 대사를 한 줄로 합치면서 저장된 line 이 장면 끝을 넘어도 마지막 줄을 보여 준다. */
+    const index = Math.min(Math.max(1, line || 1), scene.length - 1);
     present(
       { id: 'rina', name: '리나' },
       step,

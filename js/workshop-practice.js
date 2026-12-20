@@ -8,7 +8,7 @@
   const supplies = {...cotton, thread:3, button:button.button * gems};
   const steps = [
     [1,'hello',[
-      ['default','어서 와. 리나에게 이야기는 들었어. 내가 파코야.'],
+      ['default','어서 와. 리나에게 이야기는 들었어. 내가 파코야.','paco_01'],
       ['guide','이곳에서는 여러 가지 재료로 가구를 만들 수 있어.'],
       ['guide','말로 설명하는 것보다 직접 만들어 보는 게 좋겠지?']]],
     [2,'intro',[

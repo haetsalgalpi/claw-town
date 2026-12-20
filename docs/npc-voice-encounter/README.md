@@ -40,39 +40,72 @@ ClawVoice.playing / pending / current / isMuted / available(id)
   게임 음소거(`S.mute`)에서 모두 `stop()` 한다.
 - **음소거**: `ClawTown.game.state.mute === true` 이거나 WebAudio 마스터가 꺼져 있으면 재생하지 않는다.
 
-## 3. 장면 대사 ↔ 음성 연결 (`js/voice-data.js`)
+## 3. 장면 대사 ↔ 음성 연결 (`js/voice-data.js` · 줄 배열 세 번째 값)
 
 키는 `actor.id + '.' + step(key) + '.' + index` 이고 값은 음성 ID다.
+2026-12-20 에 나머지 13개(`rina_01·04·09·10`, `paco_04·06·10`, `ethan_01·02·03·06·09·10`)까지
+모두 연결해 **30개 전부가 게임에서 재생된다**. 여러 줄로 나뉘어 있던 대본은 한 줄로 합쳐
+(대사·영어 번역 함께 수정) 음성이 끊기지 않게 했고, `paco.dex200` 은 시은 님이 확정한
+"너와 리나만큼 인형을 아끼는 사람도 드물거야. 그치?" 로 대사를 바꿨다. `paco_10` 은 글자가
+조금 다르지만 광산 첫 입장 안내 첫 줄에 그대로 연결한다.
+
+**키로 연결 (`js/voice-data.js` `ClawVoiceCues`)**
 
 | 키 | 음성 | 장면 |
 | --- | --- | --- |
+| `rina.arrival.1` | rina_01 | 마을에 처음 온 이웃에게 (두 줄을 한 줄로 합침) |
 | `rina.lobby.1` | rina_02 | 마을 안내 · 뽑기방 소개 |
 | `rina.miss1.1` | rina_03 | 뽑기 실패 위로 |
+| `rina.prize.1` | rina_04 | 첫 뽑기 성공 (두 줄을 한 줄로 합침) |
 | `rina.friends.1` | rina_05 | 단짝 인사 |
 | `rina.payday.1` | rina_07 | 알바 마치고 돌아옴 |
 | `rina.furnished.1` | rina_08 | 방 꾸미기 칭찬 |
-| `paco.visit.0` | paco_01 | 공방 첫 방문 인사 |
+| `rina.bye.1` | rina_09 | 소원을 빈 뒤 첫 마디 |
+| `rina.bye.5` | rina_10 | 첫 만남의 마무리 |
+| `paco.visit.0` | paco_01 | 공방 첫 방문 인사 (공방 이용 가이드 첫 대사도 같은 문장) |
 | `paco.visit.4` | paco_02 | 공방 마무리 인사 |
 | `paco.craft.0` | paco_03 | 첫 가구 제작 |
 
-시즌 id 가 붙는 큐(`paco.secretCraft:<시즌>`)나 사진(`paco.photo<번호>`), 정원 안내·달성 보상은
-키 대신 **줄 배열의 세 번째 값**으로 음성 ID 를 적는다(대사 원문 그대로, 2026-12-20 30개 탑재).
+**줄 배열의 세 번째 값으로 연결** (시즌 id 가 붙는 큐·사진, 정원 안내·달성 보상, 공방 연습, 기능 안내)
 
-| 장면 | 줄 | 음성 |
+| 파일 · 장면 | 줄 | 음성 |
 | --- | --- | --- |
-| `paco.secretCraft` | 비밀 도안으로 가구 완성 | paco_05 |
-| `paco.dex100` | 도감 100종 | paco_07 |
-| `paco.dex200` | 도감 200종 | paco_08 |
-| `paco.photo2` | 사진 memories[2] (리나 이야기) | paco_09 |
-| `ethan.garden9` | 정원 안내 마지막 줄 | ethan_04 |
-| `ethan.garden10` | 정원 안내 "궁금한 게 생기면…" | ethan_05 |
-| `ethan.all_plots_unlocked` | 밭 전체 개방 | ethan_07 |
-| `ethan.watering_can_max` | 물뿌리개 최대 | ethan_08 |
+| `js/paco.js` `doll` | 첫 시크릿 인형을 뽑았을 때 (두 줄을 합침) | paco_04 |
+| `js/paco.js` `secretCraft` | 비밀 도안으로 가구 완성 | paco_05 |
+| `js/paco.js` `complete` | 시즌 가구 모두 제작 (두 줄을 합침) | paco_06 |
+| `js/paco.js` `dex100` | 도감 100종 | paco_07 |
+| `js/paco.js` `dex200` | 도감 200종 (확정 대사) | paco_08 |
+| `js/paco.js` `memories[2]` | 사진 memories[2] (리나 이야기) | paco_09 |
+| `js/workshop-practice.js` `hello` | 공방 이용 가이드 첫 대사 (연습·다시 보기) | paco_01 |
+| `js/feature-guides.js` `mine` | 광산 첫 입장 안내 첫 줄 | paco_10 |
+| `js/ethan.js` `garden1` | 첫 인사 (두 줄을 합침) | ethan_01 |
+| `js/ethan.js` `garden3` | 남는 씨앗 선물 (두 줄을 합침) | ethan_02 |
+| `js/ethan.js` `garden6` | 첫 꽃 발견 (두 줄을 합침) | ethan_03 |
+| `js/ethan.js` `garden9` | 정원 안내 마지막 줄 | ethan_04 |
+| `js/ethan.js` `garden10` | 정원 안내 "궁금한 게 생기면…" | ethan_05 |
+| `js/ethan.js` `first_secret_plant` | 첫 희귀 꽃 (두 줄을 합침) | ethan_06 |
+| `js/ethan.js` `all_plots_unlocked` | 밭 전체 개방 | ethan_07 |
+| `js/ethan.js` `watering_can_max` | 물뿌리개 최대 | ethan_08 |
+| `js/ethan.js` `plant_dex_50` | 식물 12종 발견 (두 줄을 합침) | ethan_09 |
+| `js/ethan.js` `plant_dex_100` | 식물 24종 발견 ("기뻐요" 대사로 정리) | ethan_10 |
 
-> 원문이 30선 녹음 대본과 **완전히 같을 때만** 연결했다. 문장이 다르거나 한 줄이 여러 줄로
-> 나뉜 대본(예: rina_01·04·09·10, paco_04·06·10, ethan_01·02·03·06·09·10)은 연결하지 않았다.
-> 문장을 맞춘 뒤 한 줄씩 추가하면 된다. 인카운터에서 `ethan_garden_02` 에 붙어 있던 ethan_04 는
-> 원문이 달라 2026-12-20 에 정원 안내(`ethan.garden9.3`)로 옮겼다.
+인카운터(`js/encounter.js`)는 `ENTRIES` 의 `voice` 필드로 `rina_food_01`→rina_06,
+`paco_shop_01`→paco_02, `paco_shop_04`→paco_09, `ethan_garden_01`→ethan_05 4종만 연결돼 있다.
+
+### 튜토리얼 다시 보기
+
+메인 HUD 자리를 차지하지 않게, 게임 메뉴 → **안내서**(`#townGuide`) 안쪽 아래에 작은
+`리나 마을 안내 다시 보기` · `에단 정원 안내 다시 보기` 버튼을 둔다(`js/town-guide.js`).
+- 리나: `ResidentTour.replay()` — 장면 대사 43줄을 처음부터 차례로 보여 준다. 진행 상태(`residentTour`)·
+  보상·저장은 건드리지 않는다. `NpcDialogue.show(actor, key, lines, done, base)` 의 `base=1` 로
+  장면 배열 번호(1부터)와 음성 연결표를 그대로 쓴다.
+- 에단: `Ethan.replay()` — 정원 안내 1~10단계 대사 22줄을 처음부터 차례로 보여 준다. `garden.tour`
+  상태·씨앗 지급은 건드리지 않는다.
+- 진행 중인 튜토리얼(`active()`)이나 다른 NPC 대화 중에는 다시 보기를 열지 않는다.
+
+> 2026-12-20 에 원문이 달라 비워 두었던 `rina_01·04·09·10`, `paco_04·06·10`,
+> `ethan_01·02·03·06·09·10` 을 모두 연결했다. `paco dex200` 은 확정 대사로 교체했고
+> 인카운터에서 `ethan_garden_02` 에 붙어 있던 ethan_04 는 정원 안내(`ethan.garden9`)에만 쓴다.
 
 ## 4. 우연한 만남 (`js/encounter.js`)
 

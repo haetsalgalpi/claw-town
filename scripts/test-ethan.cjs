@@ -52,9 +52,9 @@ const { chromium } = require('playwright-core'),
     };
     await enter();
     const balance=await p.evaluate(()=>ClawTown.game.coins());
-    await next(4);
+    await next(3);
     await snap('gift');
-    await next(2);
+    await next(1);
     await click('#egAction');
     await next(2);
     await snap('plant');
@@ -68,7 +68,7 @@ const { chromium } = require('playwright-core'),
     const bloomed=await read();
     assert(bloomed.discoveredAt[bloomed.plots[0].plant]);
     assert.equal(bloomed.harvests,0);
-    await next(5);
+    await next(4);
     await click('.gd-plot.eg-focus');
     await click('dialog[open] form button');
     const stock=await p.evaluate(()=>ClawTown.game.state.workshop.stock);
@@ -87,7 +87,7 @@ const { chromium } = require('playwright-core'),
     assert((await read()).tour.completed);
     assert.equal((await read()).harvests,1);
     await p.evaluate(()=>{const g=ClawGarden.garden();g.can=10;g.unlocked=9;GardenData.PLANTS.forEach(x=>g.dex[x.id]=1)});
-    await next(13);
+    await next(10);
     assert.equal(Object.keys((await read()).tour.events).length,5);
     await p.reload(); await enter();
     assert(!await p.isVisible('.rt-guest'));
@@ -117,7 +117,7 @@ const { chromium } = require('playwright-core'),
     assert((await read()).plots[0].readyAt>Date.now());
     await p.evaluate(()=>{ClawGarden.garden().plots[0].readyAt=Date.now()-1;ClawGarden.save()});
     await p.reload();await enter();
-    await next(3);
+    await next(2);
     assert((await read()).tour.events.first_secret_plant);
     assert.equal(Object.keys((await read()).dex).length,1);
     assert.deepEqual(errors,[]);

@@ -118,6 +118,9 @@
 사용한다. 정원에 들어올 때도 조건을 확인하며 대화를 마치면 tour.events에 기록한다.
 도감 보상은 기존 도감에서 수령한다.
 
+안내서(#townGuide) 안쪽의 `에단 정원 안내 다시 보기` 버튼은 `Ethan.replay()` 로 1~10단계
+대사와 음성(ethan_01~05)을 처음부터 다시 보여 준다. `garden.tour` 상태와 씨앗 지급은 바꾸지 않는다.
+
 ## 일괄 파종 · 물주기 · 수확 (BM 예정)
 
 함수(`plantAll`·`waterAll`·`harvestAll`)는 그대로 두고 `garden.bulk`(기본 `false`)로만 화면에 보인다.

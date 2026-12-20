@@ -40,7 +40,14 @@
         var icon = card[0].startsWith('assets/') ? '<img src="' + card[0] + '" alt="">' : card[0];
         return '<li><span class="town-guide-icon" aria-hidden="true">' + icon +
           '</span><div><b>' + card[1] + '</b><small>' + card[2] + '</small></div></li>';
-      }).join('') + '</ul>';
+      }).join('') + '</ul>' +
+      /* 튜토리얼 다시 보기 — 메인 화면 자리를 차지하지 않게 안내서 안쪽에만 둔다. */
+      '<div class="town-guide-replay">' +
+      '<b id="townGuideReplayTitle">튜토리얼 다시 보기</b>' +
+      '<div class="tg-replay-row" role="group" aria-labelledby="townGuideReplayTitle">' +
+      '<button type="button" class="tg-replay" data-tg-replay="rina">리나 마을 안내 다시 보기</button>' +
+      '<button type="button" class="tg-replay" data-tg-replay="ethan">에단 정원 안내 다시 보기</button>' +
+      '</div></div>';
     dots.textContent = page ? '○ ●' : '● ○';
     dots.setAttribute('aria-label', (page + 1) + ' / 2 페이지');
     back.textContent = page ? '← 이전' : (replay ? '닫기' : '건너뛰기');
@@ -94,6 +101,22 @@
   dialog.addEventListener('cancel', function(event){ if(!replay) event.preventDefault(); });
   back.addEventListener('click', function(){ navigate(false); });
   next.addEventListener('click', function(){ navigate(true); });
+  /* 안내서 안의 튜토리얼 다시 보기 — 안내서를 닫고 리나·에단의 대사와 음성을 처음부터 재생한다. */
+  body.addEventListener('click', function(event){
+    var btn = event.target.closest('[data-tg-replay]');
+    if(!btn) return;
+    var who = btn.getAttribute('data-tg-replay');
+    var api = who === 'rina' ? window.ResidentTour : (who === 'ethan' ? window.Ethan : null);
+    if(!api || typeof api.replay !== 'function') return;
+    var tourOn = api.active && api.active();
+    if(tourOn || (window.NpcDialogue && window.NpcDialogue.busy)){
+      var game = window.ClawTown && window.ClawTown.game;
+      if(game && game.toast) game.toast('튜토리얼이 진행 중일 때는 다시 보기를 열 수 없어요.');
+      return;
+    }
+    finish();
+    api.replay();
+  });
   document.addEventListener('claw:screen', function(event){
     var name = event.detail && event.detail.name;
     if(name === 'myroom') waitingForVisit = false;

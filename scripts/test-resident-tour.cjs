@@ -42,7 +42,7 @@ const { chromium } = require('playwright-core'),
         },
         rpc: async (n, a) => {
           let data = { ok: true };
-          if (n === 'signup_player')
+          if (n === 'signup_player' || n === 'signup_player_with_privacy')
             data = { ok: true, player_id: 'abcd', session_token: 'fake', player: { nickname: '리나테스트' } };
           if (n === 'get_wish_fountain')
             data.state = JSON.parse(localStorage.getItem('mock')) || ClawWishData.initial();
@@ -82,6 +82,7 @@ const { chromium } = require('playwright-core'),
     await click('.ct-tab[data-auth=signup]');
     for (const [n, v] of Object.entries({ nick: '리나테스트', pw: 'test1234', rc: '3333' }))
       await p.fill('#cloudForm [name=' + n + ']', v);
+    if (await p.locator('#cloudForm [name=privacy]').count()) await p.check('#cloudForm [name=privacy]');
     await click('.cloud-submit');
     await sleep(600);
     await snap('intro');
