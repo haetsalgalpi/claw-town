@@ -161,6 +161,15 @@
         tone({ freq:160, to:96, type:'triangle', dur:0.30, gain:0.035, delay:d, glide:0.9 });
         noise({ freq:520, to:200, filter:'lowpass', dur:0.12, gain:0.02, delay:d });
         break;
+      /* 우연한 만남 — 마이룸 문 두드리는 소리 (똑똑 2번) */
+      case 'knock':
+        for(var k = 0; k < 2; k++){
+          var kd = d + k * 0.16;
+          tone({ freq:210, to:120, type:'triangle', dur:0.075, gain:0.075, delay:kd, glide:0.7 });
+          noise({ freq:520, to:180, filter:'lowpass', dur:0.055, gain:0.055, q:0.9, delay:kd });
+          noise({ freq:1400, filter:'bandpass', dur:0.02, gain:0.015, q:1.5, delay:kd });
+        }
+        break;
       /* 푸쉬 */
       case 'rod':                                    /* 막대가 뻗는 소리 (빗맞아도 이것만) */
         noise({ freq:700, to:2100, filter:'bandpass', dur:0.15, gain:0.05, q:1.1, delay:d });

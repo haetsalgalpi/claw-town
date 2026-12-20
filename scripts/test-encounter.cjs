@@ -431,9 +431,10 @@ async function installMockAudio(page, ids) {
         badge: document.querySelector('#residentTour .enc-badge')?.textContent,
         today: window.ClawEncounter.today(),
       }));
-      assert.strictEqual(panel.name, '리나');
+      /* 2026-12-21: 마을 지도에도 파코·에단이 등장하므로 셋 중 누구든 정상이다 */
+      assert(['리나', '파코', '에단'].includes(panel.name), '배우 이름: ' + panel.name);
       assert.strictEqual(panel.today.shown, 1);
-      ok('마을 지도 진입 → 자동 등장', panel.badge + ' · shown=' + panel.today.shown);
+      ok('마을 지도 진입 → 자동 등장', panel.name + ' · ' + panel.badge + ' · shown=' + panel.today.shown);
       await page.evaluate(() => window.NpcDialogue.dismiss());
       assert.deepStrictEqual(errors, []);
       ok('자동 등장 오류 0건');

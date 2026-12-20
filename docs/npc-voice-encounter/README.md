@@ -20,7 +20,15 @@ NPC가 먼저 말을 거는 "우연한 만남"을 담당한다.
 - 납품은 WAV, 게임 탑재는 mp3 변환본. 형식은 44.1kHz · 모노 · -16 LUFS 목표.
 - 2026-12-20: 시은 님이 고른 30개 테이크를 다운로드·변환해 `assets/voices/{rina,paco,ethan}/`에 넣었다
   (모노 44.1kHz 128kbps, -16 LUFS, 앞뒤 무음 정리, `rina_02`는 앞부분 '크흠' 컷).
-- `npm run build:www` 가 `assets/voices/**/*.mp3` 를 스캔해 `assets/voices/manifest.js` 를 다시 쓴다.
+- **2026-12-21: 추가 효과음(감탄사) 52개 추가 — `{rina|paco|ethan}_sfx_*`**
+  - Drive의 `리나 추가 효과음.wav` · `파코 추가 효과음.wav` · `에단 추가 효과음.wav` 를 무음 구간으로 잘라(Whisper 전사로 대조)
+    깔끔한 테이크를 골랐다(리나 16 · 파코 9 · 에단 11). 여기에 기존 본편 더빙 30개의 **앞부분에 따로 떨어진 감탄사**를
+    잘라 넣었다(리나 4 · 파코 7 · 에단 5 — `어?`, `짜잔!`, `헤헤`, `다녀왔어?`, `어서 와`, `어때?`, `하하하하`, `안녕하세요!`,
+    `잠깐만요…` 등). **본편 30개 파일은 그대로 두고 새 파일명으로만 저장했다.**
+  - 규칙: `assets/voices/{rina|paco|ethan}/{npc}_sfx_{slug}.mp3`, 모노 44.1kHz 128kbps, 앞뒤 무음 정리 + 8/25ms 페이드,
+    평균 음량 -16.5 dB 기준 정규화(피크 리미터 0.80). `js/voice.js` 의 ID 정규식도 두 꼴을 모두 받는다
+    (`rina_01` / `rina_sfx_annyeong`). 변환 리포트: `scripts_tmp/convert_sfx_extra_report.json`.
+  - `npm run build:www` 가 `assets/voices/**/*.mp3` 를 스캔해 `assets/voices/manifest.js` 를 다시 쓴다(현재 82개 = 본편 30 + 효과음 52).
   **목록에 없는 음성은 요청조차 하지 않으므로** 녹음 전에도 404·지연 없이 대사가 그대로 진행된다.
 
 ## 2. 재생 규칙 (`js/voice.js`)
@@ -39,6 +47,8 @@ ClawVoice.playing / pending / current / isMuted / available(id)
 - **취소 지점**: 대사 전환(`present`), 패널 닫기(`closeGuest`), 튜토리얼 화면 정리(`clear`),
   게임 음소거(`S.mute`)에서 모두 `stop()` 한다.
 - **음소거**: `ClawTown.game.state.mute === true` 이거나 WebAudio 마스터가 꺼져 있으면 재생하지 않는다.
+- **노크 효과음**: 마이룸 인카운터(`knock: true`)는 대사가 뜨기 직전 `ClawAudio.sfx('knock')` 로 `똑똑` 두 번을 합성 재생한다
+  (`js/audio.js`, 음소거·`enabled` 설정을 그대로 따름).
 
 ## 3. 장면 대사 ↔ 음성 연결 (`js/voice-data.js` · 줄 배열 세 번째 값)
 
@@ -89,8 +99,9 @@ ClawVoice.playing / pending / current / isMuted / available(id)
 | `js/ethan.js` `plant_dex_50` | 식물 12종 발견 (두 줄을 합침) | ethan_09 |
 | `js/ethan.js` `plant_dex_100` | 식물 24종 발견 ("기뻐요" 대사로 정리) | ethan_10 |
 
-인카운터(`js/encounter.js`)는 `ENTRIES` 의 `voice` 필드로 `rina_food_01`→rina_06,
-`paco_shop_01`→paco_02, `paco_shop_04`→paco_09, `ethan_garden_01`→ethan_05 4종만 연결돼 있다.
+인카운터(`js/encounter.js`)는 `ENTRIES` 의 `voice` 필드로 본편 더빙 4종(`rina_food_01`→rina_06,
+`paco_shop_01`→paco_02, `paco_shop_04`→paco_09, `ethan_garden_01`→ethan_05)과 추가 효과음 52개 중 39종을 연결해
+**51종 전부에 음성이 붙어 있다**(2026-12-21).
 
 ### 튜토리얼 다시 보기
 
@@ -109,7 +120,8 @@ ClawVoice.playing / pending / current / isMuted / available(id)
 
 ## 4. 우연한 만남 (`js/encounter.js`)
 
-- 진입 화면: 마을 지도 · 뽑기방 · 식당 · 정원 · 공방 (화면에 들어선 뒤 700ms, 50% 확률)
+- 진입 화면: 마을 지도 · 뽑기방 · 식당 · 정원 · 공방 · **내 마이룸(`myroom`)** (화면에 들어선 뒤 700ms, 50% 확률)
+  - 남의 방 구경(`#screen-myroom-visit.active`)은 여전히 `visit` 로 건너뛴다. 내 마이룸(`#screen-myroom.active`)에서만 뜬다.
   - 앱 첫 로드 직후에는 1800ms 유예를 더 두고, 첫 `claw:screen`(초기 화면 전환)은 예약하지 않는다.
 - 우선순위: **로그인 추천(환영 로그인) · 튜토리얼 · 안내 창 → (모두 없거나 끝난 뒤) → 랜덤 인카운터**
   - 열린 창: `.modal:not(.hidden):not([aria-hidden="true"])`(로그인·가입 `#cloudModal`, 공지 `#dailyBannerModal` 등),
@@ -129,33 +141,124 @@ ClawVoice.playing / pending / current / isMuted / available(id)
 - 건너뛰는 상황 요약: 마을 안내(`ResidentTour.active()`/미완료), 기능 안내·NPC 대화(`NpcDialogue.busy`),
   에단 정원 안내, 공방 연습, 다른 창(`.modal`, `dialog[open]`, 오버레이), 마을 안내서 미확인,
   신규 게스트 온보딩, 뽑기 진행 중, 방 구경 화면, 탭 숨김.
-- 대사 21종 = 리나 7 · 파코 7 · 에단 7. 이 중 원문이 같은 4종만 더빙이 연결돼 있다.
+- 대사 51종 = 리나 17 · 파코 17 · 에단 17 (2026-12-21에 21종에서 +30종). 셋 다 지도·뽑기방·식당·정원·공방에 고루 등장하고,
+  각자 내 마이룸에 한 번씩 놀러 온다(노크 소리 포함). 51종 모두 음성 ID가 연결돼 있다.
+  - 화면별: 식당 11 · 뽑기방 8 · 마을 지도 7 · 공방 11 · 정원 11 · 마이룸 3
+  - 배우별 화면: 리나(식당 6·뽑기방 4·지도 3·공방 2·정원 1·마이룸 1) ·
+    파코(공방 7·식당 3·뽑기방 2·지도 2·정원 2·마이룸 1) · 에단(정원 8·식당 2·뽑기방 2·지도 2·공방 2·마이룸 1)
 
-### 대사 21종
+### 대사 51종
 
 | id | 배우 | 화면 | 표정 | 음성 |
 | --- | --- | --- | --- | --- |
 | rina_food_01 | 리나 | 식당 | cheer | **rina_06** |
-| rina_food_02 | 리나 | 식당 | praise | — |
-| rina_food_03 | 리나 | 식당 | hug | — |
-| rina_food_04 | 리나 | 식당 | wave | — |
-| rina_lobby_01 | 리나 | 뽑기방 | point | — |
-| rina_lobby_02 | 리나 | 뽑기방 | surprise | — |
-| rina_map_01 | 리나 | 마을 지도 | cheer | — |
+| rina_food_02 | 리나 | 식당 | praise | **rina_sfx_hihi2 (히히! (2))** |
+| rina_food_03 | 리나 | 식당 | hug | **rina_sfx_a (아!)** |
+| rina_food_04 | 리나 | 식당 | wave | **rina_sfx_mwohae (뭐해?)** |
+| rina_lobby_01 | 리나 | 뽑기방 | point | **rina_sfx_uwa (우와!)** |
+| rina_lobby_02 | 리나 | 뽑기방 | surprise | **rina_sfx_hihi (히히!)** |
+| rina_map_01 | 리나 | 마을 지도 | cheer | **rina_sfx_eo (어? (rina_01 앞))** |
+| rina_lobby_03 | 리나 | 뽑기방 | cheer | **rina_sfx_uwa (우와!)** |
+| rina_lobby_04 | 리나 | 뽑기방 | praise | **rina_sfx_hihi (히히!)** |
+| rina_diner_05 | 리나 | 식당 | wave | **rina_sfx_annyeong (안녕!)** |
+| rina_diner_06 | 리나 | 식당 | hug | **rina_sfx_hehe (헤헤 (rina_05 앞))** |
+| rina_map_02 | 리나 | 마을 지도 | point | **rina_sfx_ei (에이~)** |
+| rina_map_03 | 리나 | 마을 지도 | surprise | **rina_sfx_eo (어? (rina_01 앞))** |
+| rina_workshop_01 | 리나 | 공방 | excited | **rina_sfx_jjajan (짜잔! (rina_02 앞))** |
+| rina_workshop_02 | 리나 | 공방 | cheer | **rina_sfx_a (아!)** |
+| rina_garden_01 | 리나 | 정원 | surprise | **rina_sfx_uwa2 (우와! (2))** |
+| rina_myroom_01 | 리나 | 마이룸 + 노크 | wave | **rina_sfx_mwohae (뭐해?)** |
 | paco_shop_01 | 파코 | 공방 | gentle | **paco_02** |
-| paco_shop_02 | 파코 | 공방 | default | — |
-| paco_shop_03 | 파코 | 공방 | sewing | — |
+| paco_shop_02 | 파코 | 공방 | default | **paco_sfx_eoseowa (어서 와 (paco_01 앞))** |
+| paco_shop_03 | 파코 | 공방 | sewing | **paco_sfx_hehe (흐흐 (paco_09 앞))** |
 | paco_shop_04 | 파코 | 공방 | plush | **paco_09** |
-| paco_shop_05 | 파코 | 공방 | thinking | — |
-| paco_shop_06 | 파코 | 공방 | gentle | — |
-| paco_shop_07 | 파코 | 공방 | default | — |
+| paco_shop_05 | 파코 | 공방 | thinking | **paco_sfx_eum (음…)** |
+| paco_shop_06 | 파코 | 공방 | gentle | **paco_sfx_heoheo (허허.)** |
+| paco_shop_07 | 파코 | 공방 | default | **paco_sfx_haha (하하하하 (paco_05 앞))** |
+| paco_diner_01 | 파코 | 식당 | gentle | **paco_sfx_o (오!)** |
+| paco_diner_02 | 파코 | 식당 | thinking | **paco_sfx_eum2 (음… (2))** |
+| paco_diner_03 | 파코 | 식당 | default | **paco_sfx_hehe (흐흐 (paco_09 앞))** |
+| paco_lobby_01 | 파코 | 뽑기방 | surprised | **paco_sfx_eora (어라?)** |
+| paco_lobby_02 | 파코 | 뽑기방 | default | **paco_sfx_eottae (어때? (paco_03 앞))** |
+| paco_map_01 | 파코 | 마을 지도 | default | **paco_sfx_annyeong (안녕?)** |
+| paco_map_02 | 파코 | 마을 지도 | gentle | **paco_sfx_eo (어? (paco_01 앞))** |
+| paco_garden_01 | 파코 | 정원 | thinking | **paco_sfx_eum (음…)** |
+| paco_garden_02 | 파코 | 정원 | gentle | **paco_sfx_heoheo (허허.)** |
+| paco_myroom_01 | 파코 | 마이룸 + 노크 | gentle | **paco_sfx_annyeong2 (안녕? (2))** |
 | ethan_garden_01 | 에단 | 정원 | default | **ethan_05** |
-| ethan_garden_02 | 에단 | 정원 | thinking | — |
-| ethan_garden_03 | 에단 | 정원 | default | — |
-| ethan_garden_04 | 에단 | 정원 | happy | — |
-| ethan_garden_05 | 에단 | 정원 | shy | — |
-| ethan_garden_06 | 에단 | 정원 | thinking | — |
-| ethan_garden_07 | 에단 | 정원 | worried | — |
+| ethan_garden_02 | 에단 | 정원 | thinking | **ethan_sfx_eum2 (음… (2))** |
+| ethan_garden_03 | 에단 | 정원 | default | **ethan_sfx_eum (음…)** |
+| ethan_garden_04 | 에단 | 정원 | happy | **ethan_sfx_hehe (ㅎㅎ (ethan_08 앞))** |
+| ethan_garden_05 | 에단 | 정원 | shy | **ethan_sfx_eoseo2 (어서오세요. (2))** |
+| ethan_garden_06 | 에단 | 정원 | thinking | **ethan_sfx_eum3 (음… (3))** |
+| ethan_garden_07 | 에단 | 정원 | worried | **ethan_sfx_eoseo (어서오세요.)** |
+| ethan_diner_01 | 에단 | 식당 | default | **ethan_sfx_eoseo (어서오세요.)** |
+| ethan_diner_02 | 에단 | 식당 | shy | **ethan_sfx_a (아!)** |
+| ethan_lobby_01 | 에단 | 뽑기방 | surprised | **ethan_sfx_wa (와~)** |
+| ethan_lobby_02 | 에단 | 뽑기방 | thinking | **ethan_sfx_eum (음…)** |
+| ethan_map_01 | 에단 | 마을 지도 | happy | **ethan_sfx_wa3 (와… (ethan_09 앞))** |
+| ethan_map_02 | 에단 | 마을 지도 | default | **ethan_sfx_eora (어라?)** |
+| ethan_workshop_01 | 에단 | 공방 | surprised | **ethan_sfx_eora2 (어라? (2))** |
+| ethan_workshop_02 | 에단 | 공방 | thinking | **ethan_sfx_jamkkan (잠깐만요… (ethan_06 앞))** |
+| ethan_garden_08 | 에단 | 정원 | happy | **ethan_sfx_hehe (ㅎㅎ (ethan_08 앞))** |
+| ethan_myroom_01 | 에단 | 마이룸 + 노크 | shy | **ethan_sfx_eum3 (음… (3))** |
+
+**추가 효과음·감탄사 목록** (2026-12-21, `assets/voices/{npc}/{npc}_sfx_*.mp3`)
+
+| NPC | 음성 ID | 내용 | 출처 |
+| --- | --- | --- | --- |
+| 파코 | paco_sfx_eoseowa | 어서 와 (paco_01 앞) | paco_01.mp3 1.89–2.42s |
+| 리나 | rina_sfx_annyeong | 안녕! | rina_sfx_raw.wav 2.76–3.40s |
+| 리나 | rina_sfx_annyeong2 | 안녕! (2) | rina_sfx_raw.wav 5.11–5.60s |
+| 리나 | rina_sfx_hihi | 히히! | rina_sfx_raw.wav 14.36–15.12s |
+| 리나 | rina_sfx_hihi2 | 히히! (2) | rina_sfx_raw.wav 16.72–17.25s |
+| 리나 | rina_sfx_hihihi | 히히히! | rina_sfx_raw.wav 18.79–20.04s |
+| 리나 | rina_sfx_uwa | 우와! | rina_sfx_raw.wav 24.97–25.94s |
+| 리나 | rina_sfx_uwa2 | 우와! (2) | rina_sfx_raw.wav 29.80–30.34s |
+| 리나 | rina_sfx_eum | 음… | rina_sfx_raw.wav 38.30–39.37s |
+| 리나 | rina_sfx_eum2 | 음… (2) | rina_sfx_raw.wav 61.97–62.94s |
+| 리나 | rina_sfx_ei | 에이~ | rina_sfx_raw.wav 67.51–68.28s |
+| 리나 | rina_sfx_a | 아! | rina_sfx_raw.wav 77.05–77.51s |
+| 리나 | rina_sfx_eua | 으아! | rina_sfx_raw.wav 79.63–80.20s |
+| 리나 | rina_sfx_eua2 | 으아! (2) | rina_sfx_raw.wav 81.71–82.34s |
+| 리나 | rina_sfx_ok | 오케이 | rina_sfx_raw.wav 87.91–88.53s |
+| 리나 | rina_sfx_mwohae | 뭐해? | rina_sfx_raw.wav 102.56–103.24s |
+| 리나 | rina_sfx_gamsa | 감사합니다 | rina_sfx_raw.wav 110.15–111.29s |
+| 리나 | rina_sfx_eo | 어? (rina_01 앞) | rina_01.mp3 0.06–0.40s |
+| 리나 | rina_sfx_jjajan | 짜잔! (rina_02 앞) | rina_02.mp3 0.02–0.86s |
+| 리나 | rina_sfx_hehe | 헤헤 (rina_05 앞) | rina_05.mp3 0.08–0.94s |
+| 리나 | rina_sfx_danyeowasseo | 다녀왔어? (rina_07 앞) | rina_07.mp3 0.08–0.92s |
+| 파코 | paco_sfx_o | 오! | paco_sfx_raw.wav 4.73–5.42s |
+| 파코 | paco_sfx_o2 | 오! (2) | paco_sfx_raw.wav 9.17–9.38s |
+| 파코 | paco_sfx_eum | 음… | paco_sfx_raw.wav 11.64–12.26s |
+| 파코 | paco_sfx_eum2 | 음… (2) | paco_sfx_raw.wav 15.42–16.37s |
+| 파코 | paco_sfx_heoheo | 허허. | paco_sfx_raw.wav 23.70–24.65s |
+| 파코 | paco_sfx_eora | 어라? | paco_sfx_raw.wav 28.74–29.06s |
+| 파코 | paco_sfx_eora2 | 어라? (2) | paco_sfx_raw.wav 32.40–33.10s |
+| 파코 | paco_sfx_annyeong | 안녕? | paco_sfx_raw.wav 37.18–37.68s |
+| 파코 | paco_sfx_annyeong2 | 안녕? (2) | paco_sfx_raw.wav 40.11–40.52s |
+| 파코 | paco_sfx_eo | 어? (paco_01 앞) | paco_01.mp3 0.08–0.65s |
+| 파코 | paco_sfx_eottae | 어때? (paco_03 앞) | paco_03.mp3 0.09–0.62s |
+| 파코 | paco_sfx_haha | 하하하하 (paco_05 앞) | paco_05.mp3 0.09–1.27s |
+| 파코 | paco_sfx_daedan | 대단한데? (paco_07 앞) | paco_07.mp3 0.09–0.92s |
+| 파코 | paco_sfx_hehe | 흐흐 (paco_09 앞) | paco_09.mp3 0.08–0.55s |
+| 파코 | paco_sfx_ja | 자! (paco_10 앞) | paco_10.mp3 0.08–0.62s |
+| 에단 | ethan_sfx_a | 아! | ethan_sfx_raw.wav 7.46–7.74s |
+| 에단 | ethan_sfx_a2 | 아! (2) | ethan_sfx_raw.wav 10.62–10.89s |
+| 에단 | ethan_sfx_eum | 음… | ethan_sfx_raw.wav 13.58–14.74s |
+| 에단 | ethan_sfx_eum2 | 음… (2) | ethan_sfx_raw.wav 17.12–17.63s |
+| 에단 | ethan_sfx_wa | 와~ | ethan_sfx_raw.wav 22.06–22.96s |
+| 에단 | ethan_sfx_wa2 | 와~ (2) | ethan_sfx_raw.wav 26.93–27.60s |
+| 에단 | ethan_sfx_eora | 어라? | ethan_sfx_raw.wav 30.93–31.46s |
+| 에단 | ethan_sfx_eum3 | 음… (3) | ethan_sfx_raw.wav 34.32–34.99s |
+| 에단 | ethan_sfx_eora2 | 어라? (2) | ethan_sfx_raw.wav 35.13–35.70s |
+| 에단 | ethan_sfx_eoseo | 어서오세요. | ethan_sfx_raw.wav 40.87–41.73s |
+| 에단 | ethan_sfx_eoseo2 | 어서오세요. (2) | ethan_sfx_raw.wav 44.17–44.85s |
+| 에단 | ethan_sfx_annyeong | 안녕하세요! (ethan_01 앞) | ethan_01.mp3 0.09–0.90s |
+| 에단 | ethan_sfx_eora3 | 어라? (ethan_03 앞) | ethan_03.mp3 0.08–0.58s |
+| 에단 | ethan_sfx_jamkkan | 잠깐만요… (ethan_06 앞) | ethan_06.mp3 1.09–2.20s |
+| 에단 | ethan_sfx_hehe | ㅎㅎ (ethan_08 앞) | ethan_08.mp3 0.07–1.04s |
+| 에단 | ethan_sfx_wa3 | 와… (ethan_09 앞) | ethan_09.mp3 0.08–1.20s |
 
 대사 원문은 `js/encounter.js` 의 `ENTRIES`, 영어 번역은 `js/i18n-en.js` 의 `encounter` 구역에 있다.
 더빙을 늘리려면 ① 대사 원문을 녹음 대본과 똑같이 맞추고 ② `ENTRIES` 의 해당 줄에

@@ -49,7 +49,7 @@ async function listVoices() {
       continue;
     }
     for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-      const m = /^([a-z]+_\d{2})\.mp3$/i.exec(e.name);
+      const m = /^((?:rina|paco|ethan)_(?:\d{2}|sfx_[a-z0-9]+))\.mp3$/i.exec(e.name);
       if (!e.isDirectory() && m && m[1].split('_')[0].toLowerCase() === npc) out.push(m[1]);
     }
   }

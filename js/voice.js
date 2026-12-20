@@ -2,7 +2,8 @@
    js/voice.js — NPC 공용 단일 음성 재생기 (ClawVoice)
    ---------------------------------------------------------
    · 모든 NPC(리나·파코·에단) 음성은 이 재생기 하나만 쓴다.
-   · 음성 ID: rina_01~10 / paco_01~10 / ethan_01~10
+   · 음성 ID: rina_01~10 / paco_01~10 / ethan_01~10 (본편 더빙)
+     추가 효과음·감탄사: rina_sfx_* / paco_sfx_* / ethan_sfx_* (2026-12-21)
      파일 경로: assets/voices/{rina|paco|ethan}/{voiceId}.mp3
    · 파일이 아직 없으면(매니페스트에 없으면) 요청조차 하지 않고
      조용히 넘어가서 대사가 지연·오류 없이 진행된다.
@@ -14,7 +15,7 @@
   'use strict';
 
   var DEBOUNCE_MS = 150;
-  var ID_RE = /^(rina|paco|ethan)_\d{2}$/;
+  var ID_RE = /^(rina|paco|ethan)_(?:\d{2}|sfx_[a-z0-9]+)$/;
 
   var seq = 0;
   var timer = null;
