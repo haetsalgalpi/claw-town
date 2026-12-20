@@ -393,6 +393,8 @@
     Object.assign(S,next);
     updateWallet();
     updateCollectionBadges();
+    /* 🛡️ 뽑은 인형은 5초 디바운스를 기다리지 않고 바로 서버에 올린다 (기기 전환·앱 종료 직후 유실 방지) */
+    try { if (window.ClawCloud && window.ClawCloud.pushSave) window.ClawCloud.pushSave(); } catch(e){}
     if(unlocked) toast('숨겨진 칭호를 발견했어요!');
     shot.wins = wins;
     return shot;
@@ -2409,11 +2411,13 @@
     S.pity = 0; S.streak = 0;
     var saved = saveProfile();
     savePit(); updateWallet();
+    /* 🛡️ 방금 뽑은 인형은 5초 디바운스를 기다리지 않고 바로 서버에 올린다 */
+    var immediatePush = (saved && window.ClawCloud && window.ClawCloud.pushSave) ? window.ClawCloud.pushSave() : null;
     if(saved && firstDiscovery && window.ClawCloud){
       Collections.machines.forEach(function(group){
         if(group.claimTitle && group.members.includes(def.id) && Collections.progress(S,group,0).ready){
           /* 서버가 완성 기록(found)을 확인하고 전광판에 올릴 수 있도록 저장을 먼저 밀어 올린다 */
-          var pushed = window.ClawCloud.pushSave && window.ClawCloud.pushSave();
+          var pushed = immediatePush || (window.ClawCloud.pushSave && window.ClawCloud.pushSave());
           if(pushed && pushed.then){
             pushed.then(function(r){ if(r && r.ok) window.ClawCloud.postCollection(group.name); });
           } else if(window.ClawCloud.postCollection){
@@ -3659,6 +3663,7 @@
     changeCoins(gain, true);
     S.dollsSold += cnt;
     saveProfile(); updateWallet(); updateHud();
+    try { if (window.ClawCloud && window.ClawCloud.pushSave) window.ClawCloud.pushSave(); } catch(e){}
     toast(d.name + ' ' + cnt + '개 교환 · +' + gain + ' 코인' + (pay.bonus > 0 ? ' · ' + (pay.label || '✨ 가구 효과') + ' +' + pay.bonus : ''));
     renderDex();
   }
@@ -3680,6 +3685,7 @@
     changeCoins(total, true);
     S.dollsSold += count;
     saveProfile(); updateWallet(); updateHud();
+    try { if (window.ClawCloud && window.ClawCloud.pushSave) window.ClawCloud.pushSave(); } catch(e){}
     toast('인형 ' + count + '개 교환 · +' + total + ' 코인' + (bonus > 0 ? ' · ' + fxTag('03') + ' +' + bonus : ''));
     renderDex();
   }

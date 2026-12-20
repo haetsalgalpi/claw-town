@@ -18,7 +18,7 @@
   var OWNER_KEY = 'saveOwner';
   /* 계정에 종속된 로컬 저장 키 — 로그아웃하면 함께 비운다 */
   var ACCOUNT_KEYS = ['profile', 'myroom'];
-  var ACCOUNT_PREFIXES = ['pit:', 'refill:'];   /* 기계별 진행 중인 판·리필 시각 */
+  var ACCOUNT_PREFIXES = ['pit:', 'refill:', 'syncBase:', 'syncDirty:', 'syncAttempt:'];   /* 기계별 진행 중인 판·리필 시각 · 다기기 동기화 기준 */
   var sb = null;
   try {
     if (window.supabase && CFG.url && CFG.anonKey) {
@@ -31,6 +31,8 @@
   var me = Store.get(ACC_KEY, null);
   if (!(me && me.id && me.token)) me = null;
   if (me && !me.nickname) me.nickname = '';
+  /* 🔒 서버 save_seq(낙관적 동시성 제어). 아직 모르면 null → 첫 get_player/login 에서 채운다 */
+  if (me && (typeof me.save_seq !== 'number' || !isFinite(me.save_seq))) me.save_seq = null;
 
   /* ---------- 칭호 목록 (서버 화이트리스트와 같은 id) ----------
      category : collection(수집) | activity(활동) — 뒤에 다른 묶음을 붙이기 쉽게
@@ -226,6 +228,78 @@
   function markSynced(){
     syncedFor = me ? { id: me.id, token: me.token } : null;
   }
+  /* ---------- 🔒 낙관적 동시성 제어 (save_seq) ----------
+     서버 players.save_seq 는 save_player 성공·서버 지급 RPC 마다 1씩 커진다.
+     이 기기는 마지막으로 받은 번호(me.save_seq)를 기억했다가 p_base_seq 로 보내고,
+     서버 번호가 다르면(다른 기기가 먼저 저장) 서버가 덮어쓰지 않고 최신 상태를 돌려준다. */
+  var pushInFlight = null, pushQueued = false, changeGen = 0;
+  function baseSeqOf(account){
+    var a = account || me;
+    return (a && typeof a.save_seq === 'number' && isFinite(a.save_seq)) ? Math.floor(a.save_seq) : -1;
+  }
+  function setBaseSeq(seq){
+    if (!me || typeof seq !== 'number' || !isFinite(seq)) return;
+    me.save_seq = Math.floor(seq);
+    saveAcc();
+  }
+  function syncBaseKey(account){ return 'syncBase:' + (account && account.id); }
+  function dirtyKeyOf(account){ return 'syncDirty:' + (account && account.id); }
+  function attemptKeyOf(account){ return 'syncAttempt:' + (account && account.id); }
+  /* 마지막으로 서버와 맞춘 상태(기준점) — 충돌·복귀 때 '이 기기에서 바뀐 것'만 골라내는 데 쓴다 */
+  function saveSyncBase(account, state, seq){
+    try {
+      if (!account || !account.id) return;
+      var st = (state && typeof state === 'object') ? state : {};
+      var base = {
+        seq: (typeof seq === 'number' && isFinite(seq)) ? Math.floor(seq) : baseSeqOf(account),
+        game: (st.game && typeof st.game === 'object') ? st.game : {},
+        myroom: (st.myroom && typeof st.myroom === 'object') ? st.myroom : {}
+      };
+      Store.set(syncBaseKey(account), JSON.parse(JSON.stringify(base)));
+    } catch (e) {}
+  }
+  function loadSyncBase(account){
+    try {
+      var b = account && account.id ? Store.get(syncBaseKey(account), null) : null;
+      return (b && typeof b === 'object') ? b : null;
+    } catch (e) { return null; }
+  }
+  function setDirty(on){
+    try {
+      if (!me || !me.id) return;
+      if (on) Store.set(dirtyKeyOf(me), 1); else Store.del(dirtyKeyOf(me));
+    } catch (e) {}
+  }
+  function isDirty(account){
+    try { return !!(account && account.id && Store.get(dirtyKeyOf(account), 0)); } catch (e) { return false; }
+  }
+  /* 이 기기가 올리려던 세이브의 지문 — 페이지가 닫혀 응답을 못 받은 사이
+     그 저장이 서버에 이미 반영됐는지 가늠하는 용도(중복 가산 방지) */
+  function stateFingerprint(state){
+    try {
+      var g = (state && typeof state.game === 'object' && state.game) || {};
+      var w = (g.workshop && typeof g.workshop === 'object') ? g.workshop : {};
+      var gd = (g.garden && typeof g.garden === 'object') ? g.garden : {};
+      var s = JSON.stringify({
+        got: g.got || {}, aw: g.awakening || {},
+        ws: { r: w.revision || 0, p: w.plans || {}, s: w.stock || {}, c: w.crafted || {} },
+        gd: { r: gd.revision || 0, p: gd.plots || [] },
+        tries: g.tries || 0, sold: g.dollsSold || 0
+      });
+      var h = 5381;
+      for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+      return s.length + ':' + h;
+    } catch (e) { return ''; }
+  }
+  function saveAttempt(account, seq, state){
+    try { if (account && account.id) Store.set(attemptKeyOf(account), { seq: baseSeqOf(account), fp: stateFingerprint(state) }); } catch (e) {}
+  }
+  function loadAttempt(account){
+    try { var a = account && account.id ? Store.get(attemptKeyOf(account), null) : null; return (a && typeof a === 'object') ? a : null; } catch (e) { return null; }
+  }
+  function clearAttempt(account){
+    try { if (account && account.id) Store.del(attemptKeyOf(account)); } catch (e) {}
+  }
   /* 🗓️ 매일 가구 효과 생산 우편 — 서버가 오늘 몫을 아직 안 만들었으면 한 통 만든다.
      실패해도 로그인·동기화를 막지 않는다(서버 함수가 없는 옛 DB여도 그대로 둔다). */
   function ensureDailyMail(){
@@ -240,6 +314,7 @@
     syncedFor = null;
     baselineTry = null;
     pendingSave = false;
+    pushQueued = false;
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
   }
   /* 이 기기에 계정이 남아 있으면(다시 방문) 이 기기 세이브가 곧 그 계정의 세이브다.
@@ -266,6 +341,7 @@
     if (!me) return Promise.resolve();
     /* 아직 이 계정의 서버 상태를 이 기기에 적용하지 않았다면 올리지 않는다 */
     if (!saveAllowed()) return Promise.resolve({ ok:false, skipped:'waiting-restore' });
+    if (pushInFlight) { pushQueued = true; return pushInFlight; }
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
     /* 이 기기에 세이브 자체가 없으면(로그아웃 직후 등) 빈 지갑을 올리지 않는다.
        빈 상태로 로그인한 계정처럼 저장소에 아직 세이브가 없을 때는, 게임 메모리 사본을
@@ -291,21 +367,88 @@
     var st = snapshot();
     var coins = (st.game && typeof st.game.coins === 'number') ? st.game.coins : 0;
     var tickets = (st.game && typeof st.game.tickets === 'number') ? st.game.tickets : 0;
-    return rpc('save_player', {
+    var baseSeq = baseSeqOf(account);
+    var gen = changeGen;
+    saveAttempt(account, baseSeq, st);
+    pushInFlight = rpc('save_player', {
       p_player_id: me.id, p_secret: me.token,
-      p_coins: coins, p_tickets: tickets, p_state: st
+      p_coins: coins, p_tickets: tickets, p_state: st,
+      p_base_seq: baseSeq
     }).then(function(r){
-      /* 서버가 받아 준 저장만 '올릴 것 없음'으로 친다 — 실패하면 다음 복귀 때 다시 올린다 */
-      if (r && r.ok) pendingSave = false;
-      if (me === account && r && r.ok && r.player) {
-        me.nickname = r.player.nickname || me.nickname;
-        me.title_id = r.player.title_id;
-        me.title_badge = r.player.title_badge;
-        saveAcc();
-        adoptServerGrants(r.player);
+      if (me !== account) return r;
+      if (r && r.ok) {
+        clearAttempt(account);
+        /* 응답을 받은 뒤 이 기기에서 또 바뀌었으면 '올릴 것 없음'으로 치지 않는다 */
+        if (changeGen === gen) pendingSave = false; else pushQueued = true;
+        if (r.player) {
+          me.nickname = r.player.nickname || me.nickname;
+          me.title_id = r.player.title_id;
+          me.title_badge = r.player.title_badge;
+          if (typeof r.player.save_seq === 'number') me.save_seq = Math.floor(r.player.save_seq);
+          saveAcc();
+          adoptServerGrants(r.player);
+          saveSyncBase(account, r.player.state || {}, me.save_seq);
+        } else if (typeof r.save_seq === 'number') {
+          setBaseSeq(r.save_seq);
+        }
+        if (changeGen === gen) setDirty(false);
+      } else if (r && r.conflict) {
+        clearAttempt(account);
+        /* 다른 기기가 먼저 저장했다 — 서버 최신 상태를 받아들이고, 이 기기에서 새로 얻은 것만 얹는다 */
+        var rebased = handleConflict(r, account);
+        if (rebased && rebased.localGains) pushQueued = true;
+      }
+      return r;
+    }).catch(function(){
+      return { ok:false, error:'서버에 연결하지 못했어요 · 잠시 후 다시 시도해 주세요' };
+    }).then(function(r){
+      pushInFlight = null;
+      if (pushQueued && me === account) {
+        pushQueued = false;
+        if (pendingSave) return pushSave();
       }
       return r;
     });
+    return pushInFlight;
+  }
+  /* 충돌(save_seq 불일치) 응답 처리 — 서버 최신 상태로 이 기기를 맞추고,
+     기준점(syncBase) 대비 이 기기에서 바뀜한 것(뽑은 도안·인형·재료·코인 증감)을 3-way 델타로 얹는다.
+     얹을 것이 있으면 그 상태를 새 save_seq 위에서 다시 올리도록 localGains:true 를 돌려준다. */
+  function handleConflict(r, account){
+    if (me !== account) return null;
+    var player = r.player || {};
+    var state = (player.state && typeof player.state === 'object') ? player.state : {};
+    var serverSeq = (typeof r.server_seq === 'number') ? Math.floor(r.server_seq)
+      : (typeof player.save_seq === 'number' ? Math.floor(player.save_seq) : 0);
+    var serverFp = stateFingerprint(state);
+    var attempt = loadAttempt(account);
+    var base = loadSyncBase(account);
+    /* 응답이 유실된 사이 이 기기의 저장이 이미 서버에 반영됐으면 델타를 다시 더하지 않는다 */
+    var alreadyApplied = !!(attempt && attempt.fp && attempt.fp === serverFp &&
+      typeof attempt.seq === 'number' && serverSeq > attempt.seq);
+    var res = applyCloudState(state, cloudWallet(player, state), {
+      rebase: (!alreadyApplied && base) ? { game: base.game || {}, myroom: base.myroom || {} } : null
+    });
+    if (alreadyApplied) res = { applied: res.applied, walletUp: res.walletUp, localGains: false };
+    me.save_seq = serverSeq;
+    if (typeof r.coupons_used === 'number') me.coupons_used = r.coupons_used;
+    if (player.nickname) me.nickname = player.nickname;
+    if ('title_id' in player) me.title_id = player.title_id || null;
+    if ('title_badge' in player) me.title_badge = player.title_badge || null;
+    saveAcc();
+    saveSyncBase(account, state, me.save_seq);
+    lastRefreshAt = Date.now();
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    if (res.localGains) {
+      pendingSave = true;
+      setDirty(true);
+    } else {
+      pendingSave = false;
+      setDirty(false);
+    }
+    emit();
+    ensureDailyMail();
+    return res;
   }
   /* 서버가 확정한 우편 보상(코인·티켓·특수 재화)을 이 기기에 적어 둔다.
      저장 응답이 방금 올린 값보다 크다면, 이 기기가 아직 못 받은 우편 보상이 있었다는 뜻이다.
@@ -360,6 +503,9 @@
   function saveSoon(){
     if (!me || !saveAllowed()) return;
     pendingSave = true;
+    changeGen++;
+    /* 페이지가 곧 닫혀도 '아직 못 올린 변경' 표시는 남긴다 — 다음에 열 때 서버 상태와 합치기 위해 */
+    setDirty(true);
     if (saveTimer) return;
     saveTimer = setTimeout(function(){ saveTimer = null; pushSave(); }, 5000);
   }
@@ -556,18 +702,149 @@
       game[k] = Math.max(a === null ? 0 : a, b === null ? 0 : b);
     });
   }
+  /* ---------- 3-way 델타 병합 (충돌·탭 복귀용) ----------
+     기준점(base = 마지막 동기화 때 서버 상태) 대비 이 기기에서 바뀐 값만 서버 최신 상태에 얹는다.
+     · 뽑은 도안·인형(got·workshop.plans), 재료, 코인·티켓의 증감은 그대로 반영
+     · 도감·제작 기록·히든 칭호는 합집합
+     · 옛 기기의 덮어쓰기(다른 기기 진행 유실) 없이 두 기기의 진행을 모두 살린다 */
+  function objOnly(v){ return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; }
+  function intN(v, d){ v = Number(v); return isFinite(v) ? Math.floor(v) : (d || 0); }
+  function cloneJ(v){ try { return JSON.parse(JSON.stringify(v)); } catch(e){ return (v && typeof v === 'object') ? Object.assign({}, v) : v; } }
+  function addDeltaMap(srvMap, localMap, baseMap){
+    var out = Object.assign({}, objOnly(srvMap));
+    var l = objOnly(localMap), b = objOnly(baseMap), changed = false;
+    Object.keys(l).forEach(function(k){
+      var lv = Number(l[k]);
+      if (!isFinite(lv)) return;
+      var bv = Number(b[k]); if (!isFinite(bv)) bv = 0;
+      var d = lv - bv;
+      if (!d) return;
+      var sv = Number(out[k]); if (!isFinite(sv)) sv = 0;
+      var nv = Math.max(0, Math.floor(sv + d));
+      if (nv !== sv || !(k in out)) { if (nv !== 0 || (k in out)) { out[k] = nv; changed = true; } }
+    });
+    return { map: out, changed: changed };
+  }
+  function unionTruthy(srv, local){
+    var out = Object.assign({}, objOnly(srv)), changed = false;
+    var l = objOnly(local);
+    Object.keys(l).forEach(function(k){
+      if (l[k] && !out[k]) { out[k] = l[k]; changed = true; }
+    });
+    return { map: out, changed: changed };
+  }
+  var DELTA_STATS = ['coinsEarned','coinsSpent','pulls','wins','tries',
+    'shiftsCompleted','sandwichShifts','sandwichOrders','sandwichPlays','dollsSold','potatoTotal'];
+  function mergeGardenDelta(prev, srv, base){
+    var l = objOnly(prev), s = objOnly(srv);
+    if (!Object.keys(l).length) return { garden: s, changed: false };
+    if (!Object.keys(s).length) return { garden: l, changed: true };
+    var newer = intN(l.revision) > intN(s.revision) ? l : s;
+    var out = cloneJ(newer);
+    /* 도감 — 식물별 수확 횟수 큰 값 */
+    var dexOut = Object.assign({}, objOnly(s.dex));
+    Object.keys(objOnly(l.dex)).forEach(function(k){ dexOut[k] = Math.max(intN(dexOut[k]), intN(l.dex[k])); });
+    out.dex = dexOut;
+    /* 물뿌리개·해금한 밭·누적 수확은 줄지 않는다 */
+    ['can','unlocked','harvests','planted'].forEach(function(k){ out[k] = Math.max(intN(s[k]), intN(l[k])); });
+    /* 발견 시각 — 더 이른 시각 */
+    var disc = Object.assign({}, objOnly(s.discoveredAt));
+    Object.keys(objOnly(l.discoveredAt)).forEach(function(k){ var lv = intN(l.discoveredAt[k]); if (!disc[k] || (lv && lv < disc[k])) disc[k] = lv; });
+    if (Object.keys(disc).length) out.discoveredAt = disc;
+    /* 도감 보상·칭호 기록은 합집합 */
+    ['dexRewards','titleEarned'].forEach(function(f){
+      var u = Object.assign({}, objOnly(s[f]));
+      Object.keys(objOnly(l[f])).forEach(function(k){ if (l[f][k] && !u[k]) u[k] = l[f][k]; });
+      out[f] = u;
+    });
+    out.revision = Math.max(intN(s.revision), intN(l.revision));
+    out.v = Math.max(intN(s.v), intN(l.v)) || out.v;
+    var changed = JSON.stringify(out) !== JSON.stringify(s);
+    return { garden: out, changed: changed };
+  }
+  function mergeMyroomDelta(prev, srv, base){
+    var l = objOnly(prev), s = objOnly(srv), b = objOnly(base);
+    var out = cloneJ(s);
+    /* 소유 가구는 합집합 */
+    var owned = Object.assign({}, objOnly(s.owned));
+    Object.keys(objOnly(l.owned)).forEach(function(k){ if (l.owned[k] && !owned[k]) owned[k] = l.owned[k]; });
+    out.owned = owned;
+    /* 배치·진열은 기준에서 이 기기가 바꿨고 서버는 그대로일 때만 이 기기 것을 쓴다 */
+    var lChanged = JSON.stringify({ layout:l.layout, plush:l.plush }) !== JSON.stringify({ layout:b.layout, plush:b.plush });
+    var sChanged = JSON.stringify({ layout:s.layout, plush:s.plush }) !== JSON.stringify({ layout:b.layout, plush:b.plush });
+    if (lChanged && !sChanged) {
+      if (l.layout) out.layout = cloneJ(l.layout);
+      if (l.plush) out.plush = cloneJ(l.plush);
+      if (l.partner) out.partner = l.partner;
+    }
+    if (Array.isArray(l.effectSlots) && !Array.isArray(s.effectSlots)) out.effectSlots = l.effectSlots.slice();
+    out.unlockedEffectSlots = Math.max(3, Math.min(5, Math.max(intN(s.unlockedEffectSlots), intN(l.unlockedEffectSlots)) || 3));
+    var changed = JSON.stringify(out) !== JSON.stringify(s);
+    return { room: out, changed: changed };
+  }
+  function mergeLocalDelta(prev, srv, base, srvCoins, srvTickets){
+    if (!prev || !srv || !base) return false;
+    var changed = false, r;
+    /* 코인·티켓 — 기준 대비 이 기기의 증감(알바·수확 수입 / 구매·소비)을 반영 */
+    var dCoins = intN(prev.coins) - intN(base.coins);
+    if (dCoins) { var nc = Math.max(0, srvCoins + dCoins); if (nc !== intN(srv.coins)) { srv.coins = nc; changed = true; } }
+    else if (intN(srv.coins) !== srvCoins) { srv.coins = srvCoins; }
+    var dTickets = intN(prev.tickets) - intN(base.tickets);
+    if (dTickets) { var nt = Math.max(0, srvTickets + dTickets); if (nt !== intN(srv.tickets)) { srv.tickets = nt; changed = true; } }
+    else if (intN(srv.tickets) !== srvTickets) { srv.tickets = srvTickets; }
+    /* 도감·수집·우편 칭호 — 합집합 */
+    ['found','collectionCompleted','collectionClaims','mailTitles'].forEach(function(f){
+      r = unionTruthy(srv[f], prev[f]); srv[f] = r.map; changed = changed || r.changed;
+    });
+    /* 인형 보유량 — 기준 대비 증감 (뽑기 +, 도감 교환 -) */
+    r = addDeltaMap(srv.got, prev.got, base.got); srv.got = r.map; changed = changed || r.changed;
+    /* 인형 각성 */
+    r = addDeltaMap(srv.awakening, prev.awakening, base.awakening); srv.awakening = r.map; changed = changed || r.changed;
+    /* 누적 통계 */
+    DELTA_STATS.forEach(function(k){
+      var d = intN(prev[k]) - intN(base[k]);
+      if (!d) return;
+      var cur = intN(srv[k]);
+      var nv = Math.max(0, cur + d);
+      if (nv !== cur || typeof srv[k] !== 'number') { srv[k] = nv; changed = true; }
+    });
+    /* 파코의 공방 — 도안·재료 증감, 제작 기록 합집합 */
+    var lw = objOnly(prev.workshop), bw = objOnly(base.workshop), sw = objOnly(srv.workshop);
+    if (Object.keys(lw).length) {
+      var wsOut = Object.assign({}, sw);
+      r = addDeltaMap(sw.plans, lw.plans, bw.plans); wsOut.plans = r.map; changed = changed || r.changed;
+      r = addDeltaMap(sw.stock, lw.stock, bw.stock); wsOut.stock = r.map; changed = changed || r.changed;
+      r = unionTruthy(sw.crafted, lw.crafted); wsOut.crafted = r.map; changed = changed || r.changed;
+      wsOut.revision = Math.max(intN(sw.revision), intN(lw.revision));
+      wsOut.gift = Math.max(intN(sw.gift, -1), intN(lw.gift, -1));
+      /* 구매 한도(materialPurchases·recommendPurchases)는 서버 기록이 정본 */
+      srv.workshop = wsOut;
+    }
+    /* 마법의 정원 */
+    if (srv.garden || prev.garden) {
+      var gd = mergeGardenDelta(prev.garden, srv.garden, base.garden);
+      srv.garden = gd.garden; changed = changed || gd.changed;
+    }
+    /* 히든 칭호 — 합집합 */
+    var ht = mergeHiddenTitles(prev.hiddenTitles, srv.hiddenTitles);
+    if (JSON.stringify(ht) !== JSON.stringify(srv.hiddenTitles)) { srv.hiddenTitles = ht; changed = true; }
+    return changed;
+  }
   /* 계정 상태를 이 기기에 적용한다.
      지갑(코인·티켓)은 **서버 값이 정본**이다. 기기 캐시가 더 크다고 그 값을 되살리면,
      다른 기기에서 코인을 쓴 결과가 이 기기의 옛 코인으로 덮어써지기 때문이다.
      applied    : 적용했는지
      walletUp   : 첫 연동(mergeLocal)에서 이 기기 지갑이 더 커 계정보다 올라간 경우 (바로 서버에 올릴 때)
+     localGains : rebase 로 이 기기의 새 진행(도안·인형 등)을 서버 상태에 얹은 경우 (바로 서버에 올릴 때)
      opts.foreignOwner : 이 기기 세이브가 **다른 계정** 것이다 → 지갑 병합·끌어올리기를 전부 건너뛰고
                          계정 값만 쓴다. (남은 이전 계정의 코인·티켓이 새 계정을 덮어쓰는 사고 차단)
-     opts.mergeLocal   : 계정에 아직 기록이 없는 첫 연동에서만 — 기기 진행도와 겹쳐 올린다 */
+     opts.mergeLocal   : 계정에 아직 기록이 없는 첫 연동에서만 — 기기 진행도와 겹쳐 올린다
+     opts.rebase       : {game, myroom} 기준점 — 이 기기에서 바뀐 것만 골라 서버 상태에 얹는다 */
   function applyCloudState(state, cloud, opts){
-    var applied = false, walletUp = false;
-    var trustLocal = !(opts && opts.foreignOwner);
-    if (!state || typeof state !== 'object') return { applied:false, walletUp:false };
+    opts = opts || {};
+    var applied = false, walletUp = false, localGains = false;
+    var trustLocal = !opts.foreignOwner;
+    if (!state || typeof state !== 'object') return { applied:false, walletUp:false, localGains:false };
     if (state.game && typeof state.game === 'object' && Object.keys(state.game).length) {
       var prev = trustLocal ? (Store.get('profile',null) || {}) : {};
       var guest = prev.wishGuest;
@@ -581,13 +858,16 @@
       if (!game.vouchers && prev.vouchers) game.vouchers = prev.vouchers;
       var cloudCoins = Math.max(walletNum(state.game.coins), walletNum(cloud && cloud.coins));
       var cloudTickets = Math.max(walletNum(state.game.tickets), walletNum(cloud && cloud.tickets));
-      if (opts && opts.mergeLocal && trustLocal && !pristineGuestSave(prev)) {
+      if (opts.mergeLocal && trustLocal && !pristineGuestSave(prev)) {
         game.coins = Math.max(walletNum(prev.coins), cloudCoins);
         game.tickets = Math.max(walletNum(prev.tickets), cloudTickets);
         walletUp = game.coins > cloudCoins || game.tickets > cloudTickets;
       } else {
         game.coins = cloudCoins;
         game.tickets = cloudTickets;
+      }
+      if (opts.rebase && trustLocal) {
+        if (mergeLocalDelta(prev, game, opts.rebase.game || {}, cloudCoins, cloudTickets)) localGains = true;
       }
       if (trustLocal) {
         game.hiddenTitles = mergeHiddenTitles(prev.hiddenTitles, game.hiddenTitles);
@@ -598,9 +878,9 @@
       origSet('profile', game); applied = true;
     }
     if (state.myroom && typeof state.myroom === 'object' && Object.keys(state.myroom).length) {
+      var roomOut = state.myroom;
       /* ✨ 가구 효과 슬롯 — 계정 세이브가 아직 이 필드를 모르는 옛 저장이면, 이 기기의
          장착을 지우지 않고 실어 둔다(바로 다음 저장에서 계정에 올라간다). */
-      var roomOut = state.myroom;
       if (!Array.isArray(roomOut.effectSlots)) {
         var localRoom = Store.get('myroom', null);
         if (localRoom && Array.isArray(localRoom.effectSlots)) {
@@ -608,15 +888,23 @@
             unlockedEffectSlots: localRoom.unlockedEffectSlots || 3 });
         }
       }
+      if (opts.rebase && trustLocal) {
+        var mr = mergeMyroomDelta(Store.get('myroom', null), roomOut, opts.rebase.myroom || {});
+        roomOut = mr.room;
+        if (mr.changed) localGains = true;
+      }
       origSet('myroom', roomOut); applied = true;
     }
     if (applied) reseedModules();
-    return { applied: applied, walletUp: walletUp };
+    return { applied: applied, walletUp: walletUp, localGains: localGains };
   }
 
   /* ---------- 서버 최신 상태로 다시 맞추기 ----------
      앱을 새로 열거나 탭·앱으로 돌아오면 서버가 확정한 상태를 받아 이 기기를 맞춘다.
-     (다른 기기에서 쓴 코인·해금한 히든 칭호가 이 기기의 옛 캐시로 남거나 되살아나는 문제) */
+     · 먼저 get_player 로 서버 save_seq 를 확인한다.
+     · 이 기기에 아직 못 올린 변경(pendingSave·dirty)이나 기준점 대비 바뀜이 있으면
+       서버 최신 상태에 3-way 델타로 합치고, 합칠 것이 있으면 새 save_seq 위에서 다시 올린다.
+     · 다른 기기가 저장하지 않았으면(seq 같음) 이 기기 변경이 그대로 올라간다. */
   var refreshInFlight = null;
   var lastRefreshAt = 0;
   var REFRESH_MIN_GAP = 5000;       /* 탭을 오갈 때마다 서버를 부르지 않게 */
@@ -629,42 +917,60 @@
       return !!(phase && phase !== 'idle');
     } catch (e) { return false; }
   }
-  /* 서버에서 get_player 로 받아 이 기기를 서버 상태에 맞춘다.
-     · 이 기기에 아직 못 올린 변경이 있으면 먼저 올리고, 그것이 서버에 닿지 않았으면
-       (오프라인) 서버 값으로 덮지 않고 이 기기 세이브로 계속 놀게 둔다.
-     · 서버 지갑(coins·tickets)·state 가 정본이다. */
   function refreshFromServer(opts){
     opts = opts || {};
     if (deletePending || !me || !me.id || !me.token) return Promise.resolve(null);
     if (!sb) { markSynced(); return Promise.resolve(null); }
     if (refreshInFlight) return refreshInFlight;
     var account = me;
-    var pre = (pendingSave && saveAllowed()) ? pushSave() : Promise.resolve({ ok:true });
-    refreshInFlight = Promise.resolve(pre).then(function(pushed){
-      if (me !== account) return null;
-      if (pushed && pushed.ok === false && !pushed.skipped) return null;
-      if (opts.boot && pendingSave) return null;   /* 부팅 직후 이미 새로 바뀐 내용은 덮지 않는다 */
-      return rpc('get_player', { p_player_id: account.id, p_secret: account.token });
-    }).then(function(r){
+    var needPush = false;
+    refreshInFlight = rpc('get_player', { p_player_id: account.id, p_secret: account.token }).then(function(r){
       if (deletePending || me !== account) return null;
       if (!r || r.ok === false) { markSynced(); return null; }  /* 서버에 못 물었으면 이 기기 세이브로 계속 */
       var player = r.player || {};
       var state = (player.state && typeof player.state === 'object') ? player.state : {};
-      applyCloudState(state, cloudWallet(player, state), {});
+      var serverSeq = (typeof player.save_seq === 'number') ? Math.floor(player.save_seq) : 0;
+      var localSeq = baseSeqOf(account);
+      var base = loadSyncBase(account);
+      var hadPending = pendingSave;
+      var hadChanges = pendingSave || isDirty(account);
+      /* 기준점이 없는 첫 동기화인데 다른 기기가 저장하지 않았으면(seq 같음) 이 기기 상태를 그대로 올려도 안전 */
+      if (!base && hadChanges && serverSeq === localSeq) {
+        markSynced();
+        return pushSave().then(function(pushed){
+          if (me === account) { lastRefreshAt = Date.now(); emit(); ensureDailyMail(); }
+          return pushed || r;
+        });
+      }
+      var attempt = loadAttempt(account);
+      var serverFp = stateFingerprint(state);
+      var alreadyApplied = !!(attempt && attempt.fp && attempt.fp === serverFp &&
+        typeof attempt.seq === 'number' && serverSeq > attempt.seq);
+      var res = applyCloudState(state, cloudWallet(player, state), {
+        rebase: (!alreadyApplied && base) ? { game: base.game || {}, myroom: base.myroom || {} } : null
+      });
+      if (alreadyApplied) { res = { applied: res.applied, walletUp: res.walletUp, localGains: false }; clearAttempt(account); }
+      me.save_seq = serverSeq;
       if (typeof r.coupons_used === 'number') me.coupons_used = r.coupons_used;
       if (player.nickname) me.nickname = player.nickname;
       if ('title_id' in player) me.title_id = player.title_id || null;
       if ('title_badge' in player) me.title_badge = player.title_badge || null;
       saveAcc();
-      pendingSave = false;
+      saveSyncBase(account, state, serverSeq);
       if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
       markSynced();
       lastRefreshAt = Date.now();
+      if (res.localGains) {
+        pendingSave = true; setDirty(true); needPush = true;
+      } else {
+        pendingSave = false; setDirty(false);
+      }
       emit();
       ensureDailyMail();
       return r;
     }).catch(function(){ markSynced(); return null; }).then(function(out){
       refreshInFlight = null;
+      if (needPush && me === account) { pushSave(); }
       return out;
     });
     return refreshInFlight;
@@ -768,12 +1074,15 @@
       me = {
         id: r.player_id, token: r.session_token,
         nickname: r.player.nickname, title_id: r.player.title_id,
-        title_badge: r.player.title_badge, coupons_used: r.coupons_used || 0
+        title_badge: r.player.title_badge, coupons_used: r.coupons_used || 0,
+        save_seq: (typeof r.player.save_seq === 'number') ? Math.floor(r.player.save_seq) : 0
       };
       restoreReferrer(me, r.player);
       saveAcc();
       markSynced();          /* 이 기기 상태를 그대로 올려 만든 계정이다 */
       setLocalOwner(me.id);  /* 이 기기 세이브는 이제 이 계정 것이다 */
+      saveSyncBase(me, r.player.state || st, me.save_seq);
+      setDirty(false);
       window.ResidentTour.start(st.game.residentTour);
       emit();
       return { ok:true, player: r.player };
@@ -794,7 +1103,8 @@
       me = {
         id: r.player_id, token: r.session_token,
         nickname: r.player.nickname, title_id: r.player.title_id,
-        title_badge: r.player.title_badge, coupons_used: r.coupons_used || 0
+        title_badge: r.player.title_badge, coupons_used: r.coupons_used || 0,
+        save_seq: (typeof r.player.save_seq === 'number') ? Math.floor(r.player.save_seq) : 0
       };
       restoreReferrer(me, r.player);
       saveAcc();
@@ -845,6 +1155,7 @@
       if (!state.game?.workshop && !state.game?.residentTour && cloudDolls === 0 && !roomHasContent(state.myroom) && localDolls > 0) {
         if (liftLocalWallet(wallet)) reseedModules();
         markSynced();
+        saveSyncBase(me, state, me.save_seq);
         emit();
         return pushSave().then(function(){ ensureDailyMail(); return { ok:true, pushed:true }; });
       }
@@ -855,12 +1166,15 @@
         liftLocalWallet(wallet);
         reseedModules();
         markSynced();
+        saveSyncBase(me, state, me.save_seq);
         emit();
         ensureDailyMail();
         return pushSave().then(function(){ return { ok:true, pushed:true, keptRoom:true }; });
       }
       var res = applyCloudState(state, wallet, { foreignOwner: foreign, mergeLocal: firstLink });
       markSynced();          /* 복원 완료 — 이제부터 이 기기의 저장은 정상 반영 */
+      saveSyncBase(me, state, me.save_seq);
+      setDirty(false);
       emit();
       ensureDailyMail();
       /* 기기 쪽 코인·티켓이 계정보다 많아 합쳐 올렸다면 서버에도 바로 반영한다 */
@@ -1929,6 +2243,8 @@
     if ('referrer_nickname' in player) restoreReferrer(me, player);
     if ('title_id' in player) me.title_id = player.title_id || null;
     if ('title_badge' in player) me.title_badge = player.title_badge || null;
+    /* 🔒 서버 지급 RPC 가 save_seq 를 올렸을 수 있다 — 다음 저장이 충돌하지 않게 바로 받아 둔다 */
+    if (typeof player.save_seq === 'number' && isFinite(player.save_seq)) me.save_seq = Math.floor(player.save_seq);
     saveAcc();
     renderTopbar();
     emit();
@@ -2331,6 +2647,10 @@
     applyPlayer: applyPlayer,
     titleById: titleById,
     saveSoon: saveSoon, pushSave: pushSave,
+    /* 서버 지급 RPC 응답의 save_seq 를 받아 두는 헬퍼(소원의 분수 등) */
+    adoptSeq: function(seq){ setBaseSeq(seq); },
+    /* 현재 이 기기가 알고 있는 서버 save_seq (검증·디버깅용) */
+    saveSeq: function(){ return baseSeqOf(me); },
     /* 서버 최신 상태로 다시 맞추기 (탭 복귀·테스트·디버깅) */
     refresh: refreshFromServer,
     postCollection: function(name){

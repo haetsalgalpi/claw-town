@@ -78,6 +78,9 @@
     Object.assign(game.state, next);
     if (gains.furniture) reconcile();
     game.refreshWallet();
+    /* 🛡️ 도안 뽑기·교환·제작 결과는 5초 디바운스를 기다리지 않고 바로 서버에 올린다.
+       기기를 바로 바꾸거나 앱을 닫아도 방금 얻은 도안·가구가 사라지지 않게. */
+    try { if (window.ClawCloud && window.ClawCloud.pushSave) window.ClawCloud.pushSave(); } catch (e) {}
     return gains;
   }
   const labels = { ...C.names, coins: '코인' };

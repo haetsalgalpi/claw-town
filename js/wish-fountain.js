@@ -157,6 +157,8 @@
   }
   function storeResponse(r,account){
     if(!r || !r.state || typeof r.state!=='object') return null;
+    /* 🔒 서버가 소원 지급과 함께 올린 save_seq 를 받아 둔다 — 다음 저장이 충돌하지 않게 */
+    if(account && typeof r.save_seq === 'number' && window.ClawCloud && window.ClawCloud.adoptSeq) window.ClawCloud.adoptSeq(r.save_seq);
     var updated=Data.normalize(r.state);
     if(!updated || !game().applyWishState(updated,account)) return null;
     if(account && Number.isFinite(r.serverNow)) clockOffset=r.serverNow-Date.now();

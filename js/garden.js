@@ -893,6 +893,8 @@
       say('수확을 저장하지 못했어요. 다시 접속해 주세요.');
       return null;
     }
+    /* 🛡️ 수확으로 얻은 재료·도감 기록은 바로 서버에 올린다 */
+    try { if (window.ClawCloud && window.ClawCloud.pushSave) window.ClawCloud.pushSave(); } catch (e) {}
     lastSig = '';
     render();
     var parts = [];
