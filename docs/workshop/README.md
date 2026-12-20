@@ -36,4 +36,5 @@ seasons에 중복되지 않는 id와 set 참조, 한국 시간 시작·종료(�
 - 파코는 리나와 대화창을 공유한다. 각 대사는 [표정, 문장, 선택 음성 경로]로 관리한다. 계정 프로필 paco.events에 대기 및 완료 기록을 저장하며 시즌 이벤트 키에는 시즌 ID가 포함된다. 가족사진은 보상과 기록이 없다.
 - 기존 도감 업적은 새로 기준을 넘을 때만 발생한다. 이전 분해 이력이 없는 프로필은 업데이트 후 첫 분해부터 기록한다.
 - node scripts/test-paco.cjs로 동시 달성, 도감, 시즌, 계정 전환을 확인한다. 화면 예시는 [모바일](paco390.webp)과 [PC](paco1280.webp)를 참고한다.
+- 공방 가족사진을 누르면 나오는 사진 대사 7종은 최근 3건(`window = min(3, memories.length - 1)`)과 겹치지 않게 뽑는다. 최근 인덱스 배열은 브라우저 `localStorage`의 `claw_paco_recent_photos`에 남아 새로고침 뒤에도 이어지고, 저장소를 쓸 수 없으면 메모리 배열만으로 같은 규칙을 지킨다(대화가 열리지 않은 클릭은 기록하지 않는다). `node scripts/test-paco-photo.cjs`와 `python3 scripts/check_paco_photo_dedup.py [live]`로 확인한다.
 - SECRET 전용 가구 이미지와 최종 등급 배정은 확인이 필요하다.

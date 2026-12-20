@@ -124,6 +124,42 @@
       if (!game.writeProfile()) game.toast('대화 기록을 저장하지 못했어요.');
     });
   }
+  /* 🖼️ 공방 사진 대사 — 최근 window 건과 같은 대사는 연달아 나오지 않게 뽑는다.
+     window = min(3, memories.length - 1): 마지막 3회에 나온 인덱스는 후보에서 뺀다.
+     새로고침 뒤에도 이어지도록 localStorage 에 남기고, 저장소를 쓸 수 없으면
+     (사생활 보호 모드·용량 초과 등) 메모리 배열만으로 같은 규칙을 지킨다. */
+  const PHOTO_RECENT_KEY = 'claw_paco_recent_photos';
+  const photoWindow = Math.min(3, Math.max(0, memories.length - 1));
+  let photoRecent = loadPhotoRecent();
+  function loadPhotoRecent() {
+    if (photoWindow <= 0) return [];
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(PHOTO_RECENT_KEY) || '[]');
+      if (!Array.isArray(saved)) return [];
+      return saved
+        .filter((i) => Number.isInteger(i) && i >= 0 && i < memories.length)
+        .slice(-photoWindow);
+    } catch (e) {
+      return [];
+    }
+  }
+  function savePhotoRecent() {
+    try {
+      window.localStorage.setItem(PHOTO_RECENT_KEY, JSON.stringify(photoRecent));
+    } catch (e) {}
+  }
+  function pickPhotoIndex() {
+    const recent = new Set(photoRecent.slice(-photoWindow));
+    const pool = [];
+    for (let i = 0; i < memories.length; i++) if (!recent.has(i)) pool.push(i);
+    const choices = pool.length ? pool : memories.map((_, i) => i);
+    return choices[Math.floor(Math.random() * choices.length)];
+  }
+  function rememberPhotoIndex(i) {
+    if (photoWindow <= 0) return;
+    photoRecent = photoRecent.concat(i).slice(-photoWindow);
+    savePhotoRecent();
+  }
   // The background uses right top / cover. Convert the tap to original photo coordinates.
   document.getElementById('bench').addEventListener('click', (e) => {
     const node = e.currentTarget;
@@ -133,8 +169,9 @@
     const x = 864 - (rect.right - e.clientX) / scale,
       y = (e.clientY - rect.top) / scale;
     if (x < 552 || x > 845 || y < 245 || y > 480) return;
-    const i = Math.floor(Math.random() * memories.length);
-    NpcDialogue.show(actor, 'photo' + i, [memories[i]], () => {});
+    const i = pickPhotoIndex();
+    // 닫혀 있을 때(대화 중·차단)는 보여 준 것이 아니므로 최근 기록을 남기지 않는다.
+    if (NpcDialogue.show(actor, 'photo' + i, [memories[i]], () => {})) rememberPhotoIndex(i);
   });
   window.Paco = { actor, transaction, discovery, visit };
   setInterval(pump, 180);
