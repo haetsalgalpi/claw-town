@@ -1781,6 +1781,20 @@ window.I18N_EN = {
     /* --- 2026-12-20 광산 깊이별 추가 원석 확률 안 A (js/mine.js 안내) --- */
     "깊이별 추가 원석": "Bonus Ore by Depth",
     "원석 블록을 캘 때 깊이에 따라 원석 1개를 더 얻을 수 있어요 — 새싹 광산 0% · 반딧불 동굴 5% · 수정 광산 10% · 잊혀진 유적 15% · 마그마 동굴 22% · 별빛 심연 30%. 다이아몬드 반지·행운의 손 효과와 각각 따로 판정되어, 모두 함께 성공하면 한 블록에서 최대 4개까지 나와요.": "When you mine an ore block, you may get 1 extra ore depending on depth — Sprout Mine 0% · Firefly Cave 5% · Crystal Mine 10% · Lost Ruins 15% · Magma Cavern 22% · Starlit Depths 30%. This rolls separately from the Diamond Ring and Lucky Touch, so if all succeed you can get up to 4 ore from one block.",
+    /* --- 2026-12-21 광산 가구 효과 31~34 (js/furniture-effects.js · js/mine.js) — 가구 효과 모달 '광산' 필터 --- */
+    "광산 시작 에너지": "Mine start energy",
+    "광산 탐험 시작 에너지 증가": "Increases mine expedition start energy",
+    "광산 원석 추가": "Bonus mine ore",
+    "광산 원석 1개 추가 획득 확률": "Chance of 1 extra ore in the mine",
+    "무지개 원석 확률": "Rainbow ore chance",
+    "무지개 원석 등장 확률 증가": "Increases rainbow ore appearance chance",
+    "광산 유물 확률": "Mine relic chance",
+    "광산 유물 등장 확률 증가": "Increases relic appearance chance in the mine",
+    "광산 시작 에너지 +{0}": "Mine start energy +{0}",
+    "광산 원석 추가 +{0}%": "Bonus mine ore +{0}%",
+    "무지개 원석 확률 +{0}%": "Rainbow ore chance +{0}%",
+    "광산 유물 확률 +{0}%": "Mine relic chance +{0}%",
+    "가구 효과 (광산)": "Furniture perks (Mine)",
   },
   /* ---------- garden — 마법의 정원 식물·씨앗·물뿌리개·도감 (js/garden-data.js · garden.js)
      200개 ---------- */

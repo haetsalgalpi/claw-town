@@ -2430,13 +2430,13 @@
     if(def.stars >= 3 && window.ClawCloud){
       try { window.ClawCloud.postPull(def.name, def.stars); } catch(e){}
     }
-    /* 💍 장신구 생활 효과 31 — 유료 뽑기 성공 시 1코인 환급 */
+    /* 💍 장신구 생활 효과 35 — 유료 뽑기 성공 시 1코인 환급 (31~34 는 광산 가구 효과가 쓴다) */
     if(paidPull){
       var refundCtx = fxctx();
-      if(refundCtx && refundCtx.any() && refundCtx.chance('31')){
+      if(refundCtx && refundCtx.any() && refundCtx.chance('35')){
         changeCoins(1, false);
         saveProfile(); updateWallet();
-        setTimeout(function(){ toast(fxTag('31') + ' · 뽑기 성공 환급 +1 코인'); }, 900);
+        setTimeout(function(){ toast(fxTag('35') + ' · 뽑기 성공 환급 +1 코인'); }, 900);
       }
     }
     if(had === 0){

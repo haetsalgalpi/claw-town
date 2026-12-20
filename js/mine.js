@@ -25,6 +25,30 @@
   function toast(m){ try{ if(game() && game().toast) game().toast(m); }catch(e){} }
   function fmt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
+  /* ---------------- ✨ 가구 효과(광산) ----------------
+     마이룸 '가구 효과' 슬롯에 장착한 가구의 광산 효과 31~34 를 합산해 읽는다.
+     · 31 광산 시작 에너지(int, 상한 15) · 32 광산 원석 추가(%) · 33 무지개 원석 확률(%) · 34 광산 유물 확률(%)
+     · 장착한 가구가 없거나 마이룸을 아직 못 읽으면 모두 0 → 기존 동작과 같다.
+     · 탐험을 시작할 때(begin) 값을 S.furn 에 스냅샷으로 담아 두고 그 판 내내 그 값을 쓴다. */
+  function blankFurn(){ return { start:0, ore:0, rainbow:0, relic:0 }; }
+  function furnFx(){
+    var out = blankFurn();
+    try{
+      var c = (window.FurnitureFX && window.FurnitureFX.current) ? window.FurnitureFX.current() : null;
+      if(!c) return out;
+      out.start = Math.min(15, Math.max(0, Math.round(c.value('31') || 0)));
+      out.ore = c.prob('32');
+      out.rainbow = c.prob('33');
+      out.relic = c.prob('34');
+    }catch(e){}
+    return out;
+  }
+  function cleanFurn(f){
+    if(!f || typeof f !== 'object') return blankFurn();
+    function n(v, max){ v = Number(v); return isFinite(v) && v > 0 ? Math.min(max, v) : 0; }
+    return { start:Math.round(n(f.start, 15)), ore:n(f.ore, 100), rainbow:n(f.rainbow, 100), relic:n(f.relic, 100) };
+  }
+
   /* ---------------- 손맛 — 타격음·진동·흔들림·파편·플로팅 텍스트 ---------------- */
   var FX = { reduce:false };
   try{ FX.reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){}
@@ -132,6 +156,7 @@
     charge:new Array(12).fill(0), rare:0, relic:0, shield:0, lives:0, used:false, armed:false,
     over:true, settling:false, waiting:false, practice:false,
     active:[], team:[], bonus:[], historyList:[], currentRun:'', record:0,
+    furn:blankFurn(),
     milestonePaid:false, fresh:true, summary:null,
     grade:'normal', jumpFree:false, colGemFree:false, backBonus:0,
     pCut:{}, keys:0, web:false, lavaTurn:0
@@ -907,6 +932,8 @@
         var zoneRainP = ORE_CURVE.rainByZone[z];
         if(!(zoneRainP >= 0 && zoneRainP <= 1)) zoneRainP = 0.12;
         var rainP = Math.max(zoneRainP, S.team.indexOf(11) >= 0 ? (TP(11).rainbow || 0) : 0);
+        /* ✨ 가구 효과 33 — 무지개 원석 확률 보너스를 더한다(상한 100%) */
+        rainP = Math.min(1, rainP + (S.furn.rainbow || 0) / 100);
         a = a.map(function(t, i){
           var q2 = roll(i, j, 1), pool = POOLS[z];
           if(q2 < 0.065) return pool[Math.floor(roll(i, j, 2) * pool.length)];
@@ -1182,7 +1209,9 @@
     if(v === 3 || v === 9){
       /* 행운의 손 — 각성 단계별 확률(0각 15% → 5각 55%)로 원석 +1개. 다이아몬드 반지(90)·깊이 보너스(92)와 독립인 salt 91 */
       var luck = S.team.indexOf(2) >= 0 ? TP(2) : null;
-      var gain = 1 + ((S.bonus[8] && roll(i, j, 90) * 100 < S.bonus[8]) ? 1 : 0);
+      /* ✨ 가구 효과 32 — 다이아몬드 반지(장신구 8)와 합산한 확률로 원석 +1개(상한 100%) */
+      var ringP = Math.min(100, (S.bonus[8] || 0) + (S.furn.ore || 0));
+      var gain = 1 + ((ringP && roll(i, j, 90) * 100 < ringP) ? 1 : 0);
       /* 깊이별 추가 원석 — 다이아몬드 반지 판정(90)과 독립인 salt 92. 실패해도 기본 1개는 그대로 */
       var extraChance = ORE_EXTRA[zone(j)] || 0;
       if(extraChance > 0 && roll(i, j, 92) < extraChance) gain += 1;
@@ -1198,7 +1227,9 @@
     if(v === 9){ S.rare++; out.rainbow = true; }
     if(v === 13) S.charge = S.charge.map(function(_, k){ return need(k); });
     if(v === 14){
-      if(roll(i, j, 9) < 0.3){ S.relic++; out.relic = true; }
+      /* ✨ 가구 효과 34 — 유물 등장 확률 보너스(기본 30% + N%, 상한 100%) */
+      var relicP = Math.min(1, 0.3 + (S.furn.relic || 0) / 100);
+      if(roll(i, j, 9) < relicP){ S.relic++; out.relic = true; }
       else S.loot += 2;
     }
     if(v === 15){ S.cap += 5; S.energy += indirect ? 2 : 5; }
@@ -1371,7 +1402,7 @@
         shield:S.shield, discount:Array.from(S.discount), discCut:Array.from(S.discCut || []), perks:S.perks, gate:S.gate, gateStep:CAMP_STEP,
         limit:S.limit, lives:S.lives, used:S.used, historyList:S.historyList,
         keys:S.keys, web:!!S.web, lavaTurn:S.lavaTurn || 0,
-        waiting:S.waiting, settling:S.settling, pCut:S.pCut
+        waiting:S.waiting, settling:S.settling, pCut:S.pCut, furn:S.furn
       }));
     }catch(e){}
   }
@@ -1408,6 +1439,8 @@
     }
     S.used = !!data.used; S.historyList = data.historyList || [];
     S.pCut = (data.pCut && typeof data.pCut === 'object') ? data.pCut : {};
+    /* 광산 가구 효과 스냅샷 — 예전 세이브에는 없으니 0으로 */
+    S.furn = cleanFurn(data.furn);
     S.waiting = !!data.waiting; S.settling = false; S.armed = false; S.over = false;
     U.party = S.active.slice();
     saveParty();
@@ -1451,7 +1484,9 @@
     });
     S.team = S.active.map(talentOf);
     S.grid = new Map(); S.x = 3; S.y = 0; S.deep = 0; S.loot = 0; S.steps = 0;
-    S.energy = S.cap = START_ENERGY + (S.bonus[6] || 0);
+    /* ✨ 가구 효과(광산) — 이 판에 쓸 합산값을 시작할 때 한 번 읽는다 */
+    S.furn = furnFx();
+    S.energy = S.cap = START_ENERGY + (S.bonus[6] || 0) + S.furn.start;
     S.used = false; S.armed = false; S.over = false; S.settling = false;
     S.trail = {}; S.limit = 18;
     /* 탐험 시작은 풀충전이 아니라 50% 충전 상태에서 출발한다 */
@@ -1638,7 +1673,20 @@
       (all.length ? all.join('') : '<span class="mn-bonus-chip none">장신구 효과 없음</span>') +
       '</div>' +
       '<p class="mn-bonus-note">같은 종류의 장신구를 여러 인형이 착용하면 효과가 큰 순서대로 100% · 60% · 40%만 적용돼요</p>' +
-      (am.length ? '<p class="mn-bonus-note">자수정 팔찌는 착용한 인형마다 따로 적용돼요</p>' : '');
+      (am.length ? '<p class="mn-bonus-note">자수정 팔찌는 착용한 인형마다 따로 적용돼요</p>' : '') +
+      furnBonusHTML();
+  }
+
+  /* ✨ 가구 효과(광산) — 마이룸 '가구 효과' 슬롯에 담은 광산 가구가 있으면 합산값을 보여 준다 */
+  function furnBonusHTML(){
+    var f = furnFx(), chips = [];
+    if(f.start) chips.push('<span class="mn-bonus-chip furn">광산 시작 에너지 +' + f.start + '</span>');
+    if(f.ore) chips.push('<span class="mn-bonus-chip furn">광산 원석 추가 +' + fmtBonus(f.ore) + '%</span>');
+    if(f.rainbow) chips.push('<span class="mn-bonus-chip furn">무지개 원석 확률 +' + fmtBonus(f.rainbow) + '%</span>');
+    if(f.relic) chips.push('<span class="mn-bonus-chip furn">광산 유물 확률 +' + fmtBonus(f.relic) + '%</span>');
+    if(!chips.length) return '';
+    return '<p class="mn-bonus-head"><i aria-hidden="true">✨</i><span>가구 효과 (광산)</span></p>' +
+      '<div class="mn-bonus-chips">' + chips.join('') + '</div>';
   }
 
   function paintPanel(){
@@ -2150,6 +2198,8 @@
     restStage: function(){ return rest.stage; },
     /* 검수·미리보기용 — 장신구 합산 효과(감쇠 포함)를 그대로 계산한다 */
     bonusOf: function(ids){ return sum(ids || (S.active.length ? S.active : U.party)); },
+    /* 검수·미리보기용 — 지금 장착한 가구의 광산 효과 합산값(31~34) */
+    furnOf: function(){ return furnFx(); },
     /* 검수·미리보기용 — 재능 컷인을 그대로 띄운다(효과는 적용하지 않음) */
     cutin: function(k, dollId, passive){
       return cutin(k, dollId || S.active[0], null, { passive: !!passive });

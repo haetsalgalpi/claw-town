@@ -119,14 +119,14 @@
   /* ---------- 장신구 10종 ----------
      kind 'life' = 진열대에 놓인 인형이 착용하면 생활 효과가 켜진다(6종)
      kind 'mine' = 탐험대가 착용하면 광산 안에서만 효과(4종)
-     fx = 가구 효과 코드(01·02·03·12·15) 또는 '31'(유료 뽑기 1코인 환급) */
+     fx = 가구 효과 코드(01·02·03·12·15) 또는 '35'(유료 뽑기 1코인 환급 · 장신구 전용, 가구 효과 31~34 는 광산 효과가 쓴다) */
   var ACC = [
     { name:'루비 반지',        kind:'life', label:'알바 수익',      unit:'%',  fx:'01', scales:[0.5,0.7,0.9,1.2,1.5,2],    mat:0, art:'assets/mine/acc/a0.webp' },
     { name:'에메랄드 브로치',  kind:'life', label:'정원 수확량',    unit:'%',  fx:'12', scales:[0.5,0.7,0.9,1.2,1.5,2],    mat:1, art:'assets/mine/acc/a1.webp' },
     { name:'황수정 귀걸이',    kind:'life', label:'판매가',         unit:'%',  fx:'03', scales:[0.5,0.7,0.9,1.1,1.3,1.5],  mat:2, art:'assets/mine/acc/a2.webp' },
     { name:'진주 목걸이',      kind:'life', label:'알바 2배',       unit:'%p', fx:'02', scales:[0.2,0.3,0.4,0.6,0.8,1],   mat:0, art:'assets/mine/acc/a3.webp' },
     { name:'오팔 팔찌',        kind:'life', label:'공방 교환 추가', unit:'%',  fx:'15', scales:[1,1.5,2,2.5,3,4],         mat:1, art:'assets/mine/acc/a4.webp' },
-    { name:'분홍수정 머리핀',  kind:'life', label:'뽑기 1코인 환급', unit:'%', fx:'31', scales:[0.5,0.7,0.9,1.2,1.5,2],    mat:2, art:'assets/mine/acc/a5.webp' },
+    { name:'분홍수정 머리핀',  kind:'life', label:'뽑기 1코인 환급', unit:'%', fx:'35', scales:[0.5,0.7,0.9,1.2,1.5,2],    mat:2, art:'assets/mine/acc/a5.webp' },
     { name:'사파이어 목걸이',  kind:'mine', label:'시작 에너지',    unit:'',   fx:null, scales:[4,7,10,14,18,24],         mat:0, art:'assets/mine/acc/a6.webp' },
     { name:'자수정 팔찌',      kind:'mine', label:'본인 충전 −',    unit:'칸', fx:null, scales:[1,2,2,3,3,4],            mat:1, art:'assets/mine/acc/a7.webp' },
     { name:'다이아몬드 반지',  kind:'mine', label:'원석 추가',      unit:'%',  fx:null, scales:[5,8,12,16,20,25],         mat:2, art:'assets/mine/acc/a8.webp' },

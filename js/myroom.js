@@ -1785,7 +1785,7 @@
       return '<span class="fx-sum-chip" data-t="' + x.type + '">' +
           '<i aria-hidden="true">' + x.icon + '</i>' +
           '<b>' + esc(x.text) + '</b>' +
-          (x.capped ? '<small>최대 ' + x.cap + '%</small>' : '') +
+          (x.capped ? '<small>최대 ' + x.cap + (x.unit || '') + '</small>' : '') +
         '</span>';
     }).join('');
     var dailyChips = sum.dailyList.map(function(d){

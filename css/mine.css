@@ -351,6 +351,7 @@
   white-space:nowrap;
 }
 .mn-bonus-chip.amethyst{ border-color:#c9b6ea; background:#f7f2ff; color:#5a3f8f; }
+.mn-bonus-chip.furn{ border-color:#e8c26a; background:#fffaf0; color:#7a5510; }
 .mn-bonus-chip.none{ border-style:dashed; border-color:#cfdcd6; color:#6f857c; font-weight:800; }
 .mn-bonus-note{ margin:0; font:700 9.5px/1.35 system-ui; color:#5d8073; }
 

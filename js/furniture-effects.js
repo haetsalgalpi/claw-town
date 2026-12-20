@@ -1,6 +1,6 @@
 /* =========================================================
    furniture-effects.js — ✨ 가구 효과 데이터 · 슬롯 · 합산
-   · 이 파일 하나에 "효과 30종 정의 + 92종 가구 고정 효과 + 슬롯 합산 규칙"이 모인다.
+   · 이 파일 하나에 "효과 34종 정의 + 92종 가구 고정 효과 + 슬롯 합산 규칙"이 모인다.
    · 수치를 조정할 때는 EFFECTS(정의) 또는 ITEM_ROWS(가구별 배정)만 고치면 된다.
    · 화면(myroom.js)·공방(workshop.js)은 여기 함수만 부르고 수치를 직접 다루지 않는다.
    ========================================================= */
@@ -11,12 +11,13 @@
   var SLOT_BASE = 3;    /* 처음부터 열려 있는 칸 */
   var SLOT_MAX  = 5;    /* 최대 확장 칸 (추후 해금) */
 
-  /* ---------- 효과 정의 30종 ----------
+  /* ---------- 효과 정의 34종 ----------
      type : 'pct'   증가/감소 %   (v 는 부호 있는 값, 할인은 음수로 적는다)
             'prob'  확률 %        (합산 상한 100)
+            'int'   정수 (개·에너지처럼 %가 아닌 값 — 단위는 unit)
             'daily' 하루 생산 개수 (정수)
      cap  : 합산 상한 (절댓값 기준). 없으면 상한 없음.
-     cat  : 화면 필터 분류 — economy(경제) · pull(뽑기) · garden(정원 수확) · craft(공방) · daily(일일 생산)
+     cat  : 화면 필터 분류 — economy(경제) · pull(뽑기) · garden(정원 수확) · craft(공방) · mine(광산) · daily(일일 생산)
      name : 배지·목록에 쓰는 짧은 이름   full : 합산 요약에 쓰는 정식 이름 */
   var EFFECTS = {
     '01': { no:'01', name:'알바 보상',        full:'알바 보상 증가',              unit:'%', type:'pct',   cat:'economy', icon:'💼' },
@@ -48,7 +49,12 @@
     '27': { no:'27', name:'장식 부품',        full:'일일 장식 부품 생산',          unit:'개',type:'daily', cat:'daily', icon:'⚙️' },
     '28': { no:'28', name:'도안 조각',        full:'일일 도안 조각 생산',          unit:'개',type:'daily', cat:'daily', icon:'📜' },
     '29': { no:'29', name:'별빛 단추',        full:'일일 별빛 단추 생산',          unit:'개',type:'daily', cat:'daily', icon:'🔘' },
-    '30': { no:'30', name:'별빛 보석',        full:'일일 별빛 보석 생산',          unit:'개',type:'daily', cat:'daily', icon:'💎' }
+    '30': { no:'30', name:'별빛 보석',        full:'일일 별빛 보석 생산',          unit:'개',type:'daily', cat:'daily', icon:'💎' },
+    /* ⛏️ 광산(2026-12-21) — 새싹 광산 탐험에 실제로 적용된다(js/mine.js) */
+    '31': { no:'31', name:'광산 시작 에너지', full:'광산 탐험 시작 에너지 증가',   unit:'',  type:'int',  cat:'mine', icon:'⛏️', cap:15 },
+    '32': { no:'32', name:'광산 원석 추가',   full:'광산 원석 1개 추가 획득 확률', unit:'%', type:'prob', cat:'mine', icon:'💎', cap:100 },
+    '33': { no:'33', name:'무지개 원석 확률', full:'무지개 원석 등장 확률 증가',   unit:'%', type:'prob', cat:'mine', icon:'🌈', cap:100 },
+    '34': { no:'34', name:'광산 유물 확률',   full:'광산 유물 등장 확률 증가',     unit:'%', type:'prob', cat:'mine', icon:'🏺', cap:100 }
   };
 
   /* 화면 필터 — 획득 분류(상시·시즌) + 효과 분류 */
@@ -60,6 +66,7 @@
     { id:'pull',    name:'뽑기',      kind:'effect' },
     { id:'garden', name:'정원 수확', kind:'effect' },
     { id:'craft',   name:'공방',      kind:'effect' },
+    { id:'mine',    name:'광산',      kind:'effect' },
     { id:'daily',   name:'일일 생산', kind:'effect' }
   ];
 
@@ -285,8 +292,8 @@
 
   /* ---------- 합산 ----------
      · 서로 다른 가구의 같은 효과는 더한다 (0.8% 같은 소수점도 그대로)
-     · 할인 계열(05·14·16·18)은 절댓값 50% 상한, 확률 계열은 100% 상한
-     · 일일 생산은 개수 합 */
+     · 할인 계열(05·14·16·18)은 절댓값 50% 상한, 확률 계열과 광산 시작 에너지(31)는 각자의 cap 상한
+     · 일일 생산은 개수 합, 정수형(31)은 +N(단위 unit)으로 표기 */
   function totals(slots){
     var sums = {}, order = [];
     (slots || []).forEach(function(id){
