@@ -61,13 +61,25 @@ ClawVoice.playing / pending / current / isMuted / available(id)
 ## 4. 우연한 만남 (`js/encounter.js`)
 
 - 진입 화면: 마을 지도 · 뽑기방 · 식당 · 정원 · 공방 (화면에 들어선 뒤 700ms, 50% 확률)
+  - 앱 첫 로드 직후에는 1800ms 유예를 더 두고, 첫 `claw:screen`(초기 화면 전환)은 예약하지 않는다.
+- 우선순위: **로그인 추천(환영 로그인) · 튜토리얼 · 안내 창 → (모두 없거나 끝난 뒤) → 랜덤 인카운터**
+  - 열린 창: `.modal:not(.hidden):not([aria-hidden="true"])`(로그인·가입 `#cloudModal`, 공지 `#dailyBannerModal` 등),
+    `dialog[open]`(마을 안내서 `#townGuide`, 게임 시트), 화면에 보이는 `.sw-overlay`, `#wishHero.wishing`,
+    `.screen.active [data-shot-running]`
+  - 마을 안내서: `ClawTownGuide.pending()` 이면 아직 안내 전이므로 건너뛴다.
+  - 튜토리얼: `ResidentTour.active()` 이거나 `state.residentTour` 가 `started && !done`, 또는 로그인 계정인데
+    안내 완료(`done`) 기록이 없으면 건너뛴다.
+  - 비로그인 신규 방문자: 환영 로그인 창을 아직 닫지 않았고(`sessionStorage.clawWelcomeLoginClosed`)
+    뽑기·알바 등 첫 플레이 기록도 없으면(`onboarding`) 건너뛴다. 로그인하지 않고 먼저 해 보기를 고르거나
+    첫 플레이를 시작하면 통과한다.
 - 하루 상한: 한국 날짜(`Asia/Seoul`)마다 **한 번만** 1 또는 2를 뽑아 `profile.encounter` 에 저장
   - `{ day, cap, roll, shown, seen: [] }`
   - 실제로 패널이 떴을 때만 `shown` 을 올리고 `seen` 에 대사 id 를 넣는다.
   - 저장에 실패하면 두 값을 되돌린다.
 - 같은 날 같은 대사는 다시 나오지 않는다. 날짜가 바뀌면 상한·본 대사를 새로 뽑는다.
-- 건너뛰는 상황: 마을 안내(`ResidentTour.active()`), 기능 안내·NPC 대화(`NpcDialogue.busy`),
-  에단 정원 안내, 공방 연습, 다른 창(`.modal`, `dialog[open]`), 뽑기 진행 중, 방 구경 화면.
+- 건너뛰는 상황 요약: 마을 안내(`ResidentTour.active()`/미완료), 기능 안내·NPC 대화(`NpcDialogue.busy`),
+  에단 정원 안내, 공방 연습, 다른 창(`.modal`, `dialog[open]`, 오버레이), 마을 안내서 미확인,
+  신규 게스트 온보딩, 뽑기 진행 중, 방 구경 화면, 탭 숨김.
 - 대사 21종 = 리나 7 · 파코 7 · 에단 7. 이 중 6종만 더빙이 연결돼 있다.
 
 ### 대사 21종

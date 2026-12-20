@@ -21,7 +21,7 @@ function ok(name, detail) {
   console.log('  ✓', name, detail == null ? '' : '— ' + detail);
 }
 
-async function boot(browser, { lang } = {}) {
+async function boot(browser, { lang, wait = 1500 } = {}) {
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
@@ -65,8 +65,15 @@ async function boot(browser, { lang } = {}) {
     };
   }, lang || '');
   await page.goto('http://127.0.0.1:8086/', { timeout: 20000 });
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(wait);
   return { page, errors, voiceRequests };
+}
+
+/* 기존 게스트로 만든다 — 첫 진입 환영 로그인 추천을 이미 닫은 상태 */
+async function allowEncountersAsGuest(page) {
+  await page.evaluate(() => {
+    try { sessionStorage.setItem('clawWelcomeLoginClosed', '1'); } catch (e) {}
+  });
 }
 
 async function dismissBanner(page) {
@@ -311,11 +318,16 @@ async function installMockAudio(page, ids) {
       await wait(220);
       await page.evaluate(() => window.ClawVoice.play('ethan_04'));
       await wait(700);
-      const late = await page.evaluate(() => ({
-        first: { paused: window.__audios[2].paused, pauseCalls: window.__audios[2].pauseCalls },
-        last: window.__audios[window.__audios.length - 1].src,
-        playing: window.ClawVoice.current,
-      }));
+      const late = await page.evaluate(() => {
+        /* 배경음악(audio.js)도 window.Audio 를 쓰므로 대사 음성만 골라 본다 */
+        const voices = window.__audios.filter((a) => /\/voices\//.test(a.src || ''));
+        const firstVoice = window.__audios[2];
+        return {
+          first: { paused: firstVoice.paused, pauseCalls: firstVoice.pauseCalls },
+          last: voices[voices.length - 1].src,
+          playing: window.ClawVoice.current,
+        };
+      });
       assert.strictEqual(late.first.paused, true);
       assert(/ethan_04\.mp3$/.test(late.last));
       ok('늦게 로드된 이전 줄 무시', 'current=' + late.playing);
@@ -327,14 +339,17 @@ async function installMockAudio(page, ids) {
       });
       await wait(260);
       const openCount = await page.evaluate(() => window.__audios.length);
-      const playing = await page.evaluate(() => window.__audios[window.__audios.length - 1].paused);
+      const playing = await page.evaluate(() => {
+        const voices = window.__audios.filter((a) => /\/voices\//.test(a.src || ''));
+        return voices[voices.length - 1].paused;
+      });
       assert.strictEqual(playing, false, '패널 대사가 재생 중이어야 한다');
       await page.evaluate(() => window.NpcDialogue.dismiss());
       await wait(120);
-      const closed = await page.evaluate(() => ({
-        paused: window.__audios[window.__audios.length - 1].paused,
-        pending: window.ClawVoice.pending,
-      }));
+      const closed = await page.evaluate(() => {
+        const voices = window.__audios.filter((a) => /\/voices\//.test(a.src || ''));
+        return { paused: voices[voices.length - 1].paused, pending: window.ClawVoice.pending };
+      });
       assert.strictEqual(closed.paused, true);
       assert.strictEqual(closed.pending, null);
       ok('패널 닫기 시 재생·예약 취소', 'audios=' + openCount);
@@ -372,6 +387,7 @@ async function installMockAudio(page, ids) {
       const { page, errors } = await boot(browser, { lang: 'en' });
       await page.evaluate(() => { window.ClawEncounter.chance = 0; });
       await dismissBanner(page);
+      await allowEncountersAsGuest(page);
       await page.evaluate(() => { if (window.NpcDialogue) window.NpcDialogue.dismiss(); });
       await page.waitForTimeout(200);
       await page.evaluate(() => window.ClawTown.game.showScreen('lobby'));
@@ -404,6 +420,7 @@ async function installMockAudio(page, ids) {
     {
       const { page, errors } = await boot(browser);
       await dismissBanner(page);
+      await allowEncountersAsGuest(page);
       await page.evaluate(() => { window.ClawEncounter.chance = 1; });
       await page.evaluate(() => window.ClawTown.game.showScreen('map'));
       await page.waitForSelector('#residentTour.rt-encounter .rt-talk', { timeout: 4000 });
@@ -428,6 +445,7 @@ async function installMockAudio(page, ids) {
     {
       const { page, errors } = await boot(browser);
       await dismissBanner(page);
+      await allowEncountersAsGuest(page);
       /* 표시 시도(NpcDialogue.show 호출)를 센다 — 두 번째 시도는 패널이 떠 있어
          열리지 않으므로 '호출'을 세야 중복 예약을 잡을 수 있다. */
       await page.evaluate(() => {
@@ -489,6 +507,186 @@ async function installMockAudio(page, ids) {
       ok('화면 이탈 시 예약 취소', 'diner → town · pending=null');
       assert.deepStrictEqual(errors, []);
       ok('재진입 회귀 오류 0건');
+      await page.close();
+    }
+
+    /* =========================================================
+       4-2) 우선순위 — 로그인 추천·공지·안내 창 뒤에만 등장
+       ========================================================= */
+    console.log('\n[4-2] 우선순위 — 로그인 추천·공지·안내 창 뒤에만');
+    {
+      /* (a) 신규 게스트: 초기 진입에는 예약도, 표시도 없다 */
+      const { page, errors } = await boot(browser);
+      await dismissBanner(page);
+      await page.evaluate(() => { window.ClawEncounter.chance = 1; });
+      const initial = await page.evaluate(() => ({
+        pending: window.ClawEncounter.pendingScreen,
+        why: window.ClawEncounter.blockReason(),
+        onboarding: window.ClawEncounter.guestOnboarding(),
+      }));
+      assert.strictEqual(initial.pending, null, '초기 화면 전환은 예약하지 않는다');
+      assert.strictEqual(initial.onboarding, true);
+      assert.strictEqual(initial.why, 'onboarding');
+      ok('신규 게스트 초기 진입 — 예약 없음 · onboarding 차단');
+
+      /* 마을에 들어가도 로그인 추천(환영 로그인) 전에는 인카운터가 끼어들지 않는다 */
+      await page.evaluate(() => window.ClawTown.game.showScreen('map'));
+      await page.waitForTimeout(1100);
+      const gated = await page.evaluate(() => ({
+        visible: !!document.querySelector('#residentTour.rt-encounter .rt-talk'),
+        why: window.ClawEncounter.blockReason(),
+        attempt: window.ClawEncounter.attempt('map', { force: true }),
+      }));
+      assert.strictEqual(gated.visible, false);
+      assert.strictEqual(gated.attempt, null);
+      assert.strictEqual(gated.why, 'onboarding');
+      ok('로그인 추천 전 마을 진입 — 인카운터 차단');
+
+      /* 로그인 추천(환영 로그인 모달)이 열려 있으면 modal 차단 */
+      await page.click('#btnProfile');
+      await page.waitForSelector('#cloudModal[aria-hidden="false"]');
+      const modal = await page.evaluate(() => ({
+        title: document.querySelector('#cloudModal h2')?.textContent,
+        why: window.ClawEncounter.blockReason(),
+        attempt: window.ClawEncounter.attempt('map', { force: true }),
+      }));
+      assert.strictEqual(modal.title, '클로 타운에 온 걸 환영해요!');
+      assert.strictEqual(modal.why, 'modal');
+      assert.strictEqual(modal.attempt, null);
+      ok('환영 로그인 창 열림 — modal 차단', modal.title);
+
+      /* 로그인 없이 먼저 해보기를 고르면 이제 화면 이동 시 정상 등장 */
+      await page.click('[data-skip="welcome"]');
+      await page.waitForTimeout(400);
+      const afterSkip = await page.evaluate(() => ({
+        why: window.ClawEncounter.blockReason(),
+        onboarding: window.ClawEncounter.guestOnboarding(),
+      }));
+      assert.strictEqual(afterSkip.onboarding, false, '환영 로그인 창을 닫으면 신규 게이트 통과');
+      assert.strictEqual(afterSkip.why, null);
+      await page.evaluate(() => window.ClawTown.game.showScreen('lobby'));
+      await page.waitForSelector('#residentTour.rt-encounter .rt-talk', { timeout: 4000 });
+      ok('환영 로그인 닫은 뒤 화면 이동 — 인카운터 정상 등장');
+
+      /* 공지(일일 이벤트 배너) 창이 열려 있으면 modal 차단 */
+      await page.evaluate(() => window.NpcDialogue.dismiss());
+      await page.waitForTimeout(250);
+      const modalBlock = await page.evaluate(() => {
+        const el = document.getElementById('dailyBannerModal');
+        el.classList.remove('hidden'); el.classList.add('on'); el.setAttribute('aria-hidden', 'false');
+        const why = window.ClawEncounter.blockReason();
+        const attempt = window.ClawEncounter.attempt('lobby', { force: true });
+        el.classList.remove('on'); el.classList.add('hidden'); el.setAttribute('aria-hidden', 'true');
+        return { why, attempt };
+      });
+      assert.strictEqual(modalBlock.why, 'modal');
+      assert.strictEqual(modalBlock.attempt, null);
+      ok('공지 배너 열림 — modal 차단');
+
+      /* 게임 시트(dialog) 열림 — dialog 차단 */
+      await page.evaluate(() => document.getElementById('settingsSheet').showModal());
+      const dialogBlock = await page.evaluate(() => ({
+        why: window.ClawEncounter.blockReason(),
+        attempt: window.ClawEncounter.attempt('lobby', { force: true }),
+      }));
+      await page.evaluate(() => document.getElementById('settingsSheet').close());
+      assert.strictEqual(dialogBlock.why, 'dialog');
+      assert.strictEqual(dialogBlock.attempt, null);
+      ok('게임 시트 열림 — dialog 차단');
+      assert.deepStrictEqual(errors, []);
+      ok('우선순위 검증 페이지 오류 0건');
+      await page.close();
+
+      /* (b) 첫 로드 유예 — 기존 게스트가 너무 빨리 이동해도 부팅 유예 뒤에만 뜬다 */
+      const early = await boot(browser, { wait: 100 });
+      await early.page.evaluate(() => {
+        try { sessionStorage.setItem('clawWelcomeLoginClosed', '1'); } catch (e) {}
+        const g = window.ClawTown.game;
+        g.state.tries = 1;   /* 기존 게스트(첫 플레이 기록 있음) */
+        g.state.got = Object.assign({}, g.state.got, { cherry_deer: 1 });
+        window.ClawEncounter.chance = 1;
+        g.showScreen('map');
+      });
+      await early.page.waitForTimeout(900);
+      const earlyCheck = await early.page.evaluate(() => ({
+        visible: !!document.querySelector('#residentTour.rt-encounter .rt-talk'),
+        pending: window.ClawEncounter.pendingScreen,
+      }));
+      assert.strictEqual(earlyCheck.visible, false, '부팅 유예 중에는 바로 뜨지 않는다');
+      assert.strictEqual(earlyCheck.pending, 'map');
+      await early.page.waitForSelector('#residentTour.rt-encounter .rt-talk', { timeout: 4000 });
+      ok('첫 로드 직후 유예 — 잠시 뒤 정상 등장');
+      assert.deepStrictEqual(early.errors, []);
+      ok('첫 로드 유예 오류 0건');
+      await early.page.close();
+    }
+
+    /* =========================================================
+       4-3) 튜토리얼·마을 안내서 미완료 차단
+       ========================================================= */
+    console.log('\n[4-3] 튜토리얼·마을 안내서 미완료 차단');
+    {
+      const { page, errors } = await boot(browser);
+      await page.evaluate(() => { window.ClawEncounter.chance = 0; });
+      await dismissBanner(page);
+      const loggedIn = await signup(page);
+      assert(loggedIn, '가입');
+      const tourBlock = await page.evaluate(() => {
+        const g = window.ClawTown.game;
+        g.showScreen('lobby');
+        return {
+          active: window.ResidentTour.active(),
+          why: window.ClawEncounter.blockReason(),
+          attempt: window.ClawEncounter.attempt('lobby', { force: true }),
+        };
+      });
+      assert.strictEqual(tourBlock.active, true);
+      assert.strictEqual(tourBlock.why, 'tour');
+      assert.strictEqual(tourBlock.attempt, null);
+      ok('튜토리얼 진행 중 — tour 차단');
+
+      /* active() 가 false 여도 ResidentTour 가 아직 안 끝났으면 차단 */
+      const pendingTour = await page.evaluate(() => {
+        const g = window.ClawTown.game;
+        g.state.residentTour = Object.assign({}, g.state.residentTour, { returning: false });
+        const acc = window.ClawCloud.account;
+        window.ClawTown.storage.set('townGuide:' + acc.id, true);
+        return { active: window.ResidentTour.active(), why: window.ClawEncounter.blockReason() };
+      });
+      assert.strictEqual(pendingTour.active, false);
+      assert.strictEqual(pendingTour.why, 'tour');
+      ok('ResidentTour 미완료(active=false 여도) — tour 차단');
+
+      /* 튜토리얼을 접고 마을 안내서가 아직이면 town-guide 차단 */
+      await page.evaluate(() => {
+        const acc = window.ClawCloud.account;
+        window.ClawTown.storage.del('townGuide:' + acc.id);
+      });
+      await page.waitForTimeout(300);
+      page.once('dialog', (d) => d.accept());
+      await page.evaluate(() => { const b = document.querySelector('.rt-skip'); if (b) b.click(); });
+      await page.waitForTimeout(500);
+      const doneSkip = await page.evaluate(() => ({
+        done: window.ClawTown.game.state.residentTour.done,
+        pending: window.ClawTownGuide.pending(),
+      }));
+      assert.strictEqual(doneSkip.done, true);
+      assert.strictEqual(doneSkip.pending, false);
+      await page.evaluate(() => {
+        const acc = window.ClawCloud.account;
+        window.ClawTown.storage.del('townGuide:' + acc.id);
+      });
+      const guideBlock = await page.evaluate(() => ({
+        pending: window.ClawTownGuide.pending(),
+        why: window.ClawEncounter.blockReason(),
+        attempt: window.ClawEncounter.attempt('lobby', { force: true }),
+      }));
+      assert.strictEqual(guideBlock.pending, true);
+      assert.strictEqual(guideBlock.why, 'town-guide');
+      assert.strictEqual(guideBlock.attempt, null);
+      ok('마을 안내서 미확인 — town-guide 차단');
+      assert.deepStrictEqual(errors, []);
+      ok('튜토리얼·안내서 차단 오류 0건');
       await page.close();
     }
 

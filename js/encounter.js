@@ -7,6 +7,11 @@
      프로필(encounter)에 저장하고, 실제로 화면에 떴을 때만 차감한다.
    · 같은 날 같은 대사를 다시 보여 주지 않는다.
    · 튜토리얼·기능 안내·다른 창이 떠 있으면 조용히 건너뛴다.
+   · 우선순위: 로그인 추천(환영 로그인)·튜토리얼·안내 창이 먼저다.
+     열린 창이 있거나, 계정의 ResidentTour 가 아직 끝나지 않았거나,
+     아직 아무것도 해 보지 않은 비로그인 신규 방문자면 띄우지 않는다.
+     앱 첫 로드 직후에도 공지·안내가 뜰 시간을 두고, 초기 화면 전환은
+     예약하지 않는다.
    · 대사 21종 중 일부(6종)만 음성 ID가 연결돼 있고, 나머지는
      말풍선과 표정만으로 진행한다. 음성 파일이 없어도 그대로 진행된다.
    ========================================================= */
@@ -16,7 +21,11 @@
   const CHANCE = 0.5;        /* 화면에 들어설 때 한 번 시도할 확률 */
   const CAP_SECOND = 0.45;   /* 하루 상한을 2로 뽑을 확률 */
   const DELAY_MS = 700;      /* 화면이 그려진 뒤 살짝 기다렸다가 인사 */
+  const BOOT_GRACE_MS = 1800;/* 앱 첫 로드 직후 — 공지·로그인 추천·튜토리얼이 먼저 뜰 유예 */
+  const WELCOME_KEY = 'clawWelcomeLoginClosed';   /* js/cloud.js 첫 진입 환영 로그인 창 닫힘 표식 */
   const SCREENS = ['map', 'lobby', 'diner', 'garden', 'workshop'];
+  const bootAt = Date.now();
+  let screenEvents = 0;      /* claw:screen 횟수 — 1번째는 앱 초기 화면 전환 */
 
   /* ---------- 인카운터 대사 21종 ----------
      voice: 더빙이 연결된 음성 ID(없으면 텍스트·표정만) */
@@ -87,6 +96,37 @@
     const el = document.getElementById('screen-' + name);
     return !!(el && el.classList.contains('active'));
   };
+  const account = () => (window.ClawCloud && window.ClawCloud.account) || null;
+  /* 첫 진입 환영 로그인 추천을 이번 접속에서 이미 닫았는가 (js/cloud.js 와 같은 키) */
+  function welcomeClosed() {
+    try { return sessionStorage.getItem(WELCOME_KEY) === '1'; } catch (e) { return false; }
+  }
+  /* ResidentTour 가 아직 진행 중이거나, 계정은 있는데 안내를 아직 마치지 않은 상태 */
+  function tourPending() {
+    if (window.ResidentTour && window.ResidentTour.active && window.ResidentTour.active()) return true;
+    const g = game();
+    const tour = g && g.state && g.state.residentTour;
+    if (tour && tour.started && !tour.done) return true;
+    /* 로그인 계정인데 안내 완료 기록이 없으면(생성 직후 포함) 아직 신규 진입 상태다 */
+    if (account() && !(tour && tour.done)) return true;
+    return false;
+  }
+  /* 아직 아무것도 해 보지 않은 비로그인 신규 방문자 — 로그인 추천(또는 가입 뒤 튜토리얼)이 먼저다.
+     환영 로그인 창을 닫았거나(로그인 없이 플레이 선택), 뽑기·알바 등 첫 플레이를 하면 통과한다. */
+  function guestOnboarding() {
+    if (account()) return false;
+    if (welcomeClosed()) return false;
+    const g = game();
+    const s = g && g.state;
+    if (!s) return true;
+    if ((s.tries || 0) > 0 || (s.shiftsCompleted || 0) > 0 || (s.potatoTotal || 0) > 0 ||
+        (s.sandwichShifts || 0) > 0 || (s.dollsSold || 0) > 0) return false;
+    const got = s.got || {};
+    for (const k in got) {
+      if (Object.prototype.hasOwnProperty.call(got, k) && got[k] > 0) return false;
+    }
+    return true;
+  }
 
   /* 한국 날짜(YYYY-MM-DD) — 기기 시간대와 상관없이 KST 자정에 바뀐다. */
   function kstDay(now) {
@@ -124,16 +164,24 @@
     return { entry, fresh: false };
   }
 
-  /* 대화를 가로막는 상황 — 튜토리얼·기능 안내·다른 창·진행 중인 뽑기 */
+  /* 대화를 가로막는 상황 — 튜토리얼·로그인/가입 추천·기능 안내·다른 창·진행 중인 뽑기 */
   function blockReason() {
     if (document.hidden) return 'hidden';
-    if (window.ResidentTour && window.ResidentTour.active && window.ResidentTour.active()) return 'tour';
+    if (tourPending()) return 'tour';
     if (window.NpcDialogue && window.NpcDialogue.busy) return 'dialogue';
     if (window.Ethan && window.Ethan.active && window.Ethan.active()) return 'ethan';
     if (window.WorkshopPractice && window.WorkshopPractice.active && window.WorkshopPractice.active()) return 'practice';
     if ($('#screen-myroom-visit.active')) return 'visit';
-    if ($('.modal[aria-hidden="false"]')) return 'modal';
-    if ($('dialog[open]')) return 'dialog';
+    /* 로그인·가입 추천(#cloudModal), 공지(#dailyBannerModal), 일반 창(모두 .modal) */
+    if ($('.modal:not(.hidden):not([aria-hidden="true"])')) return 'modal';
+    if ($('#townGuide[open], dialog[open]')) return 'dialog';   /* 마을 안내서·게임 시트 포함 */
+    /* 계정의 마을 안내서를 아직 보지 않았으면 안내가 먼저다 */
+    if (window.ClawTownGuide && window.ClawTownGuide.pending && window.ClawTownGuide.pending()) return 'town-guide';
+    /* 샌드위치 결과·소원 빌기·사진 촬영처럼 화면을 덮는 연출 */
+    const swOverlay = Array.prototype.some.call(
+      document.querySelectorAll('.sw-overlay'), (el) => el.getClientRects().length > 0);
+    if (swOverlay || $('#wishHero.wishing') || $('.screen.active [data-shot-running]')) return 'overlay';
+    if (guestOnboarding()) return 'onboarding';
     const room = $('#screen-room.active');
     const g = game();
     if (room && g && g.phase !== 'idle') return 'pulling';
@@ -215,13 +263,15 @@
   function schedule(name) {
     cancelPending();
     if (!SCREENS.includes(name)) return;
+    /* 앱 첫 로드 직후에는 공지·로그인 추천·튜토리얼이 먼저 뜰 수 있게 유예를 둔다 */
+    const grace = Math.max(0, BOOT_GRACE_MS - (Date.now() - bootAt));
     pendingScreen = name;
     pendingTimer = setTimeout(() => {
       const target = name;
       pendingTimer = null;
       pendingScreen = null;
       attempt(target);
-    }, DELAY_MS);
+    }, DELAY_MS + grace);
   }
 
   /* 검수용 — 화면·상한과 상관없이 한 대사만 띄워 본다(저장하지 않음). */
@@ -234,8 +284,14 @@
   }
 
   document.addEventListener('claw:screen', (e) => {
-    const name = e && e.detail && e.detail.name;
-    if (name) schedule(name);
+    screenEvents++;
+    const detail = (e && e.detail) || {};
+    const name = detail.name;
+    if (!name) return;
+    /* 앱 첫 로드의 초기 화면 전환(myroom 등)은 예약하지 않는다 —
+       공지·로그인 추천·튜토리얼이 먼저 뜰 시간을 준다. */
+    if (screenEvents === 1) { cancelPending(); return; }
+    schedule(name);
   });
 
   window.ClawEncounter = {
@@ -244,6 +300,8 @@
     kstDay,
     attempt,
     blockReason,
+    tourPending,
+    guestOnboarding,
     preview,
     cancelPending,
     get pendingScreen() { return pendingScreen; },
