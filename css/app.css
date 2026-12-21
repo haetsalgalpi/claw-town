@@ -1591,6 +1591,24 @@ html[data-theme="dark"] .dex-detail .stars{ opacity:1; }
   .room-hud .rh-ico{ width:30px; height:30px; }
   .room-hud .rh-ico svg{ width:20px; height:20px; }
 }
+/* 320×568처럼 아주 작은 화면에서도 뽑기방 HUD 리본이 스크롤 없이 보이도록 높이만 압축 */
+@media (max-width: 340px) and (max-height: 600px){
+  #screen-room{ padding-top:6px; padding-bottom:8px; }
+  #screen-room .room-head{ margin-bottom:6px; }
+  #screen-room .room-grid{ gap:6px; }
+  #screen-room .cabinet{ padding:6px; }
+  #screen-room .marquee{ padding:6px 8px; }
+  #screen-room .glass{ margin-top:4px; }
+  #screen-room .glass canvas{ aspect-ratio:4/3.05; }
+  #screen-room .controls{ margin-top:6px; }
+  #screen-room .cab-hint{ padding:4px 0 0; }
+  #screen-room .panel.room-hud{ padding:5px; }
+  #screen-room .room-hud .rh-chip{ padding:4px 2px 5px; }
+  #screen-room .room-hud .rh-ico{ width:22px; height:22px; margin-bottom:1px; }
+  #screen-room .room-hud .rh-ico svg{ width:15px; height:15px; }
+  #screen-room .room-hud .buff-row{ margin-top:4px; }
+  #screen-room .buff-chip{ padding:3px 8px; font-size:10px; }
+}
 
 /* ✨ 가구 효과 — 결과·판매·뽑기 화면의 한 줄 안내 (V1.1 2차) */
 .sw-worth .sw-fx{ display:block; font-size:9px; color:#ffd76a; font-weight:800; }
