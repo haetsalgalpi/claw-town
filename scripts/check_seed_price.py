@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""🌱 마법의 정원 — 씨앗 상점 가격(일반 15 · 중급 40 · 고급 150 · 희귀 400코인) 검증.
+"""🌱 마법의 정원 — 씨앗 상점 가격(일반 15 · 중급 40 · 고급 160 · 희귀 500코인) 검증.
 
   python3 scripts/check_seed_price.py                  # 로컬 (저장소 루트 정적 서버 · 외부 요청/클라우드 쓰기 차단)
   python3 scripts/check_seed_price.py live [URL]       # 라이브 (기본 https://haetsalgalpi.github.io/claw-town/)
 
 검증 항목 (모바일 390×844)
   a) 정원 씨앗 상점(#gdSeedSheet)이 화면 안에 깨짐 없이 열린다.
-  b) GardenData.SEEDS 가격 = 15 / 40 / 150 / 400.
-  c) 상점 카드 4종에 15🪙 · 40🪙 · 150🪙 · 400🪙 표시(고급 150 · 희귀 400).
-  d) 실구매: 고급 1개 → −150코인 · 보유+1, 희귀 1개 → −400코인 · 보유+1, 희귀 2개 → −800코인.
+  b) GardenData.SEEDS 가격 = 15 / 40 / 160 / 500.
+  c) 상점 카드 4종에 15🪙 · 40🪙 · 160🪙 · 500🪙 표시(고급 160 · 희귀 500).
+  d) 실구매: 고급 1개 → −160코인 · 보유+1, 희귀 1개 → −500코인 · 보유+1, 희귀 2개 → −1,000코인.
   e) 코인이 모자라면 구매 거부(잔고·보유 불변, 안내 문구).
   f) 새로고침 뒤에도 잔고·보유 씨앗 유지. 콘솔 오류·페이지 오류 0건.
 """
@@ -28,7 +28,7 @@ BASE = (sys.argv[2] if LIVE and len(sys.argv) > 2 else "https://haetsalgalpi.git
 OUT = os.path.join(ROOT, "screenshots", "seed_price", "live" if LIVE else "local")
 os.makedirs(OUT, exist_ok=True)
 
-EXPECT = [15, 40, 150, 400]
+EXPECT = [15, 40, 160, 500]
 NAMES = ["일반 씨앗", "중급 씨앗", "고급 씨앗", "희귀 씨앗"]
 
 report = {"mode": "live" if LIVE else "local", "base": BASE, "console": [], "pageerrors": [], "http": [],
@@ -218,13 +218,13 @@ def mobile_flow(b):
     S["m_shop_initial"] = snap
     shot(page, "m02_seed_shop")
     check("씨앗 상점 시트 열림", snap["open"] is True and "씨앗" in (snap["title"] or ""), snap["title"])
-    check("GardenData.SEEDS 가격 = 15 / 40 / 150 / 400",
+    check("GardenData.SEEDS 가격 = 15 / 40 / 160 / 500",
           [x["price"] for x in snap["dataPrices"]] == EXPECT, snap["dataPrices"])
     check("상점 카드 4종(일반·중급·고급·희귀) 노출", [c["id"] for c in snap["cards"]] == ["1", "2", "3", "4"],
           [c["id"] for c in snap["cards"]])
-    check("고급 씨앗 카드에 150🪙 · 희귀 씨앗 카드에 400🪙 표시",
-          "고급 씨앗" in snap["cards"][2]["text"] and snap["cards"][2]["buy"] and "150🪙" in snap["cards"][2]["buy"] and
-          "희귀 씨앗" in snap["cards"][3]["text"] and snap["cards"][3]["buy"] and "400🪙" in snap["cards"][3]["buy"],
+    check("고급 씨앗 카드에 160🪙 · 희귀 씨앗 카드에 500🪙 표시",
+          "고급 씨앗" in snap["cards"][2]["text"] and snap["cards"][2]["buy"] and "160🪙" in snap["cards"][2]["buy"] and
+          "희귀 씨앗" in snap["cards"][3]["text"] and snap["cards"][3]["buy"] and "500🪙" in snap["cards"][3]["buy"],
           [c["buy"] for c in snap["cards"]])
     check("일반 15🪙 · 중급 40🪙 유지",
           "15🪙" in (snap["cards"][0]["buy"] or "") and "40🪙" in (snap["cards"][1]["buy"] or ""),
@@ -241,8 +241,8 @@ def mobile_flow(b):
     after = read_state(page)
     S["m_buy_tier3"] = {"before": before, "after": after}
     shot(page, "m03_bought_tier3")
-    check("고급 씨앗 1개 구매: 코인 −150 · 보유 1",
-          after["coins"] == before["coins"] - 150 and after["seeds"].get("3") == 1 and
+    check("고급 씨앗 1개 구매: 코인 −160 · 보유 1",
+          after["coins"] == before["coins"] - 160 and after["seeds"].get("3") == 1 and
           "고급 씨앗 1개를 샀어요" in after["toast"],
           {"coins": [before["coins"], after["coins"]], "seeds": after["seeds"], "toast": after["toast"]})
 
@@ -251,8 +251,8 @@ def mobile_flow(b):
     after = read_state(page)
     S["m_buy_tier4"] = {"before": before, "after": after}
     shot(page, "m04_bought_tier4")
-    check("희귀 씨앗 1개 구매: 코인 −400 · 보유 1",
-          after["coins"] == before["coins"] - 400 and after["seeds"].get("4") == 1 and
+    check("희귀 씨앗 1개 구매: 코인 −500 · 보유 1",
+          after["coins"] == before["coins"] - 500 and after["seeds"].get("4") == 1 and
           "희귀 씨앗 1개를 샀어요" in after["toast"],
           {"coins": [before["coins"], after["coins"]], "seeds": after["seeds"], "toast": after["toast"]})
 
@@ -262,8 +262,8 @@ def mobile_flow(b):
     S["m_buy_tier4_x2"] = {"before": before, "after": after}
     snap2 = shop_snapshot(page)
     shot(page, "m05_bought_tier4_x2")
-    check("희귀 씨앗 2개 구매: 코인 −800 · 보유 3 · 카드 '보유 3' 갱신",
-          after["coins"] == before["coins"] - 800 and after["seeds"].get("4") == 3 and "보유 3" in (snap2["cards"][3]["own"] or ""),
+    check("희귀 씨앗 2개 구매: 코인 −1,000 · 보유 3 · 카드 '보유 3' 갱신",
+          after["coins"] == before["coins"] - 1000 and after["seeds"].get("4") == 3 and "보유 3" in (snap2["cards"][3]["own"] or ""),
           {"coins": [before["coins"], after["coins"]], "seeds": after["seeds"], "own": snap2["cards"][3]["own"]})
 
     # e) 코인 부족 가드
@@ -274,7 +274,7 @@ def mobile_flow(b):
     after = read_state(page)
     S["m_poor_guard"] = {"before": before, "after": after}
     shot(page, "m06_insufficient")
-    check("코인 100으로 고급(150) 구매 시도 거부: 잔고·보유 불변 + '코인이 모자라요' 안내",
+    check("코인 100으로 고급(160) 구매 시도 거부: 잔고·보유 불변 + '코인이 모자라요' 안내",
           after["coins"] == 100 and after["seeds"].get("3") == 1 and "코인이 모자라요" in after["toast"],
           {"coins": after["coins"], "seeds": after["seeds"], "toast": after["toast"]})
 
@@ -302,9 +302,9 @@ def mobile_flow(b):
     snap_r = shop_snapshot(page)
     S["m_shop_after_reload"] = snap_r
     shot(page, "m07_after_reload")
-    check("새로고침 뒤 상점 카드 보유 수량(고급 1 · 희귀 3)과 가격(150🪙 · 400🪙) 유지",
+    check("새로고침 뒤 상점 카드 보유 수량(고급 1 · 희귀 3)과 가격(160🪙 · 500🪙) 유지",
           "보유 1" in (snap_r["cards"][2]["own"] or "") and "보유 3" in (snap_r["cards"][3]["own"] or "") and
-          "150🪙" in (snap_r["cards"][2]["buy"] or "") and "400🪙" in (snap_r["cards"][3]["buy"] or ""),
+          "160🪙" in (snap_r["cards"][2]["buy"] or "") and "500🪙" in (snap_r["cards"][3]["buy"] or ""),
           {"own": [c["own"] for c in snap_r["cards"]], "buy": [c["buy"] for c in snap_r["cards"]]})
     page.context.close()
 
