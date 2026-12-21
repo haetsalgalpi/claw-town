@@ -474,6 +474,10 @@
       if (markers.mailbox && typeof markers.mailbox === 'object' && !Array.isArray(markers.mailbox)) out.mailbox = markers.mailbox;
       if (markers.mailTitles && typeof markers.mailTitles === 'object' && !Array.isArray(markers.mailTitles)) out.mailTitles = markers.mailTitles;
       if (markers.vouchers && typeof markers.vouchers === 'object' && !Array.isArray(markers.vouchers)) out.vouchers = markers.vouchers;
+      if (markers.wishFountain && typeof markers.wishFountain === 'object' && !Array.isArray(markers.wishFountain)) {
+        var curWish = (out.wishFountain && typeof out.wishFountain === 'object' && !Array.isArray(out.wishFountain)) ? out.wishFountain : {};
+        out.wishFountain = Object.assign({}, curWish, markers.wishFountain);
+      }
       if (!out.vouchers || typeof out.vouchers !== 'object' || Array.isArray(out.vouchers)) out.vouchers = {};
       if (!out.mailTitles || typeof out.mailTitles !== 'object' || Array.isArray(out.mailTitles)) out.mailTitles = {};
       return origSet('profile', out);
@@ -507,6 +511,15 @@
       if (st.game && st.game.vouchers && typeof st.game.vouchers === 'object' && !Array.isArray(st.game.vouchers)) {
         g.state.vouchers = st.game.vouchers;
         markers.vouchers = g.state.vouchers;
+      }
+      /* 🔒 소원 지급 누계도 응답값을 마커로 기록한다 — 같은 지급 응답이 두 번 와도 중복 가산하지 않고,
+         다음 저장이 이미 받은 소원 지급을 서버에서 또 받지 않게 한다. */
+      if (respWishC > prevWishC || respWishT > prevWishT) {
+        var wishMark = (g.state.wishFountain && typeof g.state.wishFountain === 'object' && !Array.isArray(g.state.wishFountain)) ? Object.assign({}, g.state.wishFountain) : {};
+        wishMark.coinCredits = Math.max(Number(wishMark.coinCredits) || 0, respWishC);
+        wishMark.ticketCredits = Math.max(Number(wishMark.ticketCredits) || 0, respWishT);
+        g.state.wishFountain = wishMark;
+        markers.wishFountain = wishMark;
       }
       /* 메모리(S)와 이 기기 저장(profile)에 함께 적는다 — 새로고침해도 누락되지 않게 */
       adoptMarkers(markers);
