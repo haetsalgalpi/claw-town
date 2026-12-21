@@ -1171,7 +1171,7 @@ html[data-theme="dark"] .cab-hint{ color:rgba(255,230,255,.62); }
   font-variant-numeric:tabular-nums; letter-spacing:-.03em; white-space:nowrap;
 }
 .room-hud .rh-chip small{
-  display:block; font-size:9.5px; line-height:1.15; font-weight:800;
+  display:block; font-size:10px; line-height:1.15; font-weight:800;
   letter-spacing:-.04em; white-space:nowrap;
 }
 .room-hud .rh-ico{
@@ -1181,18 +1181,19 @@ html[data-theme="dark"] .cab-hint{ color:rgba(255,230,255,.62); }
 }
 .room-hud .rh-ico svg{ width:18px; height:18px; display:block; }
 .room-hud .rh-coin{ background:linear-gradient(180deg,#fff7dd,#ffe8ab); border-color:#f1d38a; }
+/* 라이트 모드 라벨·값 색 — 파스텔 칩 바탕에 WCAG AA 4.5:1 이상(실측 4.8~5.0:1) */
 .room-hud .rh-coin b{ color:#8a5a12; }
-.room-hud .rh-coin small{ color:#a67a3b; }
+.room-hud .rh-coin small{ color:#825f2e; }
 .room-hud .rh-pity{ background:linear-gradient(180deg,#ffebf4,#ffd1e3); border-color:#f5b4ce; padding-bottom:11px; }
-.room-hud .rh-pity b{ color:#b8356a; }
-.room-hud .rh-pity small{ color:#b36586; }
+.room-hud .rh-pity b{ color:#ab3163; }
+.room-hud .rh-pity small{ color:#904766; }
 .room-hud .rh-pity .pity-meter{
   position:absolute; left:8px; right:8px; bottom:4px; height:4px; margin:0;
   border-radius:99px; background:rgba(255,255,255,.62); overflow:hidden;
 }
 .room-hud .rh-refill{ background:linear-gradient(180deg,#e9f7fd,#c9eaf7); border-color:#a8d6e9; }
-.room-hud .rh-refill b{ color:#1c7296; }
-.room-hud .rh-refill small{ color:#4d8fa9; }
+.room-hud .rh-refill b{ color:#1a6a8c; }
+.room-hud .rh-refill small{ color:#39697c; }
 .room-hud .rh-ticket{
   cursor:pointer; font-family:inherit;
   background:linear-gradient(180deg,#ffffff,#ffe1ee); border:1.5px solid #f393b9;
@@ -1201,7 +1202,7 @@ html[data-theme="dark"] .cab-hint{ color:rgba(255,230,255,.62); }
   -webkit-tap-highlight-color:transparent;
 }
 .room-hud .rh-ticket b{ color:#c0275f; }
-.room-hud .rh-ticket small{ color:#c24a7b; }
+.room-hud .rh-ticket small{ color:#af3b6b; }
 .room-hud .rh-ticket:hover{ filter:brightness(1.03); }
 .room-hud .rh-ticket:active{ transform:translateY(2px); box-shadow:0 0 0 rgba(210,84,128,.30); }
 .room-hud .rh-ticket:focus-visible{ outline:2px solid var(--pink); outline-offset:2px; }
@@ -1582,7 +1583,7 @@ html[data-theme="dark"] .dex-detail .stars{ opacity:1; }
 }
 @media (max-width: 380px){
   .room-hud .rh-chip b{ font-size:14px; }
-  .room-hud .rh-chip small{ font-size:9px; }
+  .room-hud .rh-chip small{ font-size:9.5px; }
   .pool-strip{ grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 @media (min-width: 901px){
