@@ -1184,7 +1184,7 @@ html[data-theme="dark"] .cab-hint{ color:rgba(255,230,255,.62); }
 /* 라이트 모드 라벨·값 색 — 파스텔 칩 바탕에 WCAG AA 4.5:1 이상(실측 4.8~5.0:1) */
 .room-hud .rh-coin b{ color:#8a5a12; }
 .room-hud .rh-coin small{ color:#825f2e; }
-.room-hud .rh-pity{ background:linear-gradient(180deg,#ffebf4,#ffd1e3); border-color:#f5b4ce; padding-bottom:11px; }
+.room-hud .rh-pity{ background:linear-gradient(180deg,#ffebf4,#ffd1e3); border-color:#f5b4ce; padding-bottom:13px; }
 .room-hud .rh-pity b{ color:#ab3163; }
 .room-hud .rh-pity small{ color:#904766; }
 .room-hud .rh-pity .pity-meter{
@@ -1605,6 +1605,8 @@ html[data-theme="dark"] .dex-detail .stars{ opacity:1; }
   #screen-room .cab-hint{ padding:4px 0 0; }
   #screen-room .panel.room-hud{ padding:5px; }
   #screen-room .room-hud .rh-chip{ padding:4px 2px 5px; }
+  /* 320px에서도 '연속 놓침' 글자 아래 진행 바가 겹치지 않도록 하단 여백 확보(바 top 8px, 글자 bottom 13px → 5px 간격) */
+  #screen-room .room-hud .rh-chip.rh-pity{ padding-bottom:13px; }
   #screen-room .room-hud .rh-ico{ width:22px; height:22px; margin-bottom:1px; }
   #screen-room .room-hud .rh-ico svg{ width:15px; height:15px; }
   #screen-room .room-hud .buff-row{ margin-top:4px; }
