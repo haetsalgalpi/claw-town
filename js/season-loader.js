@@ -11,13 +11,15 @@
      번들이 아직 안 실렸으므로, 들어가려던 화면을 sessionStorage 에 맡겨 두고 새로고침한다.
      새로고침 뒤 이 로더가 시즌 번들을 싣고, game.js 가 맡겨 둔 뽑기방 화면을 이어서 연다.
    · 🔁 자동 새로고침은 이 탭 세션에서 1회만 시도한다(sessionStorage 플래그).
+     플래그를 쓴 뒤 다시 읽어 실제로 저장된 경우에만 자동 새로고침하고, 저장소를 쓸 수 없는
+     환경(사파리 프라이빗·제한 인앱 등)에서는 자동 새로고침 없이 바로 수동 안내를 띄운다.
      오프라인 등으로 번들 로드가 실패하면 로비 재진입마다 새로고침을 반복하지 않고,
      간단한 안내와 '다시 시도' 버튼(수동 재시도)을 띄운다.
    · 클라이언트 시계는 표시용일 뿐이다 — 오픈 전 lmd_* 획득 저장은 서버(save_player)가 거부한다.
    ========================================================= */
 (function(){
   'use strict';
-  var V = 'R4Split3';
+  var V = 'R4Split4';
   var OPEN_AT = '2027-01-01T00:00:00+09:00';
   var PENDING_KEY = 'claw_season_pending_screen';
   var AUTO_RETRY_KEY = 'claw_season_auto_retry';
@@ -55,8 +57,12 @@
   function autoRetryUsed(){
     try { return window.sessionStorage.getItem(AUTO_RETRY_KEY) === '1'; } catch(e){ return false; }
   }
+  /* 쓰고 다시 읽어 실제로 저장된 경우에만 true — 저장소가 막힌 환경에서는 false 로 수동 안내로 보낸다 */
   function markAutoRetry(){
-    try { window.sessionStorage.setItem(AUTO_RETRY_KEY, '1'); } catch(e){}
+    try {
+      window.sessionStorage.setItem(AUTO_RETRY_KEY, '1');
+      return window.sessionStorage.getItem(AUTO_RETRY_KEY) === '1';
+    } catch(e){ return false; }
   }
   function clearAutoRetry(){
     try { window.sessionStorage.removeItem(AUTO_RETRY_KEY); } catch(e){}
@@ -130,7 +136,11 @@
       showRetryNotice(screen === 'lobby' ? 'lobby' : '');
       return;
     }
-    markAutoRetry();
+    if(!markAutoRetry()){
+      /* sessionStorage 에 쓸 수 없는 환경 — 자동 새로고침을 하지 않고 바로 수동 재시도 안내 */
+      showRetryNotice(screen === 'lobby' ? 'lobby' : '');
+      return;
+    }
     try { window.sessionStorage.setItem(PENDING_KEY, screen); } catch(e){}
     try { window.location.reload(); } catch(e){}
   }
@@ -164,8 +174,7 @@
       window.ClawCloud.onChange(function(){
         if(bundleLoaded()) return;
         if(mayorNow() || shouldLoadNow()){
-          if(autoRetryUsed()){ showRetryNotice(''); return; }
-          markAutoRetry();
+          if(autoRetryUsed() || !markAutoRetry()){ showRetryNotice(''); return; }
           try { window.location.reload(); } catch(e){}
         }
       });
