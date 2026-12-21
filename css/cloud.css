@@ -522,3 +522,31 @@ html[data-theme="dark"] .rk-badge{ background:rgba(255,255,255,.1); border-color
 .cloud-privacy dt { font-weight: 700; margin-top: 8px; }
 .cloud-privacy dd { margin: 3px 0 0; }
 .cloud-submit.cloud-danger { background: #a63238; color: #fff; }
+
+/* ---------- 개인정보방침 링크 · 출생연도(중립 연령 화면) · 신고 버튼 초안 ---------- */
+.cloud-form select{
+  width:100%; padding:11px 13px; border-radius:12px;
+  border:1.5px solid var(--line); background:var(--panel); color:var(--ink);
+  font-size:14px; font-weight:600; font-family:inherit; outline:none;
+  transition:border-color .16s, box-shadow .16s;
+}
+.cloud-form select:focus{ border-color:var(--pink); box-shadow:0 0 0 3px color-mix(in srgb, var(--pink) 18%, transparent); }
+.cloud-note.cloud-age-hint{ margin:-6px 0 0; }
+.cloud-age-block{
+  margin:0; padding:10px 12px; border-radius:12px;
+  background:color-mix(in srgb, var(--pink) 8%, var(--panel));
+  border:1.5px solid color-mix(in srgb, var(--pink) 38%, var(--line));
+}
+.cloud-age-block p{ margin:0; font-size:11.5px; line-height:1.6; font-weight:700; color:var(--ink); }
+.cloud-age-block .cloud-link{ margin:6px 0 0; padding:4px 0; text-align:left; }
+.cloud-privacy-more{ margin:8px 0 0; font-weight:800; }
+.cloud-privacy-more a{ color:var(--cyan); }
+.cloud-row{ text-decoration:none; }
+.rk-row .rk-visit{ flex:1 1 auto; width:auto; min-width:0; }
+.rk-report{
+  flex:0 0 auto; width:30px; height:30px; padding:0; border-radius:10px; cursor:pointer;
+  border:1.5px solid var(--line); background:transparent; color:var(--dim);
+  font-size:13px; line-height:1; display:grid; place-items:center;
+}
+.rk-report:hover{ border-color:#ffb05c; }
+.rk-report:focus-visible{ outline:2px solid var(--pink2); outline-offset:2px; }

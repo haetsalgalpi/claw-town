@@ -1056,6 +1056,18 @@
 
   /* ---------- 계정 ---------- */
   var PRIVACY_VERSION = 'claw-privacy-v1';
+  /* 만 14세 이상 대상 — 계정 가입만 제한하고 게스트 플레이는 그대로 둔다.
+     출생연도는 가입 화면에서 확인용으로만 쓰고 서버로 보내지 않는다. */
+  var MIN_ACCOUNT_AGE = 14;
+  function birthYearOptions(){
+    var now = new Date().getFullYear();
+    var opts = '<option value="">출생연도 선택</option>';
+    for (var y = now; y >= 1930; y--) opts += '<option value="' + y + '">' + y + '</option>';
+    return opts;
+  }
+  function birthYearTooYoung(year){
+    return !!year && (new Date().getFullYear() - year) < MIN_ACCOUNT_AGE;
+  }
 
   function signup(nick, pw, rc, consent){
     if (consent !== PRIVACY_VERSION) return Promise.resolve({ok:false, error:'개인정보 수집·이용에 동의해 주세요'});
@@ -1537,7 +1549,8 @@
       '<dt>항목</dt><dd>닉네임, 비밀번호와 복구코드, 계정·세션 식별자, 브라우저·앱 정보(사용자 에이전트), 게임 저장 기록과 동의 기록. 추천인 닉네임과 한 줄 소개는 입력한 경우에만 처리해요.</dd>' +
       '<dt>보유 및 이용 기간</dt><dd>회원 탈퇴 시까지. 법령에 따라 보존해야 하는 정보가 있는 경우 해당 기간 동안 보관해요.</dd>' +
       '<dt>동의 거부</dt><dd>동의를 거부할 수 있어요. 동의하지 않으면 계정을 만들 수 없어요. 게스트 플레이는 가능해요.</dd></dl>' +
-      '<p>닉네임과 장착 칭호는 랭킹 및 마이룸에 표시될 수 있어요. 등록한 한 줄 소개는 마이룸을 방문한 사람에게 보여요.</p></details>' +
+      '<p>닉네임과 장착 칭호는 랭킹 및 마이룸에 표시될 수 있어요. 등록한 한 줄 소개는 마이룸을 방문한 사람에게 보여요.</p>' +
+      '<p class="cloud-privacy-more"><a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침 전문 보기</a></p></details>' +
       '<label class="cloud-check"><input type="checkbox" name="privacy" value="' + PRIVACY_VERSION + '" required> 개인정보 수집·이용에 동의해요 (필수)</label>';
   }
 
@@ -1688,6 +1701,12 @@
     } else if (mode === 'signup') {
       html += '<form id="cloudForm" class="cloud-form" data-mode="signup" novalidate>' +
         '<label>닉네임<input name="nick" type="text" maxlength="10" autocomplete="username" placeholder="2~10자 · 한글/영문/숫자"></label>' +
+        '<label>출생연도<select name="birthyear" id="cloudBirthYear" autocomplete="bday-year">' + birthYearOptions() + '</select></label>' +
+        '<p class="cloud-note cloud-age-hint">계정은 만 14세 이상부터 만들 수 있어요.</p>' +
+        '<div class="cloud-age-block" id="birthAgeBlock" hidden>' +
+          '<p>만 14세 미만은 계정을 만들 수 없어요. 대신 게스트로 계속 놀 수 있어요 — 진행은 이 기기에만 저장돼요.</p>' +
+          '<button type="button" class="cloud-link" data-guest="1">로그인 없이 게스트로 계속하기</button>' +
+        '</div>' +
         '<label>비밀번호<input name="pw" type="password" maxlength="64" autocomplete="new-password" placeholder="4자 이상"></label>' +
         '<label>복구코드 (4자리)<input name="rc" type="text" maxlength="4" autocomplete="off" placeholder="영문·숫자 4자리" class="rc-input"></label>' +
         '<p class="cloud-warn">⚠️ 복구코드를 잊어버리면 비밀번호를 절대 찾을 수 없으니 꼭 기억해 두세요!</p>' +
@@ -1727,6 +1746,7 @@
     var b = body && body.querySelector('.cloud-submit');
     if (!b) return;
     b.disabled = !!on;
+    b.dataset.busy = on ? '1' : '';
     if (on) { b.dataset.label = b.textContent; b.textContent = label || '처리 중…'; }
     else if (b.dataset.label) { b.textContent = b.dataset.label; }
   }
@@ -1741,10 +1761,27 @@
     body.querySelectorAll('[data-skip]').forEach(function(btn){
       btn.addEventListener('click', close);
     });
+    body.querySelectorAll('[data-guest]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        close();
+        toast('로그인 없이 게스트로 계속할게요 · 진행은 이 기기에 저장돼요');
+      });
+    });
     var deleteReturn = body.querySelector('[data-delete-return]');
     if (deleteReturn) deleteReturn.onclick = function(){ renderDelete(true); };
     var form = document.getElementById('cloudForm');
     if (!form) return;
+    if (form.birthyear) {
+      form.birthyear.addEventListener('change', function(){
+        var year = parseInt(form.birthyear.value, 10) || 0;
+        var young = birthYearTooYoung(year);
+        var block = document.getElementById('birthAgeBlock');
+        if (block) block.hidden = !young;
+        if (young) errEl('');
+        var submit = form.querySelector('.cloud-submit');
+        if (submit) submit.disabled = young || submit.dataset.busy === '1';
+      });
+    }
     form.addEventListener('submit', function(ev){
       ev.preventDefault();
       var mode = form.getAttribute('data-mode');
@@ -1756,6 +1793,9 @@
       if (!nick) return errEl('닉네임을 입력해 주세요');
       if (mode === 'signup') {
         if (!form.elements.privacy.checked) return errEl('개인정보 수집·이용에 동의해 주세요');
+        var birthYear = parseInt(form.birthyear.value, 10) || 0;
+        if (!birthYear) return errEl('출생연도를 선택해 주세요');
+        if (birthYearTooYoung(birthYear)) return errEl('만 14세 이상만 계정을 만들 수 있어요. 게스트로는 계속 놀 수 있어요');
         if (!/^[가-힣a-zA-Z0-9]{2,10}$/.test(nick)) return errEl('닉네임은 2~10자 한글·영문·숫자만 가능해요');
         if (pw.length < 4) return errEl('비밀번호는 4자 이상으로 정해 주세요');
         if (!/^[A-Z0-9]{4}$/.test(rc)) return errEl('복구코드는 영문·숫자 4자리로 정해 주세요');
@@ -1902,6 +1942,7 @@
         '<div class="cloud-rows">' +
           '<button type="button" class="cloud-row" data-sub="nick"><span>닉네임 변경</span><i>' + esc(me.nickname) + ' ›</i></button>' +
           '<button type="button" class="cloud-row" data-sub="pw"><span>비밀번호 변경</span><i>›</i></button>' +
+          '<a class="cloud-row cloud-privacy-row" href="privacy.html" target="_blank" rel="noopener"><span>개인정보처리방침</span><i>›</i></a>' +
         '</div>' +
         '<button type="button" class="cloud-ghost" data-act="town-guide">📖 마을 안내서</button>' +
         '<p class="cloud-note">코인·도감·마이룸은 이 계정에 자동으로 저장돼요.</p>' +
@@ -2274,6 +2315,14 @@
       : (visit.liked ? '좋아요 취소' : '좋아요 누르기') + ' · ' + visit.likes + '개');
     btn.setAttribute('aria-pressed',String(visit.liked));
     btn.disabled = mine || visit.pending;
+    var rep = document.getElementById('mrVisitReport');
+    if (rep) rep.hidden = mine;
+  }
+  /* 🚩 [초안] 공개 닉네임 신고 버튼 — supabase/migrations/2026-12-22_player_reports_draft.sql 과
+     report_player RPC 가 라이브 DB에 적용되기 전까지는 접수하지 않는다. */
+  function reportDraft(nickname){
+    if (!nickname) return;
+    toast('🚩 신고 기능은 준비 중이에요 · 지금은 운영자 메일(haetsalgalpi@gmail.com)로 알려 주세요');
   }
   /* 초대 링크(?room=)로 들어온 뒤에는 주소창에서 초대 값을 지운다 —
      새로고침·돌아가기에서 같은 초대 방으로 다시 끌려가지 않도록 */
@@ -2461,12 +2510,15 @@
     var rank = likeCount(r.rank);
     var score = '<b>' + fmtNum(r[info.key]) + '</b><small>' + info.unit + '</small>';
     var sub = rankSub(r, kind);
+    var canReport = !mine && normNick(r.nickname) !== '클로타운시장';
     return '<li class="rk-row rk-' + rank + (mine ? ' me' : '') + '">' +
       '<button type="button" class="rk-visit" data-visit="' + esc(r.nickname) + '" aria-label="' + esc(r.nickname) + ' 님의 마이룸 구경">' +
       rankMedal(rank) +
       '<span class="rk-badge">' + rankBadge(r) + '</span>' +
       '<span class="rk-who"><b class="rk-name">' + esc(r.nickname) + '</b><small class="rk-sub">' + esc(sub) + '</small></span>' +
-      '<span class="rk-score">' + score + '</span></button></li>';
+      '<span class="rk-score">' + score + '</span></button>' +
+      (canReport ? '<button type="button" class="rk-report" data-report="' + esc(r.nickname) + '" aria-label="이 플레이어 신고">🚩</button>' : '') +
+      '</li>';
   }
   function renderRankings(){
     if (!rankBody) return;
@@ -2530,6 +2582,9 @@
     rankBody.querySelectorAll('[data-visit]').forEach(function(btn){
       btn.addEventListener('click',function(){ loadVisit(btn.getAttribute('data-visit')); });
     });
+    rankBody.querySelectorAll('[data-report]').forEach(function(btn){
+      btn.addEventListener('click', function(){ reportDraft(btn.getAttribute('data-report')); });
+    });
     rankBody.querySelectorAll('[data-rank]').forEach(function(btn){
       btn.addEventListener('click', function(){
         var act = btn.getAttribute('data-rank');
@@ -2545,6 +2600,8 @@
     if(document.querySelector('#screen-myroom.active')) renderOwnLikes();
     document.getElementById('mrVisitBack').addEventListener('click',returnFromVisit);
     document.getElementById('mrVisitLike').addEventListener('click',pressVisitLike);
+    var mrReport = document.getElementById('mrVisitReport');
+    if (mrReport) mrReport.addEventListener('click', function(){ if (visit) reportDraft(visit.nickname); });
     document.addEventListener('claw:screen',function(e){
       if(!e.detail) return;
       if(e.detail.name === 'myroom') renderOwnLikes();

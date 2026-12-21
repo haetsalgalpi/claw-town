@@ -848,6 +848,9 @@ html[data-theme="dark"] .mr-btn-primary{ background:linear-gradient(150deg,#a982
 .mr-visit-head .back{ justify-self:start; }
 .mr-visit-head h2{ grid-column:1/-1; grid-row:2; margin:0; overflow-wrap:anywhere; }
 .mr-visit-like{ justify-self:end; white-space:nowrap; }
+.mr-visit-actions{ grid-column:2; grid-row:1; justify-self:end; display:flex; align-items:center; gap:6px; }
+.mr-visit-actions .mr-visit-like{ justify-self:auto; }
+.mr-visit-report[hidden]{ display:none; }
 .mr-own-likes{ margin:0 0 8px; color:var(--dim); text-align:right; font-size:12px; }
 
 .mr-share-actions{ display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin:12px 0; }
