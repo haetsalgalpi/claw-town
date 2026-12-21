@@ -7,11 +7,13 @@ usage: python3 scripts/check_privacy_age_report_draft.py
 보는 것
   1) 회원가입 화면 — 출생연도 드롭다운(기본값 비어 있음, 2026~1930), 미선택 제출 차단
   2) 만 14세 미만(2015) 선택 — 안내 표시 · 가입 차단 · 게스트 버튼(계속 플레이 가능)
-  3) 만 14세 이상(2012) 선택 — 가입 허용(모의 RPC 응답으로 확인, 라이브 DB 미호출)
-  4) 개인정보 수집·이용 안내 펼침 안의 privacy.html 링크 · privacy.html 렌더링(모바일)
-  5) 영어 모드 — 새 문구 번역
-  6) 신고 버튼 초안 — 랭킹 행 · 방문 마이룸 머리(내 방은 숨김) · 클릭 시 안내 토스트
-  7) 콘솔 오류 0 · 페이지 예외 0
+  3) 경계 연도(2026년 기준 2012) — '올해 생일이 지났나요?'(예/아니오, 기본값 비어 있음)
+     · 미선택 → 차단 안내 · 아니오 → 만 14세 미만 차단 + 게스트 안내 · 예 → 가입 허용
+  4) 2013(항상 차단) · 2011(항상 허용) — 경계 연도가 아닌 해는 생일 질문 없이 즉시 판정
+  5) 개인정보 수집·이용 안내 펼침 안의 privacy.html 링크 · privacy.html 렌더링(모바일)
+  6) 영어 모드 — 새 문구 번역(경계 연도 질문 포함)
+  7) 신고 버튼 초안 — 랭킹 행 · 방문 마이룸 머리(내 방은 숨김) · 클릭 시 안내 토스트
+  8) 콘솔 오류 0 · 페이지 예외 0
 """
 import json
 import os
@@ -239,7 +241,26 @@ with sync_playwright() as p:
     }""")
     check('만 14세 미만 제출 우회도 검증에서 차단', '만 14세 이상만' in bypass['err'] and bypass['calls'] == 0, bypass)
 
-    # 게스트 계속하기 → 모달 닫힘 + 토스트
+    # 2013(경계 연도 다음 해) — 경계 연도가 아니므로 생일 질문 없이 항상 차단
+    page.select_option('#cloudForm select[name="birthyear"]', '2013')
+    page.wait_for_timeout(250)
+    r = page.evaluate("""() => ({
+      qHidden: document.getElementById('birthdayQBlock').hidden,
+      blockHidden: document.getElementById('birthAgeBlock').hidden,
+      submitDisabled: document.querySelector('#cloudForm .cloud-submit').disabled,
+      err: (document.getElementById('cloudErr') || {}).textContent || ''
+    })""")
+    check('2013년생(항상 차단) — 생일 질문 없음 · 만 14세 미만 안내 · 가입 차단',
+          r['qHidden'] is True and r['blockHidden'] is False and r['submitDisabled'] is True, r)
+    bypass13 = page.evaluate("""() => {
+      const form = document.getElementById('cloudForm');
+      form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      return { err: (document.getElementById('cloudErr') || {}).textContent || '',
+               calls: window.__rpcCalls.filter(c => c.name === 'signup_player_with_privacy').length };
+    }""")
+    check('2013년생 제출 우회도 차단', '만 14세 이상만' in bypass13['err'] and bypass13['calls'] == 0, bypass13)
+
+    # 게스트 계속하기 → 모달 닫힘 + 토스트 (만 14세 미만 안내가 보이는 상태)
     page.click('#birthAgeBlock [data-guest]')
     page.wait_for_timeout(500)
     g = page.evaluate("""() => ({
@@ -295,29 +316,123 @@ with sync_playwright() as p:
     pp.close()
     page.wait_for_timeout(200)
 
-    # 만 14세 이상(2012) → 차단 해제 · 가입 허용(모의 RPC)
-    # (게스트 클릭으로 닫힌 모달을 다시 연다)
+    # 경계 연도(2026년 기준 2012년생) — 생일 전후가 갈리므로 질문과 3가지 상태를 본다
     open_signup(page)
     page.select_option('#cloudForm select[name="birthyear"]', '2012')
-    page.wait_for_timeout(200)
+    page.wait_for_timeout(250)
+    r = page.evaluate("""() => {
+      const q = document.getElementById('birthdayQBlock');
+      const s = document.getElementById('cloudBirthdayPassed');
+      const ask = document.getElementById('birthdayAskNote');
+      return {
+        boundary: new Date().getFullYear() - 14,
+        qHidden: q.hidden, qText: q.textContent,
+        hasSelect: !!s, value: s ? s.value : null,
+        opts: s ? [...s.options].map(o => ({ v: o.value, t: o.textContent })) : [],
+        asked: !!document.querySelector('#cloudForm label select[name="birthdaypassed"]'),
+        askVisible: ask ? !ask.hidden && ask.getBoundingClientRect().height > 0 : false,
+        blockHidden: document.getElementById('birthAgeBlock').hidden,
+        submitDisabled: document.querySelector('#cloudForm .cloud-submit').disabled
+      };
+    }""")
+    check('경계 연도(2012) 선택 시 올해 생일 질문 표시 · 기본값 비어 있음(중립)',
+          r['boundary'] == 2012 and r['qHidden'] is False and '올해 생일이 지났나요?' in r['qText']
+          and r['hasSelect'] and r['value'] == '' and r['asked']
+          and [o['v'] for o in r['opts']] == ['', 'yes', 'no']
+          and [o['t'] for o in r['opts']] == ['선택해 주세요', '예', '아니오'], r)
+    check('경계 연도 · 생일 미선택 → 차단 안내 표시 · 가입 버튼 막힘',
+          r['askVisible'] and r['blockHidden'] is True and r['submitDisabled'] is True, r)
+    shot(page, '06a_boundary_2012_unanswered')
+    fill_signup(page)
+    ask_bypass = page.evaluate("""() => {
+      const form = document.getElementById('cloudForm');
+      form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      return { err: (document.getElementById('cloudErr') || {}).textContent || '',
+               calls: window.__rpcCalls.filter(c => c.name === 'signup_player_with_privacy').length };
+    }""")
+    check('경계 연도 · 생일 미선택 제출 우회도 차단', '생일이 지났는지 선택해 주세요' in ask_bypass['err']
+          and ask_bypass['calls'] == 0, ask_bypass)
+
+    # 아니오 → 만 14세 미만 차단 + 게스트 안내
+    page.select_option('#cloudForm select[name="birthdaypassed"]', 'no')
+    page.wait_for_timeout(250)
+    r = page.evaluate("""() => {
+      const block = document.getElementById('birthAgeBlock');
+      const ask = document.getElementById('birthdayAskNote');
+      return {
+        blockHidden: block.hidden, blockText: block.textContent,
+        guestBtn: !!block.querySelector('[data-guest]'),
+        askVisible: ask ? !ask.hidden : null,
+        submitDisabled: document.querySelector('#cloudForm .cloud-submit').disabled,
+        err: (document.getElementById('cloudErr') || {}).textContent || ''
+      };
+    }""")
+    check('경계 연도 · 생일 아니오 → 만 14세 미만 차단 · 게스트 계속 안내',
+          r['blockHidden'] is False and '만 14세 미만은 계정을 만들 수 없어요' in r['blockText']
+          and '게스트로 계속 놀 수 있어요' in r['blockText'] and r['guestBtn']
+          and r['askVisible'] is False and r['submitDisabled'] is True, r)
+    shot(page, '06b_boundary_2012_no_blocked')
+    fill_signup(page)
+    no_bypass = page.evaluate("""() => {
+      const form = document.getElementById('cloudForm');
+      form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      return { err: (document.getElementById('cloudErr') || {}).textContent || '',
+               calls: window.__rpcCalls.filter(c => c.name === 'signup_player_with_privacy').length };
+    }""")
+    check('경계 연도 · 생일 아니오 제출 우회도 차단', '만 14세 이상만' in no_bypass['err'] and no_bypass['calls'] == 0, no_bypass)
+
+    # 예 → 가입 허용
+    page.select_option('#cloudForm select[name="birthdaypassed"]', 'yes')
+    page.wait_for_timeout(250)
     r = page.evaluate("""() => ({
+      qHidden: document.getElementById('birthdayQBlock').hidden,
+      blockHidden: document.getElementById('birthAgeBlock').hidden,
+      askVisible: !document.getElementById('birthdayAskNote').hidden,
+      submitDisabled: document.querySelector('#cloudForm .cloud-submit').disabled,
+      err: (document.getElementById('cloudErr') || {}).textContent || ''
+    })""")
+    check('경계 연도 · 생일 예 → 질문 유지 · 차단 해제 · 가입 가능',
+          r['qHidden'] is False and r['blockHidden'] is True and r['askVisible'] is False
+          and r['submitDisabled'] is False and r['err'] == '', r)
+    shot(page, '06c_boundary_2012_yes_allowed')
+
+    # 2011(경계 연도 이전 해) — 생일 질문 없이 항상 허용
+    page.select_option('#cloudForm select[name="birthyear"]', '2011')
+    page.wait_for_timeout(250)
+    r = page.evaluate("""() => ({
+      qHidden: document.getElementById('birthdayQBlock').hidden,
       blockHidden: document.getElementById('birthAgeBlock').hidden,
       submitDisabled: document.querySelector('#cloudForm .cloud-submit').disabled
     })""")
-    check('만 14세(2012년생) 선택 시 차단 해제', r['blockHidden'] is True and r['submitDisabled'] is False, r)
+    check('2011년생(항상 허용) — 생일 질문 없음 · 안내 없음 · 가입 가능',
+          r['qHidden'] is True and r['blockHidden'] is True and r['submitDisabled'] is False, r)
+
+    # 경계 연도 + 예 로 모의 가입 — 생년월일·생일 값은 서버로 보내지 않는다
+    page.select_option('#cloudForm select[name="birthyear"]', '2012')
+    page.wait_for_timeout(200)
+    r = page.evaluate("() => ({ value: document.getElementById('cloudBirthdayPassed').value })")
+    check('연도를 다시 고르면 생일 답이 비워진다(남은 값으로 통과하지 않음)', r['value'] == '', r)
+    page.select_option('#cloudForm select[name="birthdaypassed"]', 'yes')
+    page.wait_for_timeout(250)
     fill_signup(page, nick='새싹테스터', pw='test1234', rc='AB12')
     page.click('#cloudForm .cloud-submit')
     page.wait_for_timeout(700)
     r = page.evaluate("""() => {
       const c = window.__rpcCalls.filter(x => x.name === 'signup_player_with_privacy');
-      return { calls: c.length, params: c.length ? c[0].params : null,
+      const keys = c.length ? Object.keys(c[0].params) : [];
+      return { calls: c.length, keys: keys,
+               badKeys: keys.filter(k => /birth|age[_-]?gate|^p_age$/i.test(k)),
+               params: c.length ? c[0].params : null,
                loggedIn: !!(window.ClawCloud && window.ClawCloud.isLoggedIn()),
-               profile: !!document.querySelector('#roomIntroForm') };
+               profile: !!document.querySelector('#roomIntroForm'),
+               err: (document.getElementById('cloudErr') || {}).textContent || '' };
     }""")
-    check('만 14세 이상 가입 허용 — 모의 RPC 호출 · 프로필 표시',
+    check('경계 연도 · 생일 예 가입 허용 — 모의 RPC 호출 · 프로필 표시',
           r['calls'] == 1 and r['params']['p_nickname'] == '새싹테스터'
-          and r['params']['p_privacy_version'] == 'claw-privacy-v1' and 'p_birth' not in r['params']
-          and r['loggedIn'] and r['profile'], r)
+          and r['params']['p_privacy_version'] == 'claw-privacy-v1'
+          and len(r['badKeys']) == 0
+          and r['loggedIn'] and r['profile'],
+          {'calls': r['calls'], 'badKeys': r['badKeys'], 'loggedIn': r['loggedIn'], 'profile': r['profile'], 'err': r['err']})
     shot(page, '06_signup_ko_allowed_mock_profile')
 
     # 로그인 화면은 그대로(출생연도 없음)
@@ -331,6 +446,25 @@ with sync_playwright() as p:
     })""")
     check('기존 로그인 화면은 그대로(출생연도 없음)', login_info['mode'] == 'login' and not login_info['select'], login_info)
     ctx2.close()
+
+    # 2011년생 — 경계 연도 이전 해는 생일 질문 없이 모의 가입까지 허용
+    ctx3, page3, msgs3, errs3 = new_page(browser, 'ko')
+    page3.evaluate("() => { window.__rpcResponses['signup_player_with_privacy'] = %s; }" % SIGNUP_MOCK)
+    open_signup(page3)
+    page3.select_option('#cloudForm select[name="birthyear"]', '2011')
+    page3.wait_for_timeout(250)
+    fill_signup(page3, nick='오래된테스터', pw='test1234', rc='AB12')
+    page3.click('#cloudForm .cloud-submit')
+    page3.wait_for_timeout(700)
+    r11 = page3.evaluate("""() => {
+      const c = window.__rpcCalls.filter(x => x.name === 'signup_player_with_privacy');
+      return { calls: c.length, params: c.length ? c[0].params : null,
+               loggedIn: !!(window.ClawCloud && window.ClawCloud.isLoggedIn()) };
+    }""")
+    check('2011년생 가입 허용 — 모의 RPC 호출 · 로그인',
+          r11['calls'] == 1 and r11['params']['p_nickname'] == '오래된테스터' and r11['loggedIn'], r11)
+    check('2011년생 흐름 콘솔 오류 0 · 페이지 예외 0', len(msgs3) == 0 and len(errs3) == 0, {'console': msgs3, 'errs': errs3})
+    ctx3.close()
 
     # 프로필(내 정보)의 방침 링크는 모의 가입 후 프로필 화면에서 확인
     page.evaluate("""() => {
@@ -382,6 +516,27 @@ with sync_playwright() as p:
           'Users under 14 cannot create an account' in en2['text']
           and en2['guest'] == 'Continue as a guest without logging in' and en2['disabled'], en2)
     shot(page, '08_signup_en_under14')
+    page.select_option('#cloudForm select[name="birthyear"]', '2012')
+    page.wait_for_timeout(250)
+    en3 = page.evaluate("""() => {
+      const q = document.getElementById('birthdayQBlock');
+      const s = document.getElementById('cloudBirthdayPassed');
+      const lab = s ? s.closest('label') : null;
+      const ask = document.getElementById('birthdayAskNote');
+      return { qHidden: q.hidden,
+               label: lab ? lab.childNodes[0].textContent.trim() : '',
+               opts: s ? [...s.options].map(o => o.textContent) : [],
+               note: (q.querySelector('.cloud-note') || {}).textContent || '',
+               ask: ask ? ask.textContent : '', askVisible: ask ? !ask.hidden : false,
+               disabled: document.querySelector('#cloudForm .cloud-submit').disabled };
+    }""")
+    check('영어 모드 — 경계 연도 생일 질문·선택지·안내 번역',
+          en3['qHidden'] is False and en3['label'] == 'Has your birthday already passed this year?'
+          and en3['opts'] == ['Please select', 'Yes', 'No']
+          and "We don't store your date of birth" in en3['note']
+          and en3['ask'] == 'Answer whether your birthday has passed to create an account.'
+          and en3['askVisible'] and en3['disabled'], en3)
+    shot(page, '08b_signup_en_boundary')
     check('영어 흐름 콘솔 오류 0 · 페이지 예외 0', len(msgs) == 0 and len(errs) == 0, {'console': msgs, 'errs': errs})
     ctx.close()
 

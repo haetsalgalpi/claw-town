@@ -3292,6 +3292,13 @@ window.I18N_EN = {
     "로그인 없이 게스트로 계속할게요 · 진행은 이 기기에 저장돼요": "Continuing as a guest · Progress is saved on this device.",
     "이 플레이어 신고": "Report this player",
     "🚩 신고 기능은 준비 중이에요 · 지금은 운영자 메일(haetsalgalpi@gmail.com)로 알려 주세요": "🚩 Reporting is coming soon · For now, please let us know at haetsalgalpi@gmail.com",
+    "올해 생일이 지났나요?": "Has your birthday already passed this year?",
+    "선택해 주세요": "Please select",
+    "예": "Yes",
+    "아니오": "No",
+    "생년월일은 저장하지 않고, 이 화면에서 나이만 확인해요.": "We don't store your date of birth — your age is checked only on this screen.",
+    "생일이 지났는지 선택해야 계정을 만들 수 있어요.": "Answer whether your birthday has passed to create an account.",
+    "생일이 지났는지 선택해 주세요": "Please answer whether your birthday has passed this year",
   },
   /* ---------- minigame — 샌드위치 알바 (js/sandwich.js · physics.js)
      28개 ---------- */

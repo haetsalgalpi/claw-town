@@ -1057,16 +1057,27 @@
   /* ---------- 계정 ---------- */
   var PRIVACY_VERSION = 'claw-privacy-v1';
   /* 만 14세 이상 대상 — 계정 가입만 제한하고 게스트 플레이는 그대로 둔다.
-     출생연도는 가입 화면에서 확인용으로만 쓰고 서버로 보내지 않는다. */
+     출생연도는 가입 화면에서 확인용으로만 쓰고 서버로 보내지 않는다.
+     경계 연도(올해 - 14세, 2026년이면 2012년)는 생일 전후가 갈리므로
+     그 해만 '올해 생일이 지났나요?'를 따로 묻는다. 생일 통과 여부는 이 화면에서만 판정하고,
+     원본 생년월일·월일은 저장하거나 서버로 보내지 않는다. */
   var MIN_ACCOUNT_AGE = 14;
+  function ageBoundaryYear(){ return new Date().getFullYear() - MIN_ACCOUNT_AGE; }
   function birthYearOptions(){
     var now = new Date().getFullYear();
     var opts = '<option value="">출생연도 선택</option>';
     for (var y = now; y >= 1930; y--) opts += '<option value="' + y + '">' + y + '</option>';
     return opts;
   }
-  function birthYearTooYoung(year){
-    return !!year && (new Date().getFullYear() - year) < MIN_ACCOUNT_AGE;
+  /* 'none' 연도 미선택 · 'ask' 경계 연도인데 생일 여부 미선택 · 'young' 만 14세 미만 · 'ok' 가입 가능 */
+  function ageGateStatus(year, birthdayPassed){
+    if (!year) return 'none';
+    var boundary = ageBoundaryYear();
+    if (year > boundary) return 'young';
+    if (year < boundary) return 'ok';
+    if (birthdayPassed === 'yes') return 'ok';
+    if (birthdayPassed === 'no') return 'young';
+    return 'ask';
   }
 
   function signup(nick, pw, rc, consent){
@@ -1703,6 +1714,15 @@
         '<label>닉네임<input name="nick" type="text" maxlength="10" autocomplete="username" placeholder="2~10자 · 한글/영문/숫자"></label>' +
         '<label>출생연도<select name="birthyear" id="cloudBirthYear" autocomplete="bday-year">' + birthYearOptions() + '</select></label>' +
         '<p class="cloud-note cloud-age-hint">계정은 만 14세 이상부터 만들 수 있어요.</p>' +
+        '<div class="cloud-age-q" id="birthdayQBlock" hidden>' +
+          '<label>올해 생일이 지났나요?<select name="birthdaypassed" id="cloudBirthdayPassed">' +
+            '<option value="">선택해 주세요</option>' +
+            '<option value="yes">예</option>' +
+            '<option value="no">아니오</option>' +
+          '</select></label>' +
+          '<p class="cloud-note">생년월일은 저장하지 않고, 이 화면에서 나이만 확인해요.</p>' +
+          '<p class="cloud-note cloud-age-ask" id="birthdayAskNote" hidden>생일이 지났는지 선택해야 계정을 만들 수 있어요.</p>' +
+        '</div>' +
         '<div class="cloud-age-block" id="birthAgeBlock" hidden>' +
           '<p>만 14세 미만은 계정을 만들 수 없어요. 대신 게스트로 계속 놀 수 있어요 — 진행은 이 기기에만 저장돼요.</p>' +
           '<button type="button" class="cloud-link" data-guest="1">로그인 없이 게스트로 계속하기</button>' +
@@ -1771,15 +1791,33 @@
     if (deleteReturn) deleteReturn.onclick = function(){ renderDelete(true); };
     var form = document.getElementById('cloudForm');
     if (!form) return;
+    function refreshAgeGate(){
+      if (!form.birthyear) return;
+      var year = parseInt(form.birthyear.value, 10) || 0;
+      var passed = form.birthdaypassed ? form.birthdaypassed.value : '';
+      var status = ageGateStatus(year, passed);
+      var qb = document.getElementById('birthdayQBlock');
+      var ask = document.getElementById('birthdayAskNote');
+      var block = document.getElementById('birthAgeBlock');
+      if (qb) qb.hidden = (year !== ageBoundaryYear());
+      if (ask) ask.hidden = (status !== 'ask');
+      if (block) block.hidden = (status !== 'young');
+      var submit = form.querySelector('.cloud-submit');
+      if (submit) submit.disabled = (status === 'young' || status === 'ask') || submit.dataset.busy === '1';
+      return status;
+    }
     if (form.birthyear) {
       form.birthyear.addEventListener('change', function(){
-        var year = parseInt(form.birthyear.value, 10) || 0;
-        var young = birthYearTooYoung(year);
-        var block = document.getElementById('birthAgeBlock');
-        if (block) block.hidden = !young;
-        if (young) errEl('');
-        var submit = form.querySelector('.cloud-submit');
-        if (submit) submit.disabled = young || submit.dataset.busy === '1';
+        if (form.birthdaypassed) form.birthdaypassed.value = '';
+        var status = refreshAgeGate();
+        errEl(status === 'ask' ? '생일이 지났는지 선택해 주세요' : '');
+      });
+    }
+    if (form.birthdaypassed) {
+      form.birthdaypassed.addEventListener('change', function(){
+        var status = refreshAgeGate();
+        errEl(status === 'young' ? '만 14세 이상만 계정을 만들 수 있어요. 게스트로는 계속 놀 수 있어요'
+            : (status === 'ask' ? '생일이 지났는지 선택해 주세요' : ''));
       });
     }
     form.addEventListener('submit', function(ev){
@@ -1795,7 +1833,10 @@
         if (!form.elements.privacy.checked) return errEl('개인정보 수집·이용에 동의해 주세요');
         var birthYear = parseInt(form.birthyear.value, 10) || 0;
         if (!birthYear) return errEl('출생연도를 선택해 주세요');
-        if (birthYearTooYoung(birthYear)) return errEl('만 14세 이상만 계정을 만들 수 있어요. 게스트로는 계속 놀 수 있어요');
+        var passed = form.birthdaypassed ? form.birthdaypassed.value : '';
+        var status = ageGateStatus(birthYear, passed);
+        if (status === 'ask') return errEl('생일이 지났는지 선택해 주세요');
+        if (status === 'young') return errEl('만 14세 이상만 계정을 만들 수 있어요. 게스트로는 계속 놀 수 있어요');
         if (!/^[가-힣a-zA-Z0-9]{2,10}$/.test(nick)) return errEl('닉네임은 2~10자 한글·영문·숫자만 가능해요');
         if (pw.length < 4) return errEl('비밀번호는 4자 이상으로 정해 주세요');
         if (!/^[A-Z0-9]{4}$/.test(rc)) return errEl('복구코드는 영문·숫자 4자리로 정해 주세요');
