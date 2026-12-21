@@ -546,6 +546,29 @@
     registerItem(it);
   });
 
+  /* =========================================================
+     ⛏️ 광산 단품 가구 4종 (상점 단품 · 2026-12-21)
+     · 인테리어 테마에 얽히지 않는 theme:null 단품 — 컬렉션 완성도·칭호 계산에서 빠진다
+     · 지피 원화(assets/myroom/mine-shop/ 512×512)를 내용 bbox로 크롭해 사용한다
+     · 그림이 투명 여백 없이 잘려 있어 placeForItem이 슬롯 바닥선에 그대로 붙인다
+     · 인형을 올리는 기능이 없어 plushSlots 없음(테이블 1 + 좌·중·우 소품 3)
+     ========================================================= */
+  [
+    { id:'mine_lantern', slot:'decor_left', name:'광부의 별빛 랜턴', price:50, w:229, h:464,
+      nightGlow:{ x:50, y:60, r:30 },
+      desc:'광부의 발길을 밝혀 주던 황동 랜턴. 유리 안에 작은 별빛이 따뜻하게 잠들어 있어요.' },
+    { id:'mine_ore_box', slot:'table', name:'반짝이 원석 표본함', price:120, w:464, h:283,
+      desc:'낮고 긴 나무 표본함 안에 알록달록한 광석을 가지런히 담아 두었어요.' },
+    { id:'mine_rainbow_terrarium', slot:'decor_center', name:'무지개 수정 테라리움', price:50, w:360, h:464,
+      desc:'둥근 유리병 안에서 무지개빛 수정 군락이 영롱하게 빛나요.' },
+    { id:'mine_relic_stand', slot:'decor_right', name:'고대 황동 나침반', price:70, w:297, h:464,
+      desc:'단차가 있는 목제 받침대 위에 세운 고대 황동 나침반. 오래된 유물이 묵묵히 길을 가리켜요.' }
+  ].forEach(function(it){
+    it.theme = null;              /* 인테리어 테마 아님 — 테마 완성도·칭호 판정에서 빠진다 */
+    it.img = 'assets/myroom/' + it.id + '.png';   /* 내용 bbox 크롭본 */
+    registerItem(it);
+  });
+
   window.ClawWishData.furniture.forEach(registerItem);
 
   /* =========================================================

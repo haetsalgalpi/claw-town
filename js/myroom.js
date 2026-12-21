@@ -957,12 +957,16 @@
     var certificate = D.itemById('citizen_certificate');
     var owned = !!S.owned[certificate.id] || S.layout[certificate.slot] === certificate.id;
     var category = UI.shopCat;
+    /* 테마에 속하지 않는 단품 가구(theme:null, 예: 광산 단품 4종)의 필터 값 */
+    var SHOP_SINGLE = '__single';
     /* 가구 상품 목록 — 기본 자취방 가구(0코인·이미 보유)는 상품이 아니므로 뺀다 */
     function onSale(it){
       return buyableItem(it) && !it.rewardOnly && !seasonClosedFor(it) && it.price > 0 && it.theme !== 'starter_room';
     }
+    var hasSingle = D.ROOM_ITEMS.some(function(it){ return !it.theme && onSale(it); });
     var products = category === 'furniture' ? D.ROOM_ITEMS.filter(function(it){
-      return it.theme && onSale(it) && (!UI.shopTheme || it.theme === UI.shopTheme);
+      var key = it.theme || SHOP_SINGLE;
+      return onSale(it) && (!UI.shopTheme || key === UI.shopTheme);
     }) : category === 'materials'
       ? Object.entries(WorkshopData.materialShop).map(function(entry){
           var id = entry[0];
@@ -978,6 +982,7 @@
     host.dataset.period = String(WorkshopCore.period(now));
     host.innerHTML = (category === 'general' ? '<div class="shop-featured"></div><div class="shop-deals"></div>' : '') +
       (category === 'furniture' ? '<div class="shop-pages"><label>테마 <select id="shopTheme"><option value="">전체</option>' +
+        (hasSingle ? '<option value="' + SHOP_SINGLE + '"' + (UI.shopTheme === SHOP_SINGLE ? ' selected' : '') + '>단품 소품</option>' : '') +
         D.ROOM_THEMES.filter(function(theme){
           return D.ROOM_ITEMS.some(function(it){ return it.theme === theme.id && onSale(it); });
         }).map(function(theme){

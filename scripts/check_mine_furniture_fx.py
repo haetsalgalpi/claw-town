@@ -5,11 +5,12 @@ usage: python3 scripts/check_mine_furniture_fx.py [--live] [--quick]
   --quick : 390x844 한국어 한 조합만 돈다
 
 시은 님 방향(2026-12-21): 기존 가구 104종의 ITEM_ROWS 효과는 건드리지 않고,
-광산 효과 4종(31~34) 정의·'광산' 필터·정수형 표시/합산·광산 실제 연동까지만 넣는다.
-광산 가구는 새 가구 id 로 나중에 배정하므로, 이 검수는 가구 행을 심은 사본과 모의 합산으로 확인한다.
+광산 효과 4종(31~34) 정의·'광산' 필터·정수형 표시/합산·광산 실제 연동을 확인한다.
+이후 광산 단품 가구 4종(mine_lantern·mine_ore_box·mine_rainbow_terrarium·mine_relic_stand)이
+ITEM_ROWS 108행으로 연결되어 31~34를 하나씩 배정받았다(상점 단품 연결 2026-12-21).
 
 보는 것 (로컬/라이브 × KO/EN × 390×844 모바일 · 1280×800 PC)
-  A) 데이터 — FurnitureFX.EFFECTS 31~34(광산) · FILTERS 'mine' · ITEM_ROWS 104종 그대로(효과 31~34 배정 0)
+  A) 데이터 — FurnitureFX.EFFECTS 31~34(광산) · FILTERS 'mine' · ITEM_ROWS 108종(기존 104 + 광산 단품 4종 31~34)
      · 효과 01~30 모두 가구에 남아 있음 · 분홍수정 머리핀(뽑기 1코인 환급) 장신구 전용 코드 35 (31 충돌 없음)
      · 캐시버스터 MineFurniFx1
   B) 가구 효과 모달 — '광산' 필터 탭(지금은 배정 가구 없음 → 빈 안내), 정수형 label()/totals()/cap/ctx 유닛 검사
@@ -480,8 +481,10 @@ def run_combo(pw, tag, viewport, lang):
     minef = [f for f in data['filters'] if f['id'] == 'mine' and f['kind'] == 'effect']
     check(tag, "A FILTERS has {id:'mine', name:'광산', kind:'effect'}",
           len(minef) == 1 and minef[0]['name'] == '광산', data['filters'])
-    check(tag, 'A ITEM_ROWS untouched: 104 rows, none assigned 31~34',
-          data['rowCount'] == 104 and data['mineAssigned'] == [], {'count': data['rowCount'], 'assigned': data['mineAssigned']})
+    check(tag, 'A ITEM_ROWS: 108 rows, mine 31~34 assigned to the 4 mine shop items',
+          data['rowCount'] == 108 and sorted(data['mineAssigned']) ==
+          ['mine_lantern', 'mine_ore_box', 'mine_rainbow_terrarium', 'mine_relic_stand'],
+          {'count': data['rowCount'], 'assigned': data['mineAssigned']})
     bad_rows = {}
     for iid, (code, val) in UNCHANGED.items():
         r = data['rows'].get(iid) or {}
@@ -492,9 +495,17 @@ def run_combo(pw, tag, viewport, lang):
     check(tag, 'A starter_* 12 untouched (no effect)', data['starterChanged'] == [], data['starterChanged'])
     check(tag, "A accessory refund moved 31 -> 35 (no clash with mine 31)",
           data['acc5'] == '35' and '31' not in data['accFx'], {'acc5': data['acc5'], 'accFx': data['accFx']})
-    bad_scripts = [s for s in data['scripts'] if 'v=MineFurniFx1' not in s]
+    want_buster = {
+        'js/furniture-effects.js': 'MineShop1', 'js/myroom.js': 'MineShop1', 'js/i18n-en.js': 'MineShop1',
+        'js/mine.js': 'MineFurniFx1', 'js/mine-data.js': 'MineFurniFx1', 'js/game.js': 'MineFurniFx1',
+    }
+    bad_scripts = []
+    for sc in data['scripts']:
+        base = sc.split('?')[0]
+        if ('v=' + want_buster.get(base, 'MineFurniFx1')) not in sc:
+            bad_scripts.append(sc)
     bad_css = [s for s in data['css'] if 'v=MineFurniFx1' not in s]
-    check(tag, 'A cache buster MineFurniFx1 on furniture-effects/mine/mine-data/myroom/game/i18n-en + mine/myroom css',
+    check(tag, 'A cache busters on furniture-effects/mine/mine-data/myroom/game/i18n-en + mine/myroom css',
           len(data['scripts']) == 6 and not bad_scripts and len(data['css']) == 2 and not bad_css,
           {'scripts': data['scripts'], 'css': data['css']})
 
@@ -531,7 +542,7 @@ def run_combo(pw, tag, viewport, lang):
     check(tag, 'B3 unit: ctx value/prob for 31~34 (31 sums 2+3=5)', u.get('ctx31') == 5 and u.get('ctx32') == 40 and u.get('ctx33') == 6 and u.get('ctx34') == 5,
           {k: u.get(k) for k in ('ctx31', 'ctx32', 'ctx33', 'ctx34')})
     check(tag, 'B3 unit: orig FurnitureFX restored after unit test',
-          page.evaluate("() => FurnitureFX.ITEM_ROWS.length") == 104, page.evaluate("() => FurnitureFX.ITEM_ROWS.length"))
+          page.evaluate("() => FurnitureFX.ITEM_ROWS.length") == 108, page.evaluate("() => FurnitureFX.ITEM_ROWS.length"))
 
     # ---------- C) 광산 연동 (모의 합산 → FurnitureFX.current → 준비 화면 → begin) ----------
     MOCK = [
