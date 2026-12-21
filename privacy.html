@@ -25,9 +25,12 @@
     h1 { margin: 0 0 6px; font-size: 1.45rem; color: #7a2952; }
     .meta { margin: 0 0 22px; font-size: 0.9rem; color: #7a6673; }
     h2 { margin: 22px 0 8px; font-size: 1.06rem; color: #5b2040; }
+    h3 { margin: 14px 0 4px; font-size: 0.96rem; color: #5b2040; }
     p, li { margin: 0 0 8px; font-size: 0.95rem; }
     ul { padding-left: 20px; margin: 6px 0 12px; }
+    li > ul { margin-top: 4px; }
     a { color: #c03b7a; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; background: #fff4f8; padding: 1px 4px; border-radius: 4px; }
     .box {
       background: #fff4f8;
       border: 1px solid #f3d2e0;
@@ -35,49 +38,102 @@
       padding: 12px 14px;
       margin-top: 10px;
     }
+    .todo {
+      display: inline-block;
+      margin: 0 2px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #fff0d8;
+      border: 1px dashed #d9a44a;
+      color: #7a5518;
+      font-size: 0.82em;
+      font-weight: 700;
+    }
     hr { border: 0; border-top: 1px solid #f2e1e9; margin: 26px 0; }
   </style>
 </head>
 <body>
   <main>
     <h1>클로 타운 (Claw Town) 개인정보처리방침</h1>
-    <p class="meta">운영자: 햇살갈피 · 문의: <a href="mailto:haetsalgalpi@gmail.com">haetsalgalpi@gmail.com</a> · 시행일: 2026-12-16</p>
+    <p class="meta">운영자: 햇살갈피 · 문의: <a href="mailto:haetsalgalpi@gmail.com">haetsalgalpi@gmail.com</a> · 최초 시행일: 2026-12-16 · 개정일: 2026-12-22</p>
 
     <h2>1. 수집하는 개인정보 항목</h2>
     <ul>
-      <li><strong>필수 항목</strong>: 닉네임, 비밀번호(암호화 해시 저장), 계정 복구코드, 계정·세션 식별자, 브라우저·앱 정보(사용자 에이전트), 게임 저장 데이터, 개인정보 동의 기록</li>
+      <li><strong>필수 항목</strong>: 닉네임, 비밀번호(암호화 해시 저장), 계정 복구코드, 계정·세션 식별자, 브라우저·앱 정보(사용자 에이전트), 게임 저장 데이터, 개인정보 동의 기록(동의 문구 버전·동의 시각)</li>
       <li><strong>선택 항목</strong>: 추천인 닉네임, 마이룸 한 줄 소개(사용자가 입력한 경우에만 처리)</li>
-      <li>게스트 플레이 시에는 별도 회원가입 없이 기기 내 저장만으로 이용할 수 있습니다.</li>
+      <li><strong>서비스 이용 과정에서 생성·기록되는 항목</strong>:
+        <ul>
+          <li>마이룸 좋아요 기록(좋아요를 누른 사람과 받은 방의 닉네임, 누른 시각)</li>
+          <li>우편 수령 기록, 우편 발송 대상 닉네임, 쿠폰 사용 기록</li>
+          <li>비밀번호 재설정 시도 기록(입력한 닉네임, 시도 시각 등)</li>
+          <li>전광판(마을 실황)에 남는 활동 소식(닉네임, 획득 인형·칭호 등)</li>
+          <li>신고 기록(게임 내 신고 기능이 적용된 뒤): 신고자 닉네임, 신고 대상 공개 닉네임, 신고 사유·내용, 신고 경로(마이룸·랭킹 등), 접수·처리 시각, 처리 상태·결과. 신고자의 신원은 신고 대상에게 공개하지 않습니다.</li>
+          <li>초대 링크에 포함된 닉네임 — 추천 초대 링크(<code>?ref=닉네임</code>), 마이룸 초대 링크(<code>?room=닉네임</code>)</li>
+        </ul>
+      </li>
+      <li><strong>기기 내 저장(localStorage)</strong>: 게스트 플레이와 로그인 플레이 모두 게임 진행 상황·설정(언어, 진동 등)을 <strong>이 기기의 브라우저 저장소(localStorage)</strong>에 자동 저장합니다. 게스트 기록은 기기 밖으로 전송되지 않으며, 브라우저 데이터를 지우면 함께 삭제됩니다. 로그인한 계정은 기기 저장분을 서버와 동기화합니다.</li>
+      <li><strong>기존 계정의 동의 기록</strong>: 2026-12-14 이전에 만든 기존 계정은 별도의 동의 기록이 저장되어 있지 않을 수 있습니다. 기존 계정은 종전과 같이 로그인해 이용할 수 있습니다.</li>
+      <li><strong>출생연도</strong>: 가입 화면에서 출생연도를 선택하며, 만 14세 이상인지 화면에서 확인하는 데에만 사용하며, 출생연도 자체는 서버에 저장하지 않습니다.</li>
     </ul>
 
     <h2>2. 개인정보의 수집 및 이용 목적</h2>
     <ul>
-      <li>회원 식별, 로그인, 계정 복구</li>
+      <li>회원 식별, 로그인, 계정 복구, 계정 삭제</li>
       <li>기기 간 게임 진행 상황·도감·마이룸 클라우드 저장</li>
-      <li>랭킹, 마이룸 구경 및 추천인 보상 기능 제공</li>
+      <li>랭킹, 마이룸 구경 및 좋아요, 초대 링크·추천인 보상 등 마을 사회 기능 제공</li>
+      <li>우편·쿠폰 지급과 부정 사용 방지, 공개 닉네임·소개 신고 접수 및 운영자 조치</li>
     </ul>
 
-    <h2>3. 보유 및 이용 기간</h2>
-    <p>회원 탈퇴 시까지 보유하며, 탈퇴 요청 시 계정 및 연결된 개인정보·게임 기록을 지체 없이 삭제합니다. 법령에 따라 보존이 필요한 경우 해당 기간 동안만 보관합니다.</p>
+    <h2>3. 공개되는 정보와 비로그인 이용자</h2>
+    <p>랭킹·마이룸·전광판은 다른 이용자와 함께 보는 기능으로, <strong>로그인하지 않은 방문자에게도</strong> 아래 정보가 공개됩니다.</p>
+    <ul>
+      <li><strong>랭킹(명예의 광장)</strong>: 닉네임, 장착 칭호, 랭킹 지표(광산 깊이·인형 도감 수·각성 인형 수·보유 코인·받은 좋아요 수)</li>
+      <li><strong>마이룸 구경·좋아요</strong>: 닉네임, 장착 칭호, 한 줄 소개, 꾸민 마이룸, 받은 좋아요 수</li>
+      <li><strong>전광판(마을 실황)</strong>: 닉네임과 활동 소식</li>
+      <li><strong>초대 링크</strong>: 링크를 공유하면 주소에 포함된 닉네임이 링크를 받은 사람에게 보입니다.</li>
+    </ul>
+    <p>닉네임과 한 줄 소개는 이용자가 직접 입력하는 내용이므로, 개인정보가 담기지 않도록 적어 주세요. 공개된 닉네임·소개가 불쾌하거나 부적절한 경우 아래 문의처로 알려 주시면 운영자가 확인해 조치합니다. (게임 내 신고 버튼은 준비 중이며, 적용 전에는 아래 문의처로 알려 주세요.)</p>
 
-    <h2>4. 계정 삭제 및 권리 행사</h2>
+    <h2>4. 보유 및 이용 기간</h2>
+    <ul>
+      <li>회원 탈퇴 시까지 보유하며, 탈퇴 요청 시 계정 및 연결된 개인정보·게임 기록을 지체 없이 삭제합니다. 법령에 따라 보존이 필요한 경우 해당 기간 동안만 보관합니다.</li>
+      <li><strong>탈퇴 후 남는 것</strong>: 전광판(마을 실황)에 남은 활동 소식은 삭제 대신 닉네임을 <strong>‘탈퇴한 주민’으로 익명화</strong>한 상태로 남습니다(계정과의 연결은 끊깁니다). 우편 발신자·추천인 연결도 끊습니다. 그 밖의 좋아요 기록·우편 수령·쿠폰 사용·비밀번호 재설정 시도·동의 기록·세션은 함께 삭제됩니다.</li>
+      <li><strong>신고 기록 보존 기간</strong>: <span class="todo">[콘솔 확인 후 확정]</span> — 운영자의 확인·조치가 끝날 때까지 보관합니다. 계정을 탈퇴하면 그 계정이 남긴 신고 기록의 <strong>신고자 닉네임은 삭제(익명화)</strong>하고 계정 연결을 끊습니다.</li>
+      <li><strong>백업 보존 기간</strong>: <span class="todo">[콘솔 확인 후 확정]</span></li>
+      <li><strong>서버 접속·오류 로그 보존 기간</strong>: <span class="todo">[콘솔 확인 후 확정]</span></li>
+    </ul>
+
+    <h2>5. 계정 삭제 및 권리 행사</h2>
     <div class="box">
       <p>사용자는 언제든지 앱 내 <strong>내 정보 → 회원 탈퇴</strong> 또는 아래 웹 페이지에서 직접 계정을 삭제할 수 있습니다.</p>
       <p>계정 삭제 페이지: <a href="https://haetsalgalpi.github.io/claw-town/?account=delete">https://haetsalgalpi.github.io/claw-town/?account=delete</a></p>
     </div>
 
-    <h2>5. 제3자 제공 및 처리 위탁</h2>
-    <p>클로 타운은 사용자의 개인정보를 외부에 판매하거나 무단으로 제3자에게 제공하지 않습니다. 다만 클라우드 계정·게임 데이터 저장을 위해 Supabase 인프라를 이용하며, 전송 구간은 HTTPS로 암호화됩니다.</p>
+    <h2>6. 제3자 제공 및 처리 위탁·호스팅</h2>
+    <p>클로 타운은 사용자의 개인정보를 외부에 판매하거나 무단으로 제3자에게 제공하지 않습니다. 서비스 운영을 위해 아래 인프라를 이용하며, 전송 구간은 HTTPS로 암호화됩니다.</p>
+    <ul>
+      <li><strong>Supabase</strong>: 클라우드 계정·게임 데이터 저장. 저장 리전: <span class="todo">[콘솔 확인 후 확정]</span></li>
+      <li><strong>GitHub Pages</strong>: 게임 웹 페이지 호스팅(<code>haetsalgalpi.github.io/claw-town</code>). GitHub가 접속 과정에서 IP 주소·브라우저 정보 등 서버 접속 로그를 처리할 수 있습니다. 보존 기간·처리 지역: <span class="todo">[콘솔 확인 후 확정]</span></li>
+      <li><strong>jsDelivr CDN</strong>: Supabase JavaScript 라이브러리를 <code>cdn.jsdelivr.net</code>에서 내려받으므로, jsDelivr가 접속 과정에서 IP 주소·브라우저 정보 등 요청 로그를 처리할 수 있습니다. 보존 기간: <span class="todo">[콘솔 확인 후 확정]</span></li>
+    </ul>
+    <p>위 인프라의 국외 이전 여부와 보존 기간은 확인 후 이 방침에 확정해 적습니다.</p>
 
-    <h2>6. 문의처</h2>
+    <h2>7. 대상 연령</h2>
+    <p>클로 타운 계정은 <strong>만 14세 이상</strong>을 대상으로 합니다. 가입 화면에서 출생연도를 선택하며, 만 14세 미만은 계정을 만들 수 없습니다. 다만 <strong>게스트 플레이</strong>는 계속 이용할 수 있으며, 게스트 기록은 이 기기에만 저장됩니다.</p>
+
+    <h2>8. 문의처</h2>
     <p>개인정보 보호 및 계정 관련 문의는 <strong>햇살갈피</strong>(<a href="mailto:haetsalgalpi@gmail.com">haetsalgalpi@gmail.com</a>)로 연락해 주세요.</p>
 
     <hr />
 
     <h2>Privacy Policy (English Summary)</h2>
-    <p><strong>Operator &amp; Contact:</strong> Haetsalgalpi (<a href="mailto:haetsalgalpi@gmail.com">haetsalgalpi@gmail.com</a>)</p>
-    <p><strong>Data Collected:</strong> Nickname, hashed password, recovery code, account/session IDs, user-agent info, game save data, consent records, and optional referral nickname / profile bio.</p>
-    <p><strong>Purpose:</strong> Account authentication, recovery, cross-device cloud save, leaderboard, and MyRoom social features. Data is transmitted over HTTPS and stored securely via Supabase. We do not sell user data.</p>
+    <p><strong>Operator &amp; Contact:</strong> Haetsalgalpi (<a href="mailto:haetsalgalpi@gmail.com">haetsalgalpi@gmail.com</a>) · First effective 2026-12-16 · Revised 2026-12-22</p>
+    <p><strong>Data Collected:</strong> Nickname, hashed password, recovery code, account/session IDs, user-agent info, game save data, consent records, and optional referral nickname / profile bio. Automatically recorded: room like records, mailbox receipts and recipient nicknames, coupon use, password reset attempts, town board activity, report records (reporter nickname, reported public nickname, reason and detail, context, timestamps, status and result — once in-game reporting is enabled; the reporter's identity is not disclosed to the reported player), and nicknames included in referral or room invite links (<code>?ref=</code>, <code>?room=</code>). Game progress and settings (language, vibration) are also saved in your device's localStorage; guest play stays on the device only. Accounts created before 2026-12-14 may not have a separate consent record. Birth year is used only on the sign-up screen to check the age requirement and is not stored on the server.</p>
+    <p><strong>Purpose:</strong> Account authentication, recovery and deletion, cross-device cloud save, rankings, room visits and likes, invite/referral rewards, mailbox and coupon delivery, and handling reports about public profiles. Data is transmitted over HTTPS. We do not sell user data.</p>
+    <p><strong>Public information:</strong> Rankings (nickname, equipped title, ranking stats), room visits and likes (nickname, title, bio, room, like count), the town board (nickname and activity), and nicknames in shared invite links are visible to other players, including visitors who are not logged in.</p>
+    <p><strong>Retention &amp; deletion:</strong> Kept until account deletion. When an account is deleted, its data is deleted, but town board entries remain anonymized (nickname replaced with “탈퇴한 주민”) without the account link, and the reporter nickname on its report records is removed (anonymized) with the account link cut. Report records retention period: <span class="todo">[To be confirmed after console check]</span>. Backup and server log retention periods: <span class="todo">[To be confirmed after console check]</span>.</p>
+    <p><strong>Hosting &amp; processors:</strong> Supabase (cloud storage; region <span class="todo">[To be confirmed after console check]</span>), GitHub Pages (web hosting; logs/retention <span class="todo">[To be confirmed after console check]</span>), and jsDelivr CDN (loads the Supabase JavaScript library; request logs/retention <span class="todo">[To be confirmed after console check]</span>) may process IP addresses and browser details as access logs.</p>
+    <p><strong>Age:</strong> Accounts are intended for users aged 14 or older. Users under 14 cannot create an account but can continue playing as a guest.</p>
     <p><strong>Deletion:</strong> Users can permanently delete their account and associated data at any time in-app or at <a href="https://haetsalgalpi.github.io/claw-town/?account=delete">https://haetsalgalpi.github.io/claw-town/?account=delete</a>.</p>
   </main>
 </body>
