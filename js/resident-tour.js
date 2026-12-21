@@ -151,6 +151,7 @@
     storage.set('myroom', MyRoom.state);
     game.writeProfile();
     if (!$('#screen-myroom-visit.active')) game.showScreen('myroom');
+    syncPoll();
   }
   function change(step, fields = {}, save = true) {
     Object.assign(tour(), fields, { step, line: 1, revision: tour().revision + 1 });
@@ -284,6 +285,7 @@
       guest = { actor, key, lines, index: 0, done, owner: account()?.id, base: Number(base) || 0 };
       document.body.append(root);
       root.hidden = false;
+      syncPoll();
       root.classList.add('rt-guest');
       /* 우연한 만남(인카운터)은 따뜻한 색 패널과 배지로 구분한다 */
       root.classList.toggle('rt-encounter', !!actor.encounter);
@@ -365,6 +367,7 @@
     stop();
     root.hidden = true;
     allowed = target = null;
+    syncPoll();
   }
   function finish(skipped) {
     const previous = { ...tour() };
@@ -653,9 +656,10 @@
 
   function refresh() {
     try {
+      syncPoll();
       if (guest) {
         if (guest.owner !== account()?.id || active()) closeGuest(false);
-        else return positionGuide();
+        else { positionGuide(); syncPoll(); return; }
       }
       if (!active()) return clear();
       const t = tour(),
@@ -716,6 +720,11 @@
     queueMicrotask(refresh);
   });
   document.addEventListener('claw:account-closed', refresh);
+  ClawCloud.onChange(function () { syncPoll(); queueMicrotask(refresh); });
+  document.addEventListener('visibilitychange', function () {
+    syncPoll();
+    if (!document.hidden) queueMicrotask(refresh);
+  });
   document.addEventListener('click', () => queueMicrotask(refresh));
   document.addEventListener('close', refresh, true);
   window.addEventListener('resize', refresh);
@@ -726,7 +735,27 @@
     },
     true,
   );
-  setInterval(() => {
-    if ((tour()?.started && !tour().done) || !root.hidden) refresh();
-  }, 120);
+  /* 120ms 폴링 — 리나 투어가 진행 중이거나 대화 패널(root)이 떠 있을 때만 돌린다.
+     유휴 상태·숨김 탭에서는 예약 자체를 취소해 초당 8.3회 깨우던 타이머를 없앤다. */
+  var pollTimer = 0;
+  function pollWanted() {
+    /* 리나 안내가 진행 중이거나, 위치를 따라가야 하는 안내(focus) 대화가 떠 있을 때만 */
+    return !document.hidden && (
+      (tour()?.started && !tour().done) ||
+      (!!guest && !root.hidden && !!guest.actor.focus)
+    );
+  }
+  function pollTick() {
+    if (!pollWanted()) { syncPoll(); return; }
+    refresh();
+  }
+  function syncPoll() {
+    if (pollWanted()) {
+      if (!pollTimer) pollTimer = setInterval(pollTick, 120);
+    } else if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = 0;
+    }
+  }
+  syncPoll();
 })();

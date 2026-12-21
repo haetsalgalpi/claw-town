@@ -55,10 +55,12 @@
   function enter() {
     review = null;
     reconcile();
+    syncSpeakTimer();
   }
   function replay(render) {
     review = 0;
     render();
+    syncSpeakTimer();
   }
   function advance(index, skip = false) {
     if (!active() || index !== current()) return false;
@@ -81,6 +83,7 @@
       reconcile();
     }
     ui.render();
+    syncSpeakTimer();
     return true;
   }
   function skip(index) {
@@ -93,11 +96,24 @@
     if (Array.isArray(lines)) NpcDialogue.show({...Paco.actor,onSkip:()=>skip(index)},
       'practice.'+key,lines,()=>advance(index));
   }
-  setInterval(speak,180);
+  /* 공방 연습/복습이 진행 중이고 화면이 보일 때만 180ms 폴링 — 다른 화면·숨김 탭에서는 멈춘다 */
+  let speakTimer = 0;
+  function syncSpeakTimer() {
+    const want = active() && !document.hidden;
+    if (want && !speakTimer) speakTimer = setInterval(speak, 180);
+    else if (!want && speakTimer) { clearInterval(speakTimer); speakTimer = 0; }
+  }
+  document.addEventListener('claw:screen', syncSpeakTimer);
+  document.addEventListener('visibilitychange', function () {
+    syncSpeakTimer();
+    if (active() && !document.hidden) speak();
+  });
+  syncSpeakTimer();
   function render(node, helpers) {
     if (!active()) return false;
     host=node;
     ui=helpers;
+    syncSpeakTimer();
     const index=current(), [number,key,content]=steps[index];
     const {icons,tabs,img,amounts,grade,reveal}=ui;
     const furniture=MyRoomData.itemById(bed);
