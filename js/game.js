@@ -1230,7 +1230,22 @@
         '<span class="sub-part sub-keep">마을 친구 ' + visibleBaseDolls().length + '명</span>';
     }
 
+    /* 뽑기방 로비 설명도 실제 공개 목록(기계·마을 친구)으로 채운다 — 고정 숫자를 두지 않는다 */
+    updateLobbySub();
     renderTownFriends(false);
+  }
+
+  /* 뽑기방 로비 부제 — 지금 보이는 기계 대수와 마을 친구 수를 그대로 센다.
+     시즌 번들이 오픈 후 합쳐지면(js/season-loader.js) 시즌 기계·친구가 함께 반영된다. */
+  function lobbySubText(){
+    var alwaysCount = MACHINES.filter(function(m){ return m.cat === 'always'; }).length;
+    var themeCount = themePool().length;
+    return '상시 ' + alwaysCount + ' · 테마 ' + themeCount +
+      ' · 시즌 · 마을 친구 ' + visibleBaseDolls().length + '명';
+  }
+  function updateLobbySub(){
+    var el = $('lobbySub');
+    if(el) el.textContent = lobbySubText();
   }
 
   /* 마을 친구들 — 도감에서 랜덤 6명을 뽑아 3×2로 */
@@ -1929,12 +1944,7 @@
 
     var liveList = themeLiveList();
     lobbyHourSlot = themeHourSlot();
-    var alwaysCount = MACHINES.filter(function(m){ return m.cat === 'always'; }).length;
-    var themeCount = themePool().length;
-    if($('lobbySub')) $('lobbySub').textContent =
-      '상시 ' + alwaysCount +
-      ' · 테마 ' + themeCount +
-      ' · 시즌 · 마을 친구 ' + visibleBaseDolls().length + '명';
+    updateLobbySub();
 
     var grid = el('div', 'lobby-grid arcade-grid');
     var items = [
@@ -5463,7 +5473,11 @@
     /* 도감·방문 기록 */
     var invitedRoom = '';
     try { invitedRoom = new URLSearchParams(location.search).get('room') || ''; } catch(e){}
-    showScreen(invitedRoom.trim() ? 'myroom-visit' : 'myroom');
+    /* 🗓 자정을 넘겨 켜 둔 화면에서 뽑기방에 다시 들어온 경우 — js/season-loader.js 가 시즌 번들을
+       싣기 위해 새로고침하면서 들어가려던 화면을 맡겨 둔다. 그 화면(뽑기방)으로 이어서 연다. */
+    var pendingScreen = '';
+    try { pendingScreen = (window.ClawSeasonLoader && window.ClawSeasonLoader.takePendingScreen) ? window.ClawSeasonLoader.takePendingScreen() : ''; } catch(e){}
+    showScreen(invitedRoom.trim() ? 'myroom-visit' : (pendingScreen || 'myroom'));
     /* 오늘 처음 들어왔으면 가운데 큰 이벤트 배너 팝업을 띄운다 */
     scheduleDailyBanner();
     updateCollectionBadges();

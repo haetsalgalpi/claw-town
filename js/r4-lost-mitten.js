@@ -209,7 +209,6 @@
     "잃어버린 한 짝 보관소 인형 100% 수집": "Collect 100% of The Lost Mitten Desk plushies",
     "1월 시즌": "January Season",
     "겨울이 끝나기 전, 짝을 찾아 주는 분실물 보관소 · 인형 12종": "A lost-and-found that reunites missing pairs before winter ends · 12 pals",
-    "상시 3 · 테마 6 · 시즌 2 · 마을 친구 184명": "3 always-on · 6 themed · 2 seasonal · 184 town pals",
     "184종": "184 pals",
     "시즌 전체 보기": "All seasons",
     "시즌 뽑기": "Seasonal arcade",

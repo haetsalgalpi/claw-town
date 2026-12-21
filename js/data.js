@@ -1058,8 +1058,30 @@
       ] }
   ];
 
+  /* 마을 뽑기방 설명 — 지금 이 번들에 실제로 실린 공개 목록(기계 대수·마을 친구 수)을 그대로 센다.
+     시즌 번들(js/r4-lost-mitten.js)이 오픈 후·시장 계정에서 합쳐지면 시즌 대수와 친구 수가 함께 늘어난다.
+     고정 숫자를 적지 않고 읽는 시점의 D · M 을 세므로, 오픈 전후 모두 실제 공개 목록과 맞는다. */
+  function townClawSub(){
+    var always = 0, theme = 0, season = 0;
+    for (var i = 0; i < M.length; i++){
+      var m = M[i];
+      if (!m || m.locked) continue;
+      if (m.cat === 'always') always++;
+      else if (m.cat === 'theme') theme++;
+      else if (m.cat === 'season') season++;
+    }
+    /* 푸쉬 뽑기(푸른 바다 친구들 등)도 테마 뽑기라서 같은 대수로 센다 */
+    try {
+      var reg = window.ClawPushMachines;
+      if (reg && typeof reg.ids === 'function') theme += reg.ids().length;
+    } catch(e){}
+    var friends = 0;
+    for (var j = 0; j < D.length; j++){ if (D[j] && !D[j].commemorative) friends++; }
+    return '상시 ' + always + ' · 테마 ' + theme + ' · 시즌 ' + season + ' · 마을 친구 ' + friends + '명';
+  }
+
   var TOWN_PLACES = [
-    { id:'clawroom', icon:'claw', name:'인형 뽑기방', sub:'상시 3 · 테마 6 · 시즌 1 · 마을 친구 172명', go:'lobby', tint:'#ff5fa2', roof:'#e8378a' },
+    { id:'clawroom', icon:'claw', name:'인형 뽑기방', get sub(){ return townClawSub(); }, go:'lobby', tint:'#ff5fa2', roof:'#e8378a' },
     { id:'diner', icon:'bowl', name:'마을 식당', sub:'따뜻한 한 끼 · 감자·샌드위치 알바', go:'diner', tint:'#ffb44d', roof:'#e08a2b' },
     { id:'myroom', icon:'town', name:'마이룸', sub:'내 방 꾸미기 · 인형 진열', go:'myroom', tint:'#8fd8c4', roof:'#5aa88f' }
   ];
@@ -1095,7 +1117,7 @@
     { id:'diner', tag:'EAT', icon:'bowl', title:'돈까스 특식과 주방 알바', body:'감자 깎기 · 샌드위치 만들기 알바로 코인을 모아요', tint:'#e08a2b' },
     { id:'pity', tag:'TIP', icon:'target', title:'15번 놓치면 다음은 확정', body:'집게가 인형을 꼭 잡아 출구까지 데려가요', tint:'#7a5cff' },
     { id:'secret', tag:'SECRET', icon:'star', title:'먹거리·마을관의 시크릿', body:'황금감자 요정 · 집게 너구리 사장님을 노려 보세요', tint:'#c25ad0' },
-    { id:'theme', tag:'NEW', icon:'moon', title:'꿈나라 친구들 · 마법학교', body:'1시간마다 테마 2대가 새로 열려요 · 마을 친구 172종을 만나 보세요', tint:'#7a68c0' },
+    { id:'theme', tag:'NEW', icon:'moon', title:'꿈나라 친구들 · 마법학교', body:'1시간마다 테마 2대가 새로 열려요 · 마을 친구들을 만나 보세요', tint:'#7a68c0' },
     { id:'xmas', tag:'SEASON', icon:'gift', title:'🎄 산타의 선물 공방 오픈!', body:'눈이 소복하게 쌓인 마을에 산타의 작은 선물 공방이 문을 열었어요!', tint:'#C85A54' }
   ];
 
