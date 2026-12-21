@@ -1148,16 +1148,89 @@ html[data-theme="dark"] .cab-hint{ color:rgba(255,230,255,.62); }
 
 /* ---------- 사이드 HUD ---------- */
 .side{ display:flex; flex-direction:column; gap:12px; }
-.hud-row{ display:flex; gap:8px; text-align:center; }
-.hud-item{ flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:8px 4px; }
-.hud-item small{ display:block; font-size:10px; color:var(--dim); margin-bottom:2px; }
-.hud-item b{ font-size:14px; font-variant-numeric:tabular-nums; }
-.pity-meter{ height:7px; border-radius:99px; background:rgba(255,255,255,.10); margin:10px 0 8px; overflow:hidden; }
-.pity-meter i{ display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,var(--cyan),var(--yellow),var(--pink)); transition:width .35s; }
+/* 뽑기방 무스크롤 HUD — 코인 · 연속 놓침 · 리필 · 초기화 티켓을 한 줄 리본 카드로 */
+.panel.room-hud{
+  position:relative; padding:7px; border-radius:22px;
+  background:linear-gradient(180deg,#fffdf8 0%,#fff2e3 100%);
+  border:1.5px solid #f0cdc6;
+  box-shadow:0 8px 20px rgba(150,92,86,.16), inset 0 1px 0 #fff;
+}
+.panel.room-hud::after{
+  content:""; position:absolute; inset:3px; border-radius:18px;
+  border:1px dashed rgba(214,150,150,.34); pointer-events:none;
+}
+.room-hud .rh-row{ position:relative; z-index:1; display:flex; gap:5px; align-items:stretch; }
+.room-hud .rh-chip{
+  position:relative; flex:1 1 0; min-width:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+  padding:6px 2px 7px; border-radius:15px; text-align:center;
+  border:1px solid transparent; font:inherit; color:inherit; overflow:hidden;
+}
+.room-hud .rh-chip b{
+  display:block; font-size:15px; line-height:1.12; font-weight:900;
+  font-variant-numeric:tabular-nums; letter-spacing:-.03em; white-space:nowrap;
+}
+.room-hud .rh-chip small{
+  display:block; font-size:9.5px; line-height:1.15; font-weight:800;
+  letter-spacing:-.04em; white-space:nowrap;
+}
+.room-hud .rh-ico{
+  width:27px; height:27px; margin-bottom:2px; border-radius:50%;
+  display:grid; place-items:center; background:rgba(255,255,255,.82);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.9), 0 1px 2px rgba(130,80,70,.18);
+}
+.room-hud .rh-ico svg{ width:18px; height:18px; display:block; }
+.room-hud .rh-coin{ background:linear-gradient(180deg,#fff7dd,#ffe8ab); border-color:#f1d38a; }
+.room-hud .rh-coin b{ color:#8a5a12; }
+.room-hud .rh-coin small{ color:#a67a3b; }
+.room-hud .rh-pity{ background:linear-gradient(180deg,#ffebf4,#ffd1e3); border-color:#f5b4ce; padding-bottom:11px; }
+.room-hud .rh-pity b{ color:#b8356a; }
+.room-hud .rh-pity small{ color:#b36586; }
+.room-hud .rh-pity .pity-meter{
+  position:absolute; left:8px; right:8px; bottom:4px; height:4px; margin:0;
+  border-radius:99px; background:rgba(255,255,255,.62); overflow:hidden;
+}
+.room-hud .rh-refill{ background:linear-gradient(180deg,#e9f7fd,#c9eaf7); border-color:#a8d6e9; }
+.room-hud .rh-refill b{ color:#1c7296; }
+.room-hud .rh-refill small{ color:#4d8fa9; }
+.room-hud .rh-ticket{
+  cursor:pointer; font-family:inherit;
+  background:linear-gradient(180deg,#ffffff,#ffe1ee); border:1.5px solid #f393b9;
+  box-shadow:0 2px 0 rgba(210,84,128,.30);
+  transition:transform .12s ease, box-shadow .15s ease, filter .15s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.room-hud .rh-ticket b{ color:#c0275f; }
+.room-hud .rh-ticket small{ color:#c24a7b; }
+.room-hud .rh-ticket:hover{ filter:brightness(1.03); }
+.room-hud .rh-ticket:active{ transform:translateY(2px); box-shadow:0 0 0 rgba(210,84,128,.30); }
+.room-hud .rh-ticket:focus-visible{ outline:2px solid var(--pink); outline-offset:2px; }
+html[data-theme="dark"] .panel.room-hud{
+  background:linear-gradient(180deg,#34234f,#28193f);
+  border-color:rgba(255,150,200,.30);
+  box-shadow:0 8px 20px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12);
+}
+html[data-theme="dark"] .panel.room-hud::after{ border-color:rgba(255,190,220,.16); }
+html[data-theme="dark"] .room-hud .rh-ico{ background:rgba(255,255,255,.14); box-shadow:inset 0 0 0 1px rgba(255,255,255,.18); }
+html[data-theme="dark"] .room-hud .rh-coin{ background:linear-gradient(180deg,rgba(255,200,90,.26),rgba(255,200,90,.10)); border-color:rgba(255,200,90,.34); }
+html[data-theme="dark"] .room-hud .rh-coin b{ color:#ffe08a; }
+html[data-theme="dark"] .room-hud .rh-coin small{ color:#dcc28e; }
+html[data-theme="dark"] .room-hud .rh-pity{ background:linear-gradient(180deg,rgba(255,110,170,.28),rgba(255,110,170,.10)); border-color:rgba(255,130,180,.36); }
+html[data-theme="dark"] .room-hud .rh-pity b{ color:#ffc0dc; }
+html[data-theme="dark"] .room-hud .rh-pity small{ color:#eaa9c5; }
+html[data-theme="dark"] .room-hud .rh-pity .pity-meter{ background:rgba(255,255,255,.16); }
+html[data-theme="dark"] .room-hud .rh-refill{ background:linear-gradient(180deg,rgba(90,200,250,.24),rgba(90,200,250,.08)); border-color:rgba(110,200,240,.34); }
+html[data-theme="dark"] .room-hud .rh-refill b{ color:#a9e8fc; }
+html[data-theme="dark"] .room-hud .rh-refill small{ color:#93cfdf; }
+html[data-theme="dark"] .room-hud .rh-ticket{ background:linear-gradient(180deg,rgba(255,120,175,.30),rgba(255,120,175,.14)); border-color:rgba(255,140,190,.50); box-shadow:0 2px 0 rgba(0,0,0,.30); }
+html[data-theme="dark"] .room-hud .rh-ticket b{ color:#ffd0e4; }
+html[data-theme="dark"] .room-hud .rh-ticket small{ color:#f0aecb; }
+.room-hud .buff-row{ position:relative; z-index:1; margin-top:6px; justify-content:center; }
+.room-hud .buff-row:empty{ display:none; }
+.pity-meter i{ display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,#ff9ec4,#ff4f93); transition:width .35s; }
 .buff-row{ display:flex; flex-wrap:wrap; gap:6px; min-height:0; }
 .buff-chip{ display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700;
   padding:5px 9px; border-radius:999px; background:rgba(93,240,168,.14); border:1px solid rgba(93,240,168,.4); color:var(--green); }
-.hud-actions{ display:flex; gap:6px; margin-top:10px; }
 .mini{
   flex:1; border:1px solid var(--line); background:var(--panel2); color:var(--ink);
   border-radius:10px; padding:8px; font-size:11.5px; font-weight:700; cursor:pointer;
@@ -1402,6 +1475,14 @@ html[data-theme="dark"] .dex-detail .stars{ opacity:1; }
 /* ---------- 반응형 ---------- */
 @media (max-width: 900px){
   .room-grid{ grid-template-columns:1fr; }
+  /* 뽑기방: HUD 리본을 기계 바로 아래(뽑기 버튼 아래)로 올려 스크롤 없이 보이게 */
+  #screen-room .room-grid{ gap:10px; }
+  #screen-room .room-grid > .cabinet-col, #screen-room .room-grid > .side{ display:contents; }
+  #screen-room .cabinet{ order:1; }
+  #screen-room .room-hud{ order:2; }
+  #screen-room .machine-banner{ order:3; }
+  #screen-room .side > .panel:not(.room-hud){ order:4; }
+  #screen-room .side > .tips{ order:5; }
   .pool-strip{ grid-template-columns:repeat(3,minmax(0,1fr)); }
   .diner-grid{ grid-template-columns:1fr; }
   .side{ display:grid; grid-template-columns:1fr 1fr; }
@@ -1500,9 +1581,15 @@ html[data-theme="dark"] .dex-detail .stars{ opacity:1; }
   .cloud, .stars g, .smoke circle{ animation:none !important; }
 }
 @media (max-width: 380px){
-  .hud-row{ gap:5px; }
-  .hud-item b{ font-size:12.5px; }
+  .room-hud .rh-chip b{ font-size:14px; }
+  .room-hud .rh-chip small{ font-size:9px; }
   .pool-strip{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (min-width: 901px){
+  .room-hud .rh-chip b{ font-size:17px; }
+  .room-hud .rh-chip small{ font-size:11px; }
+  .room-hud .rh-ico{ width:30px; height:30px; }
+  .room-hud .rh-ico svg{ width:20px; height:20px; }
 }
 
 /* ✨ 가구 효과 — 결과·판매·뽑기 화면의 한 줄 안내 (V1.1 2차) */
