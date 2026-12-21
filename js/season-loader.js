@@ -10,13 +10,18 @@
    · ⏰ 자정(오픈 시각) 전부터 켜 둔 화면에서 오픈 후 뽑기방(lobby)에 다시 들어오면:
      번들이 아직 안 실렸으므로, 들어가려던 화면을 sessionStorage 에 맡겨 두고 새로고침한다.
      새로고침 뒤 이 로더가 시즌 번들을 싣고, game.js 가 맡겨 둔 뽑기방 화면을 이어서 연다.
+   · 🔁 자동 새로고침은 이 탭 세션에서 1회만 시도한다(sessionStorage 플래그).
+     오프라인 등으로 번들 로드가 실패하면 로비 재진입마다 새로고침을 반복하지 않고,
+     간단한 안내와 '다시 시도' 버튼(수동 재시도)을 띄운다.
    · 클라이언트 시계는 표시용일 뿐이다 — 오픈 전 lmd_* 획득 저장은 서버(save_player)가 거부한다.
    ========================================================= */
 (function(){
   'use strict';
-  var V = 'R4Split2';
+  var V = 'R4Split3';
   var OPEN_AT = '2027-01-01T00:00:00+09:00';
   var PENDING_KEY = 'claw_season_pending_screen';
+  var AUTO_RETRY_KEY = 'claw_season_auto_retry';
+  var NOTICE_ID = 'clawSeasonRetryNotice';
 
   function openNow(){
     try { return Date.now() >= Date.parse(OPEN_AT); } catch(e){ return false; }
@@ -46,9 +51,86 @@
     document.write('<script src="js/r4-lost-mitten.js?v=' + V + '"><\/script>');
   }
 
+  /* 🔁 자동 새로고침 1회 제한 — 같은 탭 세션에서 자동 재시도를 이미 썼는지 기억한다 */
+  function autoRetryUsed(){
+    try { return window.sessionStorage.getItem(AUTO_RETRY_KEY) === '1'; } catch(e){ return false; }
+  }
+  function markAutoRetry(){
+    try { window.sessionStorage.setItem(AUTO_RETRY_KEY, '1'); } catch(e){}
+  }
+  function clearAutoRetry(){
+    try { window.sessionStorage.removeItem(AUTO_RETRY_KEY); } catch(e){}
+  }
+
+  function retryNoticeText(){
+    var msg = '시즌 업데이트를 불러오지 못했어요. 다시 시도해 주세요.';
+    var btn = '다시 시도';
+    try {
+      if(window.I18n && typeof window.I18n.tr === 'function'){
+        msg = window.I18n.tr(msg) || msg;
+        btn = window.I18n.tr(btn) || btn;
+      }
+    } catch(e){}
+    return { msg: msg, btn: btn };
+  }
+  function removeRetryNotice(){
+    try {
+      var old = document.getElementById(NOTICE_ID);
+      if(old && old.parentNode) old.parentNode.removeChild(old);
+    } catch(e){}
+  }
+  function retryFromNotice(){
+    var box = document.getElementById(NOTICE_ID);
+    var target = box ? (box.getAttribute('data-target') || '') : '';
+    removeRetryNotice();
+    try { if(target) window.sessionStorage.setItem(PENDING_KEY, target); } catch(e){}
+    try { window.location.reload(); } catch(e){}
+  }
+  /* 번들 로드 실패 안내 — '다시 시도' 버튼은 사용자가 누를 때만 한 번 새로고침한다 */
+  function showRetryNotice(target){
+    if(document.getElementById(NOTICE_ID)) return;
+    try {
+      if(!document.body) return;
+      var tx = retryNoticeText();
+      var box = document.createElement('div');
+      box.id = NOTICE_ID;
+      box.setAttribute('role', 'alert');
+      box.setAttribute('data-target', target || '');
+      box.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;z-index:99999;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#2b2140;color:#fff;font:14px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.28);';
+      var span = document.createElement('span');
+      span.style.cssText = 'flex:1;min-width:0;';
+      span.textContent = tx.msg;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'clawSeasonRetryBtn';
+      btn.textContent = tx.btn;
+      btn.style.cssText = 'flex:0 0 auto;padding:8px 12px;border:0;border-radius:10px;background:#ff5fa2;color:#fff;font:600 14px/1 system-ui,sans-serif;cursor:pointer;';
+      box.appendChild(span);
+      box.appendChild(btn);
+      document.body.appendChild(box);
+    } catch(e){}
+  }
+  /* 화면 안내(첫 방문 투어 등)가 클릭을 가로채기 전에, 이 로더가 먼저 '다시 시도' 버튼을 받는다 */
+  try {
+    window.addEventListener('click', function(e){
+      var t = e.target;
+      if(t && t.closest && t.closest('#clawSeasonRetryBtn')){
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        retryFromNotice();
+      }
+    }, true);
+  } catch(e){}
+
   function reloadTo(screen){
     if(!screen || bundleLoaded()) return;
     if(!shouldLoadNow()) return;
+    if(autoRetryUsed()){
+      /* 이미 자동 재시도를 한 번 했는데도 번들이 안 실렸다 — 새로고침하지 않고 수동 재시도 안내 */
+      showRetryNotice(screen === 'lobby' ? 'lobby' : '');
+      return;
+    }
+    markAutoRetry();
     try { window.sessionStorage.setItem(PENDING_KEY, screen); } catch(e){}
     try { window.location.reload(); } catch(e){}
   }
@@ -58,7 +140,12 @@
       var s = window.sessionStorage.getItem(PENDING_KEY);
       if(!s) return '';
       window.sessionStorage.removeItem(PENDING_KEY);
-      if(!bundleLoaded()) return '';
+      if(!bundleLoaded()){
+        /* 자동/수동 새로고침 뒤에도 번들을 못 실었다 — 안내와 수동 재시도 버튼 */
+        showRetryNotice(s === 'lobby' ? 'lobby' : '');
+        return '';
+      }
+      clearAutoRetry();
       return s === 'lobby' ? 'lobby' : '';
     } catch(e){ return ''; }
   }
@@ -77,6 +164,8 @@
       window.ClawCloud.onChange(function(){
         if(bundleLoaded()) return;
         if(mayorNow() || shouldLoadNow()){
+          if(autoRetryUsed()){ showRetryNotice(''); return; }
+          markAutoRetry();
           try { window.location.reload(); } catch(e){}
         }
       });
@@ -99,7 +188,12 @@
     } catch(e){}
   }
 
+  function start(){
+    if(bundleLoaded()) clearAutoRetry();
+    watchAccount();
+    watchScreen();
+  }
   if(document.readyState === 'loading'){
-    document.addEventListener('DOMContentLoaded', function(){ watchAccount(); watchScreen(); });
-  } else { watchAccount(); watchScreen(); }
+    document.addEventListener('DOMContentLoaded', start);
+  } else { start(); }
 })();

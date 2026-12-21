@@ -1240,8 +1240,9 @@
   function lobbySubText(){
     var alwaysCount = MACHINES.filter(function(m){ return m.cat === 'always'; }).length;
     var themeCount = themePool().length;
-    return '상시 ' + alwaysCount + ' · 테마 ' + themeCount +
-      ' · 시즌 · 마을 친구 ' + visibleBaseDolls().length + '명';
+    var seasonCount = MACHINES.filter(function(m){ return m.cat === 'season' && !m.locked; }).length;
+    return '상시 ' + alwaysCount + ' · 테마 ' + themeCount + ' · 시즌 ' + seasonCount +
+      ' · 마을 친구 ' + visibleBaseDolls().length + '명';
   }
   function updateLobbySub(){
     var el = $('lobbySub');

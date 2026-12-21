@@ -742,6 +742,8 @@ window.I18N_EN = {
     "가장 고요한 밤, 황금빛 별을 든 시크릿이 찾아와요": "On the quietest night, a Secret arrives holding a golden star.",
     /* 마을 뽑기방 설명은 실제 공개 목록을 세어 만든 문자열(js/data.js townClawSub)이라 숫자가 가변적이다 */
     "상시 {0} · 테마 {0} · 시즌 {0} · 마을 친구 {0}명": "{0} always-on · {0} themed · {0} seasonal · {0} town pals",
+    "시즌 업데이트를 불러오지 못했어요. 다시 시도해 주세요.": "Couldn't load the season update. Please try again.",
+    "다시 시도": "Try again",
     "따뜻한 한 끼 · 감자·샌드위치 알바": "Warm meals · Potato and sandwich shifts",
     "내 방 꾸미기 · 인형 진열": "Decorate your room · Display plushies",
     "시원한 물": "Cool Water",
