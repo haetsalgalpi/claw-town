@@ -34,7 +34,17 @@ function reject(c) {
   assert.throws(() => apply(c));
   assert.equal(JSON.stringify(state), before);
 }
-assert(!K.active(start - 1) && K.active(start) === s && !K.active(end));
+/* 기간 경계 — 시즌은 시작 포함·종료 미포함. 2/1부터는 골동품 가게만, 3/1부터는 열린 시즌 없음 */
+const antique = K.byId('antique_shop');
+const overlap = Date.parse('2027-01-15T12:00:00+09:00');
+assert.deepEqual(K.actives(start - 1), []);
+assert.deepEqual(K.actives(start), [s]);
+assert.equal(K.active(start), s);
+assert.deepEqual(K.actives(overlap), [s, antique]);   /* 1월 겹침 — 둘 다 열린다 */
+assert.deepEqual(K.actives(end), [antique]);
+assert.deepEqual(K.actives(Date.parse(antique.end)), []);
+assert.equal(s.exchangeType, 'season');
+assert.equal(antique.exchangeType, 'seasonNew');
 const gift = cmd('gift');
 apply(gift);
 reject(gift);
@@ -97,7 +107,8 @@ const revival = { ...s, id: 'revival', start: s.end, end: '2027-04-01T00:00:00+0
 C.seasons.push(revival);
 reject(cmd('exchange', { id }));
 apply(cmd('exchange', { id, season: revival.id }));
-assert.equal(w().stock.piece, 10);
+assert.equal(w().stock.piece, 25);   /* 시즌 천장 25개(30 → 25) */
+w().stock.piece = 10;               /* 아래 코인 교환 경계 검사용 */
 for (const count of [-1, 0, 1.2, 11, NaN, Infinity, '2']) reject(cmd('cash', { count }));
 const cash = cmd('cash', { count: 5 });
 apply(cash);
@@ -218,3 +229,72 @@ assert.equal(w().plans[secret], prev + 10);
 assert.equal(w().stock.gem, 0);
 reject(batch);
 console.log('PASS batch');
+
+/* ---------- 천장 3분류 · 2027-01-15 겹침 시즌 · 상시 도안 뽑기 1보석 ---------- */
+assert.deepEqual(C.exchange.always, [0, 30, 60, 150, 600]);
+assert.deepEqual(C.exchange.season, [0, 25, 50, 120, 500]);
+assert.deepEqual(C.exchange.seasonNew, [0, 25, 50, 120, 500]);
+assert.equal(K.exchangeOf(K.always()), C.exchange.always);
+assert.equal(K.exchangeOf(s), C.exchange.season);
+assert.equal(K.exchangeOf(antique), C.exchange.seasonNew);
+assert.equal(K.always().cost, 1);   /* 상시 도안 뽑기 1보석 유지 */
+assert.equal(s.cost, 3);
+assert.equal(antique.cost, 3);
+assert.equal(C.sets.antique.length, 13);
+assert.deepEqual(
+  C.sets.antique.map((x) => x.rank),
+  [1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4],
+);
+let ovState = {
+  coins: 20, coinsEarned: 0, peakCoins: 20, got: {}, found: {},
+  workshop: { revision: 0, stock: { gem: 100, piece: 5000 }, plans: {}, locked: {}, crafted: {}, gift: -1 },
+};
+const ovRoom = { owned: {}, partner: 'buddy' };
+const ovEnv = { now: overlap, rng: () => 0.99999, doll: () => ({ stars: 2 }), item: () => ({ slot: 'wall_left' }) };
+const ovCmd = (action, extra = {}) => ({ action, revision: ovState.workshop.revision, ...extra });
+function ovApply(c) {
+  const before = JSON.stringify(ovState);
+  const result = K.transact(ovState, ovRoom, c, ovEnv);
+  assert.equal(JSON.stringify(ovState), before);
+  ovState = result.next;
+  return result.gains;
+}
+function ovReject(c) {
+  const before = JSON.stringify(ovState);
+  assert.throws(() => ovApply(c));
+  assert.equal(JSON.stringify(ovState), before);
+}
+const ovStock = () => ovState.workshop.stock;
+/* 겹침 시점: 크리스마스(3보석) · 골동품(3보석) · 상시(1보석) 모두 뽑기 가능 */
+ovApply(ovCmd('draw', { season: s.id, count: 1 }));
+assert.equal(ovStock().gem, 97);
+ovApply(ovCmd('draw', { season: antique.id, count: 1 }));
+assert.equal(ovStock().gem, 94);
+ovApply(ovCmd('draw', { season: 'always_starlit', count: 1 }));
+assert.equal(ovStock().gem, 93);   /* 상시는 1보석 */
+assert.equal(ovState.workshop.plans[C.sets.antique.find((x) => x.rank === 4).id], 1);
+/* 천장(조각 교환): 시즌 25 · 신규 시즌 25 · 상시 30 */
+ovApply(ovCmd('exchange', { id: 'xmas_wreath', season: s.id }));
+assert.equal(ovStock().piece, 4975);
+ovApply(ovCmd('exchange', { id: 'antique_floor', season: antique.id }));
+assert.equal(ovStock().piece, 4950);
+ovApply(ovCmd('exchange', { id: 'starlit_clock', season: 'always_starlit' }));
+assert.equal(ovStock().piece, 4920);
+/* 4성 SECRET 천장: 시즌 500 · 신규 시즌 500 · 상시 600 */
+ovApply(ovCmd('exchange', { id: 'xmas_snow_fx', season: s.id }));
+ovApply(ovCmd('exchange', { id: 'antique_room_fx', season: antique.id }));
+ovApply(ovCmd('exchange', { id: 'starlit_secret', season: 'always_starlit' }));
+assert.equal(ovStock().piece, 4920 - 500 - 500 - 600);
+/* 크리스마스가 끝난 2/15 — 골동품은 계속 열리고 크리스마스 뽑기·교환만 막힌다 */
+ovEnv.now = Date.parse('2027-02-15T12:00:00+09:00');
+ovReject(ovCmd('draw', { season: s.id, count: 1 }));
+ovReject(ovCmd('exchange', { id: 'xmas_wreath', season: s.id }));
+ovApply(ovCmd('draw', { season: antique.id, count: 1 }));
+assert.equal(ovStock().gem, 90);
+/* 골동품도 끝난 3/1 — 상시 뽑기는 늘 열려 있다 */
+ovEnv.now = Date.parse('2027-03-01T00:00:00+09:00');
+ovReject(ovCmd('draw', { season: antique.id, count: 1 }));
+ovReject(ovCmd('exchange', { id: 'antique_floor', season: antique.id }));
+ovApply(ovCmd('draw', { season: 'always_starlit', count: 1 }));
+assert.equal(ovStock().gem, 89);
+console.log('PASS ceiling 3-tier & overlap season');

@@ -21,9 +21,10 @@
     const base = K.recipe(p);
     return c && c.any() ? c.reduced(base, '16').cost : base;
   };
-  const piecesCost = (rank) => {
+  /* 천장(도안 조각 교환) 단가 — pick 종류(always/season/seasonNew)별 배열에서 읽는다 */
+  const piecesCost = (rank, pick) => {
     const c = fx();
-    const base = C.exchange[rank];
+    const base = K.exchangeOf(pick)[rank];
     if (!c || !c.any()) return base;
     return c.reduced({ piece: base }, '18').cost.piece;
   };
@@ -207,11 +208,13 @@
       '</b>'
     );
   }
+  /* 시즌 이벤트 패널 — 열린 시즌 전부를 카드로 보여 준다(1월 겹침 대응) */
   function season() {
-    const s = K.active(Date.now());
+    const list = K.actives(Date.now());
     const host = $('seasonPanel').querySelector('.season-notice');
     host.innerHTML =
-      seasonCard(s) + '<p><button class="btn primary" data-go="workshop">공방으로 가기</button></p>';
+      (list.length ? list.map(seasonCard).join('') : seasonCard(null)) +
+      '<p><button class="btn primary" data-go="workshop">공방으로 가기</button></p>';
   }
   function updateCash() {
     const input = $('wsCount'),
@@ -253,11 +256,19 @@
         button('cash', '', '코인 교환', true),
     );
   }
-  /* 도안 뽑기 — `시즌 뽑기 | 상시 뽑기`
-     · 시즌 뽑기: 지금 열린 시즌(포근한 크리스마스) 세트
-     · 상시 뽑기: 별빛 오두막 세트 — 기간 없이 언제나, 13번째 SECRET 「소원을 담은 별」 포함 */
-  let drawTab = 'season';
-  function drawTabHeader(s, always) {
+  /* 도안 뽑기 — 열린 시즌 N개 + 상시 뽑기
+     · 시즌 뽑기: 지금 기간이 열린 시즌마다 탭 하나(1월엔 크리스마스 + 골동품 가게 둘 다)
+     · 상시 뽑기: 별빛 오두막 세트 — 기간 없이 언제나, 13번째 SECRET 「소원을 담은 별」 포함
+     · drawTab 에는 시즌 id 또는 'always' 를 적는다. null 이면 열린 첫 시즌(없으면 상시)을 자동으로 고른다. */
+  let drawTab = null;
+  /* 지금 그릴 뽑기 — 열린 시즌 중 고른 것, 없으면 늘 열린 상시 */
+  function drawPick(actives) {
+    const always = K.always();
+    if (drawTab === 'always') return always || actives[0] || null;
+    const picked = actives.find((x) => x.id === drawTab);
+    return picked || actives[0] || always || null;
+  }
+  function drawTabHeader(actives, always, picked) {
     function chip(id, label, sub, on) {
       return (
         '<button type="button" role="tab" aria-selected="' +
@@ -275,20 +286,20 @@
     }
     return (
       '<div class="ws-dtabs" role="tablist" aria-label="도안 뽑기 종류">' +
-      chip('season', '시즌 뽑기', s ? s.name : '준비 중', drawTab !== 'always') +
-      (always ? chip('always', '상시 뽑기', always.name, drawTab === 'always') : '') +
+      actives.map((x) => chip(x.id, '시즌 뽑기', x.name, picked === x)).join('') +
+      (always ? chip('always', '상시 뽑기', always.name, picked === always) : '') +
       '</div>'
     );
   }
-  function draw(s) {
+  function draw(actives) {
     const always = K.always();
-    const showAlways = !!always && drawTab === 'always';
-    const t = showAlways ? always : s;
-    const head = drawTabHeader(s, always);
+    const t = drawPick(actives);
+    const showAlways = !!t && t.kind === 'always';
+    const head = drawTabHeader(actives, always, t);
     const host = $('bench');
     /* 뽑기 명령이 어느 세트인지 알 수 있게 지금 보고 있는 뽑기를 심어 둔다 */
     if (t && host) host.dataset.season = t.id;
-    if (!t) return head + seasonCard(s);
+    if (!t) return head + seasonCard(null);
     const rates = K.entries(t).map(([kind, weight, n]) => {
       const rate = weight / 10;
       if (kind === 'limited') {
@@ -351,11 +362,14 @@
       '</details>'
     );
   }
-  function catalog(s, exchange) {
+  function catalog(actives, exchange) {
     const always = K.always();
-    /* 도안 교환 — 지금 시즌 세트 + 상시(별빛 오두막) 세트를 함께 보여 준다 */
+    /* 도안 교환 — 열린 시즌 전부(겹치면 둘 다) + 상시(별빛 오두막) 세트를 함께 보여 준다 */
     const exSets = exchange
-      ? [...(s ? C.sets[s.set] : []), ...(always && always !== s ? C.sets[always.set] : [])]
+      ? [
+          ...actives.flatMap((x) => C.sets[x.set]),
+          ...(always ? C.sets[always.set] : []),
+        ]
       : [];
     const w = bag();
     const ids = exchange
@@ -368,7 +382,9 @@
             it = item(id),
             cost = craftCost(p),
             owned = MyRoom.state.owned[id] || w.crafted[id];
-          const pieces = piecesCost(p.rank);
+          /* 이 도안이 속한 뽑기(열린 시즌/상시)로 천장 단가를 고른다 */
+          const owner = C.seasons.find((x) => C.sets[x.set].some((y) => y.id === id));
+          const pieces = piecesCost(p.rank, owner);
           /* ✨ 가구 효과 — 도안·제작 목록에서도 효과와 등급을 바로 보이게 */
           const fx = window.FurnitureFX && window.FurnitureFX.hasEffect(id) ? window.FurnitureFX : null;
           const fxLine = fx
@@ -458,11 +474,11 @@
     return '<div id="awakenPanel" class="ws-awaken"></div>';
   }
   function render() {
-    const s = K.active(Date.now()),
+    const actives = K.actives(Date.now()),
       w = bag(),
       host = $('bench');
     if (WorkshopPractice.render(host, { tabs, icons, img, amounts, grade, reveal, render })) return;
-    host.dataset.season = s?.id || '';
+    host.dataset.season = '';
     host.dataset.revision = w.revision;
     const home = tab < 0;
     host.classList.toggle('ws-home', home);
@@ -485,12 +501,12 @@
             trades,
             draw,
             catalog,
-            (s) =>
-              '<b>' + img('piece') + '도안 조각 ' + qty('piece') + '개</b>' + cash() + catalog(s, true),
+            (list) =>
+              '<b>' + img('piece') + '도안 조각 ' + qty('piece') + '개</b>' + cash() + catalog(list, true),
             inventory,
             accessory,
             awaken,
-          ][tab](s) +
+          ][tab](actives) +
           '</div>');
     if (home) {
       host.querySelector('.ws-replay').onclick = () => WorkshopPractice.replay(render);
@@ -583,7 +599,7 @@
       return;
     }
     if (btn.dataset.ws === 'drawtab') {
-      drawTab = btn.dataset.id === 'always' ? 'always' : 'season';
+      drawTab = btn.dataset.id === 'always' ? 'always' : btn.dataset.id;
       render();
       return;
     }
@@ -620,20 +636,24 @@
         window.__wsStartTab = null;
       } else tab = -1;
       WorkshopPractice.enter();
-      window.Paco?.visit(WorkshopPractice.active() ? null : K.active(Date.now()), true);
+      window.Paco?.visit(null, true);
+      if (!WorkshopPractice.active())
+        for (const open of K.actives(Date.now())) window.Paco?.visit(open, true);
       render();
     }
     if (e.detail.name === 'events') season();
   });
+  /* 열린 시즌 목록이 바뀌면(열림/닫힘) 시즌 패널과 공방을 다시 그린다 — 겹침 시에도 둘 다 유지 */
   function tick() {
     const now = Date.now(),
-      s = K.active(now);
+      open = K.actives(now),
+      key = open.map((x) => x.id).join(',');
     if (period !== K.period(now)) {
       period = K.period(now);
       gift();
     }
-    if (current !== s) {
-      current = s;
+    if (current !== key) {
+      current = key;
       season();
       if ($('screen-workshop').classList.contains('active')) {
         render();

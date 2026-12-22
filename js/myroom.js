@@ -373,8 +373,8 @@
 
   /* 밤 — 은은한 금빛 불티 (자리·이동거리는 비율로 넣어 무대 크기가 바뀜에 따라 같이 움직인다) */
   function fxEmbers(fx, g){
-    var count = (fx.getAttribute('data-snow') === '1' || fx.getAttribute('data-meteor') === '1')
-      ? EMBER_COUNT_MIXED : EMBER_COUNT;
+    var count = (fx.getAttribute('data-snow') === '1' || fx.getAttribute('data-meteor') === '1'
+      || fx.getAttribute('data-stained') === '1') ? EMBER_COUNT_MIXED : EMBER_COUNT;
     for(var i = 0; i < count; i++){
       var e = el('div', 'mr-ember' + (i % 5 === 0 ? ' hot' : ''));
       e.style.setProperty('--px', fxNum(rnd(0.06, 0.94), 3));
@@ -479,6 +479,39 @@
     fx.appendChild(layer);
   }
 
+  /* =========================================================
+     🕰 방 효과 — 스테인드글라스 빛무리 (room_fx · antique_room_fx)
+     · 가장자리(모서리·위·옆)에서 청록·살구빛 유리 반사가 천천히 교차한다
+     · 가운데(인형 얼굴·버튼 영역)는 비워 두고, .mr-fx 안에서만 그린다 → pointer-events:none
+     · 움직임은 opacity·transform 뿐. 동작 줄이기 설정에서는 CSS가 애니메이션을 끄고 자리만 남긴다
+     ========================================================= */
+  var STAIN_SPOTS = [
+    /* [x, y, 크기 비율, 색, 세기] — fx 좌표(무대 비율)의 가장자리 자리만 */
+    [0.05, 0.14, 0.46, 'teal',   0.72], [0.95, 0.18, 0.44, 'apricot', 0.68],
+    [0.07, 0.62, 0.48, 'apricot', 0.58], [0.94, 0.66, 0.46, 'teal',   0.64],
+    [0.50, 0.04, 0.40, 'gold',   0.55], [0.24, 0.92, 0.34, 'teal',   0.46],
+    [0.78, 0.90, 0.36, 'apricot', 0.48]
+  ];
+
+  function fxStained(fx, g){
+    var layer = el('div', 'mr-stained');
+    layer.setAttribute('aria-hidden', 'true');
+    for(var i = 0; i < STAIN_SPOTS.length; i++){
+      var sp = STAIN_SPOTS[i];
+      var d = el('div', 'mr-stain ' + sp[3]);
+      d.style.setProperty('--px', fxNum(sp[0], 3));
+      d.style.setProperty('--py', fxNum(sp[1], 3));
+      d.style.setProperty('--sz', fxNum(g.w * sp[2], 1) + 'px');
+      d.style.setProperty('--o', fxNum(sp[4] * rnd(.8, 1), 2));
+      d.style.setProperty('--d', fxNum(rnd(9, 15), 1) + 's');
+      d.style.setProperty('--delay', fxNum(-rnd(0, 15), 1) + 's');
+      d.style.setProperty('--dx', fxNum(rnd(.02, .05), 3));
+      d.style.setProperty('--dy', fxNum(rnd(-.03, .03), 3));
+      layer.appendChild(d);
+    }
+    fx.appendChild(layer);
+  }
+
   /* 입자 채우기 — 무대 크기를 읽은 뒤에만 그린다. 화면이 꺼져 있어 크기가 0이면
      다시 불릴 때까지 기다렸다가(화면에 나타나면) 제대로 그린다. */
   function fxFill(fx, night, force){
@@ -492,20 +525,24 @@
     else fxDayMotes(fx, g);
     if(fx.getAttribute('data-snow') === '1') fxSnow(fx, g);
     if(fx.getAttribute('data-meteor') === '1') fxMeteor(fx, g);
+    if(fx.getAttribute('data-stained') === '1') fxStained(fx, g);
     fx.setAttribute('data-filled', '1');
     return true;
   }
 
   function buildFx(host, night, fxItem){
     if(!host) return;
-    /* 13번째 슬롯 '방 효과' — room_fx 의 효과(눈송이·유성우)를 같은 레이어에 함께 그린다 */
+    /* 13번째 슬롯 '방 효과' — room_fx 의 효과(눈송이·유성우·빛무리)를 같은 레이어에 함께 그린다 */
     var snow = !!(fxItem && fxItem.kind === 'fx' && fxItem.effect === 'snow');
     var meteor = !!(fxItem && fxItem.kind === 'fx' && fxItem.effect === 'meteor');
+    var stained = !!(fxItem && fxItem.kind === 'fx' && fxItem.effect === 'stained');
     var fx = el('div', 'mr-fx ' + (night ? 'mr-fx-night' : 'mr-fx-day') +
-      (snow ? ' mr-fx-snow' : '') + (meteor ? ' mr-fx-meteor' : ''));
+      (snow ? ' mr-fx-snow' : '') + (meteor ? ' mr-fx-meteor' : '') +
+      (stained ? ' mr-fx-stained' : ''));
     fx.setAttribute('aria-hidden', 'true');
     if(snow) fx.setAttribute('data-snow', '1');
     if(meteor) fx.setAttribute('data-meteor', '1');
+    if(stained) fx.setAttribute('data-stained', '1');
 
     host.appendChild(fx);
     if(fxFill(fx, night)) return fx;

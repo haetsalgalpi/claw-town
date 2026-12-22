@@ -64,7 +64,16 @@
       [{ button: 1 }, { parts: 3 }],
     ],
     pieces: [0, 5, 10, 25, 100],
-    exchange: [0, 30, 60, 150, 600],
+    /* 천장(도안 조각 교환) 단가 — 뽑기 종류 3분류
+       · always    : 상시 뽑기(별빛 오두막)
+       · season    : 기존 시즌(포근한 크리스마스) — 시즌 엔트리의 exchangeType
+       · seasonNew : 새 시즌(골동품 가게) — 시즌 엔트리의 exchangeType
+       시즌 엔트리에 exchangeType 을 적으면 그 배열에서 등급별 조각 수를 읽는다. */
+    exchange: {
+      always: [0, 30, 60, 150, 600],
+      season: [0, 25, 50, 120, 500],
+      seasonNew: [0, 25, 50, 120, 500],
+    },
     pieceCoins: 5,
     // 가구 ID별로 전체 레시피를 대체한다. 사용하지 않는 재료는 생략한다.
     overrides: {},
@@ -95,18 +104,60 @@
         // 13번째 SECRET — 무대에 놓는 가구가 아니라 마이룸 '방 효과'(room_fx) 슬롯 아이템
         { id: 'xmas_snow_fx', rank: 4, existing: true },
       ],
+      /* 🕰️ 골동품 가게 13종 (1~2월 시즌) — ★5 · ★★4 · ★★★3 · SECRET(room_fx)1
+         그림·정의는 MyRoomData(antique_*) 에 있고, 공방은 '도안'으로만 참조한다(existing). */
+      antique: [
+        { id: 'antique_floor', rank: 1, existing: true },
+        { id: 'antique_wall_left', rank: 1, existing: true },
+        { id: 'antique_rug', rank: 1, existing: true },
+        { id: 'antique_decor_left', rank: 1, existing: true },
+        { id: 'antique_decor_center', rank: 1, existing: true },
+        { id: 'antique_wall_right', rank: 2, existing: true },
+        { id: 'antique_rest_area', rank: 2, existing: true },
+        { id: 'antique_table', rank: 2, existing: true },
+        { id: 'antique_special_display', rank: 2, existing: true },
+        { id: 'antique_background', rank: 3, existing: true },
+        { id: 'antique_main_display', rank: 3, existing: true },
+        { id: 'antique_decor_right', rank: 3, existing: true },
+        { id: 'antique_room_fx', rank: 4, existing: true },
+      ],
     },
     /* 상시 뽑기 — 기간이 없어 늘 열려 있는 도안 세트 */
     always: 'always_starlit',
     seasons: [
       {
         id: 'winter_preview',
+        exchangeType: 'season',
         set: 'christmas',
         name: '포근한 크리스마스',
         start: '2026-12-01T00:00:00+09:00',
         end: '2027-02-01T00:00:00+09:00',
         cost: 3,
         // 전체 가중치 합 1000. 재료 수량은 당첨 후 따로 추첨한다.
+        weights: {
+          materials: { wood: 210, fabric: 150, paint: 130, parts: 60 },
+          coins: { 30: 10, 40: 30, 50: 30, 100: 20, 200: 10 },
+          pieces: { 1: 30, 2: 50, 5: 40, 10: 15, 15: 10, 20: 5 },
+          limited: { 1: 120, 2: 50, 3: 27, 4: 3 },
+        },
+        amountWeights: [50, 30, 15, 5],
+        materials: {
+          wood: [3, 7, 12, 20],
+          fabric: [2, 5, 10, 18],
+          paint: [2, 5, 10, 18],
+          parts: [1, 3, 6, 12],
+        },
+      },
+      /* 🕰️ 골동품 가게 — 1~2월 시즌. 크리스마스(12~1월)와 1월에 겹쳐 열린다(둘 다 고를 수 있다).
+         가중치는 따로 확정된 수치가 없어 크리스마스 시즌과 같은 값을 기본값으로 둔다. */
+      {
+        id: 'antique_shop',
+        exchangeType: 'seasonNew',
+        set: 'antique',
+        name: '골동품 가게',
+        start: '2027-01-01T00:00:00+09:00',
+        end: '2027-03-01T00:00:00+09:00',
+        cost: 3,
         weights: {
           materials: { wood: 210, fabric: 150, paint: 130, parts: 60 },
           coins: { 30: 10, 40: 30, 50: 30, 100: 20, 200: 10 },

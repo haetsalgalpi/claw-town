@@ -386,6 +386,38 @@ html[data-theme="light"] .myroom-nav{
   100% { opacity:0; transform:scale(.5); }
 }
 
+/* ---------- 🕰 방 효과 : 스테인드글라스 빛무리 (room_fx · antique_room_fx) ----------
+   · .mr-fx 안에서만 그린다 → 가구 위, UI 아래. pointer-events:none 이라 조작을 가리지 않는다
+   · 가장자리에서 청록·살구빛 유리 반사가 천천히 교차한다(가운데 인형 얼굴·버튼 영역은 비운다)
+   · 낮은 투명도 + screen 블렌드. 움직임은 opacity·transform 뿐이다 */
+.mr-stained{ position:absolute; inset:0; z-index:1; overflow:hidden; }
+.mr-stain{
+  position:absolute; left:calc(var(--px, .5) * var(--fx-w, 360px)); top:calc(var(--py, .5) * var(--fx-h, 320px));
+  width:var(--sz, 140px); height:var(--sz, 140px);
+  margin:calc(var(--sz, 140px) / -2) 0 0 calc(var(--sz, 140px) / -2);
+  border-radius:50%; mix-blend-mode:screen; filter:blur(calc(var(--sz, 140px) * .07));
+  opacity:0; will-change:opacity, transform;
+  animation:mrStainDrift var(--d, 12s) ease-in-out var(--delay, 0s) infinite alternate;
+}
+.mr-stain.teal{
+  background:radial-gradient(circle,
+      rgba(126,214,206,.62) 0%, rgba(126,214,206,.26) 44%, rgba(126,214,206,.07) 66%, rgba(126,214,206,0) 78%);
+}
+.mr-stain.apricot{
+  background:radial-gradient(circle,
+      rgba(255,196,140,.60) 0%, rgba(255,196,140,.25) 44%, rgba(255,196,140,.07) 66%, rgba(255,196,140,0) 78%);
+}
+.mr-stain.gold{
+  background:radial-gradient(circle,
+      rgba(255,226,150,.54) 0%, rgba(255,226,150,.22) 46%, rgba(255,226,150,.06) 68%, rgba(255,226,150,0) 80%);
+}
+@keyframes mrStainDrift{
+  0%   { opacity:0; transform:translate3d(0, 0, 0) scale(.92); }
+  38%  { opacity:var(--o, .6); }
+  64%  { opacity:calc(var(--o, .6) * .34); transform:translate3d(calc(var(--dx, .03) * var(--fx-w, 360px)), calc(var(--dy, .02) * var(--fx-h, 320px)), 0) scale(1.06); }
+  100% { opacity:var(--o, .6); transform:translate3d(calc(var(--dx, .03) * var(--fx-w, 360px) * -1), 0, 0) scale(.97); }
+}
+
 /* 움직임 최소화 설정 — 자리만 은은하게 남기고 애니메이션은 끈다 */
 @media (prefers-reduced-motion: reduce){
   .mr-mote, .mr-ember, .mr-ember i{ animation:none !important; }
@@ -397,6 +429,8 @@ html[data-theme="light"] .myroom-nav{
   /* 유성우도 흐르는 움직임이 핵심 — 별똥별은 감추고 잔별만 은은히 남긴다 */
   .mr-shoot{ display:none; }
   .mr-twinkle{ animation:none !important; opacity:calc(var(--o, .8) * .5); }
+  /* 스테인드글라스 빛무리 — 돌지 않고 가장자리에 옅게 정지해 있는다 */
+  .mr-stain{ animation:none !important; opacity:calc(var(--o, .6) * .55); }
 }
 
 /* 유리 앞면(스노우볼) — 인형 위에 얇게 덮여 구슬 속에 들어간 것처럼 */

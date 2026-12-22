@@ -201,6 +201,21 @@
     ['xmas_tree',         '29',  1, '★★★',    'season'],
     ['xmas_snow_fx',      '29',  2, 'SECRET', 'season'],
 
+    /* 🕰️ 골동품 가게 13종 (2027-01~02 시즌 한정 · 공방 시즌 뽑기) — README(PR #34) 효과 배정표 그대로 */
+    ['antique_background',      '18', -15, '★★★',    'season'],
+    ['antique_floor',           '24',   5, '★',      'season'],
+    ['antique_wall_left',       '02',   5, '★',      'season'],
+    ['antique_wall_right',      '14',  -8, '★★',     'season'],
+    ['antique_main_display',    '16', -15, '★★★',    'season'],
+    ['antique_rest_area',       '15',  20, '★★',     'season'],
+    ['antique_table',           '05',  10, '★★',     'season'],
+    ['antique_rug',             '06',   3, '★',      'season'],
+    ['antique_decor_left',      '03',  10, '★',      'season'],
+    ['antique_decor_center',    '17',  10, '★',      'season'],
+    ['antique_decor_right',     '19',   8, '★★★',    'season'],
+    ['antique_special_display', '07',   3, '★★',     'season'],
+    ['antique_room_fx',         '28',   2, 'SECRET', 'season'],
+
     /* ⛏️ 광산 단품 가구 4종 (상점 단품 · 2026-12-21) — 성격에 맞춰 광산 효과 31~34 하나씩 */
     ['mine_lantern',           '31', 2, 'B', 'shop'],   /* 별빛 랜턴 → 시작 에너지 +2 */
     ['mine_ore_box',           '32', 8, 'B', 'shop'],   /* 원석 표본함 → 원석 추가 +8% */

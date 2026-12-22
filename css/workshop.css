@@ -470,11 +470,13 @@
 /* 도안 뽑기 — 시즌 뽑기 | 상시 뽑기 */
 .ws-dtabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin: 0 0 10px;
 }
 #bench .ws-dtab {
   flex: 1 1 0;
+  min-width: 0;
   display: grid;
   gap: 2px;
   justify-items: center;

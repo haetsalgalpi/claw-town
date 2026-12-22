@@ -150,7 +150,7 @@
           break;
         case 'rates':
           panel=img('piece',68)+'<h3>도안 교환</h3>도안 1장 분해 → 조각 획득<br>조각 교환 → 원하는 시즌 도안'+
-          C.exchange.slice(1).map((n,i)=>'<p>'+grade(i+1)+' · 분해 +'+C.pieces[i+1]+' / 교환 '+n+'개</p>').join('')+action('교환 비용 확인');
+          C.exchange.season.slice(1).map((n,i)=>'<p>'+grade(i+1)+' · 분해 +'+C.pieces[i+1]+' / 교환 '+n+'개</p>').join('')+action('교환 비용 확인');
       }
       host.insertAdjacentHTML('beforeend','<div class="ws-panel practice-panel">'+panel+'</div>');
     }

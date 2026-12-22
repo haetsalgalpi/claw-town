@@ -11,12 +11,21 @@
     if (!ok) throw Error(msg);
   };
   const positive = (n) => Number.isSafeInteger(n) && n > 0;
-  /* 시즌 뽑기 — 기간이 열린 시즌(상시 뽑기는 제외) */
-  const active = (now) =>
-    C.seasons.find((s) => s.kind !== 'always' && Date.parse(s.start) <= now && now < Date.parse(s.end));
+  /* 시즌 뽑기 — 기간이 열린 시즌 전체(상시 뽑기는 제외).
+     기간이 겹치면(예: 2027-01 크리스마스 + 골동품 가게) 둘 다 열린다. */
+  const actives = (now) =>
+    C.seasons.filter((s) => s.kind !== 'always' && Date.parse(s.start) <= now && now < Date.parse(s.end));
+  /* 호환용 — 열린 시즌 중 첫 번째. 열린 시즌이 없으면 undefined */
+  const active = (now) => actives(now)[0];
   /* 상시 뽑기 — 기간 없이 늘 열려 있는 도안 세트 */
   const always = () => C.seasons.find((s) => s.kind === 'always') || null;
   const byId = (id) => C.seasons.find((s) => s.id === id) || null;
+  /* 천장(도안 조각 교환) 단가 — 뽑기 종류 3분류: always / season / seasonNew */
+  const exchangeOf = (s) => {
+    if (!s) return C.exchange.always;
+    if (s.kind === 'always') return C.exchange.always;
+    return C.exchange[s.exchangeType] || C.exchange.season;
+  };
   const period = (now) => Math.floor((now / 3600000 + C.gift.offset) / C.gift.hours);
   /* 저장본이 옛 버전의 불완전한 모양({stock, revision} 만 있는 등)이어도
      읽는 쪽(공방 탭·파코 대사·마이룸 재고)이 빠진 항목 때문에 멈추지 않게 기본값을 채운다. */
@@ -172,7 +181,7 @@
     requireOk(cmd.revision === w.revision, '보유량이 바뀌었어요. 다시 확인해 주세요.');
     const next = { ...state, workshop: w };
     const { action, id } = cmd,
-      season = active(now),
+      open = actives(now),
       p = plans.get(id);
     const gains = {};
     function add(key, n) {
@@ -266,12 +275,13 @@
         fxNotes.push(fxSrc('15') + C.names[k] + ' 1개 추가');
       }
     } else if (action === 'draw' || action === 'exchange') {
-      /* 지금 화면이 보고 있는 뽑기(시즌 또는 상시)만 허용한다 */
+      /* 지금 화면이 보고 있는 뽑기(열린 시즌 전체 또는 상시)만 허용한다 */
       const pick = byId(cmd.season);
       requireOk(
-        pick && (pick.kind === 'always' || pick === season),
+        pick && (pick.kind === 'always' || open.includes(pick)),
         '뽑기 종류가 바뀌었어요. 다시 확인해 주세요.',
       );
+      const rate = exchangeOf(pick);
       if (action === 'draw') {
         const count = cmd.count ?? 1;
         requireOk(count === 1 || count === 10, '뽑기 횟수 오류');
@@ -293,9 +303,9 @@
           C.sets[pick.set].some((x) => x.id === id),
           '이번 뽑기의 도안이 아니에요.',
         );
-        /* 18 도안 교환 비용(조각) 감소 */
-        const ex = fx ? fx.reduced({ piece: C.exchange[p.rank] }, '18') : null;
-        spend(w.stock, 'piece', ex ? ex.cost.piece : C.exchange[p.rank]);
+        /* 18 도안 교환 비용(조각) 감소 — 단가는 pick 종류(always/season/seasonNew)의 배열에서 읽는다 */
+        const ex = fx ? fx.reduced({ piece: rate[p.rank] }, '18') : null;
+        spend(w.stock, 'piece', ex ? ex.cost.piece : rate[p.rank]);
         if (ex && ex.pct) fxNotes.push(fxSrc('18') + '도안 교환 비용 -' + ex.pct + '%');
         receive(id);
       }
@@ -331,8 +341,10 @@
     recommendLimit,
     recommendRemaining,
     active,
+    actives,
     always,
     byId,
+    exchangeOf,
     period,
     inventory,
     recipe,

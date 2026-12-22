@@ -1,7 +1,7 @@
 /* =========================================================
    test-furniture-effects.cjs — ✨ 가구 효과 시스템 V1.1 (1차) 단위 검증
    실행: node scripts/test-furniture-effects.cjs
-   · 104종 전체 가구 매핑 누락 0건 · ID 실존 · 기획서 수치 그대로인지
+   · 121종 전체 가구 매핑 누락 0건 · ID 실존 · 기획서 수치 그대로인지
    · 슬롯 장착/해제 · 중복 장착 차단 · 할인 50% · 확률 100% 상한
    · 소수점(0.8%) 합산 · 일일 생산 합산 · room_fx 아이템 독립 동작
    ========================================================= */
@@ -27,10 +27,10 @@ function ok(name, fn) {
 console.log('✨ 가구 효과 시스템 V1.1 — 단위 검증');
 
 /* ---------- 1. 매핑 완전성 ---------- */
-ok('가구 104종 · 효과 배정 104행', () => {
-  assert.equal(D.ROOM_ITEMS.length, 104);
-  assert.equal(FX.ITEM_ROWS.length, 104);
-  assert.equal(new Set(FX.ITEM_ROWS.map((r) => r[0])).size, 104, '중복 배정');
+ok('가구 121종 · 효과 배정 121행', () => {
+  assert.equal(D.ROOM_ITEMS.length, 121);
+  assert.equal(FX.ITEM_ROWS.length, 121);
+  assert.equal(new Set(FX.ITEM_ROWS.map((r) => r[0])).size, 121, '중복 배정');
 });
 
 ok('모든 가구 ID가 실존하고 빠짐없이 배정됨', () => {
@@ -44,19 +44,19 @@ ok('모든 가구 ID가 실존하고 빠짐없이 배정됨', () => {
   });
 });
 
-ok('효과 없는 기본 자취방 12종 / 효과 가구 92종', () => {
+ok('효과 없는 기본 자취방 12종 / 효과 가구 109종', () => {
   const none = FX.ITEM_ROWS.filter((r) => !r[1]).map((r) => r[0]);
   assert.equal(none.length, 12);
   none.forEach((id) => assert.equal(D.itemById(id).theme, 'starter_room'));
-  assert.equal(FX.ITEM_ROWS.filter((r) => !!r[1]).length, 92);
+  assert.equal(FX.ITEM_ROWS.filter((r) => !!r[1]).length, 109);
   assert.equal(FX.hasEffect('starter_clock'), false);
   assert.equal(FX.label('starter_clock'), '');
 });
 
-ok('효과 번호 30종이 모두 정의에 있음', () => {
+ok('효과 번호 34종이 모두 정의에 있음', () => {
   const used = new Set(FX.ITEM_ROWS.map((r) => r[1]).filter(Boolean));
-  assert.equal(used.size, 30);
-  for (let i = 1; i <= 30; i++) {
+  assert.equal(used.size, 34);
+  for (let i = 1; i <= 34; i++) {
     const no = String(i).padStart(2, '0');
     assert.ok(FX.EFFECTS[no], '효과 정의 없음: ' + no);
     assert.ok(used.has(no), '어떤 가구에도 없는 효과: ' + no);
@@ -120,6 +120,19 @@ ok('테마별 대표 배정 확인', () => {
     ['xmas_background', '18', -15],
     ['xmas_tree', '29', 1],
     ['xmas_snow_fx', '29', 2],
+    ['antique_background', '18', -15],
+    ['antique_floor', '24', 5],
+    ['antique_wall_left', '02', 5],
+    ['antique_wall_right', '14', -8],
+    ['antique_main_display', '16', -15],
+    ['antique_rest_area', '15', 20],
+    ['antique_table', '05', 10],
+    ['antique_rug', '06', 3],
+    ['antique_decor_left', '03', 10],
+    ['antique_decor_center', '17', 10],
+    ['antique_decor_right', '19', 8],
+    ['antique_special_display', '07', 3],
+    ['antique_room_fx', '28', 2],
   ];
   cases.forEach(([id, e, v]) => {
     const f = FX.of(id);
@@ -301,12 +314,16 @@ function withRandom(v, fn){
 }
 const slots = (...ids) => FX.ensure(ids);
 const C = (ids) => FX.ctx(Array.isArray(ids) ? ids : []);
+/* 결과에 붙는 출처 표시(src·mark·label)는 수치 비교에서 뺀다 */
+const pick = (o, ks) => Object.fromEntries(ks.map((k) => [k, o[k]]));
+const PAY = ['base','pct','add','doubled','total','extra'];
+const PRICE = ['base','price','pct','saved'];
 
 ok('장착 0칸 — 모든 효과가 항등(기존과 100% 동일)', () => {
   const c = C([]);
   assert.equal(c.any(), false);
-  assert.deepEqual(c.jobPay(23), { base:23, pct:0, add:0, doubled:false, total:23, extra:0 });
-  assert.deepEqual(c.price(35), { base:35, price:35, pct:0, saved:0 });
+  assert.deepEqual(pick(c.jobPay(23), PAY), { base:23, pct:0, add:0, doubled:false, total:23, extra:0 });
+  assert.deepEqual(pick(c.price(35), PRICE), { base:35, price:35, pct:0, saved:0 });
   assert.deepEqual(c.reduced({ wood:10, parts:2 }, '16').cost, { wood:10, parts:2 });
   assert.equal(c.scaled(10, '12'), 10);
   assert.equal(c.chance('07'), false);
@@ -362,8 +379,8 @@ ok('04 소원의 분수 보상 증가 — 코인 보상에 배율', () => {
 ok('05 상점 할인 — 상한 50% · 0원 제외 최소 1코인', () => {
   const c = C(['xmas_wreath']);              /* 05 -10% */
   assert.equal(c.cut('05'), 10);
-  assert.deepEqual(c.price(100), { base:100, price:90, pct:10, saved:10 });
-  assert.deepEqual(c.price(0), { base:0, price:0, pct:0, saved:0 }, '무료 상품은 그대로');
+  assert.deepEqual(pick(c.price(100), PRICE), { base:100, price:90, pct:10, saved:10 });
+  assert.deepEqual(pick(c.price(0), PRICE), { base:0, price:0, pct:0, saved:0 }, '무료 상품은 그대로');
   assert.equal(c.price(1).price, 1, '할인해도 최소 1코인');
   const capped = C(Array(6).fill('xmas_wreath'));   /* 60% → 상한 50% */
   assert.equal(capped.cut('05'), 50);
@@ -533,7 +550,7 @@ ok('공방 — 18 도안 교환 비용(조각) 감소', () => {
   const plan = WC.sets[season.set].find((p) => p.rank === 1);   /* 이 시즌 뽑기의 1성 도안 */
   const { next, gains } = run(st, { action:'exchange', revision:0, id:plan.id, season:season.id },
     ['xmas_background'], 0.9);
-  assert.equal(stockOf(st).piece - stockOf(next).piece, Math.round(WC.exchange[1] * 0.85));
+  assert.equal(stockOf(st).piece - stockOf(next).piece, Math.round(WK.exchangeOf(season)[1] * 0.85));
   assert.ok(gains.fx.some((x) => x.includes('도안 교환 비용')));
 });
 

@@ -145,7 +145,7 @@ const { chromium } = require('playwright-core'),
     await drain();
     assert.deepEqual(await stock(), balance);
     await snap('home');
-    assert.equal(await p.locator('#bench nav button').count(), 5);
+    assert.equal(await p.locator('#bench nav button').count(), 7);
     assert(
       await p.evaluate(() =>
         WorkshopData.sets.christmas.every((x) => MyRoomData.itemById(x.id).craftOnly),
@@ -186,7 +186,7 @@ const { chromium } = require('playwright-core'),
     assert.equal((await stock()).stock.gem, 0);
     await p.evaluate(() => {
       const g = ClawTown.game;
-      Object.assign(g.state.workshop.stock, { piece: 35, wood: 10, paint: 5, fabric: 5, parts: 2 });
+      Object.assign(g.state.workshop.stock, { piece: 30, wood: 10, paint: 5, fabric: 5, parts: 2 });   /* 시즌 천장 25 → 5 남김 */
       g.writeProfile();
     });
     await tab(3);

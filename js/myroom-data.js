@@ -117,6 +117,11 @@
       sub:'별을 관측하고 돌아와 이불을 덮는 작은 방',
       note:'상시 인테리어 컬렉션 · 12종', accent:'#bbaadc', total:1550,
       cover:'assets/myroom/moonlight_cover.jpg' },
+    { id:'antique_shop', name:'골동품 가게', emoji:'🕰️',
+      sub:'오래된 시간이 머무는 앤티크 숍. 금빛 괘종시계와 색유리 꽃등이 함께하는 방',
+      note:'시즌 인테리어 컬렉션 · 12종 · 공방 시즌 뽑기', accent:'#b07a3c',
+      season:{ start:'01-01', end:'02-28', label:'1~2월 시즌 한정' },
+      cover:'assets/myroom/antique-shop/background.jpg' },
     { id:'upcoming', name:'새로운 방', emoji:'🔮', sub:'다음 컬렉션 준비 중', soon:true }
   ];
 
@@ -606,6 +611,72 @@
     price:null, limited:true, craftOnly:true, secret:true, effect:'snow',
     acquire:'❄ 공방 SECRET',
     desc:'포근한 겨울, 마이룸에 눈송이가 사르르 내리는 특별한 방 효과.'
+  });
+
+  /* =========================================================
+     인테리어 컬렉션 05 · 🕰️ 골동품 가게 (12종 + 13번째 방 효과)
+     · 2027-01-01 ~ 2027-03-01 공방 '시즌 뽑기' 도안으로만 만든다(craftOnly)
+     · 원화 지피 PR #34(assets/myroom/antique-shop/ 512×512 원본)의 내용 bbox 크롭본을 쓴다
+     · 등급: ★5(floor·wall_left·rug·decor_left·decor_center) · ★★4 · ★★★3 · SECRET(room_fx)1
+     · 배치·인형 자리·발광 좌표는 크롭본 기준 실측(2026-12-23 피니)
+     ========================================================= */
+  [
+    { id:'antique_wall_left', slot:'wall_left', name:'금빛 괘종시계', w:231, h:464,
+      desc:'금빛 추가 조용히 흔들리는 오래된 괘종시계. 시간이 천천히 흐르는 듯한 착각을 들게 해요.' },
+    { id:'antique_main_display', slot:'main_display', name:'유리문 앤티크 약장', w:332, h:464,
+      /* 유리문 2열×3단 6칸 — 실측 선반 윗면(아래에서) 63.5 · 39.5 · 14.5% / 왼쪽 25.5 · 오른쪽 74.5% */
+      plushSlots:[ {x:25.5,y:63.5,w:27}, {x:74.5,y:63.5,w:27},
+                   {x:25.5,y:39.5,w:27}, {x:74.5,y:39.5,w:27},
+                   {x:25.5,y:14.5,w:27}, {x:74.5,y:14.5,w:27} ],
+      desc:'유리문 너머 두 줄 세 칸에 인형을 하나씩 놓을 수 있는 앤티크 약장. 손잡이의 작은 손모아장갑이 수수께끼를 속삭여요 · 인형 6명' },
+    { id:'antique_rest_area', slot:'rest_area', name:'딥그린 벨벳 체스터필드 소파', w:464, h:241,
+      desc:'깊은 숲빛 벨벳이 포근하게 감싸는 체스터필드 소파. 기대어 앉으면 오래된 이야기가 들려올 것 같아요.' },
+    { id:'antique_wall_right', slot:'wall_right', name:'클로타운 산책지도 액자', w:464, h:338,
+      /* 오른쪽 아래 촛대 불꽃 — 창 틀(380/290 contain) 안 실제 그림 기준 좌표 */
+      nightGlows:[ {x:88,y:65,r:6} ], nightAura:true,
+      desc:'클로타운 구석구석을 수놓은 산책 지도 액자. 모서리의 촛대에 불을 밝히면 밤에도 포근해요.' },
+    { id:'antique_decor_left', slot:'decor_left', name:'나팔관 황동 축음기', w:394, h:464,
+      desc:'큼직한 나팔관이 달린 황동 축음기. 바늘이 닿는 순간 오래된 음악이 흘러나올 것만 같아요.' },
+    { id:'antique_table', slot:'table', name:'황동 다리 원형 앤티크 테이블', w:464, h:417,
+      desc:'황동 다리가 받쳐 주는 둥근 원목 테이블. 오래 손댄 흔적이 예쁜 작은 티테이블이에요.' },
+    { id:'antique_decor_center', slot:'decor_center', name:'빈티지 타자기', w:464, h:410,
+      desc:'한 글자씩 또각또각 두드리고 싶어지는 빈티지 타자기. 오래된 편지가 떠오르는 낮은 소품이에요.' },
+    { id:'antique_decor_right', slot:'decor_right', name:'색유리 꽃등', w:392, h:464,
+      /* 갓(유리 꽃잎) 가운데 발광 — 야간에 청록·살구빛이 은은하게 번진다 */
+      nightGlows:[ {x:36,y:34,r:24} ], nightAura:true,
+      desc:'청록과 살구빛 유리를 꽃잎처럼 이어 붙인 스탠드 등. 밤이 되면 유리 안에서 은은한 빛이 번져요.' },
+    { id:'antique_background', slot:'background', name:'앤티크 숍 벽지', w:1280, h:853,
+      kind:'bg', nightTint:'soft',
+      desc:'크림빛 벽 위에 금빛 무늬가 은은하게 감도는 앤티크 숍 벽지. 짙은 목재 웨인스코팅이 방을 따뜻하게 잡아 줘요.' },
+    { id:'antique_floor', slot:'floor', name:'헤링본 원목 마룻바닥', w:1280, h:853,
+      kind:'bg', nightTint:'soft',
+      desc:'헤링본으로 촘촘히 이어 붙인 따뜻한 원목 마룻바닥. 걸음마다 오래된 가게의 온기가 느껴져요.' },
+    { id:'antique_rug', slot:'rug', name:'단추와 마름모 무늬 러그', w:464, h:347,
+      desc:'단추와 마름모를 조합한 독자적인 무늬의 포근한 러그. 어느 가구와도 자연스럽게 어울려요.' },
+    { id:'antique_special_display', slot:'special_display', name:'벨벳 쿠션 황동 장식대', w:464, h:282,
+      /* 낮은 딥그린 벨벳 쿠션 가운데 — 인형 1명 */
+      plushSlots:[ {x:50,y:52,w:46} ],
+      desc:'낮은 딥그린 벨벳 쿠션에 인형 한 명을 앉히는 황동 장식대. 앞턱이 없어 인형의 발끝까지 보여요 · 인형 1명' }
+  ].forEach(function(it){
+    it.theme = 'antique_shop';
+    it.img = 'assets/myroom/' + it.id + (it.kind === 'bg' ? '.jpg' : '.png');
+    it.price = null;              /* 공방 시즌 뽑기 도안으로만 제작 */
+    it.limited = true;
+    it.craftOnly = true;
+    it.acquire = '🕰️ 공방 시즌 뽑기';
+    if(it.kind !== 'bg') it.place = placeForItem(it.slot, it.w, it.h, it.id);
+    registerItem(it);
+  });
+
+  /* 13번째 슬롯 · 방 효과 — 골동품 가게 SECRET 「스테인드글라스 빛무리」
+     · 공방 antique 세트의 rank 4 도안으로만 얻는다(craftOnly)
+     · 무대에 그림을 두지 않고 .mr-fx 레이어에서 빛무리(effect:'stained')가 가장자리를 오간다 */
+  registerItem({
+    id:'antique_room_fx', slot:'room_fx', theme:'antique_shop', kind:'fx',
+    name:'스테인드글라스 빛무리', img:'assets/myroom/antique_room_fx.png', w:282, h:463,
+    price:null, limited:true, craftOnly:true, secret:true, effect:'stained',
+    acquire:'🕰️ 공방 시즌 SECRET',
+    desc:'아치형 스테인드글라스에서 흘러나온 청록·살구빛 빛무리가 마이룸 가장자리를 천천히 오가요.'
   });
 
   window.MyRoomData = {
