@@ -152,7 +152,8 @@
     });
   }
   function tick(ms) {
-    if (ms - last >= 32) {
+    /* 20fps — 꽃잎이 흐르는 결은 유지하고 그리는 횟수만 줄인다 */
+    if (ms - last >= 50) {
       time += Math.min(0.1, (ms - last) / 1000);
       last = ms;
       draw(time);
@@ -325,7 +326,8 @@
     last = -100,
     visible = false;
   function tick(ms) {
-    if (ms - last >= 32) {
+    /* 20fps — 별빛 반짝임은 천천히 흐르는 결이라 충분하다 */
+    if (ms - last >= 50) {
       draw(ms / 1000);
       last = ms;
     }
@@ -572,7 +574,8 @@
     last = -100,
     visible = false;
   function step(ms) {
-    if (ms - last >= 40) {
+    /* 20fps — 바람·반딧불이도 20fps면 충분하다 */
+    if (ms - last >= 50) {
       bounds();
       const dark = document.documentElement.dataset.theme === "dark",
         pic = dark ? nightImg : dayImg;
@@ -728,7 +731,8 @@
     last = -100,
     visible = false;
   function tick(ms) {
-    if (ms - last >= 32) {
+    /* 20fps — 물결도 천천히 일렁이는 결이라 20fps로 충분하다 */
+    if (ms - last >= 50) {
       frame(ms / 1000);
       last = ms;
     }

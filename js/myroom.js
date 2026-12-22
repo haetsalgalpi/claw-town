@@ -330,8 +330,9 @@
      · 인형 배치 편집·상점 미리보기처럼 조작 중인 화면은 그리지 않는다(CPU 절약)
      · 무대 크기(px)를 --fx-w·--fx-h 로 넘겨 입자 이동 거리를 화면 크기에 맞춘다
      ========================================================= */
-  var EMBER_COUNT = 18;    /* 밤 불티 개수 — 눈이 피로하지 않은 선 */
-  var MOTE_COUNT = 16;     /* 낮 빛알갱이 개수 */
+  var EMBER_COUNT = 12;    /* 밤 불티 개수 — 불티마다 이동+반짝 2개 애니메이션(24개) */
+  var EMBER_COUNT_MIXED = 6; /* 눈송이·유성우 방 효과와 겹칠 때는 6개(12개)로 줄여 최악 36개 이하 유지 */
+  var MOTE_COUNT = 12;     /* 낮 빛알갱이 개수 — 12개 */
 
   function rnd(a, b){ return a + Math.random() * (b - a); }
   function fxNum(n, d){ return Number(Number(n).toFixed(d == null ? 3 : d)); }
@@ -372,7 +373,9 @@
 
   /* 밤 — 은은한 금빛 불티 (자리·이동거리는 비율로 넣어 무대 크기가 바뀜에 따라 같이 움직인다) */
   function fxEmbers(fx, g){
-    for(var i = 0; i < EMBER_COUNT; i++){
+    var count = (fx.getAttribute('data-snow') === '1' || fx.getAttribute('data-meteor') === '1')
+      ? EMBER_COUNT_MIXED : EMBER_COUNT;
+    for(var i = 0; i < count; i++){
       var e = el('div', 'mr-ember' + (i % 5 === 0 ? ' hot' : ''));
       e.style.setProperty('--px', fxNum(rnd(0.06, 0.94), 3));
       e.style.setProperty('--py', fxNum(rnd(0.16, 0.94), 3));
@@ -413,7 +416,7 @@
        → 움직임은 transform 뿐이라 60fps. 필터(번짐)는 큰 조각에만 준다
      · 크기·속도·폭은 JS가 변수로 넣어 방 크기가 달라져도 비율이 유지된다
      ========================================================= */
-  var SNOW_COUNT = 26;     /* 22~28개 — 방을 가리지 않을 만큼만 */
+  var SNOW_COUNT = 12;     /* 12개 × (낙하+살랑) 2애니메이션 = 24 — 불티와 겹쳐도 최악 36개 이하 */
 
   function fxSnow(fx, g){
     var layer = el('div', 'mr-snow');
@@ -444,7 +447,7 @@
      · 움직임은 transform·opacity 뿐. 궤적 길이·폭은 --fx-w·--fx-h 에 비례한다
      ========================================================= */
   var METEOR_COUNT = 5;    /* 한 번에 흐르는 별똥별 — 많으면 산만해진다 */
-  var TWINKLE_COUNT = 14;  /* 잔별 반짝임 */
+  var TWINKLE_COUNT = 10;  /* 잔별 반짝임 — 14→10개로 줄여 불티와 겹쳐도 가볍게 */
 
   function fxMeteor(fx, g){
     var layer = el('div', 'mr-meteor');
@@ -808,10 +811,12 @@
   }
 
   function syncCoins(){
-    $('hudVoucher').textContent = fmt(voucherCount());
+    var box = $('hudVoucher'), v = fmt(voucherCount());
+    if(box && box.textContent !== v) box.textContent = v;
+    var c = fmt(coins());
     var list = document.querySelectorAll('.mr-coin b');
-    for(var i=0;i<list.length;i++) list[i].textContent = fmt(coins());
-    var sc = $('shopSellCoins'); if(sc) sc.textContent = fmt(coins());
+    for(var i=0;i<list.length;i++){ if(list[i].textContent !== c) list[i].textContent = c; }
+    var sc = $('shopSellCoins'); if(sc && sc.textContent !== c) sc.textContent = c;
   }
 
   /* =========================================================
@@ -1190,12 +1195,14 @@
   }
   /* 1초마다 남은 시간을 다시 적고, 날짜가 바뀌면 추천 4종을 새로 뽑아 다시 그린다 */
   function dealClock(){
+    if(document.hidden || !$('screen-myroom-interior').classList.contains('active')) return;
     var host = document.querySelector('#shopProducts .shop-deals');
     if(!host || !host.dataset.day) return;
     var now = dealNow();
     if(host.dataset.day !== WorkshopCore.dayKey(now)){ renderInterior(); return; }
     var clock = host.querySelector('.shop-deals-time');
-    if(clock) clock.textContent = dealClockText();
+    var text = dealClockText();
+    if(clock && clock.textContent !== text) clock.textContent = text;
   }
   setInterval(dealClock, 1000);
 
@@ -1295,6 +1302,7 @@
   }
 
   function shopRestock(){
+    if(document.hidden) return;
     var clock = $('shopRestock');
     var now = Date.now();
     var host = $('shopProducts');
@@ -1303,8 +1311,9 @@
     if(!clock) return;
     var periodMs = 12 * 3600000;
     var seconds = Math.ceil((periodMs - (now + 9 * 3600000) % periodMs) / 1000);
-    clock.textContent = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    var text = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
       .map(function(n){ return String(n).padStart(2, '0'); }).join(':');
+    if(clock.textContent !== text) clock.textContent = text;
   }
   setInterval(shopRestock, 1000);
 
@@ -2788,10 +2797,14 @@
       p.click();
     });
 
-    /* 코인 표시 동기화 (10분 충전 등) */
+    /* 코인 표시 동기화 (10분 충전 등) — 화면이 보일 때만, 값이 바뀔 때만 쓴다 */
     setInterval(function(){
-      $('hudVoucher').textContent = fmt(voucherCount());
+      if(document.hidden) return;
       if(MY[currentScreen()]) syncCoins();
+      else {
+        var box = $('hudVoucher'), v = fmt(voucherCount());
+        if(box && box.textContent !== v) box.textContent = v;
+      }
     }, 1000);
 
     /* 방 무대 크기가 바뀌면 이펙트 입자 이동 거리를 다시 맞춘다 (회전·창 크기 변경) */

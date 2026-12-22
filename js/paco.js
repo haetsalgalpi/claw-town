@@ -174,5 +174,18 @@
     if (NpcDialogue.show(actor, 'photo' + i, [memories[i]], () => {})) rememberPhotoIndex(i);
   });
   window.Paco = { actor, transaction, discovery, visit };
-  setInterval(pump, 180);
+  /* 180ms → 500ms 완화 + 숨김 탭에서는 타이머를 멈춘다 (상시 5.6Hz → 대기 2Hz, 숨김이면 0회) */
+  let pacoTimer = 0;
+  function syncPacoPoll() {
+    if (document.hidden) {
+      if (pacoTimer) { clearInterval(pacoTimer); pacoTimer = 0; }
+    } else if (!pacoTimer) {
+      pacoTimer = setInterval(pump, 500);
+    }
+  }
+  document.addEventListener('visibilitychange', function () {
+    syncPacoPoll();
+    if (!document.hidden) queueMicrotask(pump);
+  });
+  syncPacoPoll();
 })();

@@ -190,7 +190,7 @@
   $('#gdDexSheet').addEventListener('close',()=>{
     if(active() && state().tour?.currentStep===8) commit(state(),t=>{t.plantDexViewed=true;advance(t,9)});
   });
-  document.addEventListener('claw:screen',()=>{clean();if(inside())queueMicrotask(pump);else NpcDialogue.cancel("ethan")});
+  document.addEventListener('claw:screen',()=>{clean();if(inside())queueMicrotask(pump);else NpcDialogue.cancel("ethan");syncEthanPoll()});
   document.addEventListener('click',e=>{
     if(!inside() || !screen.contains(e.target) || !active())return;
     const t=state().tour, btn=e.target.closest('button');
@@ -241,5 +241,16 @@
     return reviewStep === 1;
   }
   window.Ethan={active,advance,replay};
-  setInterval(pump,200);
+  /* 정원 화면이 보일 때만 200ms 폴링 — 다른 화면·숨김 탭에서는 타이머를 멈춘다 */
+  let ethanTimer = 0;
+  function syncEthanPoll() {
+    const want = inside() && !document.hidden;
+    if (want && !ethanTimer) ethanTimer = setInterval(pump, 200);
+    else if (!want && ethanTimer) { clearInterval(ethanTimer); ethanTimer = 0; }
+  }
+  document.addEventListener('visibilitychange', function () {
+    syncEthanPoll();
+    if (inside() && !document.hidden) queueMicrotask(pump);
+  });
+  syncEthanPoll();
 })();

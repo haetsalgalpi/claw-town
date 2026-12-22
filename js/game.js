@@ -612,7 +612,7 @@
   var claw = { x: null, y: 0, open: 1, tx: null, vx: 0, speed: 0, prevSpeed: 0,
                sway: 0, amp: 0, hold: null, targetY: 0, closeT: 0, releaseT: 0, ax: 0, tickT: 0 };
   var phase = 'idle';
-  var T = 0, lastTs = 0, currentScreen = 'myroom';
+  var T = 0, lastTs = 0, currentScreen = 'myroom', rafId = 0;
   var lobbyHourSlot = null;   /* 로비에 그려 둔 테마 로테이션 시각(UTC epoch hour) */
   var carryTapCount = 0, carryTapAt = 0;
   var motorOn = false;        /* 크레인 모터음이 울리는 중인지 */
@@ -1298,6 +1298,8 @@
     document.querySelectorAll('.screen').forEach(function(sec){
       sec.classList.toggle('active', sec.id === 'screen-' + name);
     });
+    /* 뽑기방 루프는 room 화면일 때만 — 이탈 시 예약을 취소하고 들어오면 다시 시작한다 */
+    if(name === 'room') startRoomLoop(); else stopRoomLoop();
     /* 화면이 바뀌면 보이게 된 전광판 폭으로 다시 잰다 */
     remeasureMarquees();
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch(e){ window.scrollTo(0,0); }
@@ -3459,18 +3461,27 @@
   /* =========================================================
      메인 RAF
      ========================================================= */
+  /* 뽑기방('room') 화면이고 탭이 보일 때만 rAF 예약 — 다른 화면·숨김 상태에선 vsync를 깨우지 않는다 */
   function loop(ts){
-    requestAnimationFrame(loop);
+    rafId = 0;
+    if(currentScreen !== 'room' || document.hidden) return;
+    rafId = requestAnimationFrame(loop);
     if(!lastTs) lastTs = ts;
     var dt = (ts - lastTs)/1000;
     lastTs = ts;
     if(dt > 0.05) dt = 0.05;
     if(dt <= 0) dt = 0.016;
     T += dt;
-    if(currentScreen === 'room'){
-      try { update(dt); drawScene(); }
-      catch(e){ if(!window.__ctRuntimeErr){ window.__ctRuntimeErr = 1; console.error(e); } }
-    }
+    try { update(dt); drawScene(); }
+    catch(e){ if(!window.__ctRuntimeErr){ window.__ctRuntimeErr = 1; console.error(e); } }
+  }
+  function startRoomLoop(){
+    if(rafId || currentScreen !== 'room' || document.hidden) return;
+    lastTs = 0;
+    rafId = requestAnimationFrame(loop);
+  }
+  function stopRoomLoop(){
+    if(rafId){ cancelAnimationFrame(rafId); rafId = 0; }
   }
 
   /* =========================================================
@@ -4164,20 +4175,27 @@
   }
 
   function updateFoodStatus(){
+    if(document.hidden) return;
     var now = Date.now();
     var food = activeFood(now);
     ['menuBuff', 'hudFood'].forEach(function(id){
       var host = $(id);
       if(!host) return;
-      host.hidden = !food;
-      if(!food){ host.replaceChildren(); return; }
+      if(!food){
+        /* 이미 비어 있으면 매초 다시 비우지 않는다 */
+        if(!host.hidden || host.firstChild){ host.hidden = true; host.replaceChildren(); host.dataset.food = ''; host._foodText = ''; }
+        return;
+      }
+      if(host.hidden) host.hidden = false;
       if(host.dataset.food !== food.id || !host.firstChild){
         host.innerHTML = foodArt(food) + '<span></span>';
         host.dataset.food = food.id;
+        host._foodText = '';
       }
       var time = fmtClock(S.foodBuff.expiresAt - now);
-      host.lastChild.textContent = id === 'menuBuff' ? food.name + ' · ' + food.desc + ' · ' + time : time;
-      host.title = food.desc;
+      var text = id === 'menuBuff' ? food.name + ' · ' + food.desc + ' · ' + time : time;
+      if(host._foodText !== text){ host.lastChild.textContent = text; host._foodText = text; }
+      if(host.title !== food.desc) host.title = food.desc;
     });
   }
 
@@ -4209,7 +4227,7 @@
     });
   }
 
-  setInterval(updateFoodStatus, 1000);
+  setInterval(function(){ if(!document.hidden) updateFoodStatus(); }, 1000);
 
   function renderDinerHome(){
     updateFoodStatus();
@@ -5422,7 +5440,9 @@
       if(currentScreen === 'diner'){ drawPotato(); }
     });
     document.addEventListener('visibilitychange', function(){
-      if(!document.hidden) tickCoins();
+      if(document.hidden){ stopRoomLoop(); return; }
+      tickCoins();
+      startRoomLoop();
     });
     /* 모달 ESC */
     document.addEventListener('keydown', function(e){
@@ -5467,7 +5487,7 @@
     /* 오늘 처음 들어왔으면 가운데 큰 이벤트 배너 팝업을 띄운다 */
     scheduleDailyBanner();
     updateCollectionBadges();
-    requestAnimationFrame(loop);
+    startRoomLoop();
     setTimeout(function(){ if(currentScreen === 'room') resize(); }, 100);
     /* 로그인/로그아웃으로 시장 계정이 바뀌면 로비·배너·도감을 다시 그린다 */
     if(window.ClawCloud && window.ClawCloud.onChange){
