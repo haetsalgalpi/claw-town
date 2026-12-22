@@ -1526,6 +1526,14 @@
       toast('🎄 ' + target.name + '은 ' + ((target.season && target.season.label) || '시즌') + '에만 열렸어요 · 모은 인형은 도감에 그대로 있어요');
       return;
     }
+    /* 테마 기계는 지금 시간대의 LIVE 2대만 들어갈 수 있다(클로타운 시장 계정은 전체 허용).
+       이벤트 배너처럼 기계로 바로 들어오는 길도 여기서 막고 다음 오픈 시각을 알려 준다. */
+    if(target && target.cat === 'theme' && !themeLiveIds()[mid]){
+      var nextOpen = themeNextOpen(mid);
+      if(nextOpen) toast(themeClosedToast(nextOpen));
+      else toast('지금은 이 기계가 닫혀 있어요');
+      return;
+    }
     if(mid && mid !== S.machine){
       if(phase !== 'idle'){ toast('집게가 움직이는 중이에요 · 잠시 후에'); return; }
       try { Store.set('pit:' + S.machine, world.serialize()); } catch(e){}
@@ -1577,6 +1585,45 @@
     var out = {};
     themeLiveList().forEach(function(id){ out[id] = true; });
     return out;
+  }
+  /* 닫힌 테마 기계가 다시 LIVE가 되는 가장 가까운 시간대.
+     themePool() 길이를 매번 그대로 쓰기 때문에 테마 기계가 늘거나 줄어도 자동으로 맞춰진다.
+     LIVE 목록은 themeLiveList() 와 같은 규칙(현재 시간대 % 풀 길이, 그 다음 칸)을 쓴다.
+     계산할 수 없으면 null. */
+  function themeNextOpen(mid){
+    var pool = themePool(), L = pool.length;
+    if(L < 2) return null;
+    var p = pool.indexOf(mid);
+    if(p < 0) return null;
+    var slot = themeHourSlot();
+    var cur = ((slot % L) + L) % L;
+    var delta = -1;
+    for(var k = 0; k < L; k++){
+      var liveAt = (cur + k) % L;
+      if(liveAt === p || (liveAt + 1) % L === p){ delta = k; break; }
+    }
+    if(delta < 0) return null;
+    var openMs = (slot + delta) * 3600000;
+    var at = new Date(openMs);
+    var hm = String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0');
+    return { slot: slot + delta, deltaSlots: delta, at: at, hm: hm, remainMs: Math.max(0, openMs - Date.now()) };
+  }
+  /* 다음 오픈까지 남은 시간 — '약 N분 뒤' / '약 N시간 뒤' / 'N시간 M분 뒤' */
+  function themeOpenRemainText(ms){
+    var mins = Math.max(1, Math.ceil(ms / 60000));
+    var h = Math.floor(mins / 60), m = mins % 60;
+    var key, vars;
+    if(mins < 60){ key = '약 {0}분 뒤'; vars = [mins]; }
+    else if(m === 0){ key = '약 {0}시간 뒤'; vars = [h]; }
+    else { key = '{0}시간 {1}분 뒤'; vars = [h, m]; }
+    if(window.I18n && I18n.t) return I18n.t(key, vars);
+    return key.replace('{0}', vars[0]).replace('{1}', vars[1] == null ? '' : vars[1]);
+  }
+  function themeClosedToast(info){
+    var remain = themeOpenRemainText(info.remainMs);
+    var key = '지금은 닫혀 있어요 · 다음 오픈 {0} ({1})';
+    if(window.I18n && I18n.t) return I18n.t(key, [info.hm, remain]);
+    return '지금은 닫혀 있어요 · 다음 오픈 ' + info.hm + ' (' + remain + ')';
   }
 
   /* 카드 미리보기 — 희귀한 친구부터 보여 줘서 어떤 기계인지 한눈에 */

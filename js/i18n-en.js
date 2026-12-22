@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 3418, "filled": 3418
+    "total": 3422, "filled": 3422
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      188개 ---------- */
@@ -3473,6 +3473,10 @@ window.I18N_EN = {
     "<p>아직 만나지 못한 인형이에요.": "<p>You haven't met this friend yet.",
     "에서 만날 수 있어요.": " is where you'll find this friend.",
     "지금은 이 기계가 닫혀 있어요": "This machine is closed right now.",
+    "지금은 닫혀 있어요 · 다음 오픈 {0} ({1})": "Closed now · Next open {0} ({1})",
+    "약 {0}분 뒤": "in about {0} min",
+    "약 {0}시간 뒤": "in about {0} hr",
+    "{0}시간 {1}분 뒤": "in {0} hr {1} min",
     "바꿀 인형이 없어요": "No plushies to trade",
     "개 교환 · +": " to trade · +",
     "개 교환 가능": " available to trade",
