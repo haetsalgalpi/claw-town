@@ -35,19 +35,19 @@ OUT = '/workspace/screenshots/a3_expansion_save'
 OLD = ['cloud_sheep', 'star_ghost', 'crescent_cat', 'thunder_dragon', 'rainbow_jelly', 'aurora_fox',
        'snow_bunny', 'sun_lion', 'cactus_bear', 'starlight_unicorn', 'moon_rabbit', 'rainbow_alpaca']
 NEW = ['drizzle_tadpole', 'dew_snail', 'maple_koala', 'frost_crane',
-       'galaxy_elephant', 'moss_golem', 'pinwheel_squirrel', 'gale_wolf_pup',
-       'comet_dolphin', 'stardust_bat', 'aurora_reindeer', 'sunset_haetae']
+       'mist_chinchilla', 'moss_golem', 'dew_axolotl', 'gale_wolf_pup',
+       'pearl_shell_bunny', 'stardust_bat', 'aurora_reindeer', 'sunset_haetae']
 KO = {
     'drizzle_tadpole': '가랑비 올챙이', 'dew_snail': '이슬방울 달팽이', 'maple_koala': '단풍잎 코알라',
-    'frost_crane': '서리꽃 두루미', 'galaxy_elephant': '은하수 아기 코끼리', 'moss_golem': '이끼 정령 골렘',
-    'pinwheel_squirrel': '바람개비 다람쥐', 'gale_wolf_pup': '돌풍 아기 늑대', 'comet_dolphin': '혜성 돌고래',
+    'frost_crane': '서리꽃 두루미', 'mist_chinchilla': '안개 친칠라', 'moss_golem': '이끼 정령 골렘',
+    'dew_axolotl': '이슬 우파루파', 'gale_wolf_pup': '돌풍 아기 늑대', 'pearl_shell_bunny': '진주 조개토끼',
     'stardust_bat': '별가루 박쥐', 'aurora_reindeer': '극광 순록', 'sunset_haetae': '노을 해태',
 }
 EN = {
     'drizzle_tadpole': 'Drizzle Tadpole', 'dew_snail': 'Dewdrop Snail', 'maple_koala': 'Maple Koala',
-    'frost_crane': 'Frost Crane', 'galaxy_elephant': 'Milky Way Elephant', 'moss_golem': 'Moss Golem',
-    'pinwheel_squirrel': 'Pinwheel Squirrel', 'gale_wolf_pup': 'Gale Wolf Pup',
-    'comet_dolphin': 'Comet Dolphin', 'stardust_bat': 'Stardust Bat',
+    'frost_crane': 'Frost Crane', 'mist_chinchilla': 'Mist Chinchilla', 'moss_golem': 'Moss Golem',
+    'dew_axolotl': 'Dew Axolotl', 'gale_wolf_pup': 'Gale Wolf Pup',
+    'pearl_shell_bunny': 'Pearl Shell Bunny', 'stardust_bat': 'Stardust Bat',
     'aurora_reindeer': 'Aurora Reindeer', 'sunset_haetae': 'Sunset Haetae',
 }
 GRADES = {'easy': 2, 'mid': 5, 'hard': 3, 'secret': 2}          # 새 12종
