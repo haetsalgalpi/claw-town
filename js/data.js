@@ -1,5 +1,6 @@
 /* =========================================================
-   data.js — 클로 타운 오리지널 인형 184종 + 기념 인형 2종 · 기계 11대(상시3·테마6·시즌2) · 전광판
+   data.js — 클로 타운 오리지널 인형 172종 + 기념 인형 2종 · 기계 10대(상시3·테마6·시즌1) · 전광판
+   🗓 시즌 인형·기계는 오픈 시점·시장 계정에서만 js/season-loader.js 가 별도 번들로 싣는다
    모든 인형은 오리지널 창작 캐릭터입니다. (저작권 캐릭터 없음)
    ========================================================= */
 (function(){
@@ -694,80 +695,6 @@
       desc:'크리스마스의 가장 고요한 밤에 찾아오는 작은 천사. 황금빛 별에 따뜻한 축복을 담아 세상에 선물해요.',
       tip:'후광이 머리 위에 떠 있어 집게가 후광만 집어요' },
 
-    /* ───────── 기계 9 · 🧤 잃어버린 한 짝 보관소 (12) · 1월 시즌 한정 ───────── */
-    { id:'lmd_mitten', name:'손모아장갑', grade:'easy', stars:1, weight:1.10, size:1.06, grip:0.80,
-      cog:{x:0.02,y:0.10},
-      img:'assets/dolls/lmd_mitten.png', imgScale:2.06,
-      c:{body:'#f7eddd',top:'#fff8ee',dark:'#e0cfb4',belly:'#fff8ee',accent:'#f4a65c',accent2:'#7d9bb0',eye:'#584135',blush:'#f4b58a'},
-      desc:'손등에 청회색 눈길 자수가 한 굽이만 놓인 채 실 끝이 끊겨 있어요. 귤색 골지 손목 밴드를 두른 몰랑한 기모 장갑 한 짝. 나머지 한 굽이는 어느 수선사의 앞치마 위에서 기다린대요.',
-      tip:'한 짝뿐이라 엄지가 옆으로 튀어나와 집게가 자꾸 기울어요' },
-    { id:'lmd_moa', name:'짝찾기 수선사 모아', grade:'secret', stars:4, weight:1.00, size:1.06, grip:0.50,
-      cog:{x:0.00,y:0.04},
-      img:'assets/dolls/lmd_moa.png', imgScale:2.06,
-      c:{body:'#f4a65c',top:'#ffd9a8',dark:'#c97c3a',belly:'#fff8ee',accent:'#7d9bb0',accent2:'#f6d38c',eye:'#584135',blush:'#f4a07a'},
-      desc:'보관소 문패를 매일 닦는 꼬마 수선사. 귤색 실뭉치처럼 올린 머리에 눈꽃 단추핀을 꽂고 겨울 털망토를 두른 모습이에요. 한 손에 든 귤색 실뭉치와 앞치마에 놓인 끊긴 눈길 자수가 만나면, 잃어버린 짝의 이야기가 다시 이어지기 시작한답니다.',
-      tip:'치렁치렁한 털망토와 실뭉치가 넓게 퍼져 집게가 실 끝만 물어요' },
-    { id:'lmd_earmuffs', name:'보송 귀마개', grade:'easy', stars:1, weight:1.02, size:1.04, grip:0.76,
-      cog:{x:0.00,y:-0.02},
-      img:'assets/dolls/lmd_earmuffs.png', imgScale:2.06,
-      c:{body:'#f7eddd',top:'#fff8ee',dark:'#dcc9ae',belly:'#fff8ee',accent:'#7d9bb0',accent2:'#f4a65c',eye:'#584135',blush:'#f4a98a'},
-      desc:'머리띠 위 보송한 두 퍼프 중 오른쪽 퍼프에만 입김 구름 자수의 반쪽이 놓여 있어요. 따뜻한 숨을 후— 불면 나머지 반쪽 구름이 어디선가 나타날 것 같아요.',
-      tip:'복슬복슬한 퍼프 두 개가 위로 솟아 집게가 털만 잡혀요' },
-    { id:'lmd_scarf', name:'도톰 목도리', grade:'easy', stars:1, weight:1.00, size:1.04, grip:0.78,
-      cog:{x:0.00,y:0.04},
-      img:'assets/dolls/lmd_scarf.png', imgScale:2.06,
-      c:{body:'#f7eddd',top:'#fff8ee',dark:'#dcc9ae',belly:'#fff8ee',accent:'#f4a65c',accent2:'#7d9bb0',eye:'#584135',blush:'#f4a98a'},
-      desc:'목도리 끝자락에 따뜻한 입김 구름의 오른쪽 절반이 수놓여 있어요. 술 가닥을 따라가면 반쪽 구름을 머리에 이고 있는 친구가 떠올라요.',
-      tip:'목도리 술 가닥이 길게 늘어져 집게가 자꾸 흘려요' },
-    { id:'lmd_top', name:'비틀비틀 팽이', grade:'easy', stars:1, weight:1.06, size:1.02, grip:0.76,
-      cog:{x:0.00,y:0.10},
-      img:'assets/dolls/lmd_top.png', imgScale:2.06,
-      c:{body:'#f7eddd',top:'#fff8ee',dark:'#c99b62',belly:'#fff8ee',accent:'#f4a65c',accent2:'#d2604a',eye:'#584135',blush:'#f4a98a'},
-      desc:'한참 돌다가 이제 막 멈추려는 팽이. 몸통에 눈사람의 아래쪽 눈덩이가 그려져 있어요. 위쪽 반은 어느 하얀 친구가 이고 있대요.',
-      tip:'비틀비틀 기운 몸통 때문에 집게가 꼭지에서 미끄러져요' },
-    { id:'lmd_beetle', name:'칸칸 서랍 장수풍뎅이', grade:'hard', stars:3, weight:1.16, size:1.04, grip:0.60,
-      cog:{x:0.00,y:0.02},
-      img:'assets/dolls/lmd_beetle.png', imgScale:2.06,
-      c:{body:'#3f5868',top:'#5f7c90',dark:'#2a3e4c',belly:'#f7eddd',accent:'#f4a65c',accent2:'#7d9bb0',eye:'#2a2a33',blush:'#d2604a'},
-      desc:'분실물 서랍 세 칸을 등에 진 장수풍뎅이. 맨 위 서랍 앞면에 눈사람의 위쪽 반쪽과 작은 모자가 그려져 있어요. 서랍 틈으로 귤색 실 한 가닥이 삐져나와 있답니다.',
-      tip:'각진 서랍장과 뿔이 위로 솟아 집게가 모서리만 물어요' },
-    { id:'lmd_sparrow', name:'겨울 참새', grade:'mid', stars:2, weight:0.88, size:1.00, grip:0.70,
-      cog:{x:0.00,y:0.04},
-      img:'assets/dolls/lmd_sparrow.png', imgScale:2.06,
-      c:{body:'#8a5e3b',top:'#b08055',dark:'#63422a',belly:'#f7eddd',accent:'#f4a65c',accent2:'#fff8ee',eye:'#2e2018',blush:'#f4a98a'},
-      desc:'추위에 몸을 동그랗게 부풀린 겨울 참새. 날개 안쪽에 감 잎과 꼭지 자수가 반만 놓여 있어요. 어느 지갑 속에서 빨간 감 반쪽이 기다린대요.',
-      tip:'부푼 깃털이 동글동글해서 집게가 털 끝만 스쳐요' },
-    { id:'lmd_purse', name:'동글 지갑', grade:'mid', stars:2, weight:1.12, size:1.06, grip:0.66,
-      cog:{x:0.04,y:0.08},
-      img:'assets/dolls/lmd_purse.png', imgScale:2.06,
-      c:{body:'#f7eddd',top:'#fff8ee',dark:'#d4be9e',belly:'#fff8ee',accent:'#f4a65c',accent2:'#f6d38c',eye:'#584135',blush:'#d2604a'},
-      desc:'배가 빵빵한 동글 동전 지갑. 앞면엔 감 열매의 오른쪽 반쪽이 수놓여 있고, 클래스프 옆 틈으로 별무늬 동전 하나가 슬쩍 얼굴을 내밀어요. 잃어버린 감의 다른 반쪽은 어느 참새의 날개 속에 있다고 해요.',
-      tip:'동그란 금속 클래스프가 무거워 앞쪽으로 자꾸 쏠려요' },
-    { id:'lmd_ferret', name:'도르르 줄자 족제비', grade:'mid', stars:2, weight:1.00, size:1.02, grip:0.70,
-      cog:{x:0.00,y:0.08},
-      img:'assets/dolls/lmd_ferret.png', imgScale:2.06,
-      c:{body:'#f7eddd',top:'#fff8ee',dark:'#c8b08e',belly:'#fff8ee',accent:'#f4a65c',accent2:'#7d9bb0',eye:'#4a3322',blush:'#f4a98a'},
-      desc:'두 앞발로 옷감 줄자를 꼭 붙잡고 도르르 몸을 감아 앉은 족제비. 줄자 눈금 사이로 금실 별 세 개가 이어진 삼각형 별자리가 수놓여 있어요. 꼬리 소용돌이를 따라가면 반짝이는 다른 반쪽 별이 나타난대요.',
-      tip:'줄자 끝이 꼬리에서 동그랗게 말려 집게가 자꾸 걸려요' },
-    { id:'lmd_mirror', name:'반짝 손거울', grade:'mid', stars:2, weight:1.06, size:1.04, grip:0.68,
-      cog:{x:0.00,y:0.06},
-      img:'assets/dolls/lmd_mirror.png', imgScale:2.06,
-      c:{body:'#f4a65c',top:'#ffd08a',dark:'#c27a3a',belly:'#3f5868',accent:'#f6d38c',accent2:'#7d9bb0',eye:'#584135',blush:'#f4a98a'},
-      desc:'겨울 밤하늘만 비추는 반짝 손거울. 유리면에 별 세 개가 이어진 삼각형 별자리가 금실로 수놓여 있어요. 줄자 눈금을 따라온 별들은 거울 속에서 반짝이며 기다린대요.',
-      tip:'둥근 거울 테두리가 매끈해 집게가 자꾸 미끄러져요' },
-    { id:'lmd_mole', name:'쏙쏙 두더지', grade:'hard', stars:3, weight:0.98, size:1.04, grip:0.62,
-      cog:{x:0.00,y:0.02},
-      img:'assets/dolls/lmd_mole.png', imgScale:2.06,
-      c:{body:'#56616e',top:'#7d8a99',dark:'#3a4450',belly:'#f7eddd',accent:'#f7d9c7',accent2:'#f4a65c',eye:'#241e1a',blush:'#f4a98a'},
-      desc:'땅속에서 잃어버린 물건을 찾아 쏙 올라오는 두더지. 이마에 겨울나무의 뿌리 반쪽이 오트밀 실로 수놓여 있어요. 땅 위의 반쪽 나무는 어느 옷걸이가 기억하고 있답니다.',
-      tip:'커다란 삽발이를 앞으로 내밀어 무게가 앞쪽으로 쏠려요' },
-    { id:'lmd_coatrack', name:'겨울나무 옷걸이', grade:'hard', stars:3, weight:0.96, size:1.04, grip:0.58,
-      cog:{x:0.00,y:0.04},
-      img:'assets/dolls/lmd_coatrack.png', imgScale:2.06,
-      c:{body:'#f7eddd',top:'#fff8ee',dark:'#c9a273',belly:'#fff8ee',accent:'#7d9bb0',accent2:'#fffdf8',eye:'#584135',blush:'#f4a98a'},
-      desc:'겨울 보관소 문 앞에 서 있는 나무 옷걸이. 몸통에 겨울나무의 앙상한 윗가지가 수놓여 있고, 땅속 뿌리 반쪽을 잊고 있어요. 어느 두더지의 이마가 그 반쪽을 기억한대요.',
-      tip:'키가 크고 가지가 뻗어 있어 집게가 가지 끝만 잡아요' },
-
     /* ───────── 기계 2차 확장 · 먹거리·마을관 신규 16종 ───────── */
     { id:'food_banana', name:'바나나', grade:'easy', stars:1, weight:0.94, size:0.99, grip:0.78,
       cog:{x:0.00,y:0.04},
@@ -1128,73 +1055,33 @@
           body:'꼬마 루돌프부터 성야의 천사까지, 크리스마스 한정 인형 12종을 만나보세요.', tint:'#C85A54' },
         { tag:'SECRET', emoji:'❄️', title:'성야의 천사',
           body:'가장 고요한 밤, 황금빛 별을 든 시크릿이 찾아와요', tint:'#718568' }
-      ] },
-
-    /* ───────── 시즌 2 · 🧤 잃어버린 한 짝 보관소 (12) · 1월 시즌 한정 ─────────
-       2027-01-01 00:00 KST 오픈 전까지는 일반 유저에게 보이지 않는다(js/game.js seasonVisible).
-       클로타운 시장 계정(ClawCloud.isMayor)은 오픈 전에도 미리 열어 테스트할 수 있다. */
-    { id:'lost_mitten_desk', cat:'season', emoji:'🧤', name:'잃어버린 한 짝 보관소', short:'한 짝 보관소',
-      key:'lost_mitten_desk',
-      tint:'#F4A65C', roof:'#D2604A',
-      imgBoost:1.10,
-      season:{ start:'2027-01-01T00:00:00+09:00', end:'2027-02-01T00:00:00+09:00',
-               label:'1월 한정 · 01.01 ~ 01.31' },
-      dolls:['lmd_mitten','lmd_earmuffs','lmd_scarf','lmd_top',
-             'lmd_sparrow','lmd_purse','lmd_ferret','lmd_mirror',
-             'lmd_beetle','lmd_mole','lmd_coatrack','lmd_moa'],
-      blurb:'겨울이 끝나기 전, 짝을 찾아 주는 분실물 보관소 · 12종',
-      intro:'겨울이 끝나기 전, 마을 골목 끝에 작은 분실물 보관소가 문을 열었어요! 한 짝만 남은 장갑과 목도리, 잃어버린 지갑과 손거울. 끊긴 자수 한 가닥을 따라가면 잃어버린 짝이 서로를 찾아 준답니다.',
-      skin:{
-        id:'lost-mitten-desk', name:'잃어버린 한 짝 보관소',
-        /* 귤 껍질 · 서리 청회 · 오트밀 — 따뜻한 실내와 차가운 서리가 만나는 1월 보관소 */
-        palette:{ main:'#F4A65C', sub:'#7D9BB0', cream:'#F7EDDD', point:'#D2604A',
-                  butter:'#F6D38C', inner:'#FFF8EE', innerTop:'#E7D5BD',
-                  innerBot:'#E7D5BD', text:'#584135' },
-        decor:{ starLights:true, noDollShadow:false },
-        fx:{ win:'snow' },
-        scene:{
-          /* 밤 — 서리 청회 배경에 작은 스탠드의 따뜻한 귤빛 */
-          dark:{
-            sky:['#4A6577','#3F5868','#334A59'], glow1:'rgba(244,166,92,.34)', glow2:'rgba(125,155,176,.18)',
-            star:'#F6D38C', floor1:'#3F5868', floor2:'#2E4350', floorLine:'rgba(246,211,140,.18)',
-            chute1:'#7D9BB0', chute2:'#3F5868', chuteGloss:'rgba(255,250,240,.16)',
-            glass:'rgba(230,240,246,.10)', glassEdge:'rgba(246,211,140,.42)', glassTop:'rgba(255,252,245,.55)',
-            rail1:'#F6E6CC', rail2:'#B88A5A', railShine:'rgba(255,255,255,.45)',
-            cord:'rgba(240,225,200,.42)', claw1:'#FFF3DC', claw2:'#F4C28A', claw3:'#B98048',
-            text:'rgba(255,244,230,.82)', sub:'rgba(210,225,235,.60)', vignette:'rgba(10,20,28,.42)',
-            drop:'rgba(246,211,140,.85)'
-          },
-          /* 낮 — 오트밀 수납장 벽과 귤색 서랍 손잡이, 창으로 드는 겨울 햇살 */
-          light:{
-            sky:['#FFF8EE','#F7EDDD','#EFE0CB'], glow1:'rgba(244,166,92,.40)', glow2:'rgba(125,155,176,.14)',
-            star:'#D2604A', floor1:'#EBDCC6', floor2:'#DECAB0', floorLine:'rgba(125,155,176,.26)',
-            chute1:'#F4A65C', chute2:'#C27A3A', chuteGloss:'rgba(255,250,240,.50)',
-            glass:'rgba(255,255,255,.46)', glassEdge:'rgba(125,155,176,.62)', glassTop:'rgba(255,253,248,.95)',
-            rail1:'#FFFDF8', rail2:'#F4A65C', rail3:'#C27A3A', railShine:'rgba(255,255,255,.90)',
-            cord:'rgba(120,90,70,.42)', claw1:'#FFF8EE', claw2:'#F4C28A', claw3:'#B98048',
-            text:'rgba(88,65,53,.90)', sub:'rgba(110,88,76,.62)', vignette:'rgba(125,155,176,.10)',
-            drop:'rgba(125,155,176,.85)'
-          }
-        }
-      },
-      banners:[
-        { tag:'NEW', emoji:'🧤', title:'잃어버린 한 짝 보관소 오픈!',
-          body:'한 짝만 남은 장갑과 목도리, 잃어버린 지갑과 손거울까지 — 1월 한정 인형 12종.', tint:'#F4A65C' },
-        { tag:'SECRET', emoji:'🧵', title:'짝찾기 수선사 모아',
-          body:'끊긴 첫 눈길 자수를 이어 주는 시크릿이 찾아와요', tint:'#7D9BB0' }
-      ],
-      collection:{
-        titleId:'lost_mitten_desk_master', title:'한 짝을 잇는 수선사',
-        icon:'title_lost_mitten_desk_master.png',
-        titleDesc:'겨울이 끝나기 전, 흩어져 있던 반쪽들이 하나씩 짝을 찾았어요. 끊긴 자수 끝에 실 한 가닥을 이어 준 당신의 손끝이 이 겨울 가장 따뜻한 봄이었답니다.',
-        intro:'겨울이 끝나기 전, 마을 골목 끝의 작은 분실물 보관소 · 12종',
-        claimTitle:true, coins:0
-      }
-    }
+      ] }
   ];
 
+  /* 마을 뽑기방 설명 — 지금 이 번들에 실제로 실린 공개 목록(기계 대수·마을 친구 수)을 그대로 센다.
+     시즌 번들(js/r4-lost-mitten.js)이 오픈 후·시장 계정에서 합쳐지면 시즌 대수와 친구 수가 함께 늘어난다.
+     고정 숫자를 적지 않고 읽는 시점의 D · M 을 세므로, 오픈 전후 모두 실제 공개 목록과 맞는다. */
+  function townClawSub(){
+    var always = 0, theme = 0, season = 0;
+    for (var i = 0; i < M.length; i++){
+      var m = M[i];
+      if (!m || m.locked) continue;
+      if (m.cat === 'always') always++;
+      else if (m.cat === 'theme') theme++;
+      else if (m.cat === 'season') season++;
+    }
+    /* 푸쉬 뽑기(푸른 바다 친구들 등)도 테마 뽑기라서 같은 대수로 센다 */
+    try {
+      var reg = window.ClawPushMachines;
+      if (reg && typeof reg.ids === 'function') theme += reg.ids().length;
+    } catch(e){}
+    var friends = 0;
+    for (var j = 0; j < D.length; j++){ if (D[j] && !D[j].commemorative) friends++; }
+    return '상시 ' + always + ' · 테마 ' + theme + ' · 시즌 ' + season + ' · 마을 친구 ' + friends + '명';
+  }
+
   var TOWN_PLACES = [
-    { id:'clawroom', icon:'claw', name:'인형 뽑기방', sub:'상시 3 · 테마 6 · 시즌 2 · 마을 친구 184명', go:'lobby', tint:'#ff5fa2', roof:'#e8378a' },
+    { id:'clawroom', icon:'claw', name:'인형 뽑기방', get sub(){ return townClawSub(); }, go:'lobby', tint:'#ff5fa2', roof:'#e8378a' },
     { id:'diner', icon:'bowl', name:'마을 식당', sub:'따뜻한 한 끼 · 감자·샌드위치 알바', go:'diner', tint:'#ffb44d', roof:'#e08a2b' },
     { id:'myroom', icon:'town', name:'마이룸', sub:'내 방 꾸미기 · 인형 진열', go:'myroom', tint:'#8fd8c4', roof:'#5aa88f' }
   ];
@@ -1230,7 +1117,7 @@
     { id:'diner', tag:'EAT', icon:'bowl', title:'돈까스 특식과 주방 알바', body:'감자 깎기 · 샌드위치 만들기 알바로 코인을 모아요', tint:'#e08a2b' },
     { id:'pity', tag:'TIP', icon:'target', title:'15번 놓치면 다음은 확정', body:'집게가 인형을 꼭 잡아 출구까지 데려가요', tint:'#7a5cff' },
     { id:'secret', tag:'SECRET', icon:'star', title:'먹거리·마을관의 시크릿', body:'황금감자 요정 · 집게 너구리 사장님을 노려 보세요', tint:'#c25ad0' },
-    { id:'theme', tag:'NEW', icon:'moon', title:'꿈나라 친구들 · 마법학교', body:'1시간마다 테마 2대가 새로 열려요 · 마을 친구 172종을 만나 보세요', tint:'#7a68c0' },
+    { id:'theme', tag:'NEW', icon:'moon', title:'꿈나라 친구들 · 마법학교', body:'1시간마다 테마 2대가 새로 열려요 · 마을 친구들을 만나 보세요', tint:'#7a68c0' },
     { id:'xmas', tag:'SEASON', icon:'gift', title:'🎄 산타의 선물 공방 오픈!', body:'눈이 소복하게 쌓인 마을에 산타의 작은 선물 공방이 문을 열었어요!', tint:'#C85A54' }
   ];
 
@@ -1287,16 +1174,6 @@
       bg:'linear-gradient(110deg,#ffe7f6 0%,#f7f0ff 55%,#eef8ff 100%)',
       action:{ go:'events' } }
   ];
-  /* 🧤 잃어버린 한 짝 보관소 배너 — 2027-01-01 오픈 전에는 시장 계정에만 노출한다.
-     이미지 가운데 빈 여백(중심 가로 55.5%)에 문구를 얹도록 centerCopy 를 켠다(js/game.js + css/town.css). */
-  EVENT_BANNERS.unshift(
-    { id:'lost-mitten-desk', kicker:'1월 시즌', title:'잃어버린 한 짝 보관소',
-      desc:'겨울이 끝나기 전, 짝을 찾아 주는 분실물 보관소 · 인형 12종',
-      image:'assets/ui/banner-lost-mitten-desk.jpg', centerCopy:true,
-      season:{ start:'2027-01-01T00:00:00+09:00', end:'2027-02-01T00:00:00+09:00' },
-      action:{ machine:'lost_mitten_desk' } }
-  );
-
   /* 실제 소식(live_events)이 없을 때 전광판에 흐르는 게임 팁·공지 */
   var MARQUEE_TIPS = [
     '📢 클로 타운에 오신 걸 환영해요! 마을 친구들을 모아 보세요',
@@ -1306,6 +1183,31 @@
     '🥔 주방 알바로 코인을 모아 보세요 — 감자 +2(황금 +8) · 샌드위치 접시 +2~+8, 5접시 완주 40~60',
     '🪄 소원의 분수에서 하루에 한 번 무료로 소원을 빌 수 있어요'
   ];
+
+
+  /* =========================================================
+     🗓 시즌 번들 레지스트리 — 기본 번들에 없는 시즌 콘텐츠는
+     js/season-loader.js 가 오픈 시점(또는 시장 계정)에만 따로 싣는다.
+     add({ id, dolls, machine, banner, talents, i18nEn }) 를 호출하면
+     D · M · EVENT_BANNERS 에 합쳐지고 파생 모듈(collections/game/cloud)이 그대로 읽는다.
+     ========================================================= */
+  var SEASON_LOADED = {};
+  function seasonAdd(b){
+    if(!b || !b.id || SEASON_LOADED[b.id]) return false;
+    (b.dolls || []).forEach(function(d){ D.push(d); });
+    if(b.machine) M.push(b.machine);
+    if(b.banner) EVENT_BANNERS.unshift(b.banner);
+    if(b.talents) Object.keys(b.talents).forEach(function(k){ window.ClawSeason.talents[k] = b.talents[k]; });
+    if(b.i18nEn && window.I18N_EN) Object.keys(b.i18nEn).forEach(function(k){ window.I18N_EN[k] = b.i18nEn[k]; });
+    SEASON_LOADED[b.id] = true;
+    return true;
+  }
+  window.ClawSeason = {
+    loaded: SEASON_LOADED,
+    talents: {},
+    has: function(id){ return !!SEASON_LOADED[id]; },
+    add: seasonAdd
+  };
 
   window.CLAW_DATA = {
     DOLLS: D, MACHINES: M, CATEGORIES: CATEGORIES,

@@ -1,0 +1,89 @@
+/* =========================================================
+   r4-lost-mitten.css — 🧤 잃어버린 한 짝 보관소 (2027-01 시즌) 전용 스타일
+   js/season-loader.js 가 오픈 후(또는 시장 계정)에만 index.html 에서 싣는다.
+   ========================================================= */
+
+/* =========================================================
+   🧤 잃어버린 한 짝 보관소 스킨 (lost-mitten-desk) · 2027-01 시즌
+   따뜻한 귤 껍질 · 오트밀 + 서리 청회 포인트.
+   ========================================================= */
+.cabinet[data-skin="lost-mitten-desk"]{
+  background:
+    radial-gradient(120% 66% at 50% -18%, rgba(255,248,238,.92) 0%, rgba(247,237,221,0) 60%),
+    linear-gradient(168deg, #F7EDDD 0%, #EFD9B8 46%, #E4C79C 100%);
+  box-shadow:
+    0 0 0 2px rgba(125,155,176,.42),
+    0 26px 60px rgba(90,60,36,.44),
+    inset 0 2px 0 rgba(255,255,255,.92),
+    inset 0 -14px 30px rgba(210,96,74,.16);
+}
+html[data-theme="dark"] .cabinet[data-skin="lost-mitten-desk"]{
+  background:
+    radial-gradient(120% 66% at 50% -18%, rgba(244,166,92,.26) 0%, transparent 60%),
+    linear-gradient(168deg, #3F5868 0%, #334A59 50%, #2A3E4C 100%);
+  box-shadow:
+    0 0 0 2px rgba(246,211,140,.45),
+    0 26px 64px rgba(0,0,0,.62),
+    inset 0 2px 0 rgba(255,244,230,.16),
+    inset 0 -14px 30px rgba(0,0,0,.36);
+}
+.cabinet[data-skin="lost-mitten-desk"] .marquee{
+  background:linear-gradient(180deg, #FFFDF8 0%, #F7EDDD 58%, #EAD7BA 100%);
+  border-bottom:1.5px solid rgba(244,166,92,.85);
+  color:#584135;
+  box-shadow:inset 0 -8px 16px rgba(244,166,92,.22), inset 0 2px 0 #fff;
+}
+html[data-theme="dark"] .cabinet[data-skin="lost-mitten-desk"] .marquee{
+  background:linear-gradient(180deg, #4A6577, #3F5868);
+  border-bottom:1.5px solid rgba(246,211,140,.72);
+  color:#FFF8EE;
+  box-shadow:inset 0 -8px 16px rgba(0,0,0,.28), inset 0 1px 0 rgba(246,211,140,.22);
+}
+.cabinet[data-skin="lost-mitten-desk"] .ctl.grab{
+  background:linear-gradient(180deg, #F7B673, #E8873F 48%, #C9662A);
+  color:#FFF8EE; text-shadow:0 1px 0 rgba(90,44,16,.40);
+  border:1px solid rgba(246,211,140,.75);
+  box-shadow:0 5px 0 #9A4E20, 0 12px 26px rgba(210,96,74,.34), inset 0 1px 0 rgba(255,255,255,.45);
+}
+.cabinet[data-skin="lost-mitten-desk"] .ctl.move{
+  background:linear-gradient(180deg, #FFFDF8, #F7EDDD 58%, #F6D38C);
+  color:#584135;
+  border:1px solid rgba(244,166,92,.65);
+  box-shadow:0 5px 0 #D9BF9C, 0 10px 20px rgba(120,80,50,.18);
+}
+.cabinet[data-skin="lost-mitten-desk"] .glass{
+  box-shadow:inset 0 0 0 1.5px rgba(125,155,176,.55), inset 0 14px 22px rgba(125,155,176,.14);
+}
+.cabinet[data-skin="lost-mitten-desk"] .cab-hint{ color:rgba(88,65,53,.86); }
+html[data-theme="dark"] .cabinet[data-skin="lost-mitten-desk"] .cab-hint{ color:rgba(255,244,230,.80); }
+
+/* ---- 마을 이벤트 배너(가운데 문구) ---- */
+/* =========================================================
+   🧤 잃어버린 한 짝 보관소 배너 (2027-01 시즌)
+   — 그림 가운데 빈 여백(가로 중심 55.5%)에만 문구를 얹는다.
+     왼쪽 모아·손모아장갑/서랍장과 오른쪽 창·옷걸이를 가리지 않도록
+     좁은 중앙 열 폭(17.5cqw)에 맞춰 글자 크기를 잡는다.
+   ========================================================= */
+.tw-ev-slide.has-center-copy{ container-type:inline-size; }
+.tw-ev-slide.has-center-copy.has-img::before{ display:none; }
+.tw-ev-slide.has-center-copy.has-img .tw-ev-img{ opacity:1; }
+.tw-ev-slide.has-center-copy .tw-ev-body{
+  position:absolute; left:55.5%; top:46.5%; transform:translate(-50%,-50%);
+  width:17.5%; max-width:none; padding:0; gap:.55cqw;
+  align-items:center; text-align:center;
+  color:#584135;
+  text-shadow:0 1px 1.5px rgba(255,253,248,.95), 0 0 5px rgba(255,250,240,.85);
+}
+.tw-ev-slide.has-center-copy .promo-kicker{
+  font-size:1.6cqw; line-height:1.1; font-weight:900; letter-spacing:.06em;
+  color:#B3562F;
+}
+.tw-ev-slide.has-center-copy .tw-ev-body b{
+  font-size:2.95cqw; line-height:1.1; font-weight:900; letter-spacing:-.05em;
+  color:#584135; word-break:keep-all;
+}
+.tw-ev-slide.has-center-copy .tw-ev-body small{
+  display:block; font-size:1.85cqw; line-height:1.18; font-weight:800; letter-spacing:-.04em;
+  color:#7A5B47; white-space:normal; word-break:keep-all;
+  -webkit-line-clamp:unset; overflow:visible;
+}

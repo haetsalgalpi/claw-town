@@ -563,33 +563,3 @@ html[data-theme="dark"] .ts-grade{ color:#e3c6d6; background:rgba(255,255,255,.1
   .mr-visit-head .room-intro:not([hidden]){ display:block; }
 }
 html[data-theme="light"] .room-intro{ background:#fffaf3f2; }
-
-/* =========================================================
-   🧤 잃어버린 한 짝 보관소 배너 (2027-01 시즌)
-   — 그림 가운데 빈 여백(가로 중심 55.5%)에만 문구를 얹는다.
-     왼쪽 모아·손모아장갑/서랍장과 오른쪽 창·옷걸이를 가리지 않도록
-     좁은 중앙 열 폭(17.5cqw)에 맞춰 글자 크기를 잡는다.
-   ========================================================= */
-.tw-ev-slide.has-center-copy{ container-type:inline-size; }
-.tw-ev-slide.has-center-copy.has-img::before{ display:none; }
-.tw-ev-slide.has-center-copy.has-img .tw-ev-img{ opacity:1; }
-.tw-ev-slide.has-center-copy .tw-ev-body{
-  position:absolute; left:55.5%; top:46.5%; transform:translate(-50%,-50%);
-  width:17.5%; max-width:none; padding:0; gap:.55cqw;
-  align-items:center; text-align:center;
-  color:#584135;
-  text-shadow:0 1px 1.5px rgba(255,253,248,.95), 0 0 5px rgba(255,250,240,.85);
-}
-.tw-ev-slide.has-center-copy .promo-kicker{
-  font-size:1.6cqw; line-height:1.1; font-weight:900; letter-spacing:.06em;
-  color:#B3562F;
-}
-.tw-ev-slide.has-center-copy .tw-ev-body b{
-  font-size:2.95cqw; line-height:1.1; font-weight:900; letter-spacing:-.05em;
-  color:#584135; word-break:keep-all;
-}
-.tw-ev-slide.has-center-copy .tw-ev-body small{
-  display:block; font-size:1.85cqw; line-height:1.18; font-weight:800; letter-spacing:-.04em;
-  color:#7A5B47; white-space:normal; word-break:keep-all;
-  -webkit-line-clamp:unset; overflow:visible;
-}
