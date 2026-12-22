@@ -1,5 +1,5 @@
 /* =========================================================
-   data.js — 클로 타운 오리지널 인형 184종 + 기념 인형 2종 · 기계 11대(상시3·테마6·시즌2) · 전광판
+   data.js — 클로 타운 오리지널 인형 196종 + 기념 인형 2종 · 기계 11대(상시3·테마6·시즌2) · 전광판
    모든 인형은 오리지널 창작 캐릭터입니다. (저작권 캐릭터 없음)
    ========================================================= */
 (function(){
@@ -768,6 +768,82 @@
       desc:'겨울 보관소 문 앞에 서 있는 나무 옷걸이. 몸통에 겨울나무의 앙상한 윗가지가 수놓여 있고, 땅속 뿌리 반쪽을 잊고 있어요. 어느 두더지의 이마가 그 반쪽을 기억한대요.',
       tip:'키가 크고 가지가 뻗어 있어 집게가 가지 끝만 잡아요' },
 
+    /* ───────── 상시 3관 확장 · 🌿 자연·판타지관 신규 12종 (12 → 24) ─────────
+       비 그친 숲 → 저녁 하늘 흐름 · easy 2 · mid 5 · hard 3 · secret 2.
+       imgY — 320×320 원본의 아래 여백(α>8)만큼 그림을 내려 발밑을 몸체 바닥(그림자)에 맞춘 값. */
+    { id:'drizzle_tadpole', name:'가랑비 올챙이', grade:'easy', stars:1, weight:0.92, size:0.99, grip:0.78,
+      cog:{x:0.02,y:0.04},
+      img:'assets/dolls/drizzle_tadpole.png', imgScale:2.06, imgY:0.30,
+      c:{body:'#cfe3f8',top:'#eaf4ff',dark:'#a9c6ea',belly:'#e8f4ff',accent:'#e98aa8',accent2:'#9fc4ea',eye:'#3a3040',blush:'#f3a9c0'},
+      desc:'빗방울이 닿을 때마다 한 바퀴 돌아요.',
+      tip:'동그란 물방울 몸이라 집게가 자꾸 미끄러져요' },
+    { id:'dew_snail', name:'이슬방울 달팽이', grade:'easy', stars:1, weight:1.04, size:1.02, grip:0.76,
+      cog:{x:0.00,y:0.08},
+      img:'assets/dolls/dew_snail.png', imgScale:2.06, imgY:0.27,
+      c:{body:'#f6ead8',top:'#fff8ec',dark:'#dfcbb0',belly:'#fff6e6',accent:'#e9a58c',accent2:'#f2c0a8',eye:'#4a3024',blush:'#f4a9a0'},
+      desc:'아침을 등에 싣고 천천히 가요.',
+      tip:'무거운 껍질이 뒤로 쏠려 집게가 자꾸 돌아가요' },
+    { id:'maple_koala', name:'단풍잎 코알라', grade:'mid', stars:2, weight:1.08, size:1.04, grip:0.68,
+      cog:{x:0.00,y:0.08},
+      img:'assets/dolls/maple_koala.png', imgScale:2.06, imgY:0.15,
+      c:{body:'#d9cdf0',top:'#f0e9fb',dark:'#b8a8dc',belly:'#f7f2ff',accent:'#5f4f6e',accent2:'#f29a8a',eye:'#3a2f4a',blush:'#f4a9b8'},
+      desc:'잎이 한 장 떨어질 때마다 꿈이 바뀌어요.',
+      tip:'단풍 망토가 넓게 퍼져 집게가 잎 끝만 물어요' },
+    { id:'frost_crane', name:'서리꽃 두루미', grade:'mid', stars:2, weight:0.94, size:1.02, grip:0.66,
+      cog:{x:0.00,y:0.00},
+      img:'assets/dolls/frost_crane.png', imgScale:2.06,
+      c:{body:'#f4f2fa',top:'#ffffff',dark:'#d4cfe8',belly:'#ffffff',accent:'#e8685a',accent2:'#9fb8e8',eye:'#2f2f3f',blush:'#f4b0c0'},
+      desc:'첫서리가 내리면 깃 끝에 꽃이 펴요.',
+      tip:'가느다란 목과 다리 때문에 집게가 자꾸 비껴가요' },
+    { id:'mist_chinchilla', name:'안개 친칠라', grade:'mid', stars:2, weight:1.12, size:1.06, grip:0.68,
+      cog:{x:0.00,y:0.04},
+      img:'assets/dolls/mist_chinchilla.png', imgScale:2.06, imgY:0.04,
+      c:{body:'#c9b7ef',top:'#efe6ff',dark:'#b6a3e0',belly:'#f6efff',accent:'#f6d46a',accent2:'#f2b0d0',eye:'#3a3058',blush:'#f2a8c8'},
+      desc:'안개가 걷힐 때까지 꼬리를 베고 자요.',
+      tip:'폭신한 꼬리와 몸이 만나는 곳을 노려요' },
+    { id:'moss_golem', name:'이끼 정령 골렘', grade:'mid', stars:2, weight:1.18, size:1.04, grip:0.66,
+      cog:{x:0.00,y:0.10},
+      img:'assets/dolls/moss_golem.png', imgScale:2.06,
+      c:{body:'#bfb9c4',top:'#dcd8e0',dark:'#9790a0',belly:'#d5d0da',accent:'#8fc47a',accent2:'#fff6e0',eye:'#3a343c',blush:'#e8b0b8'},
+      desc:'어깨 위에 봄이 왔어요.',
+      tip:'네모난 돌몸과 이끼가 무거워 잘 들리지 않아요' },
+    { id:'dew_axolotl', name:'이슬 우파루파', grade:'mid', stars:2, weight:0.98, size:1.02, grip:0.72,
+      cog:{x:0.00,y:0.04},
+      img:'assets/dolls/dew_axolotl.png', imgScale:2.06, imgY:0.19,
+      c:{body:'#9de6cf',top:'#f0cab0',dark:'#b37e60',belly:'#fbeadb',accent:'#fff3e6',accent2:'#f0dcc8',eye:'#3a2820',blush:'#f2a08c'},
+      desc:'아침 연못이 깨어나면 아가미부터 살랑거려요.',
+      tip:'아가미 사이보다 몸통 가운데를 노려요' },
+    { id:'gale_wolf_pup', name:'돌풍 아기 늑대', grade:'hard', stars:3, weight:1.02, size:1.04, grip:0.62,
+      cog:{x:0.00,y:0.00},
+      img:'assets/dolls/gale_wolf_pup.png', imgScale:2.06, imgY:0.20,
+      c:{body:'#b8bfe0',top:'#e0e4f7',dark:'#8a93c4',belly:'#f2f4ff',accent:'#f0f2ff',accent2:'#8f9bd0',eye:'#2c3050',blush:'#f0b0c8'},
+      desc:'바람보다 먼저 달릴 준비를 해요.',
+      tip:'구름 갈기가 부풀어 올라 집게가 털만 잡혀요' },
+    { id:'pearl_shell_bunny', name:'진주 조개토끼', grade:'hard', stars:3, weight:1.00, size:1.06, grip:0.60,
+      cog:{x:0.00,y:-0.04},
+      img:'assets/dolls/pearl_shell_bunny.png', imgScale:2.06, imgY:0.07,
+      c:{body:'#ffd1de',top:'#8a8fc4',dark:'#3e3e6c',belly:'#dfe2f7',accent:'#f2cf72',accent2:'#7a6fc0',eye:'#1e2038',blush:'#e8a8c0'},
+      desc:'파도가 자장가를 부르면 조개가 살며시 열려요.',
+      tip:'조개 가장자리보다 두 귀 아래를 노려요' },
+    { id:'stardust_bat', name:'별가루 박쥐', grade:'hard', stars:3, weight:0.92, size:1.02, grip:0.60,
+      cog:{x:0.00,y:-0.06},
+      img:'assets/dolls/stardust_bat.png', imgScale:2.06,
+      c:{body:'#7c5a8c',top:'#a680b8',dark:'#563a68',belly:'#f0a8c0',accent:'#f6d46a',accent2:'#c09ac8',eye:'#2e1f38',blush:'#f0a0b8'},
+      desc:'날개를 살짝 열면 밤이 보여요.',
+      tip:'접힌 날개가 살짝 흔들려 매달린 채로 잘 흘러요' },
+    { id:'aurora_reindeer', name:'극광 순록', grade:'secret', stars:4, weight:1.10, size:1.10, grip:0.52,
+      cog:{x:0.00,y:-0.04},
+      img:'assets/dolls/aurora_reindeer.png', imgScale:2.06,
+      c:{body:'#4f6f82',top:'#7a9aa8',dark:'#35505e',belly:'#e8e2d8',accent:'#b9f0d8',accent2:'#c9b0f0',eye:'#1f2a32',blush:'#e8a8b8'},
+      desc:'밤이 길어지면 뿔에 새 빛깔이 자라요.',
+      tip:'넓은 오로라 뿔이 걸려 집게가 균형을 잃어요' },
+    { id:'sunset_haetae', name:'노을 해태', grade:'secret', stars:4, weight:1.08, size:1.08, grip:0.54,
+      cog:{x:0.00,y:0.02},
+      img:'assets/dolls/sunset_haetae.png', imgScale:2.06, imgY:0.16,
+      c:{body:'#f7c79c',top:'#ffe3c4',dark:'#e09a6a',belly:'#fff0dc',accent:'#b07ab8',accent2:'#f09a80',eye:'#4a3024',blush:'#f2a090'},
+      desc:'한국의 상상 속 동물 해태를 닮은 인형이에요. 마지막 발걸음이 집에 닿을 때까지 노을을 품고 있어요.',
+      tip:'짧은 외뿔과 말린 꼬리가 집게에 자꾸 걸려요' },
+
     /* ───────── 기계 2차 확장 · 먹거리·마을관 신규 16종 ───────── */
     { id:'food_banana', name:'바나나', grade:'easy', stars:1, weight:0.94, size:0.99, grip:0.78,
       cog:{x:0.00,y:0.04},
@@ -931,13 +1007,17 @@
         { tag:'TIP', emoji:'🥔', title:'황금감자 요정', body:'마을의 행운을 부르는 시크릿 인형이에요', tint:'#a273ff' }
       ] },
 
-    /* ───────── 상시 3관 · 자연·판타지관 (12) ───────── */
+    /* ───────── 상시 3관 · 자연·판타지관 (24) ─────────
+       기존 12종 + 2026-12-22 신규 12종(비 그친 숲 → 저녁 하늘). 한 판 목표 14마리. */
     { id:'a3', cat:'always', icon:'sparkle', emoji:'✨', name:'자연·판타지관', short:'자연·판타지',
-      tint:'#a8c8ff', roof:'#5a7fd0',
+      tint:'#a8c8ff', roof:'#5a7fd0', target:14,
       dolls:['cloud_sheep','star_ghost','crescent_cat','thunder_dragon','rainbow_jelly','aurora_fox',
              'snow_bunny','sun_lion','cactus_bear',
-             'starlight_unicorn','moon_rabbit','rainbow_alpaca'],
-      blurb:'날씨·밤하늘과 판타지 친구 12종',
+             'starlight_unicorn','moon_rabbit','rainbow_alpaca',
+             'drizzle_tadpole','dew_snail','maple_koala','frost_crane',
+             'mist_chinchilla','moss_golem','dew_axolotl','gale_wolf_pup',
+             'pearl_shell_bunny','stardust_bat','aurora_reindeer','sunset_haetae'],
+      blurb:'날씨·밤하늘과 판타지 친구 24종',
       banners:[
         { tag:'NIGHT', icon:'moon', title:'자연·판타지관의 비밀', body:'오로라 여우는 아주 낮은 확률로 나타나요', tint:'#5a7fd0' },
         { tag:'TIP', emoji:'✨', title:'시크릿을 노린다면', body:'15번 놓치면 다음 뽑기는 확정이에요', tint:'#8a5ad0' }

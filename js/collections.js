@@ -94,6 +94,12 @@
       members:row[4].split(' '),pending:row[5]};
   });
 
+  /* 2026-12-22 🌿 자연·판타지관 12 → 24종 확장 메모
+     · 신규 기준은 members 가 a3 풀에서 자동으로 24종이 된다(따로 적지 않는다).
+     · 확장 전에 12종을 다 모은 저장은 완성 스냅샷(collectionCompleted['machine:a3'])으로
+       계속 완성이다 — 뽑기·저장마다 remember() 가 기록해 둔 값이라 손대지 않고 그대로 쓴다.
+       (스냅샷이 없는 신규 저장은 24종을 모두 모아야 완성 — 확장 전 12종만 모은 것으로는
+        완성되지 않는다) */
   function found(profile,id){ return !!((profile.found || {})[id] || (profile.got || {})[id] > 0); }
   function isVisible(group){
     if(group.pending || !group.members.length || !group.members.every(function(id){ return releasedSet.has(id); })) return false;
