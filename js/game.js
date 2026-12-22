@@ -612,7 +612,7 @@
   var claw = { x: null, y: 0, open: 1, tx: null, vx: 0, speed: 0, prevSpeed: 0,
                sway: 0, amp: 0, hold: null, targetY: 0, closeT: 0, releaseT: 0, ax: 0, tickT: 0 };
   var phase = 'idle';
-  var T = 0, lastTs = 0, currentScreen = 'myroom', rafId = 0;
+  var T = 0, lastTs = 0, currentScreen = 'myroom', rafId = null;
   var lobbyHourSlot = null;   /* 로비에 그려 둔 테마 로테이션 시각(UTC epoch hour) */
   var carryTapCount = 0, carryTapAt = 0;
   var motorOn = false;        /* 크레인 모터음이 울리는 중인지 */
@@ -3463,7 +3463,7 @@
      ========================================================= */
   /* 뽑기방('room') 화면이고 탭이 보일 때만 rAF 예약 — 다른 화면·숨김 상태에선 vsync를 깨우지 않는다 */
   function loop(ts){
-    rafId = 0;
+    rafId = null;
     if(currentScreen !== 'room' || document.hidden) return;
     rafId = requestAnimationFrame(loop);
     if(!lastTs) lastTs = ts;
@@ -3476,12 +3476,12 @@
     catch(e){ if(!window.__ctRuntimeErr){ window.__ctRuntimeErr = 1; console.error(e); } }
   }
   function startRoomLoop(){
-    if(rafId || currentScreen !== 'room' || document.hidden) return;
+    if(rafId !== null || currentScreen !== 'room' || document.hidden) return;
     lastTs = 0;
     rafId = requestAnimationFrame(loop);
   }
   function stopRoomLoop(){
-    if(rafId){ cancelAnimationFrame(rafId); rafId = 0; }
+    if(rafId !== null){ cancelAnimationFrame(rafId); rafId = null; }
   }
 
   /* =========================================================
