@@ -58,7 +58,7 @@
 }
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-<link rel="stylesheet" href="css/app.css?v=HudRibbon2" />
+<link rel="stylesheet" href="css/app.css?v=HudRibbon3" />
 <link rel="stylesheet" href="css/myroom.css?v=MineFurniFx1" />
 <link rel="stylesheet" href="css/collections.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/cloud.css?v=VibeToggle1" />
@@ -73,7 +73,7 @@
 <link rel="stylesheet" href="css/encounter.css?v=VoiceEnc1">
 <link rel="stylesheet" href="css/workshop.css?v=MoonAtelier1">
 <link rel="stylesheet" href="css/atelier.css?v=Atelier1">
-<link rel="stylesheet" href="css/renewal-v2.css?v=ShopBuyMulti1">
+<link rel="stylesheet" href="css/renewal-v2.css?v=ShopBuyMulti2">
 <link rel="stylesheet" href="css/garden.css?v=GardenSell1">
 <link rel="stylesheet" href="css/bag.css?v=Bag1">
 <link rel="stylesheet" href="css/mine.css?v=MineFurniFx1">
@@ -280,23 +280,23 @@
         <div class="panel hud room-hud" aria-label="뽑기방 상태">
           <div class="rh-row">
             <div class="rh-chip rh-coin">
-              <span class="rh-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="#ffd66b" stroke="#c98a2b" stroke-width="1.5"/><circle cx="12" cy="12" r="6.1" fill="#fff0b8" stroke="#e7b34a" stroke-width="1"/><path d="M12 8.5l1.05 2.2 2.4.35-1.75 1.7.42 2.4L12 13.98l-2.12 1.17.42-2.4-1.75-1.7 2.4-.35z" fill="#e8a52f"/></svg></span>
+              <span class="rh-ico" aria-hidden="true"><img src="assets/hud/claw/coin.png" width="128" height="128" alt="" draggable="false"></span>
               <b id="hudCoin">0</b>
               <small>코인</small>
             </div>
             <div class="rh-chip rh-pity">
-              <span class="rh-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="#ffc7d8" stroke="#d9789a" stroke-width="1.4"/><circle cx="12" cy="12" r="6" fill="#fff6ea" stroke="#f2a9c0" stroke-width="1"/><circle cx="12" cy="12" r="3.1" fill="#ff6f96"/><circle cx="12" cy="12" r="1.1" fill="#fff6ea"/></svg></span>
+              <span class="rh-ico" aria-hidden="true"><img src="assets/hud/claw/pity.png" width="128" height="128" alt="" draggable="false"></span>
               <b id="hudPity">0 / 15</b>
               <small>연속 놓침</small>
               <span class="pity-meter" aria-hidden="true"><i id="pityFill"></i></span>
             </div>
             <div class="rh-chip rh-refill">
-              <span class="rh-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="#c9ecf9" stroke="#5ea9c6" stroke-width="1.5"/><circle cx="12" cy="12" r="6.4" fill="#ffffff" stroke="#a8d8ea" stroke-width="1"/><path d="M12 7.6V12l3 1.9" fill="none" stroke="#4b93b0" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="rh-ico" aria-hidden="true"><img src="assets/hud/claw/refill.png" width="128" height="128" alt="" draggable="false"></span>
               <b id="hudRefill">10:00</b>
               <small>리필</small>
             </div>
             <button class="rh-chip rh-ticket" id="btnTicket" type="button" aria-label="초기화 티켓으로 새 판 채우기">
-              <span class="rh-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.4 6.6h17.2a1.4 1.4 0 0 1 1.4 1.4v2.2a1.8 1.8 0 0 0 0 3.6V16a1.4 1.4 0 0 1-1.4 1.4H3.4A1.4 1.4 0 0 1 2 16v-2.2a1.8 1.8 0 0 0 0-3.6V8a1.4 1.4 0 0 1 1.4-1.4z" fill="#8fdcf2" stroke="#3a9ec0" stroke-width="1.5" stroke-linejoin="round"/><path d="M14.2 8v8" stroke="#3a9ec0" stroke-width="1.4" stroke-dasharray="1.8 1.8" stroke-linecap="round"/><path d="M8 10.2l.85 1.7 1.85.27-1.35 1.3.32 1.85L8 14.4l-1.67.9.32-1.85-1.35-1.3 1.85-.27z" fill="#fff6d8" stroke="#3a9ec0" stroke-width=".7"/></svg></span>
+              <span class="rh-ico" aria-hidden="true"><img src="assets/hud/claw/ticket.png" width="128" height="128" alt="" draggable="false"></span>
               <b id="ticketCount">0</b>
               <small>초기화 티켓</small>
             </button>
@@ -917,7 +917,7 @@
 <script src="js/i18n-en.js?v=MineShop1"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
-<script src="js/data.js?v=R4Mitten1"></script>
+<script src="js/data.js?v=HudArt1"></script>
 <script src="js/paint-world.js?v=20261212Dock1"></script>
 <script src="js/bubbly-bathhouse.js?v=20261212Pr2224"></script>
 <script src="js/push-machine.js?v=20261212Dock1"></script>
@@ -943,7 +943,7 @@
 <script src="js/myroom-data.js?v=MineShop1"></script>
 <script src="js/furniture-effects.js?v=MineShop1"></script>
 <script src="js/partner-dialogues.js?v=20261221Partner25"></script>
-<script src="js/myroom.js?v=MineShop1"></script>
+<script src="js/myroom.js?v=HudArt1"></script>
 <script src="js/mine-data.js?v=MineFurniFx1"></script>
 <script src="js/mine-link.js?v=Party1"></script>
 <script src="js/sandwich.js?v=Fx29"></script>

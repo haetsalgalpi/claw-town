@@ -1180,6 +1180,8 @@ html[data-theme="dark"] .cab-hint{ color:rgba(255,230,255,.62); }
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.9), 0 1px 2px rgba(130,80,70,.18);
 }
 .room-hud .rh-ico svg{ width:18px; height:18px; display:block; }
+/* PR #42 HUD 아이콘 원화(PNG 128px) — 투명 여백(약 12%)을 감안해 SVG와 보이는 크기를 맞춤(18px 박스 ≈ 17px) */
+.room-hud .rh-ico img{ width:17px; height:17px; display:block; object-fit:contain; -webkit-user-drag:none; }
 .room-hud .rh-coin{ background:linear-gradient(180deg,#fff7dd,#ffe8ab); border-color:#f1d38a; }
 /* 라이트 모드 라벨·값 색 — 파스텔 칩 바탕에 WCAG AA 4.5:1 이상(실측 4.8~5.0:1) */
 .room-hud .rh-coin b{ color:#8a5a12; }
@@ -1591,6 +1593,7 @@ html[data-theme="dark"] .dex-detail .stars{ opacity:1; }
   .room-hud .rh-chip small{ font-size:11px; }
   .room-hud .rh-ico{ width:30px; height:30px; }
   .room-hud .rh-ico svg{ width:20px; height:20px; }
+  .room-hud .rh-ico img{ width:19px; height:19px; }
 }
 /* 320×568처럼 아주 작은 화면에서도 뽑기방 HUD 리본이 스크롤 없이 보이도록 높이만 압축 */
 @media (max-width: 340px) and (max-height: 600px){
@@ -1609,6 +1612,7 @@ html[data-theme="dark"] .dex-detail .stars{ opacity:1; }
   #screen-room .room-hud .rh-chip.rh-pity{ padding-bottom:13px; }
   #screen-room .room-hud .rh-ico{ width:22px; height:22px; margin-bottom:1px; }
   #screen-room .room-hud .rh-ico svg{ width:15px; height:15px; }
+  #screen-room .room-hud .rh-ico img{ width:14px; height:14px; }
   #screen-room .room-hud .buff-row{ margin-top:4px; }
   #screen-room .buff-chip{ padding:3px 8px; font-size:10px; }
 }

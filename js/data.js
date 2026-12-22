@@ -1212,7 +1212,7 @@
      여기에 한 줄 추가하면 상점 '아이템' 탭에 그대로 카드가 붙는다. */
   var SHOP_PRODUCTS = [
     { id:'ticket', name:'기계 초기화 티켓', price:35, kind:'ticket', featured:true,
-      emoji:'🎟️', have:'보유',
+      img:'assets/hud/claw/ticket-shop.png', emoji:'🎟️', have:'보유',
       desc:'뽑기방 10분 쿨타임을 기다리지 않고 바로 새 판으로 채워요',
       bought:'🎟️ 초기화 티켓을 받았어요 · 뽑기방에서 사용' }
   ];
