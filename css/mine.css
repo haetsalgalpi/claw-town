@@ -335,21 +335,36 @@
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 
-/* ---------- 장신구 합산 효과 — 준비 화면 실제 수치 · 중복 착용 감쇠 안내 ---------- */
+/* ---------- 장신구 합산 효과 — 준비 화면 실제 수치 · 중복 착용 감쇠 안내 ----------
+   2026-12-22 시은 님 요청: 기본 접힘 토글 카드 — 한 줄 머리(제목 + 요약 칩 + ▸)만 보이고
+   누르면 배지·안내를 펼친다. 접힌 만큼 아래 인형 목록(#mnPick)이 넓게 보인다. */
 .mn-bonus{
   flex:0 0 auto; margin:0 14px 2px; padding:7px 10px 8px;
   display:grid; gap:4px; border-radius:13px;
   border:1.5px solid #cfe9dd; background:linear-gradient(#f3fcf7, #e8f7ef);
   text-align:left;
 }
+.mn-bonus-toggle{
+  display:flex; align-items:center; gap:6px; width:100%; min-width:0;
+  margin:0; padding:0; border:0; background:none; color:inherit; font:inherit;
+  text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent;
+}
+.mn-bonus-toggle:focus{ outline:none; }
+.mn-bonus-toggle:focus-visible{ outline:2px solid #8fd0b6; outline-offset:2px; border-radius:6px; }
 .mn-bonus-head{ display:flex; align-items:center; gap:4px; margin:0; font:900 10.5px/1.2 system-ui; color:#256b50; }
 .mn-bonus-head i{ font-style:normal; font-size:11px; line-height:1; }
+.mn-bonus-toggle .mn-bonus-head{ flex:0 0 auto; }
+.mn-bonus-sum{ min-width:0; flex:0 1 auto; display:flex; }
+.mn-bonus-caret{ flex:0 0 auto; margin-left:auto; padding-left:2px; font:900 11px/1 system-ui; color:#4e8a72; }
+.mn-bonus-body{ display:grid; gap:4px; }
+.mn-bonus-body[hidden]{ display:none; }
 .mn-bonus-chips{ display:flex; flex-wrap:wrap; gap:4px; }
 .mn-bonus-chip{
   display:inline-flex; align-items:baseline; padding:2px 7px 2.5px; border-radius:999px;
   border:1px solid #9fd6bd; background:#fff; color:#1f6048; font:900 10px/1.2 system-ui;
   white-space:nowrap;
 }
+.mn-bonus-chip.sum{ display:block; min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
 .mn-bonus-chip.amethyst{ border-color:#c9b6ea; background:#f7f2ff; color:#5a3f8f; }
 .mn-bonus-chip.furn{ border-color:#e8c26a; background:#fffaf0; color:#7a5510; }
 .mn-bonus-chip.none{ border-style:dashed; border-color:#cfdcd6; color:#6f857c; font-weight:800; }

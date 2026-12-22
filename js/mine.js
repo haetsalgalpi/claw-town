@@ -1655,7 +1655,19 @@
   }
 
   /* 준비 화면의 장신구 합산 효과 — 지금 고른 탐험대에 실제로 적용될 수치(감쇠 포함)를 보여 주고,
-     같은 종류 중복 착용 감쇠(100% · 60% · 40%) 안내를 함께 붙인다. */
+     같은 종류 중복 착용 감쇠(100% · 60% · 40%) 안내를 함께 붙인다.
+     2026-12-22 시은 님 요청: 인형 목록이 넓게 보이도록 기본은 접힘 — 한 줄 머리(제목 + 요약 칩 + ▸)만
+     보이고, 누르면 배지·안내가 펼쳐진다(다시 누르면 접힘). */
+  var bonusExpanded = false;
+  function bonusSummary(eff, amCount, furnCount){
+    var parts = [];
+    if(eff[6]) parts.push('시작 에너지 +' + fmtBonus(eff[6]));
+    if(eff[8]) parts.push('원석 추가 +' + fmtBonus(eff[8]) + '%');
+    if(eff[9]) parts.push('버섯 회복 +' + fmtBonus(eff[9]));
+    if(amCount) parts.push('자수정 팔찌 ' + amCount + '명');
+    if(furnCount) parts.push('가구 효과 ' + furnCount + '개');
+    return parts.join(' · ');
+  }
   function bonusHTML(ids){
     var eff = sum(ids), chips = [], am = [];
     if(eff[6]) chips.push('<span class="mn-bonus-chip">시작 에너지 +' + fmtBonus(eff[6]) + '</span>');
@@ -1668,25 +1680,55 @@
       am.push('<span class="mn-bonus-chip amethyst">본인 충전 −' + fmtBonus(D.ACC[7].scales[a.lv] || 0) + '칸 · ' + esc(D.TALENTS[k].name) + '</span>');
     });
     var all = chips.concat(am);
-    return '<p class="mn-bonus-head"><i aria-hidden="true">💍</i><span>장신구 합산 효과</span></p>' +
-      '<div class="mn-bonus-chips">' +
-      (all.length ? all.join('') : '<span class="mn-bonus-chip none">장신구 효과 없음</span>') +
-      '</div>' +
-      '<p class="mn-bonus-note">같은 종류의 장신구를 여러 인형이 착용하면 효과가 큰 순서대로 100% · 60% · 40%만 적용돼요</p>' +
-      (am.length ? '<p class="mn-bonus-note">자수정 팔찌는 착용한 인형마다 따로 적용돼요</p>' : '') +
-      furnBonusHTML();
+    var fc = furnChips();
+    var sumTxt = bonusSummary(eff, am.length, fc.length);
+    var sumChip = sumTxt
+      ? '<span class="mn-bonus-chip sum">' + esc(sumTxt) + '</span>'
+      : '<span class="mn-bonus-chip none">장신구 효과 없음</span>';
+    return '<button type="button" class="mn-bonus-toggle" id="mnBonusToggle" aria-expanded="' +
+        (bonusExpanded ? 'true' : 'false') + '" aria-controls="mnBonusBody" aria-label="' +
+        (bonusExpanded ? '장신구 합산 효과 접기' : '장신구 합산 효과 펼치기') + '">' +
+        '<span class="mn-bonus-head"><i aria-hidden="true">💍</i><span>장신구 합산 효과</span></span>' +
+        '<span class="mn-bonus-sum">' + sumChip + '</span>' +
+        '<span class="mn-bonus-caret" aria-hidden="true">' + (bonusExpanded ? '▾' : '▸') + '</span>' +
+      '</button>' +
+      '<div class="mn-bonus-body" id="mnBonusBody"' + (bonusExpanded ? '' : ' hidden') + '>' +
+        '<div class="mn-bonus-chips">' +
+        (all.length ? all.join('') : '<span class="mn-bonus-chip none">장신구 효과 없음</span>') +
+        '</div>' +
+        '<p class="mn-bonus-note">같은 종류의 장신구를 여러 인형이 착용하면 효과가 큰 순서대로 100% · 60% · 40%만 적용돼요</p>' +
+        (am.length ? '<p class="mn-bonus-note">자수정 팔찌는 착용한 인형마다 따로 적용돼요</p>' : '') +
+        furnBonusHTML(fc) +
+      '</div>';
   }
 
   /* ✨ 가구 효과(광산) — 마이룸 '가구 효과' 슬롯에 담은 광산 가구가 있으면 합산값을 보여 준다 */
-  function furnBonusHTML(){
+  function furnChips(){
     var f = furnFx(), chips = [];
     if(f.start) chips.push('<span class="mn-bonus-chip furn">광산 시작 에너지 +' + f.start + '</span>');
     if(f.ore) chips.push('<span class="mn-bonus-chip furn">광산 원석 추가 +' + fmtBonus(f.ore) + '%</span>');
     if(f.rainbow) chips.push('<span class="mn-bonus-chip furn">무지개 원석 확률 +' + fmtBonus(f.rainbow) + '%</span>');
     if(f.relic) chips.push('<span class="mn-bonus-chip furn">광산 유물 확률 +' + fmtBonus(f.relic) + '%</span>');
+    return chips;
+  }
+  function furnBonusHTML(fc){
+    var chips = fc || furnChips();
     if(!chips.length) return '';
     return '<p class="mn-bonus-head"><i aria-hidden="true">✨</i><span>가구 효과 (광산)</span></p>' +
       '<div class="mn-bonus-chips">' + chips.join('') + '</div>';
+  }
+  /* 펼침/접힘 — #mnBonus 상자만 다시 그린다(아래 인형 목록 #mnPick 스크롤은 그대로).
+     i18n 이 aria-label 같은 속성의 원문을 요소별로 기억하므로, 속성까지 새로 번역되도록 통째로 다시 그린다. */
+  function setBonusOpen(open){
+    bonusExpanded = !!open;
+    var host = $('mnBonus'); if(!host) return;
+    var hadFocus = document.activeElement && document.activeElement.id === 'mnBonusToggle';
+    host.innerHTML = bonusHTML(U.party);
+    host.classList.toggle('open', bonusExpanded);
+    if(hadFocus){
+      var btn = $('mnBonusToggle');
+      if(btn){ try { btn.focus({ preventScroll:true }); } catch(e){ btn.focus(); } }
+    }
   }
 
   function paintPanel(){
@@ -1708,7 +1750,10 @@
     }).join('');
     $('mnSlots').innerHTML = slots;
     var bonusHost = $('mnBonus');
-    if(bonusHost) bonusHost.innerHTML = bonusHTML(U.party);
+    if(bonusHost){
+      bonusHost.innerHTML = bonusHTML(U.party);
+      bonusHost.classList.toggle('open', bonusExpanded);
+    }
 
     var chips = [{ id:'all', name:'전체', icon:'' }].concat(D.TALENTS.map(function(t, k){
       return { id:String(k), name:t.name, icon:t.icon };
@@ -1777,6 +1822,7 @@
   }
 
   function openPanel(){
+    bonusExpanded = false;                 /* 편성 화면을 열면 합산 효과는 접힌 채로 — 인형 목록부터 넓게 */
     if(!U.party.length) restoreParty();
     if(U.party.length){
       var clean = sanitizeParty(U.party);
@@ -1968,6 +2014,8 @@
                 : '폭파할 노란 칸을 선택해!') + noteFx(k, grade));
         });
       }
+      var bonusToggle = e.target.closest('#mnBonusToggle');
+      if(bonusToggle){ setBonusOpen(!bonusExpanded); sfx('tap'); return; }
       var chip = e.target.closest('[data-chip]');
       if(chip){ U.filter = chip.getAttribute('data-chip'); paintPanel(); return; }
       var card = e.target.closest('[data-pick]');

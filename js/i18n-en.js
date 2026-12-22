@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 3414, "filled": 3414
+    "total": 3418, "filled": 3418
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      188개 ---------- */
@@ -1789,6 +1789,11 @@ window.I18N_EN = {
     "장신구 효과 없음": "No accessory effects",
     "같은 종류의 장신구를 여러 인형이 착용하면 효과가 큰 순서대로 100% · 60% · 40%만 적용돼요": "When several plushies wear the same kind of accessory, only 100% · 60% · 40% applies, strongest first",
     "자수정 팔찌는 착용한 인형마다 따로 적용돼요": "Amethyst Bracelet applies separately to each plushie wearing it",
+    /* --- 2026-12-22 장신구 합산 효과 접힘 카드 (js/mine.js) — 요약 칩·토글 라벨 --- */
+    "자수정 팔찌 {0}명": "Amethyst Bracelet ×{0}",
+    "가구 효과 {0}개": "{0} furniture perks",
+    "장신구 합산 효과 펼치기": "Expand combined accessory effects",
+    "장신구 합산 효과 접기": "Collapse combined accessory effects",
     /* --- 2026-12-20 광산 깊이별 추가 원석 확률 안 A (js/mine.js 안내) --- */
     "깊이별 추가 원석": "Bonus Ore by Depth",
     "원석 블록을 캘 때 깊이에 따라 원석 1개를 더 얻을 수 있어요 — 새싹 광산 0% · 반딧불 동굴 5% · 수정 광산 10% · 잊혀진 유적 15% · 마그마 동굴 22% · 별빛 심연 30%. 다이아몬드 반지·행운의 손 효과와 각각 따로 판정되어, 모두 함께 성공하면 한 블록에서 최대 4개까지 나와요.": "When you mine an ore block, you may get 1 extra ore depending on depth — Sprout Mine 0% · Firefly Cave 5% · Crystal Mine 10% · Lost Ruins 15% · Magma Cavern 22% · Starlit Depths 30%. This rolls separately from the Diamond Ring and Lucky Touch, so if all succeed you can get up to 4 ore from one block.",

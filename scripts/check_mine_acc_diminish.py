@@ -171,14 +171,16 @@ def pick_party(page, party):
 def panel_info(page):
     return page.evaluate("""() => {
       const host = document.getElementById('mnBonus');
+      /* 2026-12-22 접힘 카드: 상세 배지·안내는 #mnBonusBody 안에 있고, 머리 요약 칩(.mn-bonus-sum)과 구분한다 */
+      const body = host ? host.querySelector('#mnBonusBody') : null;
       const panel = document.getElementById('mnPanel');
       return {
         party: MineScreen.ui.party.slice(),
         bonusText: host ? host.innerText.replace(/\\s+/g, ' ').trim() : null,
-        chips: host ? [...host.querySelectorAll('.mn-bonus-chip')].map(x => ({
+        chips: body ? [...body.querySelectorAll('.mn-bonus-chip')].map(x => ({
           text: x.innerText.replace(/\\s+/g, ' ').trim(), none: x.classList.contains('none'),
           amethyst: x.classList.contains('amethyst') })) : [],
-        notes: host ? [...host.querySelectorAll('.mn-bonus-note')].map(x => x.innerText.replace(/\\s+/g, ' ').trim()) : [],
+        notes: body ? [...body.querySelectorAll('.mn-bonus-note')].map(x => x.innerText.replace(/\\s+/g, ' ').trim()) : [],
         head: host ? (host.querySelector('.mn-bonus-head span') || {}).textContent : null,
         panelOpen: panel ? panel.open : false,
         panelOverflow: panel ? Math.max(0, panel.scrollWidth - panel.clientWidth) : 0,
