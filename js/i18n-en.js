@@ -12,10 +12,10 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 3412, "filled": 3412
+    "total": 3414, "filled": 3414
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
-     186개 ---------- */
+     188개 ---------- */
   "featureGuides": {
     "인형마다 재능이 하나씩 있단다. 블록 파괴, 회복, 보석 두 배, 층 복귀처럼 모두 열두 가지지.": "Each doll has one of 12 talents, like breaking blocks, healing, doubling gems or returning to a floor.",
     "흙은 1, 돌은 2, 암석은 4, 용암은 6. 에너지가 다 떨어지면 탐험이 끝나니 블록의 숫자를 잘 보렴.": "Dirt costs 1 energy, stone 2, rock 4 and lava 6. Watch those numbers. Your trip ends at zero energy!",
@@ -74,7 +74,9 @@ window.I18N_EN = {
     "왼쪽으로": "Move left",
     "뽑기": "Grab",
     "오른쪽으로": "Move right",
+    "뽑기방 상태": "Arcade status",
     "리필": "Refill",
+    "초기화 티켓으로 새 판 채우기": "Use a refill ticket for a fresh round",
     "🎟️ 초기화 티켓": "🎟️ Refill ticket",
     "🔇 소리 끄기": "🔇 Sound off",
     "소리 끄기": "Mute sound",

@@ -84,6 +84,8 @@
 .shop-detail { width: min(90%, 360px); border: 1px solid var(--renewal-border); border-radius: 14px; background: var(--renewal-card); color: var(--renewal-ink); padding: 14px; }
 .shop-detail::backdrop { background: #21160e88; }
 .shop-detail .shop-good-svg svg { width: 82px; height: 82px; }
+/* PR #42 초기화 티켓 원화(256px, 위아래 투명 여백 포함) — 상세 모달 대표 그림 */
+.shop-detail > img { display: block; width: 104px; height: 104px; object-fit: contain; margin: 0 auto 2px; }
 
 #app > :is(#screen-diner, #screen-menu, #screen-work, #screen-potato).active { max-width: 680px; }
 .shop-featured-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }

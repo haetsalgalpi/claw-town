@@ -1409,16 +1409,9 @@
     dialog.showModal();
   }
 
-  /* 상품 그림 — 전용 이미지 > 자체 SVG > 이모지 순 */
-  var ICON_TICKET = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
-    '<path d="M3.6 7.4h16.8a1.6 1.6 0 0 1 1.6 1.6v1.1a1.9 1.9 0 0 0 0 3.6V15a1.6 1.6 0 0 1-1.6 1.6H3.6A1.6 1.6 0 0 1 2 15v-1.3a1.9 1.9 0 0 0 0-3.6V9a1.6 1.6 0 0 1 1.6-1.6z" ' +
-      'fill="#fff3d6" stroke="#8a4f56" stroke-width="1.6" stroke-linejoin="round"/>' +
-    '<path d="M13.4 8v8" stroke="#e0a52b" stroke-width="1.4" stroke-dasharray="1.8 1.8"/>' +
-    '<circle cx="8.4" cy="12" r="1.8" fill="#ffcf5c" stroke="#e0a52b" stroke-width="1.1"/></svg>';
-  var GOOD_ART = { ticket: ICON_TICKET };
+  /* 상품 그림 — 전용 이미지(data.js 의 img) > 이모지 순 */
   function productArt(it){
     if(it.img) return '<img src="' + esc(it.img) + '" alt="" draggable="false">';
-    if(GOOD_ART[it.kind] || GOOD_ART[it.id]) return '<span class="shop-good-svg">' + (GOOD_ART[it.kind] || GOOD_ART[it.id]) + '</span>';
     return '<span class="shop-good-emoji">' + (it.emoji || '🎁') + '</span>';
   }
 

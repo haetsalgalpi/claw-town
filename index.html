@@ -58,7 +58,7 @@
 }
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-<link rel="stylesheet" href="css/app.css?v=R4Mitten1" />
+<link rel="stylesheet" href="css/app.css?v=HudRibbon3" />
 <link rel="stylesheet" href="css/myroom.css?v=MineFurniFx1" />
 <link rel="stylesheet" href="css/collections.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/cloud.css?v=VibeToggle1" />
@@ -73,7 +73,7 @@
 <link rel="stylesheet" href="css/encounter.css?v=VoiceEnc1">
 <link rel="stylesheet" href="css/workshop.css?v=MoonAtelier1">
 <link rel="stylesheet" href="css/atelier.css?v=Atelier1">
-<link rel="stylesheet" href="css/renewal-v2.css?v=ShopBuyMulti1">
+<link rel="stylesheet" href="css/renewal-v2.css?v=ShopBuyMulti2">
 <link rel="stylesheet" href="css/garden.css?v=GardenSell1">
 <link rel="stylesheet" href="css/bag.css?v=Bag1">
 <link rel="stylesheet" href="css/mine.css?v=MineFurniFx1">
@@ -277,17 +277,31 @@
       </div>
 
       <aside class="side">
-        <div class="panel hud">
-          <div class="hud-row">
-            <div class="hud-item"><small>코인</small><b id="hudCoin">0</b></div>
-            <div class="hud-item"><small>연속 놓침</small><b id="hudPity">0 / 15</b></div>
-            <div class="hud-item"><small>리필</small><b id="hudRefill">10:00</b></div>
+        <div class="panel hud room-hud" aria-label="뽑기방 상태">
+          <div class="rh-row">
+            <div class="rh-chip rh-coin">
+              <span class="rh-ico" aria-hidden="true"><img src="assets/hud/claw/coin.png" width="128" height="128" alt="" draggable="false"></span>
+              <b id="hudCoin">0</b>
+              <small>코인</small>
+            </div>
+            <div class="rh-chip rh-pity">
+              <span class="rh-ico" aria-hidden="true"><img src="assets/hud/claw/pity.png" width="128" height="128" alt="" draggable="false"></span>
+              <b id="hudPity">0 / 15</b>
+              <small>연속 놓침</small>
+              <span class="pity-meter" aria-hidden="true"><i id="pityFill"></i></span>
+            </div>
+            <div class="rh-chip rh-refill">
+              <span class="rh-ico" aria-hidden="true"><img src="assets/hud/claw/refill.png" width="128" height="128" alt="" draggable="false"></span>
+              <b id="hudRefill">10:00</b>
+              <small>리필</small>
+            </div>
+            <button class="rh-chip rh-ticket" id="btnTicket" type="button" aria-label="초기화 티켓으로 새 판 채우기">
+              <span class="rh-ico" aria-hidden="true"><img src="assets/hud/claw/ticket.png" width="128" height="128" alt="" draggable="false"></span>
+              <b id="ticketCount">0</b>
+              <small>초기화 티켓</small>
+            </button>
           </div>
-          <div class="pity-meter"><i id="pityFill"></i></div>
           <div class="buff-row" id="buffRow"></div>
-          <div class="hud-actions">
-            <button class="mini" id="btnTicket">🎟️ 초기화 티켓 <b id="ticketCount">0</b></button>
-          </div>
         </div>
 
         <div class="panel">
@@ -903,7 +917,7 @@
 <script src="js/i18n-en.js?v=MineShop1"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
-<script src="js/data.js?v=R4Mitten1"></script>
+<script src="js/data.js?v=HudArt1"></script>
 <script src="js/paint-world.js?v=20261212Dock1"></script>
 <script src="js/bubbly-bathhouse.js?v=20261212Pr2224"></script>
 <script src="js/push-machine.js?v=20261212Dock1"></script>
@@ -929,7 +943,7 @@
 <script src="js/myroom-data.js?v=MineShop1"></script>
 <script src="js/furniture-effects.js?v=MineShop1"></script>
 <script src="js/partner-dialogues.js?v=20261221Partner25"></script>
-<script src="js/myroom.js?v=MineShop1"></script>
+<script src="js/myroom.js?v=HudArt1"></script>
 <script src="js/mine-data.js?v=MineFurniFx1"></script>
 <script src="js/mine-link.js?v=Party1"></script>
 <script src="js/sandwich.js?v=Fx29"></script>
