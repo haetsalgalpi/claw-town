@@ -368,20 +368,25 @@ def main():
               ex['costs'] == want, ex['costs'])
         shot(page, '04_workshop_exchange_ceiling_ko_390')
 
-        # 골동품 1성 도안 교환 → 조각 25 차감
+        # 골동품 1성 도안 교환 → 조각 25 차감 (앞선 뽑기 결과로 조각이 늘 수 있어 차감액으로 확인)
+        before_ex = page.evaluate("() => ClawTown.game.state.workshop.stock.piece")
         page.click('#bench [data-ws=exchange][data-id="antique_floor"]')
         page.wait_for_timeout(650)
         clean(page)
         after = page.evaluate("""() => ({ piece: ClawTown.game.state.workshop.stock.piece,
             plan: ClawTown.game.state.workshop.plans.antique_floor || 0 })""")
-        check('B', '골동품 1성 도안 교환 — 조각 25 차감(500→475) · 도안 1장',
-              after['piece'] == 475 and after['plan'] == 1, after)
+        check('B', '골동품 1성 도안 교환 — 조각 25 차감 · 도안 1장',
+              before_ex - after['piece'] == 25 and after['plan'] == 1,
+              {'before': before_ex, 'after': after})
 
         # ---------- C) 마이룸 골동품 가게 ----------
         page.evaluate("() => ClawTown.game.setTheme('light')")
         page.evaluate("() => ClawTown.game.showScreen('myroom')")
-        page.wait_for_timeout(1300)
+        page.wait_for_timeout(900)
         clean(page)
+        page.wait_for_timeout(900)
+        clean(page)   # 오늘의 마을 소식 배너가 닫히는 동안의 반투명 프레임을 피한다
+        page.wait_for_timeout(500)
         room = page.evaluate("""() => {
           const items = [...document.querySelectorAll('#mrStageMain .mr-item')].map(el => {
             const img = el.querySelector('img');
