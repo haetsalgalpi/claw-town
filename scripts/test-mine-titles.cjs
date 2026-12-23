@@ -60,8 +60,8 @@ ok(srcLink.includes("'bestRunRainbow'") && srcLink.includes('bestRunRainbow: m.b
   ok(buf.length > 20000 && buf.length < 400000, f + ' 크기 적정 (' + buf.length + 'B)');
 });
 ok(/TITLE_ICON_VER = '20261223MineTitles'/.test(srcCloud), 'TITLE_ICON_VER 갱신');
-/* 2026-12-23 MineAcc12 에서 mine-link.js · mine.js · i18n-en.js 는 더 새 버스터로 갱신됨 */
-const MINE_TITLE_BUSTER = { 'cloud.js': 'BagSync1', 'hidden-titles.js': 'MineTitles1', 'mine-link.js': 'MineAcc12', 'mine.js': 'MineAcc12', 'i18n-en.js': 'MineAcc12' };
+/* 2026-12-23 MineAcc12 · MineScoreGuide1 에서 cloud.js · mine.js · i18n-en.js 는 더 새 버스터로 갱신됨 */
+const MINE_TITLE_BUSTER = { 'cloud.js': 'MineScoreGuide1', 'hidden-titles.js': 'MineTitles1', 'mine-link.js': 'MineAcc12', 'mine.js': 'MineScoreGuide1', 'i18n-en.js': 'MineScoreGuide1' };
 Object.keys(MINE_TITLE_BUSTER).forEach(f => {
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=' + MINE_TITLE_BUSTER[f]).test(srcIndex), 'index.html 캐시버스터 ' + f);
 });

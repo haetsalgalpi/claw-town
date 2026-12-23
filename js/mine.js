@@ -1943,6 +1943,34 @@
       if(n >= to) clearInterval(timer);
     }, 34);
   }
+  /* 🧮 이번 판 점수 계산 내역 — 항별 실제 기여(깊이 m×2 · 원석×2 · 무지개×20 · 유물×30)를
+     한 줄로 보여 준다. 토파즈 브로치(점수 보너스)가 있으면 배수와 버림 결과까지 덧붙인다.
+     · 0인 항은 숨기고, 모두 0이면 '깊이 0'만 보여 준다.
+     · 마지막 결과는 화면의 '이번 판 점수'(d.score)를 그대로 써서 표시 숫자와 어긋나지 않게 한다. */
+  function paintScoreCalc(d){
+    var el = $('mnSumCalc');
+    if(!el) return;
+    if(!d || d.practice){ el.hidden = true; el.innerHTML = ''; return; }
+    var n = function(v){ return Math.max(0, Math.floor(Number(v) || 0)); };
+    var deep = n(d.deep), ore = n(d.loot), rainbow = n(d.rare), relic = n(d.relic);
+    var parts = [];
+    if(deep) parts.push('<span>' + esc('깊이 ' + deep + 'm×2=' + fmt(deep * 2)) + '</span>');
+    if(ore) parts.push('<span>' + esc('원석 ' + ore + '×2=' + fmt(ore * 2)) + '</span>');
+    if(rainbow) parts.push('<span>' + esc('무지개 ' + rainbow + '×20=' + fmt(rainbow * 20)) + '</span>');
+    if(relic) parts.push('<span>' + esc('유물 ' + relic + '×30=' + fmt(relic * 30)) + '</span>');
+    if(!parts.length) parts.push('<span>' + esc('깊이 0') + '</span>');
+    var base = deep * 2 + ore * 2 + rainbow * 20 + relic * 30;
+    var html = parts.join('<i>+</i>') + '<i>=</i><b>' + fmt(base) + '</b>';
+    var pct = accBonusPct(11);
+    if(pct > 0){
+      var mult = Math.round((1 + pct / 100) * 1000) / 1000;
+      html += '<i>→</i><span>×' + esc(String(mult)) + '</span><i>=</i><b>' +
+        esc(d.score == null ? '…' : fmt(Math.max(0, Math.floor(Number(d.score) || 0)))) + '</b>' +
+        '<small>' + esc('(소수 버림)') + '</small>';
+    }
+    el.hidden = false;
+    el.innerHTML = html;
+  }
   function paintSummary(d){
     var dlg = $('mnSummary');
     if(!dlg || !d) return;
@@ -1990,6 +2018,8 @@
         }
       }
     }
+    /* 🧮 이번 판 점수 계산 내역 (연습 지형은 숨김) */
+    paintScoreCalc(d);
     /* 💎 장신구 보너스 — 이번 판 점수·경험치에 반영된 %를 짧게 보여 준다 (연습 지형·보너스 없음은 숨김) */
     var accNote = $('mnSumAcc');
     if(accNote){
@@ -2303,6 +2333,10 @@
       '<p>원석 블록을 캘 때 깊이에 따라 원석 1개를 더 얻을 수 있어요 — 새싹 광산 0% · 반딧불 동굴 5% · 수정 광산 10% · 잊혀진 유적 15% · 마그마 동굴 22% · 별빛 심연 30%. 다이아몬드 반지·행운의 손 효과와 각각 따로 판정되어, 모두 함께 성공하면 한 블록에서 최대 4개까지 나와요.</p>' +
       '<h3>지역 기믹</h3>' +
       '<p>지역마다 기믹이 나와요 — 못 부수는 바위는 못 캐고, 흐르는 용암은 2턴마다 번지며, 잠긴 보물상자는 열쇠가 필요하고, 거미줄은 다음 유료 채굴을 +1 해요.</p>' +
+      '<h3>점수 계산</h3>' +
+      '<p>점수 = 깊이×2 + 일반 원석×2 + 무지개 원석×20 + 유물×30</p>' +
+      '<p>깊이 1m당 2점 · 일반 원석 2점 · 무지개 원석 20점 · 유물 30점</p>' +
+      '<p>토파즈 브로치 착용 시 최종 점수에 보너스 % 적용 (소수점 버림)</p>' +
       boosts +
       '<h3>블록</h3><ul>' + tiles + '</ul>' +
       '<p>칸 아래 숫자는 그 칸을 캘 때 드는 에너지예요. 노란 테두리는 지금 갈 수 있는 칸!</p>';

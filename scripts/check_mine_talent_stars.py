@@ -339,8 +339,9 @@ with sync_playwright() as pw:
             return [D.statText(1, 0, 4), D.statText(2, 1, 3), D.statText(2, 1, 4),
                     D.statText(8, 0, 4), D.talentParams(8, 0, 4).chargeCut, D.statText(0, 0, 3), D.statText(11, 0, 4)];
           }""") == ['에너지 +7', '+1개 31%', '+1개 35%', '6층 −1 · 아래 6칸', 1, '3×3 무료 채굴 · 보석 +1', '무지개 24%'])
-    check('A10 캐시버스터 — game.js · mine-data.js(MineAcc12) · mine.js · workshop-awaken.js',
-          len(data['scripts']) == 4 and any('mine-data.js?v=MineAcc12' in s for s in data['scripts'])
+    check('A10 캐시버스터 — game.js · mine-data.js(MineScoreGuide1) · mine.js · workshop-awaken.js',
+          len(data['scripts']) == 4 and any('mine-data.js?v=MineScoreGuide1' in s for s in data['scripts'])
+          and any('mine.js?v=MineScoreGuide1' in s for s in data['scripts'])
           and all('?v=' in s for s in data['scripts']), data['scripts'])
     # 실제 인형 성급과 재능 확인 (시드 인형들이 의도한 성급인지)
     tiers = page.evaluate("""() => {

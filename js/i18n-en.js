@@ -4221,4 +4221,18 @@ window.I18N_EN = {
     "점수 +{0}%": "Score +{0}%",
     "최고 단계": "Max level"
   },
+  /* ---------- 🧮 광산 점수 계산 공식 표기 3곳 — 정산 팝업 · 명예의 전당 · 광산 도움말 (2026-12-23 MineScoreGuide1) ---------- */
+  "mineScoreGuide": {
+    "점수 계산": "Score",
+    "점수 = 깊이×2 + 일반 원석×2 + 무지개 원석×20 + 유물×30": "Score = Depth×2 + Ore×2 + Rainbow Ore×20 + Relic×30",
+    "깊이 1m당 2점 · 일반 원석 2점 · 무지개 원석 20점 · 유물 30점": "2 pts per 1 m of depth · 2 per ore · 20 per rainbow ore · 30 per relic",
+    "토파즈 브로치 착용 시 최종 점수에 보너스 % 적용 (소수점 버림)": "Topaz Brooch adds its bonus % to the final score (rounded down)",
+    "점수 = 깊이×2 + 원석×2 + 무지개×20 + 유물×30 (+토파즈)": "Score = Depth×2 + Ore×2 + Rainbow×20 + Relic×30 (+Topaz)",
+    "깊이 {0}m×2={0}": "Depth {0}m×2={0}",
+    "원석 {0}×2={0}": "Ore {0}×2={0}",
+    "무지개 {0}×20={0}": "Rainbow {0}×20={0}",
+    "유물 {0}×30={0}": "Relic {0}×30={0}",
+    "깊이 0": "Depth 0",
+    "(소수 버림)": "(rounded down)"
+  },
 };

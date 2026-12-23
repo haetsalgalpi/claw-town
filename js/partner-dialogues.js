@@ -1,7 +1,7 @@
 /* =========================================================
    partner-dialogues.js — 🧸 나의 단짝 대사
    · 성격 12종 × 25종 = 기본 대사 300종
-   · 인형 159종은 각자 성격 한 가지로 고정 (같은 인형은 언제나 같은 성격)
+   · 인형 173종은 각자 성격 한 가지로 고정 (같은 인형은 언제나 같은 성격)
    · 성격 이름은 이 파일을 포함해 유저가 보는 어디에도 적지 않는다 (숨겨진 수집 요소)
    · 기존 20종은 2026-12-12 시은 님 기획서 원문, 2026-12-21에 성격별 5종씩 추가해 25종
    ========================================================= */
@@ -347,7 +347,7 @@
     ]
   };
 
-  /* 인형 159종 고정 배정 — 같은 인형은 언제나 같은 성격 */
+  /* 인형 173종 고정 배정 — 같은 인형은 언제나 같은 성격 */
   var OF = {
     mainecoon: 'p01',
     ragdoll: 'p01',
@@ -363,6 +363,7 @@
     choco_cake_bear: 'p01',
     xmas_fairy: 'p01',
     wish_rainbow_fairy: 'p01',
+    pini_pink: 'p01',
     cake_bear: 'p02',
     tuxedo: 'p02',
     cactus_bear: 'p02',
@@ -376,6 +377,7 @@
     strawberry_cat: 'p02',
     blueberry_macaron_cat: 'p02',
     aqua_beluga_prince: 'p02',
+    frost_crane: 'p02',
     cheesetabby: 'p03',
     redpanda: 'p03',
     fluffy_squirrel: 'p03',
@@ -389,6 +391,7 @@
     sleeping_baby_dragon: 'p03',
     paint_brush: 'p03',
     aqua_turtle: 'p03',
+    mist_chinchilla: 'p03',
     dwarf_djungarian: 'p04',
     calico_orig: 'p04',
     alpaca_baby: 'p04',
@@ -403,6 +406,7 @@
     paint_scribble: 'p04',
     aqua_octopus: 'p04',
     rainbow_alpaca: 'p04',
+    drizzle_tadpole: 'p04',
     roborovski: 'p05',
     bichon: 'p05',
     thunder_dragon: 'p05',
@@ -416,6 +420,7 @@
     food_egg_sushi_chick: 'p05',
     paint_eraser: 'p05',
     xmas_snow_bunny: 'p05',
+    dew_snail: 'p05',
     golden_sepia_banded: 'p06',
     choux_fish: 'p06',
     redbean_fish: 'p06',
@@ -430,6 +435,7 @@
     food_honey_bear: 'p06',
     food_bubbletea_bear: 'p06',
     custard_pudding_duck: 'p06',
+    gipi_butter: 'p06',
     cloud_sheep: 'p07',
     crescent_cat: 'p07',
     aurora_fox: 'p07',
@@ -443,6 +449,8 @@
     paint_creator: 'p07',
     aqua_pearl: 'p07',
     wish_moon_goldfish: 'p07',
+    maple_koala: 'p07',
+    dew_axolotl: 'p07',
     golden_black_dominant: 'p08',
     tabby_bell_cat: 'p08',
     eggroll_puppy: 'p08',
@@ -456,6 +464,8 @@
     guardian_phoenix: 'p08',
     xmas_santa_bear: 'p08',
     paint_turtle: 'p08',
+    moss_golem: 'p08',
+    sunset_haetae: 'p08',
     abyssinian: 'p09',
     siamese: 'p09',
     ribbon_cat: 'p09',
@@ -469,6 +479,7 @@
     food_royal_tea_rabbit: 'p09',
     paint_origami: 'p09',
     wish_star_queen: 'p09',
+    aurora_reindeer: 'p09',
     rainbow_jelly: 'p10',
     moss_frog: 'p10',
     golden_potato_fairy: 'p10',
@@ -482,6 +493,7 @@
     paint_dragon: 'p10',
     xmas_gift_hamster: 'p10',
     magic_candle_ghost: 'p10',
+    stardust_bat: 'p10',
     fennec: 'p11',
     apprentice_wizard_cat: 'p11',
     broomstick_hamster: 'p11',
@@ -495,6 +507,7 @@
     aqua_starfish: 'p11',
     aqua_whale_shark: 'p11',
     wish_guardian_angel: 'p11',
+    gale_wolf_pup: 'p11',
     capybara_yuzu: 'p12',
     creamsoda_seal: 'p12',
     dream_eater_tapir: 'p12',
@@ -507,7 +520,8 @@
     food_pretzel: 'p12',
     food_croissant_fox: 'p12',
     wish_star_bunny: 'p12',
-    wish_lucky_cat: 'p12'
+    wish_lucky_cat: 'p12',
+    pearl_shell_bunny: 'p12'
   };
 
   var KEYS = ['p01','p02','p03','p04','p05','p06','p07','p08','p09','p10','p11','p12'];

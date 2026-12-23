@@ -164,8 +164,11 @@ const idx = read('index.html');
 ok(idx.includes('id="mnSumAcc"'), 'index.html #mnSumAcc');
 ok(/id="mnAccSum"/.test(idx) === false, '불필요 id 없음');
 CACHE_BUSTER_CHECK: {
-  const files = ['css/mine.css', 'js/i18n-en.js', 'js/mine-score.js', 'js/mine-data.js', 'js/mine-link.js', 'js/workshop-mine.js', 'js/mine.js'];
-  files.forEach(f => ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=MineAcc12').test(idx), '캐시버스터 MineAcc12 ' + f));
+  /* 2026-12-23 MineScoreGuide1 에서 css/mine.css · i18n-en.js · mine-data.js · mine.js 는 더 새 버스터로 갱신됨 */
+  const files = ['css/mine.css', 'js/i18n-en.js', 'js/mine-data.js', 'js/mine.js'];
+  files.forEach(f => ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=MineScoreGuide1').test(idx), '캐시버스터 MineScoreGuide1 ' + f));
+  const still = ['js/mine-score.js', 'js/mine-link.js', 'js/workshop-mine.js'];
+  still.forEach(f => ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=MineAcc12').test(idx), '캐시버스터 MineAcc12 ' + f));
 }
 
 /* ── 6) workshop-mine.js · css/mine.css — 원화 슬롯 + 임시 이모지 fallback ── */

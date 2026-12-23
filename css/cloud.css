@@ -386,6 +386,14 @@ html[data-theme="dark"] .cv-amt{ color:#d8c6ff; }
 .rank-card{ width:min(460px,100%); }
 .rank-logo{ background:linear-gradient(150deg,#fff6d8,#ffe1a8); border-color:#e8c26a; }
 .rank-note{ font-size:10.5px; }
+/* 🧮 광산 점수 탭 전용 — 점수 계산 공식 1줄 (2026-12-23 MineScoreGuide1) */
+.rk-score-formula{
+  margin:8px 0; padding:6px 10px; border-radius:12px;
+  border:1.5px solid color-mix(in srgb, #e8bc60 45%, var(--line));
+  background:color-mix(in srgb, #ffe08a 22%, var(--panel));
+  font:800 10.5px/1.4 system-ui; color:var(--ink); text-align:center;
+  letter-spacing:-.01em; word-break:keep-all; overflow-wrap:anywhere;
+}
 /* 명예의 전당 5탭 — 390px 폰에서도 한 줄에 다 들어가게 */
 .rank-tabs{
   display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px;

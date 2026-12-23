@@ -1678,6 +1678,16 @@ html[data-theme="dark"] .mn-g-next{ color:#d8c6e6; }
 .mn-sum-score-txt small{ font:800 9px/1.15 system-ui; color:#9a8474; }
 .mn-sum-score-txt b{ font:900 13px/1.15 system-ui; color:#6b4a3e; display:inline-flex; align-items:baseline; gap:2px; }
 .mn-sum-score-txt b i{ font-style:normal; font-size:10px; font-weight:800; color:#a98a68; }
+/* 🧮 이번 판 점수 계산 내역 (2026-12-23) — 각 항의 실제 기여와 토파즈 브로치 배수 */
+.mn-sum-calc{
+  margin:4px 12px 0 !important; display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; gap:1px 4px;
+  font:800 9.5px/1.45 system-ui; color:#9a8474; text-align:center;
+}
+.mn-sum-calc[hidden]{ display:none !important; }
+.mn-sum-calc span{ white-space:nowrap; }
+.mn-sum-calc i{ font-style:normal; font-weight:800; color:#c0ab94; }
+.mn-sum-calc b{ font-weight:900; color:#7a5a4c; }
+.mn-sum-calc small{ font-size:9px; font-weight:700; color:#a98a68; white-space:nowrap; }
 /* 💎 장신구 보너스 줄 (2026-12-23) — 경험치(가넷 귀걸이)·점수(토파즈 브로치)가 반영된 % */
 .mn-sum-acc{
   margin:5px 12px 0 !important; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:3px 4px;

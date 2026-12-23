@@ -2711,6 +2711,8 @@
         ico + ' <span>' + t.label + '</span></button>';
     });
     html += '</div>';
+    /* 🧮 광산 점수 탭에서만 — 점수 계산 공식 1줄 안내 (다른 4탭에는 표시하지 않는다) */
+    if (scoreTab) html += '<p class="rk-score-formula">점수 = 깊이×2 + 원석×2 + 무지개×20 + 유물×30 (+토파즈)</p>';
 
     if (curLoading && !curData) {
       html += '<p class="rank-state">순위를 불러오는 중이에요…</p>';

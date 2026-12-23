@@ -7,7 +7,7 @@
 
 | 파일 | 역할 |
 | --- | --- |
-| `js/mine-data.js` | 재능 12종 · 블록 22종(t00~t21) · 지역 6 · 강화 9 · 장신구 12종 · 제작 재료 · 인형 172종의 재능 배정 |
+| `js/mine-data.js` | 재능 12종 · 블록 22종(t00~t21) · 지역 6 · 강화 9 · 장신구 12종 · 제작 재료 · 인형 196종의 재능 배정 |
 | `js/mine-link.js` | `MineLink`(재료·저장) · `MineGear`(장신구 제작·강화·장착) · `MineAccessories`(생활 효과 합산) |
 | `js/mine.js` | 광산 화면 `#screen-mine` — 보드 생성·이동·재능·쉼터·정산 · 풀스크린 컷인 · 타이밍 바 |
 | `js/workshop-mine.js` | 공방 `장신구` 탭 (`#accPanel`) — 제작 / 장착·강화 |
@@ -97,6 +97,39 @@ profile.game.awakening { 인형id: 단계 }   ← ✨ 인형 각성 (0~3각, 표
   지금은 임시 이모지 원화(220×220 RGBA webp)가 들어 있고, 지피 원화가 오면 **같은 파일만 교체**하면 코드 수정 없이 바로 반영됩니다.
   파일이 없거나 로드에 실패하면 공방 장신구 화면이 `def.emoji` 배지로 대신 보여 주고 깨진 img 는 남지 않습니다(`workshop-mine.js` `accArtHTML`).
 - 검수: `node scripts/test-mine-acc-10-11.cjs` · `python3 work/mine-acc12-deploy/local_mine_acc12_test.py`.
+
+### 점수 계산 공식 표기 3곳 (2026-12-23 MineScoreGuide1)
+
+점수 = **깊이×2 + 일반 원석×2 + 무지개 원석×20 + 유물×30** · 토파즈 브로치를 착용하면 최종 점수에 보너스 % 적용(소수점 버림). 공식·DB는 변경 없음(프론트 표기만).
+
+- **정산 팝업** `#mnSumCalc` — '이번 판 점수' 아래 한 줄: `깊이 100m×2=200 + 원석 10×2=20 + 무지개 2×20=40 + 유물 1×30=30 = 290 → ×1.12 = 324 (소수 버림)`.
+  0인 항은 숨기고, 모드 0이면 `깊이 0`만 보여 줍니다. 마지막 숫자는 화면의 '이번 판 점수'(`d.score`)를 그대로 씁니다. 연습 지형은 숨김.
+- **명예의 전당 `광산 점수` 탭** `.rk-score-formula` — 탭 아래 1줄 `점수 = 깊이×2 + 원석×2 + 무지개×20 + 유물×30 (+토파즈)` (다른 4탭에서는 보이지 않음).
+- **광산 도움말(`재능 · 블록 보기`)** — `점수 계산` 섹션 1블록(공식 · 항별 점수 · 토파즈 보너스 소수점 버림).
+- EN: `Score = Depth×2 + Ore×2 + Rainbow×20 + Relic×30 (+Topaz)` · `Depth 100m×2=200` 등 (`js/i18n-en.js` `mineScoreGuide`).
+- 검수: `node scripts/test-mine-score-guide.cjs` · `python3 work/mine-score-guide-deploy/local_mine_score_guide_test.py`.
+
+### a3 신규 12종 재능 · 단짝 성격 매핑 (2026-12-23)
+
+`js/mine-data.js` `TALENT_OF` 에 12종 명시(196종 · 기존 184종 무변경) — 4성(시크릿)이 비어 있던 재능 9·6을 1:1로 채워 4성 12개 재능이 모두 1종 이상입니다.
+`js/partner-dialogues.js` `OF` 에도 12종 + 기념 2종(`pini_pink`·`gipi_butter`)을 명시(173종 · 기존 159종 무변경) — 성격별 14~15종으로 분산.
+
+| 인형 | 성급 | 재능 | 단짝 성격 |
+| --- | --- | --- | --- |
+| 극광 순록 `aurora_reindeer` | 4성 | 9 보물 사냥꾼 | `p09` |
+| 노을 해태 `sunset_haetae` | 4성 | 6 불굴의 용사 | `p08` |
+| 가랑비 올챙이 `drizzle_tadpole` | 1성 | 4 신출귀몰 | `p04` |
+| 이슬방울 달팽이 `dew_snail` | 1성 | 1 치유의 천사 | `p05` |
+| 이슬 우파루파 `dew_axolotl` | 1성 | 2 행운의 손 | `p07` |
+| 단풍잎 코알라 `maple_koala` | 2성 | 8 천재 전략가 | `p07` |
+| 서리꽃 두루미 `frost_crane` | 2성 | 5 시간 여행자 | `p02` |
+| 안개 친칠라 `mist_chinchilla` | 2성 | 7 수호천사 | `p03` |
+| 이끼 정령 골렘 `moss_golem` | 2성 | 0 파괴의 화신 | `p08` |
+| 돌풍 아기 늑대 `gale_wolf_pup` | 3성 | 3 기적의 주인공 | `p11` |
+| 진주 조개토끼 `pearl_shell_bunny` | 3성 | 10 연금술사 | `p12` |
+| 별가루 박쥐 `stardust_bat` | 3성 | 11 별을 읽는 자 | `p10` |
+| 연분홍 피니 `pini_pink` | 4성 기념 | (제외) | `p01` |
+| 버터노랑 지피 `gipi_butter` | 4성 기념 | (제외) | `p06` |
 
 ### 중복 착용 감쇠 (2026-12-20)
 
