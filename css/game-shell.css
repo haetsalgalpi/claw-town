@@ -1,15 +1,38 @@
 html, body { height:100%; overflow:hidden; }
-body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; height:100vh; height:100dvh; margin:0; padding:0; }
+body { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto; min-height:0; height:100vh; height:100dvh; margin:0; padding:0; }
 .game-hud { display:flex; align-items:center; gap:6px; padding:calc(5px + env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) 5px max(9px,env(safe-area-inset-left)); background:linear-gradient(#fffaf0,#f9e9da); color:#5e404b; border-bottom:2px solid #ceaba6; z-index:2; }
 .game-hud .prof-btn { margin:0 auto 0 0; min-width:0; max-width:45%; flex-shrink:1; color:#604857; }
 .game-hud .prof-txt { min-width:0; }
 .game-hud .prof-txt>* { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* 🎖️ 상단 HUD 프로필 캡슐 안 레벨 표시 (2026-12-23 LevelHudMove)
+   닉네임 캡슐 하나에 [아이콘] 햇빛 Lv.32 73% + 얇은 핑크 진행바.
+   · 넓을 때: 윗줄 이름·레벨·%, 아랫줄 진행바 (한 줄에 다 들어감)
+   · 340px 이하: 윗줄 이름·레벨, 아랫줄 진행바·% — 이름만 말줄임, 레벨·%는 절대 잘리지 않음 */
+.game-hud .prof-btn { overflow:hidden; }
+.game-hud .prof-btn:not(.is-guest) { flex:0 1 auto; width:min(42vw, 170px); }
+.game-hud .prof-txt { flex:1 1 auto; min-width:0; max-width:100%; }
+.game-hud .lv-strip {
+  display:grid; width:100%; min-width:0; align-items:center;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  grid-template-areas:"name lv pct" "bar bar bar";
+  column-gap:4px; row-gap:3px;
+}
+.game-hud .lv-strip #profileName { grid-area:name; min-width:0; max-width:100%; }
+.game-hud .prof-lv { grid-area:lv; font:900 10px/1 system-ui; color:#b84a7c; letter-spacing:-.01em; white-space:nowrap; }
+.game-hud .prof-pct { grid-area:pct; font:900 10px/1 system-ui; color:#8a5a74; letter-spacing:-.01em; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.game-hud .lv-strip .lv-bar { grid-area:bar; width:100%; min-width:0; height:5px; border:0; background:#f6dbe6; box-shadow:inset 0 0 0 1px #e7c4d3; }
+.game-hud .lv-strip .lv-bar i { background:linear-gradient(90deg,#ffb2cf,#ff7fa8 55%,#f26b9a); transition:width .45s ease; }
+.game-hud .prof-btn.is-guest .lv-strip { grid-template-columns:minmax(0,auto); grid-template-areas:"name"; }
+.game-hud .prof-btn.is-guest .prof-lv,
+.game-hud .prof-btn.is-guest .prof-pct,
+.game-hud .prof-btn.is-guest .lv-strip .lv-bar { display:none; }
 .game-hud .wallet { display:flex; gap:4px; margin:0; flex:none; }
 .game-hud .chip { background:#fff9ec; padding:4px 6px; gap:3px; border:1px solid #d8baa8; }
 .game-hud .chip b { color:#664b4d; }
 .game-icon { width:1.5rem; height:1.5rem; flex:none; vertical-align:middle; }
 .game-hud .chip .game-icon { width:17px; height:17px; }
 .game-hud>button:not(.prof-btn), .game-sheet header button { border:1px solid #d7b5ab; border-radius:50%; background:#fff9f0; color:#6b4d5b; width:36px; height:36px; padding:5px; }
+.game-hud>button:not(.prof-btn) { flex:none; }
 #btnBgm[aria-pressed=false] svg { opacity:.5; }
 #app { position:relative; width:100%; min-width:0; max-width:none; min-height:0; margin:0; padding:0; overflow:hidden; }
 #app>.screen.active { width:100%; height:100%; overflow:auto; max-width:1120px; margin:auto; padding:12px max(12px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); }
@@ -106,6 +129,14 @@ body { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; h
  .game-hud .prof-btn { padding:2px; }
  .game-hud .prof-ico { width:28px; height:28px; }
  .game-hud>button:not(.prof-btn) { width:30px; height:32px; padding:3px; }
+}
+@media(max-width:340px){
+ .game-hud { gap:2px; }
+ .game-hud .prof-btn { gap:4px; }
+ .game-hud .prof-ico { width:24px; height:24px; }
+ .game-hud .lv-strip { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"name lv" "bar pct"; column-gap:3px; row-gap:2px; }
+ .game-hud .lv-strip #profileName { font-size:12px; }
+ .game-hud .prof-lv, .game-hud .prof-pct { font-size:9.5px; }
 }
 @media(prefers-reduced-motion:reduce){ .map-pin span { transition:none; } }
 

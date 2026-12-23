@@ -2252,7 +2252,13 @@
   }
 
   /* ---------- 🏆 랭킹 ---------- */
-  var rankModal = null, rankBody = null, rankTab = 'mine', rankData = null, rankLoading = false;
+  var rankModal = null, rankBody = null, rankTab = 'mine';
+  /* 탭별 데이터 분리 — mine(광산 주간 점수)과 나머지 4탭(get_rankings)이 서로 덮어쓰지 않게.
+     · scoreRankData   : get_mine_weekly_ranking 결과 { ok, mine:[...], me, preseason }
+     · generalRankData : get_rankings 결과 { ok, dex, awaken, coins, likes, me, ... } (4탭 공용)
+     · rankLoading     : 탭 묶음별 로딩 여부 */
+  var scoreRankData = null, generalRankData = null;
+  var rankLoading = { mine:false, general:false };
 
   var visit = null, visitRequest = 0, ownLikesRequest = 0;
 
@@ -2424,8 +2430,11 @@
      기존 깊이(m) 랭킹은 내리고 점수제 랭킹으로 교체한다. 서버가 클로타운시장을 빼고 내려주며
      여기서도 한 번 더 거른다. week_key 는 프리시즌 누적('preseason'). */
   function loadScoreRanking(){
+    if (rankLoading.mine) { renderRankings(); return; }
+    rankLoading.mine = true;
+    renderRankings();
     rpcRaw('get_mine_weekly_ranking', { p_limit: 100 }).then(function(res){
-      rankLoading = false;
+      rankLoading.mine = false;
       if (res && res.ok && Array.isArray(res.data)) {
         var rows = res.data.filter(function(r){ return r && r.nickname && normNick(r.nickname) !== '클로타운시장'; })
           .map(function(r){
@@ -2435,30 +2444,40 @@
           });
         var mineRow = null;
         if (me) { for (var i = 0; i < rows.length; i++) if (normNick(rows[i].nickname) === normNick(me.nickname)) { mineRow = rows[i]; break; } }
-        rankData = { ok:true, mine: rows, me: mineRow, preseason: rows.length ? rows[0].week_key === 'preseason' : true };
+        scoreRankData = { ok:true, mine: rows, me: mineRow, preseason: rows.length ? rows[0].week_key === 'preseason' : true };
       } else {
-        rankData = { ok:false, error:(res && res.error) || '순위를 불러오지 못했어요' };
+        scoreRankData = { ok:false, error:(res && res.error) || '순위를 불러오지 못했어요' };
       }
       renderRankings();
     });
   }
-  function loadRankings(){
-    if (!sb) {
-      rankData = { ok:false, error:'지금은 서버에 연결할 수 없어요' };
-      renderRankings();
-      return;
-    }
-    rankLoading = true;
+  /* 나머지 4탭(도감·각성·코인·좋아요) — get_rankings 한 번이면 네 목록과 내 순위가 모두 온다 */
+  function loadGeneralRankings(kind){
+    if (rankLoading.general) { renderRankings(); return; }
+    rankLoading.general = true;
     renderRankings();
-    if (rankTab === 'mine') { loadScoreRanking(); return; }
-    var params = { p_kind: rankTab };
+    var params = { p_kind: kind || rankTab };
     if (me) { params.p_player_id = me.id; params.p_secret = me.token; }
     rpc('get_rankings', params).then(function(r){
-      rankLoading = false;
-      rankData = r || { ok:false, error:'응답이 비어 있어요' };
+      rankLoading.general = false;
+      generalRankData = (r && typeof r === 'object') ? r : { ok:false, error:'응답이 비어 있어요' };
+      if (!generalRankData.ok && !generalRankData.error) generalRankData.error = '순위를 불러오지 못했어요';
       renderRankings();
     });
   }
+  function loadRankings(kind){
+    kind = kind || rankTab;
+    if (!sb) {
+      if (kind === 'mine') scoreRankData = { ok:false, error:'지금은 서버에 연결할 수 없어요' };
+      else generalRankData = { ok:false, error:'지금은 서버에 연결할 수 없어요' };
+      renderRankings();
+      return;
+    }
+    if (kind === 'mine') { loadScoreRanking(); return; }
+    loadGeneralRankings(kind);
+  }
+  function rankDataFor(kind){ return kind === 'mine' ? scoreRankData : generalRankData; }
+  function rankLoadingFor(kind){ return kind === 'mine' ? !!rankLoading.mine : !!rankLoading.general; }
   /* 명예의 전당 탭 5종 — 🏆 광산 점수(프리시즌) · 📖 인형 도감 · ✨ 인형 각성 · 🪙 보유 코인 · 💖 좋아요
      나머지 4탭은 서버 get_rankings 의 목록 키와 단위를 맞춘다 */
   var RANK_TABS = [
@@ -2524,7 +2543,7 @@
     return en ? 'Secrets ' + fmtNum(r.secret_count) : '시크릿 ' + fmtNum(r.secret_count) + '종';
   }
   function rankRow(r, kind){
-    var mine = !!(me && rankData && rankData.me && rankData.me.nickname === r.nickname);
+    var mine = !!(me && generalRankData && generalRankData.me && generalRankData.me.nickname === r.nickname);
     var info = rankTabInfo(kind);
     var rank = likeCount(r.rank);
     var score = '<b>' + fmtNum(r[info.key]) + '</b><small>' + info.unit + '</small>';
@@ -2540,6 +2559,8 @@
     if (!rankBody) return;
     var tabInfo = rankTabInfo(rankTab);
     var scoreTab = rankTab === 'mine';
+    var curData = rankDataFor(rankTab);
+    var curLoading = rankLoadingFor(rankTab);
     var html = '<div class="cloud-head rank-head">' +
       '<div class="cloud-logo rank-logo" aria-hidden="true">🏆</div>' +
       '<h2>명예의 전당</h2>' +
@@ -2560,13 +2581,13 @@
     });
     html += '</div>';
 
-    if (rankLoading && !rankData) {
+    if (curLoading && !curData) {
       html += '<p class="rank-state">순위를 불러오는 중이에요…</p>';
-    } else if (!rankData || !rankData.ok) {
-      html += '<p class="rank-state">' + esc((rankData && rankData.error) || '순위를 불러오지 못했어요') +
+    } else if (!curData || !curData.ok) {
+      html += '<p class="rank-state">' + esc((curData && curData.error) || '순위를 불러오지 못했어요') +
         '</p><button type="button" class="cloud-ghost rank-retry" data-rank="retry">다시 불러오기</button>';
     } else {
-      var source = rankData[rankTab];
+      var source = curData[rankTab];
       var list = Array.isArray(source) ? source : [];
       if (rankTab === 'likes') list = list.filter(function(row){ return row.nickname !== '클로타운 시장'; }).slice(0,20);
       if (!list.length) {
@@ -2588,8 +2609,8 @@
       }
       html += '<div class="rk-me-wrap">';
       if (scoreTab) {
-        if (rankData.me) {
-          var sm = rankData.me;
+        if (curData.me) {
+          var sm = curData.me;
           html += '<div class="rk-me"><span class="rk-me-label">내 순위</span>' +
             '<b class="rk-me-rank">' + (isEn() ? '#' + sm.rank : sm.rank + '위') + '</b>' +
             '<span class="rk-me-score"><b>' + fmtNum(sm.best_score) + '</b>' + (isEn() ? 'pts' : '점') + '</span></div>';
@@ -2600,8 +2621,8 @@
           html += '<button type="button" class="rk-me rk-login" data-rank="login">' +
             '<span class="rk-me-label">내 순위</span><span class="rk-me-score">로그인하면 내 순위도 볼 수 있어요 ›</span></button>';
         }
-      } else if (rankData.me) {
-        var m = rankData.me;
+      } else if (curData.me) {
+        var m = curData.me;
         var myRank = m.nickname === '클로타운 시장' ? 0 : likeCount(m[tabInfo.rankKey]);
         html += '<div class="rk-me"><span class="rk-me-label">내 순위</span>' +
           '<b class="rk-me-rank">' + (myRank ? myRank + '위' : '순위 없음') + '</b>' +
@@ -2620,8 +2641,14 @@
     rankBody.innerHTML = html;
     rankBody.querySelectorAll('[data-rtab]').forEach(function(btn){
       btn.addEventListener('click', function(){
-        rankTab = btn.getAttribute('data-rtab');
-        renderRankings();
+        var nextTab = btn.getAttribute('data-rtab');
+        if (!nextTab || nextTab === rankTab) return;
+        rankTab = nextTab;
+        /* 해당 탭 데이터가 아직 없으면(또는 이전에 실패했으면) 그 묶음을 자동으로 불러온다 */
+        var loaded = rankTab === 'mine' ? !!(scoreRankData && scoreRankData.ok)
+                                        : !!(generalRankData && generalRankData.ok);
+        if (loaded) renderRankings();
+        else loadRankings(rankTab);
       });
     });
     rankBody.querySelectorAll('[data-visit]').forEach(function(btn){

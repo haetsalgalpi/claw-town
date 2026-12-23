@@ -537,41 +537,26 @@ html[data-theme="dark"] .rk-badge{ background:rgba(255,255,255,.1); border-color
 .art-medal .art-fb{ font-size:19px; }
 .rk-tab-trophy .art-fb{ font-size:12px; }
 
-/* 마이룸 홈 — '마이룸' 이름표·눈 버튼 아래 레벨 스트립 */
-body[data-screen="myroom"] .lv-strip{
-  position:absolute; z-index:1; left:max(14px,env(safe-area-inset-left));
-  top:calc(65px + env(safe-area-inset-top) + 40px + 9px + 44px + 8px);
-  display:flex; align-items:center; gap:7px; max-width:min(68vw, 240px);
-  padding:4px 10px 5px 8px; border:2px solid #fff9; border-radius:18px;
-  background:#fffaedd8; color:#664b53; box-shadow:0 2px 5px #66434030;
-}
-@media (max-width:600px){
-  body[data-screen="myroom"]:has(#mrRoomIntro:not([hidden])) .lv-strip{
-    top:calc(65px + env(safe-area-inset-top) + 40px + 5px + 26px + 9px + 44px + 8px);
-  }
-}
-.room-view .lv-strip{ display:none; }
-.lv-badge{ flex:none; display:grid; place-items:center; }
-.lv-info{ min-width:0; flex:1 1 auto; display:flex; flex-direction:column; gap:3px; }
-.lv-line{ display:flex; align-items:baseline; gap:5px; min-width:0; }
-.lv-lv{ font:900 14px/1.1 system-ui; color:#6d4560; letter-spacing:-.02em; }
-.lv-xp{ font:800 9.5px/1.15 system-ui; color:#8b6a5e; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.lv-strip.is-guest .lv-xp{ font-weight:700; color:#9a8076; }
+/* 🎖️ 레벨 스트립 — 2026-12-23 LevelHudMove: 마이룸 왼쪽 벽에서 상단 HUD
+   닉네임 캡슐(#btnProfile) 안으로 통합. 캡슐 배치는 css/game-shell.css. */
 .lv-bar{ display:block; width:100%; height:8px; border-radius:999px; background:#eadbcb; border:1px solid #dcc5b0; overflow:hidden; }
 .lv-bar i{ display:block; height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,#ffb2cf,#ff7fa8 55%,#f26b9a); transition:width .45s ease; }
 
-/* 내 정보 모달 — 레벨 카드 */
+/* 내 정보 모달 — 레벨 카드 (XP 숫자가 길어도 박스 밖으로 넘치지 않게 줄바꿈·말줄임·min-width:0) */
 .lv-card{
   display:flex; align-items:center; gap:10px; margin:0 0 10px; padding:10px 12px; border-radius:16px;
-  border:1.5px solid var(--line); color:var(--ink);
+  border:1.5px solid var(--line); color:var(--ink); min-width:0; max-width:100%; overflow:hidden;
   background:linear-gradient(135deg, color-mix(in srgb, #ffd98a 26%, var(--panel)), color-mix(in srgb, #ffb6cf 18%, var(--panel)));
 }
 .lv-card-badge{ flex:none; display:grid; place-items:center; }
 .lv-card-info{ min-width:0; flex:1 1 auto; display:flex; flex-direction:column; gap:4px; }
-.lv-card-head{ display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
-.lv-card-lv{ font:900 17px/1.1 system-ui; color:var(--ink); }
-.lv-card-xp{ font:800 11px/1.2 system-ui; color:var(--ink); opacity:.82; }
-.lv-card-sub{ font:700 10px/1.2 system-ui; color:var(--dim); }
+.lv-card-head{ display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; min-width:0; }
+.lv-card-lv{ font:900 17px/1.1 system-ui; color:var(--ink); white-space:nowrap; }
+.lv-card-xp{ font:800 11px/1.2 system-ui; color:var(--ink); opacity:.82; min-width:0; max-width:100%;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
+.lv-card-foot{ display:flex; align-items:baseline; justify-content:space-between; gap:6px; flex-wrap:wrap; min-width:0; }
+.lv-card-sub{ font:700 10px/1.25 system-ui; color:var(--dim); min-width:0; overflow-wrap:anywhere; }
+.lv-card-pct{ font:900 11px/1.2 system-ui; color:#c04a78; white-space:nowrap; margin-left:auto; font-variant-numeric:tabular-nums; }
 .lv-card .lv-bar{ background:color-mix(in srgb, var(--ink) 12%, var(--panel)); border-color:var(--line); }
 
 /* 명예의 전당 — 광산 점수(프리시즌) 행 · 메달 슬롯 */

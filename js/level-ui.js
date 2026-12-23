@@ -5,7 +5,10 @@
    · 서버 정본: public.player_progress · public.xp_ledger
        claim_retroactive_xp  — 첫 호출에만 도감 확정 수집 소급 XP를 1회 지급하고
                                이미 소급했으면 현재 XP를 그대로 돌려준다(중복 지급 없음 · 0XP 정상값).
-   · 화면: 마이룸 홈 레벨 스트립(#levelStrip) · 내 정보 모달 레벨 카드(#lvCard)
+   · 화면: 상단 HUD 닉네임 캡슐 안 레벨(#levelStrip: 이름 옆 Lv.N·%, 아래 핑크 진행바)
+          · 내 정보 모달 레벨 카드(#lvCard: 상세 XP 수치)
+   · 2026-12-23 LevelHudMove: 마이룸 왼쪽 벽 레벨 스트립을 상단 닉네임 캡슐 하나로 통합.
+     캡슐에는 Lv.N + 진행률(%) + 미니 XP 바만, 5,730 / 5,878 XP 상세는 프로필 카드에서.
    · 알바 성과 XP: 시작 start_parttime_session → 완료 정산 시 save_player(pushSave) 선저장
                    → settle_parttime_xp. 실패해도 알바·광산 본 흐름은 막지 않는다.
    · 광산 점수: mine.js 가 start_mine_run · submit_mine_run 을 직접 호출하고,
@@ -105,43 +108,52 @@
     }
     if (state.xp == null) return null;
     var i = L.levelOf(state.xp);
-    i.pct = i.maxed ? 100 : Math.max(0, Math.min(100, Math.round(i.intoLevel / (i.span || 1) * 100)));
+    i.pct = i.maxed ? 100 : Math.max(0, Math.min(100, Math.floor(i.intoLevel / (i.span || 1) * 100)));
     i.guest = false; i.estimated = !state.synced;
     return i;
   }
   function nextTotal(i){ return i.maxed ? L.CUMULATIVE[L.MAX_LEVEL] : L.CUMULATIVE[Math.min(L.MAX_LEVEL, i.level + 1)]; }
 
   function stripPaint(){
+    var btn = document.getElementById('btnProfile');
     var strip = document.getElementById('levelStrip');
-    if (!strip) return;
-    var badge = document.getElementById('levelBadgeSlot');
-    if (badge) badge.innerHTML = Art() ? Art().slot('levelBadge', { w: 36, h: 36 }) : '';
-    var i = info();
     var lv = document.getElementById('levelLabel');
-    var tx = document.getElementById('levelXpText');
+    var pct = document.getElementById('levelPct');
     var bar = document.getElementById('levelBar');
     var fill = document.getElementById('levelFill');
-    if (!lv || !tx || !bar || !fill) return;
+    if (!strip || !lv || !pct || !bar || !fill) return;
+    var i = info();
+    var guest = !i || !!i.guest;
+    if (btn) btn.classList.toggle('is-guest', guest);
+    strip.classList.toggle('is-guest', guest);
     if (!i) {
       strip.classList.add('is-loading');
-      strip.classList.remove('is-guest');
       lv.textContent = 'Lv.–';
-      tx.textContent = isEn() ? 'Loading XP…' : '경험치 불러오는 중…';
+      pct.textContent = '–';
       bar.setAttribute('aria-valuenow', '0');
+      bar.setAttribute('aria-valuetext', isEn() ? 'Loading XP' : '경험치 불러오는 중');
       fill.style.width = '0%';
       return;
     }
     strip.classList.remove('is-loading');
-    strip.classList.toggle('is-guest', !!i.guest);
+    if (i.guest) {
+      lv.textContent = 'Lv.1';
+      pct.textContent = '0%';
+      bar.setAttribute('aria-valuenow', '0');
+      bar.removeAttribute('aria-valuetext');
+      fill.style.width = '0%';
+      return;
+    }
+    var p = Math.max(0, Math.min(100, Math.floor(i.pct || 0)));
+    var detail = i.maxed
+      ? (fmtXp(state.xp) + ' XP · ' + (isEn() ? 'MAX' : '만렙'))
+      : (fmtXp(state.xp) + ' / ' + fmt(nextTotal(i)) + ' XP');
     lv.textContent = 'Lv.' + i.level;
-    if (i.guest) tx.textContent = isEn() ? 'Log in to earn XP' : '로그인하고 경험치를 모아요';
-    else if (i.maxed) tx.textContent = fmtXp(state.xp) + ' XP · ' + (isEn() ? 'MAX' : '만렙');
-    else tx.textContent = fmtXp(state.xp) + ' / ' + fmt(nextTotal(i)) + ' XP';
-    fill.style.width = (i.pct || 0) + '%';
-    bar.setAttribute('aria-valuenow', String(i.pct || 0));
-    bar.setAttribute('aria-valuetext', isEn()
-      ? ('Level ' + i.level + ', ' + fmtXp(state.xp) + ' XP')
-      : ('레벨 ' + i.level + ', ' + fmtXp(state.xp) + ' XP'));
+    pct.textContent = p + '%';
+    fill.style.width = p + '%';
+    bar.setAttribute('aria-valuenow', String(p));
+    bar.setAttribute('aria-valuetext',
+      (isEn() ? ('Level ' + i.level) : ('레벨 ' + i.level)) + ', ' + p + '% · ' + detail);
   }
 
   /* 내 정보 모달 안 레벨 카드 */
@@ -155,17 +167,20 @@
         '<span class="lv-bar"><i style="width:0%"></i></span></div>';
     }
     var maxed = !!i.maxed;
-    var line = maxed
-      ? (fmtXp(state.xp) + ' XP · ' + (isEn() ? 'Max level reached!' : '최고 레벨 달성!'))
-      : (fmtXp(state.xp) + ' / ' + fmt(nextTotal(i)) + ' XP');
-    var sub = maxed ? '' : (isEn()
-      ? (fmt(Math.ceil(i.needForNext)) + ' XP to Lv.' + (i.level + 1))
-      : ('다음 레벨까지 ' + fmt(Math.ceil(i.needForNext)) + ' XP'));
+    var pct = Math.max(0, Math.min(100, Math.floor(i.pct || 0)));
+    var line = fmtXp(state.xp) + ' / ' + fmt(nextTotal(i)) + ' XP';
+    var sub = maxed
+      ? (isEn() ? 'Max level reached!' : '최고 레벨 달성!')
+      : (isEn()
+        ? (fmt(Math.ceil(i.needForNext)) + ' XP to Lv.' + (i.level + 1))
+        : ('다음 레벨까지 ' + fmt(Math.ceil(i.needForNext)) + ' XP'));
     return '<span class="lv-card-badge">' + badge + '</span>' +
       '<div class="lv-card-info">' +
-        '<div class="lv-card-head"><b class="lv-card-lv">Lv.' + i.level + '</b><span class="lv-card-xp">' + line + '</span></div>' +
-        '<span class="lv-bar"><i style="width:' + (i.pct || 0) + '%"></i></span>' +
-        (sub ? '<small class="lv-card-sub">' + sub + '</small>' : '') +
+        '<div class="lv-card-head"><b class="lv-card-lv">Lv.' + i.level + '</b>' +
+          '<span class="lv-card-xp">' + line + '</span></div>' +
+        '<span class="lv-bar"><i style="width:' + pct + '%"></i></span>' +
+        '<div class="lv-card-foot"><small class="lv-card-sub">' + sub + '</small>' +
+          '<span class="lv-card-pct">' + pct + '%</span></div>' +
       '</div>';
   }
   function cardHTML(){ return '<div class="lv-card" id="lvCard" role="group" aria-label="레벨과 경험치">' + cardInner() + '</div>'; }
