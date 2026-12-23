@@ -520,6 +520,13 @@
     if (saveTimer) return;
     saveTimer = setTimeout(function(){ saveTimer = null; pushSave(); }, 5000);
   }
+  /* 서버 저장이 지금 ‘가만한’ 상태인지 — 레벨 소급(claim_retroactive_xp)처럼
+     서버의 최신 기록을 읽어야 하는 RPC 앞에서 쓴다.
+     가입·빈 계정 첫 로그인처럼 이 기기 기록을 먼저 올려야 하는 중에 소급이 돌면
+     서버 found 가 비어 0XP 로 1회 소급이 소모될 수 있다. */
+  function saveIdle(){
+    return !!(me && saveAllowed() && !pushInFlight && !pendingSave && !saveTimer && !pushQueued);
+  }
   /* ---------- 우편 보상 누계 기준(mailbox) ----------
      이 버그가 있던 버전은 세이브에 mailbox 키를 빼고 저장했다. 그런 기기는 새로고침 뒤
      누계를 잃은 채로 저장해 같은 보상을 반복해서 받는다. 누계가 없는 기기는 저장 전에
@@ -1094,10 +1101,11 @@
       setLocalOwner(me.id);  /* 이 기기 세이브는 이제 이 계정 것이다 */
       saveSyncBase(me, r.player.state || st, me.save_seq);
       setDirty(false);
+      /* P0 이후 서버 가입 상태는 {} — 이 기기의 게임 기록을 먼저 올리고(save_player) 그 뒤에 알린다.
+         레벨 소급 claim_retroactive_xp 가 서버의 found 를 보도록 saveIdle() 게이트와 함께 동작한다. */
+      var signupPush = pushSave();
       window.ResidentTour.start(st.game.residentTour);
-      /* P0 이후 서버 가입 상태는 {} — 이 기기의 게임 기록을 먼저 올린 뒤에 알린다
-         (레벨 소급 claim_retroactive_xp 가 서버의 found 를 보도록) */
-      return pushSave().then(function(){
+      return signupPush.then(function(){
         emit();
         return { ok:true, player: r.player };
       });
@@ -2733,6 +2741,7 @@
     visitMyRoom: function(nickname, opts){ showRoom(nickname, opts); },
     isMayor: isMayor,
     rpc: rpc, rpcRaw: rpcRaw,
+    saveIdle: saveIdle,
     applyPlayer: applyPlayer,
     titleById: titleById,
     saveSoon: saveSoon, pushSave: pushSave,

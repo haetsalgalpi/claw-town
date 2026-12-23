@@ -17,7 +17,8 @@
   var L = window.ClawLevel;
   var CACHE_PREFIX = 'levelProgress:';   /* 계정별 마지막 XP 캐시(오프라인 표시용) */
   var RETRY_GAP = 20000;                  /* 서버 실패 뒤 자동 재시도 간격 */
-  var state = { accountId: null, xp: null, synced: false, syncing: null, lastTry: 0 };
+  var state = { accountId: null, xp: null, synced: false, syncing: null, lastTry: 0, retryTimer: 0 };
+  var IDLE_WAIT = 600;                    /* 서버 저장이 끝나기를 기다렸다 다시 시도하는 간격 */
 
   function cloud(){ try { return window.ClawCloud || null; } catch (e) { return null; } }
   function account(){ var c = cloud(); return (c && c.account) ? c.account : null; }
@@ -56,6 +57,16 @@
       state.accountId = acc.id; state.xp = cacheGet(acc.id); state.synced = false; state.syncing = null;
     }
     if (state.syncing) return state.syncing;
+    /* ✅ 이 기기 기록을 올리는 중(save_player 진행·대기)이면 소급을 미룬다 — 서버 found 가 비어 있는
+       순간에 claim 하면 0XP 로 1회 소급이 소모된다. 저장이 가만해지면 다시 부른다. */
+    if (c.saveIdle && !c.saveIdle() && (state.idleTries || 0) < 12) {
+      state.idleTries = (state.idleTries || 0) + 1;
+      if (!state.retryTimer) {
+        state.retryTimer = setTimeout(function(){ state.retryTimer = 0; sync(); }, IDLE_WAIT);
+      }
+      return Promise.resolve(state.xp);
+    }
+    state.idleTries = 0;
     state.lastTry = Date.now();
     var id = acc.id;
     state.syncing = c.rpcRaw('claim_retroactive_xp', { p_player_id: acc.id, p_token: acc.token }).then(function(r){
@@ -82,6 +93,7 @@
       state.accountId = acc.id; state.xp = cacheGet(acc.id); state.synced = false; state.syncing = null; state.lastTry = 0;
     }
     if (state.syncing || state.synced) return;
+    if (state.retryTimer) return;                    /* 저장 완료를 기다리는 중 */
     if (Date.now() - state.lastTry < RETRY_GAP) return;
     sync();
   }
