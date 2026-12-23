@@ -1459,6 +1459,8 @@
       S.milestonePaid = milestoneDue();
       if(S.milestonePaid) b.first25 = true;
       b.best = Math.max(S.record, b.best || 0);
+      /* ⛏️ 한 판 무지개 원석 최고 기록 — 히든 칭호 '무지개 원석 사냥꾼'(한 판 10개) 판정용 */
+      b.bestRunRainbow = Math.max(Number(b.bestRunRainbow) || 0, S.rare);
       b.stock[3] += S.loot;
       b.stock[4] += S.rare + (S.milestonePaid ? 1 : 0);
       b.relic = (b.relic || 0) + S.relic;

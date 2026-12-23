@@ -542,3 +542,31 @@ if(luck && luck.extra && roll(i, j, 91) < luck.extra){ gain += 1; out.luck = tru
 - 성급이 반영된 값 예시: 3성 파괴의 화신 1각 → `3×3 무료 채굴 · 보석 +1` / 4성 치유의 천사 0각 → `에너지 +7` / 4성 행운의 손 1각 → `+1개 35%`.
 - 캐시버스터: `index.html` — `game.js` · `mine-data.js` · `mine.js` · `workshop-awaken.js` `MineTalentStars1`.
 - 검수: `python3 scripts/check_mine_talent_stars.py [--live]`.
+
+## ⛏️ 광산 칭호 4종 (2026-12-23)
+
+시은 님 확정 · 모모 기획(`office_messages` `id=110`)으로 광산 칭호 4종을 넣었다.
+아이콘은 모두 `assets/titles/` 아래 **256×256 RGBA PNG**(투명 배경)다.
+
+| id | 칭호 | 등급 | 조건 | 아이콘 |
+| --- | --- | --- | --- | --- |
+| `mine_first_shovel` | 반짝이는 첫 삽 | 고급(`uncommon`) | 광산 최고 깊이 **50m** 달성 | `mine_first_shovel.png` (파란 광석 + 곡괭이) |
+| `mine_rainbow_hunter` | 무지개 원석 사냥꾼 | **히든** | 한 판에 무지개 원석 **10개** 획득 | `mine_rainbow_hunter.png` (무지개 원석 클러스터) |
+| `mine_starlit_vein` | 별빛 광맥의 주인 | 희귀(`rare`) | 광산 최고 깊이 **200m** 달성 | `mine_starlit_vein.png` (황금 광차 + 왕관) |
+| `mine_guardian_angel` | 무사히 돌아오길 | 전설(`legendary`) | 광산 최고 깊이 **350m** 달성 | `mine_guardian_angel.png` (등불을 든 수호천사 · Face + Lantern 구도 크롭 `x 20~76% · y 14~70%`) |
+
+- **깊이 칭호 (50 · 200 · 350m)** — `js/cloud.js` `TITLES` 의 `metric:'mineBest'` · `ctx().mineBest = profile.mine.best`.
+  최고 기록에서 바로 판정하므로 이미 50/200/350m 이상 내려간 기존 세이브(예: 1000m · 322m · 178m)는 칭호 화면에서 자동으로 소급 해금된다.
+  서버는 `title_badge(id)` 만 화이트리스트로 보므로 `set_player_title` 로 바로 장착할 수 있다.
+- **히든 `무지개 원석 사냥꾼`** — `js/hidden-titles.js` 13번째 항목(index 12). 미해금이면 기존 히든처럼 `???` 로 가려진다.
+  `mine.js` `settled()` 가 실제 탐험(연습 제외)을 정산할 때 그 판의 `S.rare`(무지개 원석)를
+  `mine.bestRunRainbow` 최고치로 남기고(`MineLink.read/write` · `mine()` 정리), 게임 저장(`saveProfile` → `checkHidden`)
+  때 `hiddenTitles.unlocked.mine_rainbow_hunter` 가 켜진다. 한 번 열린 히든은 기존 히든 합집합 규칙대로 유지된다.
+- **서버 마이그레이션** — `supabase/migrations/2026-12-23_mine_titles_4.sql`
+  `title_badge` 에 4종(`⛏️ 반짝이는 첫 삽` · `🌈 무지개 원석 사냥꾼` · `✨ 별빛 광맥의 주인` · `👼 무사히 돌아오길`) 추가,
+  `_p0_hidden_title_ids()` 에 `mine_rainbow_hunter` 추가(히든 unlocked 저장이 `save_player` 화이트리스트에 걸리지 않게).
+  기존 플레이어 데이터·다른 칭호는 바꾸지 않는다.
+- **영문** — `js/i18n-en.js`: `Shiny First Dig` · `Rainbow Ore Hunter` · `Master of Starlit Veins` · `Safe Return` + 조건·설명 번역.
+- **캐시버스터** — `index.html`: `cloud.js` · `hidden-titles.js` · `mine-link.js` · `mine.js` · `i18n-en.js` `?v=MineTitles1`,
+  `js/cloud.js` `TITLE_ICON_VER = '20261223MineTitles'`.
+- **검수** — `node scripts/test-mine-titles.cjs` (정의·경계 50/200/350m·소급·히든 한 판 10개·저장·SQL·아이콘·EN).

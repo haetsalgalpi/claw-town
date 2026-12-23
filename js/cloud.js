@@ -41,7 +41,7 @@
      rarity   : common | uncommon | rare | legendary */
   var TITLE_ICON_PATH = 'assets/titles/';
   /* 아이콘 파일을 갈아 끼울 때 브라우저 캐시가 옛 그림을 보여 주지 않도록 붙이는 버전 */
-  var TITLE_ICON_VER = '20261215Flower';
+  var TITLE_ICON_VER = '20261223MineTitles';
   var RARITY = {
     common:    { label:'일반', cls:'r-common' },
     uncommon:  { label:'고급', cls:'r-uncommon' },
@@ -75,6 +75,21 @@
     { id:'doll_merchant', name:'인형 상인', icon:'doll_merchant.png', emoji:'🧸', category:'activity', rarity:'rare', metric:'dollsSold', goal:100, unit:'개', cond:'인형 누적 100개 판매' },
     { id:'coin_millionaire', name:'클로타운 백만장자', icon:'coin_millionaire.png', emoji:'💰', category:'activity', rarity:'legendary', metric:'peakCoins', goal:100000, unit:'코인', cond:'100,000코인 동시 보유' },
     { id:'winter',       name:'겨울 요정',       icon:'', emoji:'🎄', category:'activity', rarity:'uncommon', metric:'xmasOwned',   goal:1,  unit:'종', cond:'산타의 선물 공방 인형 1종 획득' },
+    /* ── 광산 (새싹 광산 최고 깊이) ──
+       metric 'mineBest' : profile.mine.best — 이미 깊게 내려간 세이브도 칭호 화면에서 그대로 소급 해금된다.
+       히든 '무지개 원석 사냥꾼'(mine_rainbow_hunter)은 hidden-titles.js 에서 한 판 무지개 원석 10개로 판정. */
+    { id:'mine_first_shovel', name:'반짝이는 첫 삽', icon:'mine_first_shovel.png', emoji:'⛏️',
+      category:'activity', rarity:'uncommon', metric:'mineBest', goal:50, unit:'m',
+      cond:'광산 최고 깊이 50m 달성',
+      desc:'반짝이는 첫 삽으로 50m 아래 첫 광맥을 만났어요. 묵묵히 내려간 발끝에서 광석이 빛나기 시작했답니다.' },
+    { id:'mine_starlit_vein', name:'별빛 광맥의 주인', icon:'mine_starlit_vein.png', emoji:'✨',
+      category:'activity', rarity:'rare', metric:'mineBest', goal:200, unit:'m',
+      cond:'광산 최고 깊이 200m 달성',
+      desc:'별빛이 흐르는 광맥을 차지한 당신, 보석을 가득 실은 황금 광차가 눈부시게 빛나고 있어요.' },
+    { id:'mine_guardian_angel', name:'무사히 돌아오길', icon:'mine_guardian_angel.png', emoji:'👼',
+      category:'activity', rarity:'legendary', metric:'mineBest', goal:350, unit:'m',
+      cond:'광산 최고 깊이 350m 달성',
+      desc:'350m 깊은 곳까지 내려갔다가 등불을 든 수호천사의 손에 이끌려 무사히 돌아왔어요.' },
     /* ── 마이룸 (내 방 꾸미기) ──
        metric 'furniture'     : 기본 자취방(starter_*)을 뺀 보유 가구 수
        themeId               : 그 테마 12종을 모두 보유하면 해금 (배치 여부와 무관)
@@ -1403,6 +1418,13 @@
         var gd = prof.garden;
         if (!gd || typeof gd !== 'object' || !gd.dex || typeof gd.dex !== 'object') return 0;
         return Object.keys(gd.dex).length;
+      })(),
+      /* ⛏️ 광산 최고 깊이 — mine.best (탐험 최고 기록 m) */
+      mineBest: (function(){
+        var m = prof.mine;
+        if (!m || typeof m !== 'object') return 0;
+        var b = Number(m.best);
+        return (isFinite(b) && b > 0) ? Math.floor(b) : 0;
       })(),
       couponsUsed: (me && me.coupons_used) || 0
     };

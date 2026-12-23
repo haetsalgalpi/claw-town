@@ -13,9 +13,11 @@
     ['hidden_one_more', '하나만 더…', '하루 뽑기 100회'],
     ['hidden_duplicates', '중복의 저주', '동일 인형 3회 연속 획득'],
     ['hidden_first_secret', '이게 왜 나와?', '하루 첫 뽑기에서 시크릿 인형 획득'],
-    ['hidden_starter_room', '추억의 자취방', '가구 30개 이상 구매 후 기본 자취방으로 복귀']
+    ['hidden_starter_room', '추억의 자취방', '가구 30개 이상 구매 후 기본 자취방으로 복귀'],
+    /* ⛏️ 새싹 광산 — 한 판 무지개 원석 10개(mine.bestRunRainbow) 획득. 서버 _p0_hidden_title_ids 에도 같은 id 등록 */
+    ['mine_rainbow_hunter', '무지개 원석 사냥꾼', '한 판에 무지개 원석 10개 획득', '무지개 빛이 쏟아지던 그 한 판, 당신은 운을 온전히 손에 넣었어요.']
   ].map(function(t){
-    return { id:t[0], name:t[1], cond:t[2], icon:t[0]+'.png', category:'hidden', rarity:'hidden' };
+    return { id:t[0], name:t[1], cond:t[2], desc:t[3] || '', icon:t[0]+'.png', category:'hidden', rarity:'hidden' };
   });
   var ids = titles.map(function(t){ return t.id; });
 
@@ -89,6 +91,8 @@
     unlock(9, h.repeatDolls >= 3);
     unlock(10, h.firstSecret);
     unlock(11, starter);
+    /* ⛏️ 한 판 최고 무지개 원석(mine.bestRunRainbow) 10개 — 기존 기록이 있으면 그대로 소급, 없으면 다음 판부터 */
+    unlock(12, !!(profile.mine && (Number(profile.mine.bestRunRainbow) || 0) >= 10));
     return newlyUnlocked;
   }
 

@@ -4,7 +4,8 @@
    · MineGear      : 장신구 소유·제작·강화·장착·분해 (광산·공방 공용)
    · MineAccessories: 진열대 인형이 낀 생활 효과를 가구 효과 계산에 합친다
    저장 위치
-     · profile.game.mine = { ore, rainbow, items[], next, sets[3], best, relic, first25, lastRun }
+     · profile.game.mine = { ore, rainbow, items[], next, sets[3], best, bestRunRainbow, relic, first25, lastRun }
+       bestRunRainbow = 한 판에 얻은 무지개 원석 최고 기록(히든 칭호 '무지개 원석 사냥꾼' 판정 — 한 판 10개)
      · 몽글솜·실타래·자투리 원단 → profile.game.workshop.stock
      · 코인 → profile.game.coins
    ========================================================= */
@@ -60,7 +61,7 @@
     if(!Number.isSafeInteger(m.next) || m.next < 1){
       m.next = 1 + m.items.reduce(function(a, it){ return Math.max(a, it.uid); }, 0);
     }
-    ['ore', 'rainbow', 'best', 'relic'].forEach(function(k){
+    ['ore', 'rainbow', 'best', 'bestRunRainbow', 'relic'].forEach(function(k){
       if(!Number.isSafeInteger(m[k]) || m[k] < 0) m[k] = 0;
     });
     m.first25 = !!m.first25;
@@ -216,6 +217,7 @@
       shelf: shelf(),
       sets: (m.sets || []).map(function(s){ return s ? { room:s.room, gear:(s.gear || []).map(function(x){ return x.slice(); }) } : null; }),
       best: m.best || 0,
+      bestRunRainbow: m.bestRunRainbow || 0,
       relic: m.relic || 0,
       first25: !!m.first25,
       lastRun: m.lastRun || '',
@@ -257,6 +259,10 @@
     });
     if(Array.isArray(bag.sets)) m.sets = bag.sets;
     if(Number.isSafeInteger(bag.best)) m.best = Math.max(0, bag.best);
+    /* 한 판 무지개 원석 최고 기록 — 줄어들지 않는다(히든 칭호 판정) */
+    if(Number.isSafeInteger(bag.bestRunRainbow) && bag.bestRunRainbow >= 0){
+      m.bestRunRainbow = Math.max(m.bestRunRainbow || 0, bag.bestRunRainbow);
+    }
     if(Number.isSafeInteger(bag.relic)) m.relic = Math.max(0, bag.relic);
     if(bag.first25 !== undefined) m.first25 = !!bag.first25;
     if(typeof bag.lastRun === 'string') m.lastRun = bag.lastRun;
