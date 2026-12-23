@@ -1,0 +1,66 @@
+/* 🍑 모모 초안 (2026-12-23) — 광산 점수제 · 주간 랭킹 순수 계산 모듈
+   확정: 점수 = 깊이×2 + 일반 원석×2 + 무지개 원석×20 + 유물×30 (런 내 상한 없음)
+   주간 랭킹 = 주간 최고 1회 · 월요일 00:00 KST 리셋 · 게스트 공식 랭킹 제외
+   장신구: XP 보너스와 점수 보너스 분리, 각 5강 +12% · 출전 인형 착용분만 · 시작 시 고정
+   중복 감쇠 100/60/40% (같은 종류, 큰 순서) — 생활 장신구는 감쇠 없음(mine-data scales) */
+(function (global) {
+  'use strict';
+
+  var ACC_DECAY = [1, 0.6, 0.4];
+  /* 신규 장신구 2종 정의 (제작·착용 UI 연결은 피니 통합 단계) */
+  var SCORE_ACC = { name: '광산 점수 장신구(가칭)', kind: 'mine', label: '광산 점수', unit: '%',
+                    scales: [2, 4, 6, 8, 10, 12] };
+  var XP_ACC = { name: '광산 경험치 장신구(가칭)', kind: 'mine', label: '광산 경험치', unit: '%',
+                 scales: [2, 4, 6, 8, 10, 12] };
+
+  function baseScore(run) {
+    run = run || {};
+    var n = function (v) { return Math.max(0, Math.floor(Number(v) || 0)); };
+    return n(run.depth) * 2 + n(run.ore) * 2 + n(run.rainbow) * 20 + n(run.relic) * 30;
+  }
+
+  /* 출전 인형이 착용한 같은 종류 장신구 값 목록 → 감쇠 합산 % (100/60/40, 4번째부터 0) */
+  function decayedBonusPct(values) {
+    var vals = (values || []).map(function (v) { return Number(v) || 0; })
+      .sort(function (a, b) { return b - a; });
+    var sum = 0;
+    for (var i = 0; i < vals.length; i++) sum += vals[i] * (ACC_DECAY[i] || 0);
+    return Math.round(sum * 100) / 100;
+  }
+
+  /* 최종 점수: 기본 점수에 점수 장신구 보너스 적용 (시작 시 고정한 보너스 %를 넘긴다) */
+  function finalScore(run, scoreBonusPct) {
+    return Math.floor(baseScore(run) * (1 + (Number(scoreBonusPct) || 0) / 100));
+  }
+  /* 광산 XP: 기본 XP에 XP 장신구 보너스 적용 (음식 버프와 합산은 호출 쪽에서) */
+  function mineXp(baseXp, xpBonusPct) {
+    return Math.floor((Number(baseXp) || 0) * (1 + (Number(xpBonusPct) || 0) / 100));
+  }
+
+  /* 주간 키: 해당 주 월요일 날짜(KST) 'YYYY-MM-DD'. 월요일 00:00 KST 리셋과 같은 경계 */
+  function weekKeyKst(date) {
+    var kst = new Date((date ? date.getTime() : Date.now()) + 9 * 3600 * 1000);
+    var dow = kst.getUTCDay();               /* KST 기준 요일 (0=일) */
+    var back = (dow + 6) % 7;                /* 월요일까지 되돌릴 일수 */
+    kst.setUTCDate(kst.getUTCDate() - back);
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return kst.getUTCFullYear() + '-' + p(kst.getUTCMonth() + 1) + '-' + p(kst.getUTCDate());
+  }
+
+  /* 주간 최고 1회: 이번 주 기록 목록에서 최대 점수 1건 */
+  function weeklyBest(runs, date) {
+    var key = weekKeyKst(date), best = null;
+    (runs || []).forEach(function (r) {
+      if (!r || r.weekKey !== key) return;
+      if (!best || r.score > best.score) best = r;
+    });
+    return best;
+  }
+
+  var api = { ACC_DECAY: ACC_DECAY, SCORE_ACC: SCORE_ACC, XP_ACC: XP_ACC,
+              baseScore: baseScore, decayedBonusPct: decayedBonusPct,
+              finalScore: finalScore, mineXp: mineXp,
+              weekKeyKst: weekKeyKst, weeklyBest: weeklyBest };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  global.ClawMineScore = api;
+})(typeof window !== 'undefined' ? window : globalThis);
