@@ -2293,12 +2293,13 @@
 
   /* ---------- 🏆 랭킹 ---------- */
   var rankModal = null, rankBody = null, rankTab = 'mine';
-  /* 탭별 데이터 분리 — mine(광산 주간 점수)과 나머지 4탭(get_rankings)이 서로 덮어쓰지 않게.
+  /* 탭별 데이터 분리 — mine(광산 주간 점수) · level(레벨) · 나머지 3탭(get_rankings)이 서로 덮어쓰지 않게.
      · scoreRankData   : get_mine_weekly_ranking 결과 { ok, mine:[...], me, preseason }
-     · generalRankData : get_rankings 결과 { ok, dex, awaken, coins, likes, me, ... } (4탭 공용)
+     · levelRankData   : get_level_ranking 결과 { ok, level:[...], me }
+     · generalRankData : get_rankings 결과 { ok, dex, coins, likes, alba, ..., me } (3탭 공용)
      · rankLoading     : 탭 묶음별 로딩 여부 */
-  var scoreRankData = null, generalRankData = null;
-  var rankLoading = { mine:false, general:false };
+  var scoreRankData = null, generalRankData = null, levelRankData = null;
+  var rankLoading = { mine:false, general:false, level:false };
 
   var visit = null, visitRequest = 0, ownLikesRequest = 0;
 
@@ -2491,7 +2492,32 @@
       renderRankings();
     });
   }
-  /* 나머지 4탭(도감·각성·코인·좋아요) — get_rankings 한 번이면 네 목록과 내 순위가 모두 온다 */
+  /* 레벨 탭 — get_level_ranking(rank·nickname·title_id·title_badge·level·total_xp)
+     서버가 레벨 DESC → 누적 XP DESC → 먼저 기록한 순으로 내려주며 클로타운시장·0 XP는 뺀다. */
+  function loadLevelRanking(){
+    if (rankLoading.level) { renderRankings(); return; }
+    rankLoading.level = true;
+    renderRankings();
+    rpcRaw('get_level_ranking', { p_limit: 100 }).then(function(res){
+      rankLoading.level = false;
+      if (res && res.ok && Array.isArray(res.data)) {
+        var rows = res.data.filter(function(r){ return r && r.nickname && normNick(r.nickname) !== '클로타운시장'; })
+          .map(function(r){
+            return { rank: Math.max(1, Math.floor(Number(r.rank) || 1)), nickname: r.nickname,
+                     title_id: r.title_id || null, title_badge: r.title_badge || '',
+                     level: Math.max(1, Math.floor(Number(r.level) || 1)),
+                     total_xp: Math.max(0, Math.floor(Number(r.total_xp) || 0)) };
+          });
+        var mineRow = null;
+        if (me) { for (var i = 0; i < rows.length; i++) if (normNick(rows[i].nickname) === normNick(me.nickname)) { mineRow = rows[i]; break; } }
+        levelRankData = { ok:true, level: rows, me: mineRow };
+      } else {
+        levelRankData = { ok:false, error:(res && res.error) || '순위를 불러오지 못했어요' };
+      }
+      renderRankings();
+    });
+  }
+  /* 나머지 3탭(도감·코인·좋아요) — get_rankings 한 번이면 세 목록과 내 순위가 모두 온다 */
   function loadGeneralRankings(kind){
     if (rankLoading.general) { renderRankings(); return; }
     rankLoading.general = true;
@@ -2509,21 +2535,23 @@
     kind = kind || rankTab;
     if (!sb) {
       if (kind === 'mine') scoreRankData = { ok:false, error:'지금은 서버에 연결할 수 없어요' };
+      else if (kind === 'level') levelRankData = { ok:false, error:'지금은 서버에 연결할 수 없어요' };
       else generalRankData = { ok:false, error:'지금은 서버에 연결할 수 없어요' };
       renderRankings();
       return;
     }
     if (kind === 'mine') { loadScoreRanking(); return; }
+    if (kind === 'level') { loadLevelRanking(); return; }
     loadGeneralRankings(kind);
   }
-  function rankDataFor(kind){ return kind === 'mine' ? scoreRankData : generalRankData; }
-  function rankLoadingFor(kind){ return kind === 'mine' ? !!rankLoading.mine : !!rankLoading.general; }
-  /* 명예의 전당 탭 5종 — 🏆 광산 점수(프리시즌) · 📖 인형 도감 · ✨ 인형 각성 · 🪙 보유 코인 · 💖 좋아요
-     나머지 4탭은 서버 get_rankings 의 목록 키와 단위를 맞춘다 */
+  function rankDataFor(kind){ return kind === 'mine' ? scoreRankData : (kind === 'level' ? levelRankData : generalRankData); }
+  function rankLoadingFor(kind){ return kind === 'mine' ? !!rankLoading.mine : (kind === 'level' ? !!rankLoading.level : !!rankLoading.general); }
+  /* 명예의 전당 탭 5종 — 🏆 광산 점수(프리시즌) · 📖 인형 도감 · 🎖️ 레벨 · 🪙 보유 코인 · 💖 좋아요
+     나머지 3탭은 서버 get_rankings, 레벨 탭은 get_level_ranking 의 목록 키와 단위를 맞춘다 */
   var RANK_TABS = [
     { id:'mine',   icon:'🏆', label:'광산 점수', unit:'점', key:'best_score', rankKey:'rank',       empty:'아직 광산 점수 기록이 없어요 — 새싹 광산에서 첫 탐험을 마치고 점수를 남겨 보세요!' },
     { id:'dex',    icon:'📖', label:'인형 도감', unit:'종', key:'dex_count',    rankKey:'dex_rank',    empty:'아직 도감을 모은 사람이 없어요 — 첫 번째 수집가가 되어 보세요!' },
-    { id:'awaken', icon:'✨', label:'인형 각성', unit:'★',  key:'awaken_total', rankKey:'awaken_rank', empty:'아직 각성한 인형이 없어요 — 공방에서 첫 각성에 도전해 보세요!' },
+    { id:'level',  icon:'🎖️', label:'레벨',      unit:'',   key:'total_xp',     rankKey:'rank',        empty:'아직 레벨 기록이 없어요 — 광산 탐험·알바·도감 수집으로 XP를 쌓아 보세요!' },
     { id:'coins',  icon:'🪙', label:'보유 코인', unit:'코인', key:'coin_count',  rankKey:'coin_rank',   empty:'아직 코인을 모은 사람이 없어요 — 알바로 첫 코인을 모아 보세요!' },
     { id:'likes',  icon:'💖', label:'좋아요',    unit:'개',  key:'like_count',   rankKey:'like_rank',   empty:'아직 마이룸 좋아요가 없어요' }
   ];
@@ -2572,7 +2600,11 @@
     var en = isEn();
     if (kind === 'likes') return en ? 'Likes received' : '받은 좋아요';
     if (kind === 'mine') return en ? 'With ' + fmtNum(r.doll_count) + ' dolls' : '인형 ' + fmtNum(r.doll_count) + '마리와 함께';
-    if (kind === 'awaken') return en ? fmtNum(r.awaken_dolls) + ' dolls awakened' : '각성 인형 ' + fmtNum(r.awaken_dolls) + '종';
+    if (kind === 'level') {
+      var tb = (r.title_badge ? String(r.title_badge).trim() : '');
+      var tn = tb ? tb.split(' ').slice(1).join(' ') : '';
+      return tn || (en ? 'No title' : '칭호 없음');
+    }
     if (kind === 'dolls') return (en ? 'Codex ' : '도감 ') + fmtNum(r.dex_count) + (en ? '' : '종');
     if (kind === 'coins') return en
       ? 'Codex ' + fmtNum(r.dex_count) + ' · ' + fmtNum(r.doll_count) + ' dolls'
@@ -2583,17 +2615,19 @@
     return en ? 'Secrets ' + fmtNum(r.secret_count) : '시크릿 ' + fmtNum(r.secret_count) + '종';
   }
   function rankRow(r, kind){
-    var mine = !!(me && generalRankData && generalRankData.me && generalRankData.me.nickname === r.nickname);
+    var mine = !!(me && normNick(me.nickname) === normNick(r.nickname));
     var info = rankTabInfo(kind);
     var rank = likeCount(r.rank);
-    var score = '<b>' + fmtNum(r[info.key]) + '</b><small>' + info.unit + '</small>';
+    var score = (kind === 'level')
+      ? '<b>Lv.' + fmtNum(r.level) + '</b><small>' + fmtNum(r.total_xp) + ' XP</small>'
+      : '<b>' + fmtNum(r[info.key]) + '</b><small>' + info.unit + '</small>';
     var sub = rankSub(r, kind);
     return '<li class="rk-row rk-' + rank + (mine ? ' me' : '') + '">' +
       '<button type="button" class="rk-visit" data-visit="' + esc(r.nickname) + '" aria-label="' + esc(r.nickname) + ' 님의 마이룸 구경">' +
       rankMedal(rank) +
       '<span class="rk-badge">' + rankBadge(r) + '</span>' +
       '<span class="rk-who"><b class="rk-name">' + esc(r.nickname) + '</b><small class="rk-sub">' + esc(sub) + '</small></span>' +
-      '<span class="rk-score">' + score + '</span></button></li>';
+      '<span class="rk-score' + (kind === 'level' ? ' rk-score-lv' : '') + '">' + score + '</span></button></li>';
   }
   function renderRankings(){
     if (!rankBody) return;
@@ -2605,8 +2639,8 @@
       '<div class="cloud-logo rank-logo" aria-hidden="true">🏆</div>' +
       '<h2>명예의 전당</h2>' +
       '<p class="cloud-sub">' + (isEn()
-        ? 'Mine score · Doll codex · Doll awakening · Coins · Likes TOP 20'
-        : '광산 점수 · 인형 도감 · 인형 각성 · 보유 코인 · 좋아요 TOP 20') +
+        ? 'Mine score · Doll codex · Level · Coins · Likes TOP 20'
+        : '광산 점수 · 인형 도감 · 레벨 · 보유 코인 · 좋아요 TOP 20') +
         '<br><span class="rank-note">' + (scoreTab
           ? (isEn() ? 'Preseason best score · Tap a nickname to visit their room' : '프리시즌 누적 최고점 · 닉네임을 눌러 마이룸을 구경해 보세요')
           : (isEn() ? 'Tap a nickname to visit their room' : '닉네임을 눌러 마이룸을 구경해 보세요')) + '</span></p>' +
@@ -2615,7 +2649,9 @@
     RANK_TABS.forEach(function(t){
       var ico = (t.id === 'mine' && window.ClawArt)
         ? window.ClawArt.slot('mineTrophy', { w: 15, h: 15, alt: '', cls: 'rk-tab-trophy' })
-        : '<span class="rk-tab-ico" aria-hidden="true">' + t.icon + '</span>';
+        : ((t.id === 'level' && window.ClawArt)
+          ? window.ClawArt.slot('levelBadge', { w: 16, h: 16, alt: '', cls: 'rk-tab-level' })
+          : '<span class="rk-tab-ico" aria-hidden="true">' + t.icon + '</span>');
       html += '<button type="button" class="ct-tab' + (rankTab === t.id ? ' on' : '') + '" data-rtab="' + t.id + '" role="tab" aria-selected="' + (rankTab === t.id) + '">' +
         ico + ' <span>' + t.label + '</span></button>';
     });
@@ -2664,13 +2700,18 @@
       } else if (curData.me) {
         var m = curData.me;
         var myRank = m.nickname === '클로타운 시장' ? 0 : likeCount(m[tabInfo.rankKey]);
+        var myScore = (rankTab === 'level')
+          ? '<b>Lv.' + fmtNum(m.level) + '</b> · ' + fmtNum(m.total_xp) + ' XP'
+          : '<b>' + fmtNum(m[tabInfo.key]) + '</b>' + tabInfo.unit +
+            (rankTab === 'dex' ? ' · 시크릿 ' + fmtNum(m.secret_count) + '종' : '');
         html += '<div class="rk-me"><span class="rk-me-label">내 순위</span>' +
           '<b class="rk-me-rank">' + (myRank ? myRank + '위' : '순위 없음') + '</b>' +
-          '<span class="rk-me-score"><b>' + fmtNum(m[tabInfo.key]) + '</b>' + tabInfo.unit +
-          (rankTab === 'dex' ? ' · 시크릿 ' + fmtNum(m.secret_count) + '종' : '') +
-          (rankTab === 'awaken' ? ' · 각성 인형 ' + fmtNum(m.awaken_dolls) + '종' : '') + '</span></div>';
+          '<span class="rk-me-score">' + myScore + '</span></div>';
       } else if (me) {
-        html += '<div class="rk-me quiet"><span class="rk-me-label">내 순위</span><span class="rk-me-score">이 계정은 랭킹에 표시되지 않아요</span></div>';
+        html += '<div class="rk-me quiet"><span class="rk-me-label">내 순위</span><span class="rk-me-score">' +
+          (rankTab === 'level'
+            ? (isEn() ? 'No level record yet — earn XP from mine runs, shifts and the codex!' : '아직 레벨 기록이 없어요 — 광산 탐험·알바·도감 수집으로 XP를 쌓아 보세요!')
+            : '이 계정은 랭킹에 표시되지 않아요') + '</span></div>';
       } else {
         html += '<button type="button" class="rk-me rk-login" data-rank="login">' +
           '<span class="rk-me-label">내 순위</span><span class="rk-me-score">로그인하면 내 순위도 볼 수 있어요 ›</span></button>';
@@ -2686,7 +2727,8 @@
         rankTab = nextTab;
         /* 해당 탭 데이터가 아직 없으면(또는 이전에 실패했으면) 그 묶음을 자동으로 불러온다 */
         var loaded = rankTab === 'mine' ? !!(scoreRankData && scoreRankData.ok)
-                                        : !!(generalRankData && generalRankData.ok);
+                                        : (rankTab === 'level' ? !!(levelRankData && levelRankData.ok)
+                                                               : !!(generalRankData && generalRankData.ok));
         if (loaded) renderRankings();
         else loadRankings(rankTab);
       });

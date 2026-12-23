@@ -420,6 +420,8 @@ html[data-theme="dark"] .rk-badge{ background:rgba(255,255,255,.1); border-color
 .rk-score{ flex:0 0 auto; display:inline-flex; align-items:baseline; gap:1px; font-variant-numeric:tabular-nums; }
 .rk-score b{ font-size:16px; font-weight:900; }
 .rk-score small{ font-size:10px; font-weight:800; color:var(--dim); }
+.rk-score-lv{ flex-direction:column; align-items:flex-end; gap:0; line-height:1.05; }
+.rk-score-lv small{ font-size:9.5px; }
 .rank-state{ font-size:12px; color:var(--dim); text-align:center; line-height:1.7; margin:18px 4px; }
 .rank-retry{ margin-top:0; }
 .rk-me-wrap{ margin-top:12px; }
@@ -536,6 +538,7 @@ html[data-theme="dark"] .rk-badge{ background:rgba(255,255,255,.1); border-color
 .art-mine-trophy .art-fb{ font-size:24px; }
 .art-medal .art-fb{ font-size:19px; }
 .rk-tab-trophy .art-fb{ font-size:12px; }
+.rk-tab-level .art-fb{ font-size:13px; }
 
 /* 🎖️ 레벨 스트립 — 2026-12-23 LevelHudMove: 마이룸 왼쪽 벽에서 상단 HUD
    닉네임 캡슐(#btnProfile) 안으로 통합. 캡슐 배치는 css/game-shell.css. */

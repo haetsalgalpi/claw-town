@@ -4134,6 +4134,9 @@ window.I18N_EN = {
     "아직 점수 기록이 없어요 — 광산 탐험을 마치면 순위에 올라요": "No score yet — finish a mine run to join the ranking",
     "프리시즌 누적 최고점 · 닉네임을 눌러 마이룸을 구경해 보세요": "Preseason best score · Tap a nickname to visit their room",
     "광산 점수 · 인형 도감 · 인형 각성 · 보유 코인 · 좋아요 TOP 20": "Mine score · Doll codex · Doll awakening · Coins · Likes TOP 20",
+    "레벨": "Level",
+    "광산 점수 · 인형 도감 · 레벨 · 보유 코인 · 좋아요 TOP 20": "Mine score · Doll codex · Level · Coins · Likes TOP 20",
+    "아직 레벨 기록이 없어요 — 광산 탐험·알바·도감 수집으로 XP를 쌓아 보세요!": "No level record yet — earn XP from mine runs, shifts and the codex!",
     "알바 경험치": "Shift XP"
   },
 };
