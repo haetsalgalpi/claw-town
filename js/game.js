@@ -152,7 +152,7 @@
     return (v && typeof v === 'object' && !Array.isArray(v)) ? Object.assign({}, v) : {};
   }
   var S = {
-    coins: DATA.START_COINS, tickets: 0, pity: 0, tries: 0, streak: 0,
+    coins: DATA.START_COINS, tickets: 0, awakenTicket: 0, pity: 0, tries: 0, streak: 0,
     got: {}, found: {}, machine: 'a1', theme: 'light', buff: null, foodBuff: null, potatoTotal: 0,
     coinsEarned: 0, coinsSpent: 0, peakCoins: 0, shiftsCompleted: 0, dollsSold: 0,
     featureGuides: null, residentTour: null, workshop:null, paco:null, workshopTour:null,
