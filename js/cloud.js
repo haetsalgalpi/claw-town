@@ -1095,8 +1095,12 @@
       saveSyncBase(me, r.player.state || st, me.save_seq);
       setDirty(false);
       window.ResidentTour.start(st.game.residentTour);
-      emit();
-      return { ok:true, player: r.player };
+      /* P0 이후 서버 가입 상태는 {} — 이 기기의 게임 기록을 먼저 올린 뒤에 알린다
+         (레벨 소급 claim_retroactive_xp 가 서버의 found 를 보도록) */
+      return pushSave().then(function(){
+        emit();
+        return { ok:true, player: r.player };
+      });
     });
   }
 
@@ -1167,8 +1171,11 @@
         if (liftLocalWallet(wallet)) reseedModules();
         markSynced();
         saveSyncBase(me, state, me.save_seq);
-        emit();
-        return pushSave().then(function(){ ensureDailyMail(); return { ok:true, pushed:true }; });
+        return pushSave().then(function(){
+          emit();
+          ensureDailyMail();
+          return { ok:true, pushed:true };
+        });
       }
       /* 도감은 0이지만 방을 꾸며 둔 계정 — 계정의 방은 그대로 두고 이 기기의 진행도만 올린다.
          이 기기의 게임 기록(와 함께 지갑도 더 큰 쪽)이 올라간다 */
@@ -1178,9 +1185,8 @@
         reseedModules();
         markSynced();
         saveSyncBase(me, state, me.save_seq);
-        emit();
         ensureDailyMail();
-        return pushSave().then(function(){ return { ok:true, pushed:true, keptRoom:true }; });
+        return pushSave().then(function(){ emit(); return { ok:true, pushed:true, keptRoom:true }; });
       }
       var res = applyCloudState(state, wallet, { foreignOwner: foreign, mergeLocal: firstLink });
       markSynced();          /* 복원 완료 — 이제부터 이 기기의 저장은 정상 반영 */
