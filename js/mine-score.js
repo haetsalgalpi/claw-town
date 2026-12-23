@@ -54,9 +54,16 @@
     return kst.getUTCFullYear() + '-' + p(kst.getUTCMonth() + 1) + '-' + p(kst.getUTCDate());
   }
 
-  /* 주간 최고 1회: 이번 주 기록 목록에서 최대 점수 1건 */
+  /* 정규 오픈 전 프리시즌: 주간 리셋 OFF, 누적 최고점('preseason').
+     정규 오픈 때 이 스위치만 true로 켜면 월요일 00:00 KST 주간 리셋. */
+  var WEEKLY_RESET_ENABLED = false;
+  function rankingKey(date) {
+    return WEEKLY_RESET_ENABLED ? weekKeyKst(date) : 'preseason';
+  }
+
+  /* 최고 1회: 현재 랭킹 기간(프리시즌 누적/주간) 기록 목록에서 최대 점수 1건 */
   function weeklyBest(runs, date) {
-    var key = weekKeyKst(date), best = null;
+    var key = rankingKey(date), best = null;
     (runs || []).forEach(function (r) {
       if (!r || r.weekKey !== key) return;
       if (!best || r.score > best.score) best = r;
@@ -67,7 +74,8 @@
   var api = { ACC_DECAY: ACC_DECAY, SCORE_ACC: SCORE_ACC, XP_ACC: XP_ACC,
               baseScore: baseScore, decayedBonusPct: decayedBonusPct,
               finalScore: finalScore, mineXp: mineXp, fromMineSummary: fromMineSummary,
-              weekKeyKst: weekKeyKst, weeklyBest: weeklyBest };
+              weekKeyKst: weekKeyKst, rankingKey: rankingKey,
+              WEEKLY_RESET_ENABLED: WEEKLY_RESET_ENABLED, weeklyBest: weeklyBest };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.ClawMineScore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

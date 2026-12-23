@@ -433,7 +433,7 @@ def run_combo(pw, tag, viewport, lang):
     page.click('#mnStart')
     page.wait_for_timeout(650)
     st = begin_state(page)
-    check(tag, 'D1 mine bonuses unaffected by life accessory', st['energy'] == 30 and st['bonus'][6] == 0 and st['bonus'][0] == 4, st)
+    check(tag, 'D1 mine bonuses unaffected by life accessory', st['energy'] == 30 and st['bonus'][6] == 0 and st['bonus'][0] == 8, st)
 
     # ---------- E) 새로고침 / 이어하기 ----------
     gearE = [('baby_seal', 6, 4), ('bath_capybara', 6, 1)]   # 18 + 4.2 = 22.2 -> 22

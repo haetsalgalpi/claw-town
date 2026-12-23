@@ -47,10 +47,11 @@ ok(M.decayedBonusPct([12, 12, 12, 12]) === 24, '4번째부터 0');
 /* 주간 키 (월요일 KST) — 2026-12-23 수요일 → 2026-12-21 월요일 */
 ok(M.weekKeyKst(new Date('2026-12-23T03:00:00+09:00')) === '2026-12-21', '주간 키 월요일');
 ok(M.weekKeyKst(new Date('2026-12-21T00:00:00+09:00')) === '2026-12-21', '월요일 00:00 경계');
+ok(M.WEEKLY_RESET_ENABLED === false && M.rankingKey(new Date('2026-12-23T03:00:00+09:00')) === 'preseason', '프리시즌 누적 키');
 const best = M.weeklyBest([
-  { weekKey: '2026-12-21', score: 100 }, { weekKey: '2026-12-21', score: 300 },
+  { weekKey: 'preseason', score: 100 }, { weekKey: 'preseason', score: 300 },
   { weekKey: '2026-12-14', score: 999 }], new Date('2026-12-23T03:00:00+09:00'));
-ok(best && best.score === 300, '주간 최고 1회');
+ok(best && best.score === 300, '프리시즌 누적 최고 1회');
 
 console.log('PASS ' + n + ' checks');
 

@@ -111,6 +111,16 @@ create table if not exists public.parttime_sessions (
 alter table public.parttime_sessions enable row level security;
 revoke all on public.parttime_sessions from anon, authenticated;
 
+-- 완료 회차당 1회만 정산 (멀티세션 중복 차단)
+create table if not exists public.parttime_settlements (
+  player_id uuid not null references public.players(id) on delete cascade,
+  shift_seq int not null,
+  settled_at timestamptz not null default now(),
+  primary key (player_id, shift_seq)
+);
+alter table public.parttime_settlements enable row level security;
+revoke all on public.parttime_settlements from anon, authenticated;
+
 create or replace function public._state_int_safe(p_state jsonb, p_key text)
 returns int language sql immutable as $$
   select case when (p_state->'game'->>p_key) ~ '^[0-9]{1,9}$'
@@ -168,10 +178,20 @@ begin
   if v_xp > 0 and v_shifts <= v_sess.baseline_shifts then
     raise exception 'no completed shift since session start';
   end if;
-  update public.parttime_sessions set settled_at = now()
-   where token_hash = v_sess.token_hash;
   if v_xp > 0 then
-    perform public._grant_xp(p_player_id, v_xp, 'parttime', v_sess.token_hash);
+    insert into public.parttime_settlements(player_id, shift_seq)
+    values (p_player_id, v_shifts)
+    on conflict (player_id, shift_seq) do nothing;
+    if not found then
+      update public.parttime_sessions set settled_at = now()
+       where player_id = p_player_id and settled_at is null;
+      return 0;
+    end if;
+  end if;
+  update public.parttime_sessions set settled_at = now()
+   where player_id = p_player_id and settled_at is null;
+  if v_xp > 0 then
+    perform public._grant_xp(p_player_id, v_xp, 'parttime', 'shift:' || v_shifts);
   end if;
   return v_xp;
 end $$;
@@ -192,7 +212,7 @@ revoke all on public.mine_sessions from anon, authenticated;
 create table if not exists public.mine_runs (
   id          bigint generated always as identity primary key,
   player_id   uuid not null references public.players(id) on delete cascade,
-  week_key    date not null,
+  week_key    text not null,
   depth       int not null check (depth >= 0),
   ore         int not null check (ore >= 0),
   rainbow     int not null check (rainbow >= 0),
@@ -202,6 +222,24 @@ create table if not exists public.mine_runs (
   flagged     boolean not null default false,
   created_at  timestamptz not null default now()
 );
+-- 정규 오픈 전 프리시즌: 주간 리셋 OFF(누적 최고점). 스위치만 켜면 주간 리셋.
+create table if not exists public.mine_ranking_config (
+  id int primary key check (id = 1),
+  weekly_reset_enabled boolean not null default false
+);
+insert into public.mine_ranking_config(id, weekly_reset_enabled) values (1, false)
+on conflict (id) do nothing;
+alter table public.mine_ranking_config enable row level security;
+revoke all on public.mine_ranking_config from anon, authenticated;
+
+create or replace function public._mine_week_key()
+returns text language sql stable security definer set search_path = public as $$
+  select case when coalesce((select weekly_reset_enabled from public.mine_ranking_config where id = 1), false)
+              then (date_trunc('week', (now() at time zone 'Asia/Seoul')))::date::text
+              else 'preseason' end
+$$;
+revoke all on function public._mine_week_key() from public, anon, authenticated;
+
 create index if not exists mine_runs_week_score_idx
   on public.mine_runs(week_key, score desc);
 alter table public.mine_runs enable row level security;
@@ -259,12 +297,12 @@ language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   v_sess public.mine_sessions%rowtype;
-  v_base bigint; v_score bigint; v_week date; v_flag boolean; v_today int;
+  v_base bigint; v_score bigint; v_week text; v_flag boolean; v_today int;
 begin
   perform public._auth(p_player_id, p_token);
   if p_depth is null or p_ore is null or p_rainbow is null or p_relic is null
      or least(p_depth, p_ore, p_rainbow, p_relic) < 0
-     or p_depth > 1000 or p_ore > 5000 or p_rainbow > 500 or p_relic > 100 then
+     or p_depth > 5000 or p_ore > 10000 or p_rainbow > 3000 or p_relic > 100 then
     raise exception 'invalid mine run';
   end if;
   if p_session_token is null or length(p_session_token) < 16 then
@@ -284,14 +322,16 @@ begin
    where player_id = p_player_id and created_at > now() - interval '24 hours';
   if v_today >= 60 then raise exception 'daily run limit'; end if;
 
-  v_flag := p_ore > p_depth * 2 + 50
-         or p_rainbow > p_depth / 10 + 10
+  -- 무지개: 재능 11 4성 3각 40%(향후 5각 50%) 정상 런 오탐 방지 — 넉넉한 상한
+  v_flag := p_depth > 2000
+         or p_ore > p_depth * 2 + 50
+         or p_rainbow > p_depth * 0.6 + 30
          or p_relic > 10
          or p_depth > greatest(v_sess.best_before, 100) * 3 + 100;
   v_base := p_depth::bigint * 2 + p_ore::bigint * 2
           + p_rainbow::bigint * 20 + p_relic::bigint * 30;
   v_score := floor(v_base * (1 + v_sess.score_bonus / 100.0));
-  v_week := (date_trunc('week', (now() at time zone 'Asia/Seoul')))::date;
+  v_week := public._mine_week_key();
   update public.mine_sessions set submitted_at = now()
    where token_hash = v_sess.token_hash;
   insert into public.mine_runs(player_id, week_key, depth, ore, rainbow, relic,
@@ -308,11 +348,11 @@ end $$;
 
 -- 주간 랭킹: 닉네임·칭호 반환, 시장 제외, 동점은 먼저 달성한 쪽 우선
 create or replace function public.get_mine_weekly_ranking(p_limit int default 50)
-returns table(rank bigint, nickname text, title_badge text, best_score bigint, week_key date)
+returns table(rank bigint, nickname text, title_badge text, best_score bigint, week_key text)
 language sql security definer set search_path = public
 as $$
   with wk as (
-    select (date_trunc('week', (now() at time zone 'Asia/Seoul')))::date as k
+    select public._mine_week_key() as k
   ), best as (
     select distinct on (r.player_id)
            r.player_id, r.score as best_score, r.created_at
