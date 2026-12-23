@@ -1,0 +1,67 @@
+/* 🍑 모모 초안 (2026-12-23) — 유저 레벨 B안 · 순수 계산 모듈
+   확정: 만렙 50 · 누적 48,000XP · 도감 완성 시 Lv35~37 · Lv40≈12,000 · Lv45≈23,200
+   소급: 도감 확정 수집 XP 100%만 (과거 중복·알바·광산 제외)
+   알바: 정산 시 성과 XP (중도포기/30% 미만 0 · 완료 2 · 잘함 3 · 완벽 4, 세션당 1회, 상한 없음)
+   UI 연결·서버 지급은 피니 통합 단계에서 한다. 이 파일은 수치 정본 + 계산만 담당한다. */
+(function (global) {
+  'use strict';
+
+  var MAX_LEVEL = 50;
+  /* 누적 XP 앵커 (레벨: 누적XP). 사이는 선형 보간 후 반올림 — 단조 증가 보장 */
+  var ANCHORS = [[1,0],[10,200],[20,1220],[30,4210],[35,6990],[37,8420],[40,12000],[45,23200],[50,48000]];
+  var CUMULATIVE = [0]; /* index = 레벨, CUMULATIVE[1] = 0 */
+  for (var lv = 1; lv <= MAX_LEVEL; lv++) {
+    var a = ANCHORS[0], b = ANCHORS[ANCHORS.length - 1];
+    for (var i = 0; i < ANCHORS.length - 1; i++) {
+      if (lv >= ANCHORS[i][0] && lv <= ANCHORS[i + 1][0]) { a = ANCHORS[i]; b = ANCHORS[i + 1]; break; }
+    }
+    var t = b[0] === a[0] ? 0 : (lv - a[0]) / (b[0] - a[0]);
+    CUMULATIVE[lv] = Math.round(a[1] + (b[1] - a[1]) * t);
+  }
+  CUMULATIVE[MAX_LEVEL] = 48000;
+
+  /* 도감 확정 수집 XP — 등급별 해금 XP (소급·신규 동일) */
+  var UNLOCK_XP = { 1: 15, 2: 30, 3: 60, 4: 120 };
+  /* 광산 1런 기본 XP (초안 상수 — 서버 마이그레이션과 동일 값 유지) */
+  var MINE_BASE_XP = 20;
+  /* 중간 보상 레벨 (피니 id 24: Lv42·45·48) */
+  var REWARD_LEVELS = [42, 45, 48];
+
+  function levelOf(xp) {
+    xp = Math.max(0, Number(xp) || 0);
+    var level = 1;
+    for (var l = 2; l <= MAX_LEVEL; l++) { if (xp >= CUMULATIVE[l]) level = l; else break; }
+    var cur = CUMULATIVE[level];
+    var next = level >= MAX_LEVEL ? null : CUMULATIVE[level + 1];
+    return { level: level, xp: xp, intoLevel: xp - cur,
+             needForNext: next === null ? 0 : next - xp,
+             span: next === null ? 0 : next - cur, maxed: level >= MAX_LEVEL };
+  }
+
+  /* 소급 XP: 확정 수집(도감에 등록된 종)만 100%. foundIds=등록된 인형 id 목록,
+     dollsById={id:{stars}} — 중복 보유·과거 알바/광산은 세지 않는다. */
+  function retroactiveXp(foundIds, dollsById) {
+    var seen = {}, sum = 0;
+    (foundIds || []).forEach(function (id) {
+      if (seen[id]) return; seen[id] = true;
+      var d = dollsById && dollsById[id];
+      if (d) sum += UNLOCK_XP[d.stars] || 0;
+    });
+    return sum;
+  }
+
+  /* 알바 성과 XP — 정산 시 1회. ratio=성과 비율(0~1), quit=중도포기.
+     구간 경계(완료/잘함/완벽)는 초안값 — 피니 통합 시 알바 판정 등급과 맞춰 확정한다. */
+  function partTimeXp(ratio, quit) {
+    if (quit || !(ratio >= 0.3)) return 0;
+    if (ratio >= 0.95) return 4;  /* 완벽 */
+    if (ratio >= 0.7) return 3;   /* 잘함 */
+    return 2;                     /* 완료 */
+  }
+
+  var api = { MAX_LEVEL: MAX_LEVEL, CUMULATIVE: CUMULATIVE, UNLOCK_XP: UNLOCK_XP,
+              REWARD_LEVELS: REWARD_LEVELS, MINE_BASE_XP: MINE_BASE_XP, levelOf: levelOf,
+              retroactiveXp: retroactiveXp, partTimeXp: partTimeXp };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  global.ClawLevel = api;
+})(typeof window !== 'undefined' ? window : globalThis);
