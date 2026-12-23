@@ -94,7 +94,7 @@
     var m = (Link() && Link().mine) ? (Link().mine() || {}) : {};
     return { ore:m.ore || 0, rainbow:m.rainbow || 0, relic:m.relic || 0 };
   }
-  /* 🎟️ 만능 각성 티켓 — 서버 원장 잔액의 표시 캐시(state.awakenTicket) */
+  /* 🎟️ 각성 티켓 — 서버 원장 잔액의 표시 캐시(state.awakenTicket) */
   function ticketCount(){
     try{ return (AW() && AW().awakenTickets) ? AW().awakenTickets() : 0; }catch(e){ return 0; }
   }
@@ -143,7 +143,7 @@
       ? '<button type="button" class="wsa-btn" disabled>★' + max + '각 완료</button>'
       : '<button type="button" class="wsa-btn" data-wsa-go="' + esc(id) + '"' + (p.ok ? '' : ' disabled') + '>' +
           (p.ok ? '각성하기 · ' + p.rate + '%' : '재료 부족') + '</button>';
-    /* 🎟️ 같은 인형이 정확히 1마리 모자라면 만능 각성 티켓 1장으로 대체할 수 있다 */
+    /* 🎟️ 같은 인형이 정확히 1마리 모자라면 각성 티켓 1장으로 대체할 수 있다 */
     var tickets = ticketCount();
     var ticketHTML = '';
     if(!p.max && p.dupTicketOk){
@@ -152,12 +152,12 @@
         ? '<div class="wsa-ticket-box">' +
             '<img class="wsa-ticket-ico" src="' + TICKET_IMG + '" alt="" width="44" height="44">' +
             '<span class="wsa-ticket-txt"><b>' + t('같은 인형이 1마리 부족해요', '1 duplicate doll short') + '</b>' +
-              '<small>' + t('만능 각성 티켓 1장으로 대체할 수 있어요 · 각성 실패 시에도 티켓은 소모돼요', 'Use 1 Universal Awakening Ticket instead · still used if awakening fails') + '</small></span>' +
+              '<small>' + t('각성 티켓 1장으로 대체할 수 있어요 · 각성 실패 시에도 티켓은 소모돼요', 'Use 1 Awakening Ticket instead · still used if awakening fails') + '</small></span>' +
             '<button type="button" class="wsa-btn ticket" data-wsa-ticket="' + esc(id) + '">' +
-              t('🎟️ 만능 각성 티켓 1장으로 대체', '🎟️ Use 1 Universal Awakening Ticket') + '</button>' +
+              t('🎟️ 각성 티켓 1장으로 대체', '🎟️ Use 1 Awakening Ticket') + '</button>' +
           '</div>'
         : '<p class="wsa-ticket-hint">' +
-            t('같은 인형이 1마리 부족해요 · 만능 각성 티켓이 있으면 1장으로 대체할 수 있어요', '1 duplicate doll short · a Universal Awakening Ticket can cover it') + '</p>';
+            t('같은 인형이 1마리 부족해요 · 각성 티켓이 있으면 1장으로 대체할 수 있어요', '1 duplicate doll short · an Awakening Ticket can cover it') + '</p>';
     }
     return '<div class="wsa-card">' +
       '<div class="wsa-hero">' +
@@ -233,9 +233,9 @@
           '<span class="wsa-mat"><i>⛏️</i><span>원석</span> ' + fmt(st.ore) + '</span>' +
           '<span class="wsa-mat"><i>🌈</i>' + fmt(st.rainbow) + '</span>' +
           '<span class="wsa-mat"><i>🏺</i>' + fmt(st.relic) + '</span>' +
-          '<span class="wsa-mat wsa-ticket-chip" title="' + t('만능 각성 티켓', 'Universal Awakening Ticket') + '">' +
+          '<span class="wsa-mat wsa-ticket-chip" title="' + t('각성 티켓', 'Awakening Ticket') + '">' +
             '<img class="wsa-ticket-mini" src="' + TICKET_IMG + '" alt="" width="20" height="20">' +
-            '<span>' + t('만능 각성 티켓', 'Ticket') + '</span> ' + fmt(ticketCount()) + '</span>' +
+            '<span>' + t('각성 티켓', 'Awakening Ticket') + '</span> ' + fmt(ticketCount()) + '</span>' +
           '<span class="wsa-mat"><i>★</i>' + t('총 ' + total + '각', total + '★') + '</span>' +
         '</div>' +
         '<div class="wsa-filters">' + chips + '</div>' +
@@ -243,7 +243,7 @@
         '<div class="wsa-rail">' + rail + '</div>' +
         (U.doll ? cardHTML(U.doll) : '') +
         '<p class="wsa-note">각성은 인형 종류마다 한 번씩 쌓여요 · 같은 인형은 도감·보유에 1마리를 남기고 써요 · ' +
-          t('실패하면 재료만 사라지고 단계는 그대로예요 (만능 각성 티켓도 실패 시 소모)', 'on failure only the materials are lost (a Universal Awakening Ticket is also spent on failure)') + '</p>' +
+          t('실패하면 재료만 사라지고 단계는 그대로예요 (각성 티켓도 실패 시 소모)', 'on failure only the materials are lost (an Awakening Ticket is also spent on failure)') + '</p>' +
       '</div>';
   }
 
@@ -276,18 +276,18 @@
       var tid = d.wsaTicket;
       var tp = planOf(tid);
       if(!tp || tp.max || !tp.dupTicketOk) return;
-      if(tp.awakenTicket < 1){ toast(t('만능 각성 티켓이 없어요.', 'No Universal Awakening Ticket.')); render(); return; }
+      if(tp.awakenTicket < 1){ toast(t('각성 티켓이 없어요.', 'No Awakening Ticket.')); render(); return; }
       if(!window.ClawLevelUI || !window.ClawLevelUI.spendAwakenTicket){ toast(t('지금은 티켓을 사용할 수 없어요.', 'Ticket is not available right now.')); return; }
       var tname = dollName(tid);
       if(!window.confirm(t(
-        tname + ' ★' + tp.to + '각에 만능 각성 티켓 1장을 사용할까요?\n\n성공 확률 ' + tp.rate + '% · 실패해도 티켓과 재료가 사라져요\n같은 인형 1마리 대신 티켓 1장을 사용해요',
-        'Use 1 Universal Awakening Ticket for ' + tname + ' ★' + tp.to + '?\n\nSuccess ' + tp.rate + '% · ticket and materials are lost even on failure\nReplaces 1 missing duplicate doll'))) return;
+        tname + ' ★' + tp.to + '각에 각성 티켓 1장을 사용할까요?\n\n성공 확률 ' + tp.rate + '% · 실패해도 티켓과 재료가 사라져요\n같은 인형 1마리 대신 티켓 1장을 사용해요',
+        'Use 1 Awakening Ticket for ' + tname + ' ★' + tp.to + '?\n\nSuccess ' + tp.rate + '% · ticket and materials are lost even on failure\nReplaces 1 missing duplicate doll'))) return;
       if(el.disabled) return;
       el.disabled = true;
       window.ClawLevelUI.spendAwakenTicket(tid).then(function(r){
         if(!r || !r.ok){
           toast(r && r.error === 'no_ticket'
-            ? t('만능 각성 티켓이 없어요.', 'No Universal Awakening Ticket.')
+            ? t('각성 티켓이 없어요.', 'No Awakening Ticket.')
             : t('티켓을 사용하지 못했어요 · 잠시 후 다시 시도해 주세요', 'Could not use the ticket · please try again'));
           render(); return;
         }

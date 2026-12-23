@@ -31,7 +31,7 @@
      서버 public._level_rewards() 와 같은 값 — 배열/설정 기반이라 Lv.60~100 확장은 항목 추가만 하면 된다.
      · coins: 코인  · tickets: 초기화 티켓  · seeds: { 씨앗id: 수량 }
      · gems: 별빛 보석(workshop.stock.gem)  · rainbow: 무지개 원석(mine.rainbow)
-     · awakenTicket: 만능 각성 티켓(1장 = 각성 시 모자란 인형 1마리 대체 · 전 등급 · 실패 시에도 소모)
+     · awakenTicket: 각성 티켓(1장 = 각성 시 모자란 인형 1마리 대체 · 전 등급 · 실패 시에도 소모)
      · title: 레벨 전용 칭호 id (level_10 · level_30 · level_40 · level_50) */
   var LEVEL_REWARDS = [
     { level: 5,  coins: 100, seeds: { 1: 3 } },
@@ -54,7 +54,7 @@
     level_40: { id: 'level_40', level: 40, name: '골목길이 외운 얼굴', en: 'Familiar Face',             emoji: '🏮' },
     level_50: { id: 'level_50', level: 50, name: '마을이 기억하는 이름', en: 'Name the Town Remembers', emoji: '🌟' }
   };
-  var AWAKEN_TICKET_NAME = '만능 각성 티켓';
+  var AWAKEN_TICKET_NAME = '각성 티켓';
   function levelReward(level){
     level = Number(level) || 0;
     for (var i = 0; i < LEVEL_REWARDS.length; i++) if (LEVEL_REWARDS[i].level === level) return LEVEL_REWARDS[i];

@@ -3,6 +3,8 @@
   const art = key => 'assets/bag/'+key+'.webp';
   const workshop = 'workshop';
   const destinations = {workshop:'공방', garden:'정원', lobby:'인형뽑기방', 'myroom-interior':'상점'};
+  const RESET_TICKET_IMG = 'assets/hud/claw/ticket.png?v=BagSync1';
+  const AWAKEN_TICKET_IMG = 'assets/ui/awaken-ticket.png?v=LevelRewards1';
   function inventory(s) {
     const items = [];
     function add(group,name,count,img,description,source,target) {
@@ -10,9 +12,11 @@
         items.push({group,name,count,img,description,source,target});
     }
     const stock = s.workshop?.stock || {};
+    const mine = s.mine || {};
     add('money','코인',s.coins,'assets/ui/wish_coin.png','인형을 뽑거나 상점에서 물건을 살 수 있어요.','식당 알바 · 소원의 분수','lobby');
     add('money','별빛 보석',stock.gem,'assets/workshop/gem.webp','시즌 도안을 뽑을 때 사용해요.','공방 재료 교환',workshop);
-    add('use','초기화 티켓',s.tickets,null,'인형뽑기 기계의 인형을 새로 채워요.','소원의 분수','lobby');
+    add('use','초기화 티켓',s.tickets,RESET_TICKET_IMG,'인형뽑기 기계의 인형을 새로 채워요.','소원의 분수','lobby');
+    add('use','각성 티켓',s.awakenTicket,AWAKEN_TICKET_IMG,'각성 시 부족한 인형 1마리 대체 (1~4성 공용, 실패 시 소모)','레벨 보상',workshop);
     const names = { furniture_voucher:'가구 교환권', doll_voucher:'인형 교환권', title_voucher:'칭호 교환권' };
     for (const [key,v] of Object.entries(s.vouchers || {})) {
       const furniture = key === 'furniture_voucher';
@@ -24,6 +28,9 @@
       const raw = ['cotton','thread','cloth','button'].includes(key);
       add('materials',name,stock[key],'assets/workshop/'+key+'.webp',raw?'공방에서 제작 재료로 교환해요.':'가구를 만드는 데 사용해요.',raw?'정원 수확':'공방 재료 교환',workshop);
     }
+    add('materials','일반 원석',mine.ore,'assets/mine/tiles/t03.webp','장신구 제작·강화와 인형 각성에 사용해요.','새싹 광산 탐험',workshop);
+    add('materials','무지개 원석',mine.rainbow,'assets/mine/tiles/t09.webp','희귀한 원석 · 장신구 제작·강화와 인형 각성에 사용해요.','새싹 광산 탐험',workshop);
+    add('materials','유물',mine.relic,'assets/mine/acc/relic.webp','인형 각성에 사용하는 귀한 유물이에요.','새싹 광산 탐험',workshop);
     for(const seed of GardenData.SEEDS)
       add('seeds',seed.name,s.garden?.seeds?.[seed.id],seed.img,'빈 밭에 심어 식물을 키워요.','정원 씨앗 상점','garden');
     add('plans','한정 도안 조각',stock.piece,'assets/workshop/piece.webp','모아서 원하는 도안으로 교환해요.','도안 분해 · 뽑기',workshop);
@@ -52,9 +59,8 @@
     return el;
   };
   function icon(src) {
-    if(!src) return document.querySelector('.chip.ticket svg').cloneNode(true);
     const img=node('img');
-    img.src=src;
+    img.src=src || RESET_TICKET_IMG;
     img.alt='';
     return img;
   }

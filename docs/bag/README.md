@@ -15,10 +15,10 @@
 | 분류 | 기존 데이터 | 표시 기준 |
 | --- | --- | --- |
 | 재화 | coins, workshop.stock.gem | 코인과 별빛 보석 |
-| 소모품 | tickets, vouchers | 초기화 티켓과 우편 교환권. 숫자 및 amount 형식을 지원한다 |
-| 재료 | workshop.stock | 정원 수확물과 제작 재료 |
+| 소모품 | tickets, awakenTicket, vouchers | 초기화 티켓(상단바·상점·뽑기방 HUD와 같은 `assets/hud/claw/ticket.png`), 각성 티켓(`assets/ui/awaken-ticket.png`), 우편 교환권. 숫자 및 amount 형식을 지원한다 |
+| 재료 | workshop.stock, mine.ore, mine.rainbow, mine.relic | 정원 수확물과 제작 재료, 광산의 일반 원석·무지개 원석·유물 |
 | 씨앗 | garden.seeds | GardenData의 씨앗별 보유량 |
-| 도안 | workshop.plans, workshop.stock.piece | 가구별 도안과 한정 도안 조각 |
+| 도안 | workshop.plans, workshop.stock.piece | 가구별 도안(골동품 가게 등 신규 도안 포함)과 한정 도안 조각 |
 
 가방을 열 때마다 현재 프로필을 읽는다. 가방 전용 저장값, 보상 지급, 차감 로직은 추가하지 않는다. 사용처로 이동해도 아이템을 자동 소비하지 않는다. 사용 기능이 없는 교환권은 정보만 표시한다.
 

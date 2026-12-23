@@ -8,7 +8,10 @@ body { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:aut
    닉네임 캡슐 하나에 [아이콘] 햇빛 Lv.32 73% + 얇은 핑크 진행바.
    · 넓을 때: 윗줄 이름·레벨·%, 아랫줄 진행바 (한 줄에 다 들어감)
    · 340px 이하: 윗줄 이름·레벨, 아랫줄 진행바·% — 이름만 말줄임, 레벨·%는 절대 잘리지 않음 */
-.game-hud .prof-btn { overflow:hidden; }
+.game-hud .prof-btn { position:relative; overflow:hidden; }
+/* 🎁 미수령 레벨 보상 알림 점 — 프로필 캡슐 우측 상단 (있을 때만 테두리 밖으로) */
+.game-hud .prof-btn:has(.prof-reward-dot:not([hidden])) { overflow:visible; }
+.game-hud .prof-btn .prof-reward-dot { top:-3px; right:-3px; left:auto; z-index:2; }
 .game-hud .prof-btn:not(.is-guest) { flex:0 1 auto; width:min(42vw, 170px); }
 .game-hud .prof-txt { flex:1 1 auto; min-width:0; max-width:100%; }
 .game-hud .lv-strip {

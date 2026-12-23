@@ -1,4 +1,4 @@
-/* 🎁 레벨 마일스톤 보상(Lv.5~50) · 만능 각성 티켓 · 전용 칭호 4종 — 정본·RPC 래퍼·각성 대체 검증
+/* 🎁 레벨 마일스톤 보상(Lv.5~50) · 각성 티켓 · 전용 칭호 4종 — 정본·RPC 래퍼·각성 대체 검증
    실행: node scripts/test-level-rewards.cjs
    · 수치 정본: js/level-data.js LEVEL_REWARDS ↔ supabase/migrations/2026-12-23_level_rewards_awaken_ticket.sql */
 'use strict';
@@ -27,13 +27,13 @@ ok(r(45).awakenTicket === 1 && r(45).gems === 10, 'Lv.45 각성 티켓 1 · 보�
 ok(r(48).awakenTicket === 1 && r(48).rainbow === 10, 'Lv.48 각성 티켓 1 · 무지개 10');
 ok(r(50).awakenTicket === 2 && r(50).gems === 20 && r(50).title === 'level_50', 'Lv.50 각성 티켓 2 · 보석 20 · 마을이 기억하는 이름');
 ok(L.levelReward(7) === null && L.levelReward(60) === null, '없는 레벨 null');
-ok(R.reduce((s, x) => s + (x.awakenTicket || 0), 0) === 6, '만능 각성 티켓 총 6장');
+ok(R.reduce((s, x) => s + (x.awakenTicket || 0), 0) === 6, '각성 티켓 총 6장');
 const titleIds = R.filter(x => x.title).map(x => x.title);
 ok(JSON.stringify(titleIds) === JSON.stringify(['level_10', 'level_30', 'level_40', 'level_50']), '칭호 4종 (Lv.10·30·40·50)');
 ok(L.LEVEL_TITLES.level_10.name === '동네 꼬마' && L.LEVEL_TITLES.level_10.en === 'Neighborhood Kid', 'level_10 이름/영문');
 ok(L.LEVEL_TITLES.level_30.en === 'Town Regular' && L.LEVEL_TITLES.level_40.en === 'Familiar Face' &&
    L.LEVEL_TITLES.level_50.en === 'Name the Town Remembers', '칭호 3종 영문');
-ok(L.AWAKEN_TICKET_NAME === '만능 각성 티켓', '티켓 이름');
+ok(L.AWAKEN_TICKET_NAME === '각성 티켓', '티켓 이름');
 
 /* 2) 소급 계산 — Lv.32 는 5~30 6구간, Lv.50 은 12구간 */
 const reached32 = L.unclaimedRewards(32, []);
@@ -107,8 +107,10 @@ ok(dict.levelRewards['동네 꼬마'] === 'Neighborhood Kid', 'EN 동네 꼬마'
 ok(dict.levelRewards['마을의 단골손님'] === 'Town Regular', 'EN 마을의 단골손님');
 ok(dict.levelRewards['골목길이 외운 얼굴'] === 'Familiar Face', 'EN 골목길이 외운 얼굴');
 ok(dict.levelRewards['마을이 기억하는 이름'] === 'Name the Town Remembers', 'EN 마을이 기억하는 이름');
-ok(dict.levelRewards['만능 각성 티켓'] === 'Universal Awakening Ticket', 'EN 만능 각성 티켓');
-ok(dict.levelRewards['🎟️ 만능 각성 티켓 1장으로 대체'] === '🎟️ Use 1 Universal Awakening Ticket', 'EN 대체 버튼');
+ok(dict.levelRewards['각성 티켓'] === 'Awakening Ticket', 'EN 각성 티켓');
+ok(dict.levelRewards['🎟️ 각성 티켓 1장으로 대체'] === '🎟️ Use 1 Awakening Ticket', 'EN 대체 버튼');
+ok(!JSON.stringify(dict).includes('만능 각성 티켓'), 'EN/사전에 옛 이름 없음');
+ok(dict.room['각성 시 부족한 인형 1마리 대체 (1~4성 공용, 실패 시 소모)'] === 'Replaces 1 missing doll when awakening (1–4★ · spent even on failure)', 'EN 각성 티켓 설명');
 ok(!!dict.meta, 'i18n 로드');
 
 /* 6) mine-link.js — plan().ticketOk · tryLevel(dollId, {useTicket:true}) */
@@ -186,19 +188,24 @@ Math.random = origRandom;
 
 /* 7) workshop-awaken.js · level-ui.js 정적 확인 */
 const wa = fs.readFileSync(path.join(ROOT, 'js', 'workshop-awaken.js'), 'utf8');
-ok(/data-wsa-ticket/.test(wa) && /만능 각성 티켓 1장으로 대체/.test(wa), '각성 UI 티켓 대체 버튼');
+ok(/data-wsa-ticket/.test(wa) && /각성 티켓 1장으로 대체/.test(wa), '각성 UI 티켓 대체 버튼');
+ok(!/만능 각성/.test(wa), '각성 UI 옛 이름 없음');
 ok(/spendAwakenTicket/.test(wa) && /useTicket:true/.test(wa), '각성 UI 차감 선행 → useTicket');
 ok(/assets\/ui\/awaken-ticket\.png\?v=LevelRewards1/.test(wa), '티켓 아이콘 경로');
 const lu = fs.readFileSync(path.join(ROOT, 'js', 'level-ui.js'), 'utf8');
 ok(/assets\/ui\/awaken-ticket\.png\?v=LevelRewards1/.test(lu), '모달 티켓 아이콘');
 ok(/data-lvl-rewards/.test(lu) && /lv-reward-btn/.test(lu), '레벨 카드 보상 버튼');
 ok(/claim_level_rewards/.test(lu) && /get_level_reward_state/.test(lu) && /spend_awaken_ticket/.test(lu), 'RPC 3종 연결');
-ok(/data-lr-claim/.test(lu) && /만능 각성 티켓/.test(lu), '모달 수령 버튼·티켓 표기');
+ok(/data-lr-claim/.test(lu) && /각성 티켓/.test(lu), '모달 수령 버튼·티켓 표기');
+ok(!/만능 각성/.test(lu), '모달 옛 이름 없음');
+ok(!/lr-note/.test(lu) && !/마일스톤마다/.test(lu) && !/모자란 인형 1마리를 대신해요/.test(lu), '모달 각주·긴 안내 제거');
+ok(/assets\/hud\/claw\/ticket\.png\?v=BagSync1/.test(lu) && !/'🎫 ' \+/.test(lu), '모달 초기화 티켓 이미지 통일');
 const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 ['level-data.js', 'level-ui.js', 'cloud.js', 'mine-link.js', 'workshop-awaken.js', 'i18n-en.js'].forEach(f => {
-  ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=LevelRewards1').test(idx), 'cache buster ' + f);
+  ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=BagSync1').test(idx), 'cache buster ' + f);
 });
-ok(/css\/cloud\.css\?v=LevelRewards1/.test(idx), 'cache buster cloud.css');
+ok(/css\/cloud\.css\?v=BagSync1/.test(idx), 'cache buster cloud.css');
+ok(/js\/bag\.js\?v=BagSync1/.test(idx) && /css\/app\.css\?v=BagSync1/.test(idx) && /css\/game-shell\.css\?v=BagSync1/.test(idx), 'cache buster bag.js/app.css/game-shell.css');
 const png = fs.readFileSync(path.join(ROOT, 'assets/ui/awaken-ticket.png'));
 ok(png.slice(1, 4).toString() === 'PNG', 'awaken-ticket.png PNG');
 ok(png.readUInt32BE(16) === 128 && png.readUInt32BE(20) === 128 && png[25] === 6, 'awaken-ticket.png 128×128 RGBA');
@@ -270,7 +277,7 @@ ok(png.readUInt32BE(16) === 128 && png.readUInt32BE(20) === 128 && png[25] === 6
   ok(gstate.workshop.stock.gem === 10 && gstate.workshop.revision === 10, '보석 반영 + revision');
   ok(gstate.mine.rainbow === 4, '무지개 원석 반영');
   ok(gstate.mailTitles.level_10 === true && gstate.mailTitles.level_30 === true, 'level_10 + level_30 칭호 해금');
-  ok(gstate.awakenTicket === 1 && UI.ticketCount() === 1, '만능 각성 티켓 1장 반영');
+  ok(gstate.awakenTicket === 1 && UI.ticketCount() === 1, '각성 티켓 1장 반영');
   ok(gstate.mailbox.coinCredits === 1940 && gstate.mailbox.ticketCredits === 5, '우편 누계 마커 갱신');
   ok(UI.unclaimedLevels().length === 0, '수령 후 미수령 0');
   ok(UI.rewardState().claimed.join(',') === '5,10,15,20,25,30', 'claimed 동기화');

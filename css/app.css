@@ -269,6 +269,7 @@ html[data-theme="light"] .topbar{
 }
 .chip-ico{ display:block; width:17px; height:17px; flex:0 0 auto; }
 .chip-ico svg{ display:block; width:100%; height:100%; }
+.chip-ico img{ display:block; width:100%; height:100%; object-fit:contain; }
 .chip b{ font-variant-numeric:tabular-nums; }
 .chip.coin b{ color:var(--yellow); }
 .chip.ticket b{ color:var(--cyan); }

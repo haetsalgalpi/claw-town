@@ -126,15 +126,15 @@
     return Object.keys(a).reduce(function(s, id){ return s + (Math.floor(Number(a[id])) || 0); }, 0);
   }
   function possessed(){ return Object.keys(awakening() || {}).filter(function(id){ return levelOf(id) > 0; }).length; }
-  /* 만능 각성 티켓 보유 수 (서버 원장 잔액이 save_player 로 덮어쓰인 표시 캐시) */
+  /* 각성 티켓 보유 수 (서버 원장 잔액이 save_player 로 덮어쓰인 표시 캐시) */
   function awakenTickets(){
     var g = game();
     var n = g && g.state ? Number(g.state.awakenTicket) : 0;
     return isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
   }
   /* 다음 각성에 필요한 것과 지금 가진 것
-     · ticketOk: 같은 인형이 정확히 1마리 모자라고, 나머지 재료는 충분하며, 만능 각성 티켓이 1장 이상일 때
-       → [만능 각성 티켓 1장으로 대체] 가능 (티켓은 각성 결과와 상관없이 소모) */
+     · ticketOk: 같은 인형이 정확히 1마리 모자라고, 나머지 재료는 충분하며, 각성 티켓이 1장 이상일 때
+       → [각성 티켓 1장으로 대체] 가능 (티켓은 각성 결과와 상관없이 소모) */
   function plan(dollId){
     var lvl = levelOf(dollId), D0 = D();
     if(lvl >= D0.AW.ACTIVE_MAX) return { lvl:lvl, max:true, activeMax:D0.AW.ACTIVE_MAX };

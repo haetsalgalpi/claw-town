@@ -508,7 +508,7 @@
         var curWish = (out.wishFountain && typeof out.wishFountain === 'object' && !Array.isArray(out.wishFountain)) ? out.wishFountain : {};
         out.wishFountain = Object.assign({}, curWish, markers.wishFountain);
       }
-      /* 🎟️ 만능 각성 티켓 — 서버 원장 잔액의 사본 */
+      /* 🎟️ 각성 티켓 — 서버 원장 잔액의 사본 */
       if (typeof markers.awakenTicket === 'number' && isFinite(markers.awakenTicket)) {
         out.awakenTicket = Math.max(0, Math.floor(markers.awakenTicket));
       }
@@ -546,7 +546,7 @@
         g.state.vouchers = st.game.vouchers;
         markers.vouchers = g.state.vouchers;
       }
-      /* 🎟️ 만능 각성 티켓 — 서버 원장 잔액을 이 기기에도 적는다(클라 증가분은 save_player 가 무시) */
+      /* 🎟️ 각성 티켓 — 서버 원장 잔액을 이 기기에도 적는다(클라 증가분은 save_player 가 무시) */
       if (st.game && typeof st.game.awakenTicket === 'number' && isFinite(st.game.awakenTicket)) {
         g.state.awakenTicket = Math.max(0, Math.floor(st.game.awakenTicket));
         markers.awakenTicket = g.state.awakenTicket;

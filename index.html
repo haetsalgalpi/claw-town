@@ -58,16 +58,16 @@
 }
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-<link rel="stylesheet" href="css/app.css?v=HudRibbon3" />
+<link rel="stylesheet" href="css/app.css?v=BagSync1" />
 <link rel="stylesheet" href="css/myroom.css?v=A3Antique2" />
 <link rel="stylesheet" href="css/collections.css?v=20261212Dock1" />
-<link rel="stylesheet" href="css/cloud.css?v=LevelRewards1" />
+<link rel="stylesheet" href="css/cloud.css?v=BagSync1" />
 <link rel="stylesheet" href="css/mailbox.css?v=Keepsake1" />
 <link rel="stylesheet" href="css/town.css?v=R4Mitten1" />
 <link rel="stylesheet" href="css/push-machine.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/wish-fountain.css?v=WishV2" />
 <link rel="stylesheet" href="css/town-guide.css?v=20261220Replay1" />
-<link rel="stylesheet" href="css/game-shell.css?v=LevelHudMove1">
+<link rel="stylesheet" href="css/game-shell.css?v=BagSync1">
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
 <link rel="stylesheet" href="css/resident-tour.css?v=GuidedPlay2">
 <link rel="stylesheet" href="css/encounter.css?v=VoiceEnc1">
@@ -75,7 +75,7 @@
 <link rel="stylesheet" href="css/atelier.css?v=Atelier1">
 <link rel="stylesheet" href="css/renewal-v2.css?v=ShopBuyMulti2">
 <link rel="stylesheet" href="css/garden.css?v=GardenSell1">
-<link rel="stylesheet" href="css/bag.css?v=Bag1">
+<link rel="stylesheet" href="css/bag.css?v=BagSync1">
 <link rel="stylesheet" href="css/mine.css?v=LevelMineScore1">
 <link rel="stylesheet" href="css/arcade-lobby.css?v=ArcadeLobby2">
 <link rel="stylesheet" href="css/typography.css?v=TownType1">
@@ -95,6 +95,7 @@
       </span>
       <small id="profileIntro" hidden></small>
     </span>
+    <b class="wish-dot prof-reward-dot" id="profileRewardBadge" aria-label="받을 레벨 보상 있음" hidden></b>
   </button>
   <div class="wallet">
     <span class="chip coin" title="코인">
@@ -109,10 +110,7 @@
     </span>
     <span class="chip ticket" title="초기화 티켓">
       <span class="chip-ico" aria-hidden="true">
-        <svg viewBox="0 0 20 20">
-          <path d="M3 6.2h14a1.4 1.4 0 0 1 1.4 1.4v1a1.6 1.6 0 0 0 0 2.8v1a1.4 1.4 0 0 1-1.4 1.4H3a1.4 1.4 0 0 1-1.4-1.4v-1a1.6 1.6 0 0 0 0-2.8v-1A1.4 1.4 0 0 1 3 6.2z" fill="#7fd8f0" stroke="#3a9ec0" stroke-width="1.2"/>
-          <path d="M11.4 6.6v7" stroke="#3a9ec0" stroke-width="1.2" stroke-dasharray="1.6 1.6"/>
-        </svg>
+        <img src="assets/hud/claw/ticket.png?v=BagSync1" width="128" height="128" alt="" decoding="async">
       </span>
       <b id="ticketNum">0</b>
     </span>
@@ -812,7 +810,7 @@
   <button type="button" data-go="dex"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#album"/></svg><span>도감</span><b class="claim-count" id="homeDexBadge" hidden></b></button>
   <button type="button" data-go="map"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#map"/></svg><span>마을</span></button>
   <button type="button" data-go="events"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#gift"/></svg><span>이벤트</span><b class="wish-dot" id="fountainRewardBadge" aria-label="소원 또는 보상 가능" hidden></b></button>
-  <button type="button" id="tabProfile"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#profile"/></svg><span>프로필</span></button>
+  <button type="button" id="tabProfile"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#profile"/></svg><span>프로필</span><b class="wish-dot" id="tabProfileRewardBadge" aria-label="받을 레벨 보상 있음" hidden></b></button>
 </nav>
 <dialog id="settingsSheet" class="game-sheet" aria-labelledby="settingsTitle">
   <header><h2 id="settingsTitle">게임 메뉴</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
@@ -923,7 +921,7 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=LevelRewards1"></script>
+<script src="js/i18n-en.js?v=BagSync1"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
 <script src="js/data.js?v=EasyDemote1"></script>
@@ -953,16 +951,16 @@
 <script src="js/furniture-effects.js?v=A3Antique1"></script>
 <script src="js/partner-dialogues.js?v=20261221Partner25"></script>
 <script src="js/myroom.js?v=A3Antique1"></script>
-<script src="js/level-data.js?v=LevelRewards1"></script>
+<script src="js/level-data.js?v=BagSync1"></script>
 <script src="js/art-slots.js?v=LevelMineArt1"></script>
 <script src="js/mine-score.js?v=LevelMineScore1"></script>
 <script src="js/mine-data.js?v=LifeAcc2x1"></script>
-<script src="js/mine-link.js?v=LevelRewards1"></script>
+<script src="js/mine-link.js?v=BagSync1"></script>
 <script src="js/sandwich.js?v=LevelMineScore1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261212Dock1"></script>
-<script src="js/cloud.js?v=LevelRewards1"></script>
-<script src="js/level-ui.js?v=LevelRewards1"></script>
+<script src="js/cloud.js?v=BagSync1"></script>
+<script src="js/level-ui.js?v=BagSync1"></script>
 <script src="js/myroom-share.js?v=A3Antique1"></script>
 <script src="js/mailbox.js?v=Keepsake1"></script>
 <script src="js/wish-fountain.js?v=SyncFix1"></script>
@@ -975,13 +973,13 @@
 <script src="js/workshop.js?v=A3Antique1"></script>
 <script src="js/atelier.js?v=Atelier1"></script>
 <script src="js/workshop-mine.js?v=AccUI1"></script>
-<script src="js/workshop-awaken.js?v=LevelRewards1"></script>
+<script src="js/workshop-awaken.js?v=BagSync1"></script>
 <script src="js/feature-guides.js?v=MineVoice1"></script>
 <script src="js/encounter.js?v=Enc51"></script>
 <script src="js/mine.js?v=MineTitles1"></script>
 <script src="js/garden-data.js?v=SeedPrice2"></script>
 <script src="js/garden.js?v=GardenXp1"></script>
-<script src="js/bag.js?v=Bag1"></script>
+<script src="js/bag.js?v=BagSync1"></script>
 <script src="js/ethan.js?v=Replay3"></script>
 <script src="js/android.js?v=VibeToggle1"></script>
 <script src="js/village-effects.js?v=Fireflies1"></script>

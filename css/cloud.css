@@ -570,7 +570,7 @@ html[data-theme="dark"] .rk-badge{ background:rgba(255,255,255,.1); border-color
 .rk-score-row .rk-sub{ min-height:11px; }
 
 /* =========================================================
-   🎁 레벨 마일스톤 보상 · 만능 각성 티켓 (LevelRewards1)
+   🎁 레벨 마일스톤 보상 · 각성 티켓 (BagSync1)
    ========================================================= */
 .lv-card{ flex-wrap:wrap; }
 .lv-reward-btn{
@@ -633,9 +633,8 @@ html[data-theme="dark"] .rk-badge{ background:rgba(255,255,255,.1); border-color
 .lr-btn:disabled{ opacity:.55; cursor:default; }
 .lr-state{ display:inline-block; font:800 10px/1.2 system-ui; color:#8a6f7a; white-space:nowrap; }
 .lr-state.is-done{ color:#2f7a4b; }
-.lr-note{ margin:2px 0 0; font:600 10px/1.45 system-ui; color:#7a6069; }
 
-/* 공방 각성 탭 — 만능 각성 티켓 대체 안내 */
+/* 공방 각성 탭 — 각성 티켓 대체 안내 */
 .wsa-ticket-chip{ display:inline-flex; align-items:center; gap:4px; }
 .wsa-ticket-mini{ width:20px; height:20px; object-fit:contain; vertical-align:-3px; }
 .wsa-ticket-box{

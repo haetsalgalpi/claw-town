@@ -33,6 +33,7 @@
   var reward = { accountId: null, level: 0, claimed: [], awakenTicket: 0, loaded: false, loading: false,
                  lastTry: 0, claiming: false, syncing: null };
   var TICKET_IMG = 'assets/ui/awaken-ticket.png?v=LevelRewards1';
+  var RESET_TICKET_IMG = 'assets/hud/claw/ticket.png?v=BagSync1';
   var SEED_NAMES = { 1: ['일반 씨앗', 'Basic Seed'], 2: ['중급 씨앗', 'Fine Seed'], 3: ['고급 씨앗', 'Premium Seed'], 4: ['희귀 씨앗', 'Rare Seed'] };
 
   function cloud(){ try { return window.ClawCloud || null; } catch (e) { return null; } }
@@ -267,8 +268,16 @@
   }
   function cardHTML(){ return '<div class="lv-card" id="lvCard" role="group" aria-label="레벨과 경험치">' + cardInner() + '</div>'; }
 
+  function dotPaint(){
+    var on = !!(reward.loaded && account() && unclaimedLevels().length > 0);
+    ['profileRewardBadge', 'tabProfileRewardBadge'].forEach(function(id){
+      var el = document.getElementById(id);
+      if (el) el.hidden = !on;
+    });
+  }
   function render(){
     stripPaint();
+    dotPaint();
     var card = document.getElementById('lvCard');
     if (card) card.innerHTML = cardInner();
   }
@@ -305,7 +314,8 @@
     var out = [];
     var ko = !isEn();
     if (r.coins) out.push('🪙 ' + (ko ? ('코인 ' + fmt(r.coins)) : (fmt(r.coins) + ' Coins')));
-    if (r.tickets) out.push('🎫 ' + (ko ? ('초기화 티켓 ' + r.tickets) : ('Refill ticket ×' + r.tickets)));
+    if (r.tickets) out.push('<img class="lr-inline-ico" src="' + RESET_TICKET_IMG + '" alt="" width="16" height="16"> ' +
+      (ko ? ('초기화 티켓 ' + r.tickets) : ('Refill ticket ×' + r.tickets)));
     if (r.seeds) Object.keys(r.seeds).forEach(function(id){
       var nm = SEED_NAMES[id] || [id, id];
       out.push('🌱 ' + (ko ? (nm[0] + ' ' + r.seeds[id]) : (nm[1] + ' ×' + r.seeds[id])));
@@ -313,7 +323,7 @@
     if (r.gems) out.push('💎 ' + (ko ? ('별빛 보석 ' + r.gems) : ('Starlight gems ×' + r.gems)));
     if (r.rainbow) out.push('🌈 ' + (ko ? ('무지개 원석 ' + r.rainbow) : ('Rainbow Ore ×' + r.rainbow)));
     if (r.awakenTicket) out.push('<img class="lr-inline-ico" src="' + TICKET_IMG + '" alt="" width="18" height="18"> ' +
-      (ko ? ('만능 각성 티켓 ' + r.awakenTicket) : ('Universal Awakening Ticket ×' + r.awakenTicket)));
+      (ko ? ('각성 티켓 ' + r.awakenTicket) : ('Awakening Ticket ×' + r.awakenTicket)));
     var titles = Array.isArray(r.titles) ? r.titles : (r.title ? [r.title] : []);
     titles.forEach(function(tid){
       if (tid) out.push('🏅 ' + (ko ? ('칭호 「' + titleName(tid) + '」') : ('Title “' + titleName(tid) + '”')));
@@ -337,15 +347,13 @@
     var html = '';
     html += '<div class="lr-top">' +
       '<div class="lr-now"><small>' + (ko ? '지금 레벨' : 'Current level') + '</small><b>Lv.' + level + '</b></div>' +
-      '<div class="lr-ticket" title="' + (ko ? '만능 각성 티켓' : 'Universal Awakening Ticket') + '">' +
+      '<div class="lr-ticket" title="' + (ko ? '각성 티켓' : 'Awakening Ticket') + '">' +
         '<img class="lr-ticket-ico" src="' + TICKET_IMG + '" width="32" height="32" alt="">' +
-        '<span class="lr-ticket-txt"><small>' + (ko ? '만능 각성 티켓' : 'Universal Awakening Ticket') + '</small>' +
+        '<span class="lr-ticket-txt"><small>' + (ko ? '각성 티켓' : 'Awakening Ticket') + '</small>' +
           '<b><span class="lr-ticket-n">' + tickets + '</span>' + (ko ? '장' : '') + '</b></span>' +
       '</div>' +
       '</div>';
-    html += '<p class="lr-lead">' + (ko
-      ? '레벨을 올리면 마일스톤마다 보상을 받아요. 달성한 보상은 한 번에 모아 받을 수 있어요.'
-      : 'Reach level milestones to earn rewards. Claim every reward you\u2019ve reached in one tap.') + '</p>';
+    html += '<p class="lr-lead">' + (ko ? '레벨을 올리면 보상을 받아요.' : 'Earn rewards as you level up.') + '</p>';
     if (!acc) {
       html += '<p class="lr-guest">' + (ko ? '로그인하면 레벨 보상을 받을 수 있어요.' : 'Log in to claim level rewards.') + '</p>';
     } else if (ready.length) {
@@ -372,9 +380,6 @@
       '</li>';
     });
     html += '</ul>';
-    html += '<p class="lr-note">' + (ko
-      ? '만능 각성 티켓 1장 = 인형 각성 때 모자란 인형 1마리를 대신해요 (전 등급 · 각성 실패 시에도 티켓이 사용돼요)'
-      : '1 Universal Awakening Ticket replaces 1 missing doll when awakening (any grade · still used if awakening fails)') + '</p>';
     body.innerHTML = html;
   }
   function openRewards(){
@@ -388,7 +393,7 @@
   /* 서버 claim_level_rewards 응답을 이 기기 상태에 반영한다.
      · 코인·초기화 티켓: players.coins/tickets + mailbox 누계(mailbox grantLocal 과 같은 규칙)
      · 씨앗·별빛 보석·무지개 원석·칭호: 서버가 state 에 적은 값과 같게 로컬에도 더한다(정원·공방 revision +1)
-     · 만능 각성 티켓: 서버 원장 잔액으로 덮어쓴다 */
+     · 각성 티켓: 서버 원장 잔액으로 덮어쓴다 */
   function applyClaimResult(d, acc){
     var c = cloud(), g = game();
     reward.loaded = true;
@@ -473,7 +478,7 @@
     });
   }
 
-  /* ---------- 🎟️ 만능 각성 티켓 1장 차감 (각성은 이 성공 뒤에 호출한다) ---------- */
+  /* ---------- 🎟️ 각성 티켓 1장 차감 (각성은 이 성공 뒤에 호출한다) ---------- */
   function makeNonce(){
     try { if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID(); } catch (e) {}
     var s = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c){
@@ -620,7 +625,7 @@
     startPartTime: startPartTime,
     settlePartTime: settlePartTime,
     claimGardenHarvest: claimGardenHarvest,
-    /* 🎁 레벨 보상 · 🎟️ 만능 각성 티켓 */
+    /* 🎁 레벨 보상 · 🎟️ 각성 티켓 */
     openRewards: openRewards,
     claimLevelRewards: claimLevelRewards,
     refreshRewardState: function(){ return fetchRewardState(true); },
