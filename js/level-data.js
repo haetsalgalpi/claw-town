@@ -21,7 +21,9 @@
   CUMULATIVE[MAX_LEVEL] = 48000;
 
   /* 도감 확정 수집 XP — 등급별 해금 XP (소급·신규 동일) */
-  var UNLOCK_XP = { 1: 10, 2: 20, 3: 40, 4: 80 };
+  var UNLOCK_XP = { 1: 15, 2: 30, 3: 60, 4: 120 };
+  /* 광산 1런 기본 XP (초안 상수 — 서버 마이그레이션과 동일 값 유지) */
+  var MINE_BASE_XP = 20;
   /* 중간 보상 레벨 (피니 id 24: Lv42·45·48) */
   var REWARD_LEVELS = [42, 45, 48];
 
@@ -58,7 +60,7 @@
   }
 
   var api = { MAX_LEVEL: MAX_LEVEL, CUMULATIVE: CUMULATIVE, UNLOCK_XP: UNLOCK_XP,
-              REWARD_LEVELS: REWARD_LEVELS, levelOf: levelOf,
+              REWARD_LEVELS: REWARD_LEVELS, MINE_BASE_XP: MINE_BASE_XP, levelOf: levelOf,
               retroactiveXp: retroactiveXp, partTimeXp: partTimeXp };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.ClawLevel = api;

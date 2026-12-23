@@ -18,7 +18,7 @@ usage: python3 scripts/check_mine_acc_diminish.py [--live] [--quick]
      · 같은 종류 2개 + 다른 종류 1개 → 종류마다 따로 감쇠
   C) 자수정 팔찌 3명 각각 적용 (감쇠 없음)
      · 착용자 재능별 S.bonus[7][talent] = 각자 강화값(4·2·2) · need(k) 충전 감소 반영
-  D) 생활 장신구는 감쇠 없음 (루비 반지 2명 +2% +2% = +4%)
+  D) 생활 장신구는 감쇠 없음 (루비 반지 2명 +4% +4% = +8%, 상향 반영)
   E) 새로고침/이어하기
      · begin 체크포인트의 S.bonus 그대로 복원
      · 예전 형식(감쇠 전 합산 25)으로 저장된 진행 중 탐험은 저장된 보너스 25를 유지
@@ -421,13 +421,13 @@ def run_combo(pw, tag, viewport, lang):
         check(tag, 'C1 KO amethyst note',
               any('자수정 팔찌는 착용한 인형마다 따로 적용돼요' == n for n in info['notes']), info['notes'])
 
-    # ---------- D) 생활 장신구 감쇠 없음 (루비 반지 2명 = +4%) ----------
+    # ---------- D) 생활 장신구 감쇠 없음 (루비 반지 2명 = +8%) ----------
     set_gear(page, [('baby_seal', 0, 5), ('bath_capybara', 0, 5)])
     open_mine(page, reload=True)
     pick_party(page, PARTY)
     bvals = page.evaluate("() => Array.from(MineScreen.bonusOf()).map(x => x || 0)")
     info = panel_info(page)
-    check(tag, 'D1 life accessory not decayed (ruby 2% + 2% = 4%)', bvals[0] == 4, bvals)
+    check(tag, 'D1 life accessory not decayed (ruby 4% + 4% = 8%)', bvals[0] == 8, bvals)
     check(tag, 'D1 life accessory not in mine summary chips',
           len(info['chips']) == 1 and info['chips'][0]['none'], info['chips'])
     page.click('#mnStart')

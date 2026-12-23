@@ -33,8 +33,15 @@
     return Math.floor(baseScore(run) * (1 + (Number(scoreBonusPct) || 0) / 100));
   }
   /* 광산 XP: 기본 XP에 XP 장신구 보너스 적용 (음식 버프와 합산은 호출 쪽에서) */
+  /* 소수점 XP 누적: 버리지 않고 소수 둘째 자리까지 유지한다 (서버 numeric(12,2)와 동일) */
   function mineXp(baseXp, xpBonusPct) {
-    return Math.floor((Number(baseXp) || 0) * (1 + (Number(xpBonusPct) || 0) / 100));
+    return Math.round((Number(baseXp) || 0) * (1 + (Number(xpBonusPct) || 0) / 100) * 100) / 100;
+  }
+  /* mine.js 종료 요약({deep, loot, rare, relic}) → 점수 입력 어댑터.
+     loot는 상자 보석 포함 일반 원석 합계 — '일반 원석' 정의로 그대로 쓴다. */
+  function fromMineSummary(summary) {
+    summary = summary || {};
+    return { depth: summary.deep, ore: summary.loot, rainbow: summary.rare, relic: summary.relic };
   }
 
   /* 주간 키: 해당 주 월요일 날짜(KST) 'YYYY-MM-DD'. 월요일 00:00 KST 리셋과 같은 경계 */
@@ -59,7 +66,7 @@
 
   var api = { ACC_DECAY: ACC_DECAY, SCORE_ACC: SCORE_ACC, XP_ACC: XP_ACC,
               baseScore: baseScore, decayedBonusPct: decayedBonusPct,
-              finalScore: finalScore, mineXp: mineXp,
+              finalScore: finalScore, mineXp: mineXp, fromMineSummary: fromMineSummary,
               weekKeyKst: weekKeyKst, weeklyBest: weeklyBest };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.ClawMineScore = api;

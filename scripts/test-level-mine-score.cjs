@@ -20,7 +20,7 @@ ok(L.levelOf(999999).level === 50, '초과 XP도 Lv50 고정');
 
 /* 소급: 확정 수집 100%만, 중복 id는 1회 */
 const dolls = { a: { stars: 1 }, b: { stars: 2 }, c: { stars: 4 } };
-ok(L.retroactiveXp(['a', 'b', 'c', 'a'], dolls) === 10 + 20 + 80, '소급 합산·중복 제외');
+ok(L.retroactiveXp(['a', 'b', 'c', 'a'], dolls) === 15 + 30 + 120, '소급 합산·중복 제외');
 ok(L.retroactiveXp(['x'], dolls) === 0, '없는 id 무시');
 
 /* 알바 성과 XP */
@@ -35,6 +35,8 @@ ok(M.baseScore({ depth: 100, ore: 10, rainbow: 2, relic: 1 }) === 200 + 20 + 40 
 ok(M.baseScore({}) === 0, '빈 런 0점');
 ok(M.finalScore({ depth: 100, ore: 0, rainbow: 0, relic: 0 }, 12) === 224, '점수 보너스 +12%');
 ok(M.mineXp(100, 12) === 112, 'XP 보너스 +12%');
+ok(M.mineXp(20, 12) === 22.4, '소수점 XP 누적 (22.4 버리지 않음)');
+ok(M.baseScore(M.fromMineSummary({ deep: 100, loot: 10, rare: 2, relic: 1 })) === 290, 'mine.js 요약 어댑터');
 ok(M.SCORE_ACC.scales[5] === 12 && M.XP_ACC.scales[5] === 12, '장신구 5강 각 +12%');
 
 /* 중복 감쇠 100/60/40 */
@@ -51,3 +53,13 @@ const best = M.weeklyBest([
 ok(best && best.score === 300, '주간 최고 1회');
 
 console.log('PASS ' + n + ' checks');
+
+/* 실제 도감 전체 소급 합이 Lv35~37 (기념 2종 제외) */
+global.window = global;
+require('../js/data.js');
+const all = CLAW_DATA.DOLLS.filter(d => d.grade !== 'memorial');
+const byId = {}; all.forEach(d => byId[d.id] = d);
+const total = L.retroactiveXp(all.map(d => d.id), byId);
+const lv = L.levelOf(total).level;
+ok(lv >= 35 && lv <= 37, '도감 완성 소급 ' + total + 'XP = Lv' + lv + ' (35~37)');
+console.log('dex total', total, 'Lv' + lv, 'dolls', all.length);

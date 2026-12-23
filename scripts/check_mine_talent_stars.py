@@ -203,7 +203,7 @@ def expected_fx(k, lv, grade, stars, en=False):
 
 # ---------- 화면에 띄울 인형 (재능별 1·2·3·4성) ----------
 DOLLS = [
-    'custard_pudding_duck', 'siamese', 'ribbon_cat', 'food_royal_tea_rabbit',   # 재능 0
+    'custard_pudding_duck', 'baby_seal', 'ribbon_cat', 'food_royal_tea_rabbit',   # 재능 0
     'dwarf_pudding', 'tulip_duck', 'ragdoll', 'mainecoon',                      # 재능 1
     'food_avocado', 'capybara_yuzu', 'fluffy_fox', 'strawberry_parfait_princess',  # 재능 2
     'magic_candle_ghost', 'moss_frog', 'rainbow_jelly', 'golden_potato_fairy',  # 재능 8
@@ -339,8 +339,9 @@ with sync_playwright() as pw:
             return [D.statText(1, 0, 4), D.statText(2, 1, 3), D.statText(2, 1, 4),
                     D.statText(8, 0, 4), D.talentParams(8, 0, 4).chargeCut, D.statText(0, 0, 3), D.statText(11, 0, 4)];
           }""") == ['에너지 +7', '+1개 31%', '+1개 35%', '6층 −1 · 아래 6칸', 1, '3×3 무료 채굴 · 보석 +1', '무지개 24%'])
-    check('A10 캐시버스터 MineTalentStars1 — game.js · mine-data.js · mine.js · workshop-awaken.js',
-          len(data['scripts']) == 4 and all('v=MineTalentStars1' in s for s in data['scripts']), data['scripts'])
+    check('A10 캐시버스터 — game.js · mine-data.js(LifeAcc2x1) · mine.js · workshop-awaken.js',
+          len(data['scripts']) == 4 and any('mine-data.js?v=LifeAcc2x1' in s for s in data['scripts'])
+          and all('?v=' in s for s in data['scripts']), data['scripts'])
     # 실제 인형 성급과 재능 확인 (시드 인형들이 의도한 성급인지)
     tiers = page.evaluate("""() => {
       const out = {};
@@ -353,7 +354,7 @@ with sync_playwright() as pw:
     print('TIERS', json.dumps(tiers, ensure_ascii=False))
     check('A11 시드 인형 성급 — 재능 0/1/2/8 각 1·2·3·4성 존재',
           all(tiers[d]['stars'] == st for d, st in [
-              ('custard_pudding_duck', 1), ('siamese', 2), ('ribbon_cat', 3), ('food_royal_tea_rabbit', 4),
+              ('custard_pudding_duck', 1), ('baby_seal', 2), ('ribbon_cat', 3), ('food_royal_tea_rabbit', 4),
               ('dwarf_pudding', 1), ('tulip_duck', 2), ('ragdoll', 3), ('mainecoon', 4),
               ('food_avocado', 1), ('capybara_yuzu', 2), ('fluffy_fox', 3), ('strawberry_parfait_princess', 4),
               ('magic_candle_ghost', 1), ('moss_frog', 2), ('rainbow_jelly', 3), ('golden_potato_fairy', 4),

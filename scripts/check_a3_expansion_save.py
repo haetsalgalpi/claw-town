@@ -5,7 +5,7 @@ usage: python3 scripts/check_a3_expansion_save.py
 
 검수 항목
   A. 데이터·자산·번역 계약
-     - 새 12종 ID·등급(easy 2 · mid 5 · hard 3 · secret 2), a3 풀 24종·한 판 목표 14마리
+     - 새 12종 ID·등급(easy 3 · mid 4 · hard 3 · secret 2, 1성 하향 반영), a3 풀 24종·한 판 목표 14마리
      - 원본 PNG 320×320·팔레트 PNG·모서리 투명·imgY 가 아래 여백과 맞음(하단 정렬)
      - 영문 번역(이름·설명·팁·기계 소개) 빈칸·한글 없음
   B. 기존 저장 회귀 (localStorage 프로필을 심고 새로고침)
@@ -50,8 +50,8 @@ EN = {
     'pearl_shell_bunny': 'Pearl Shell Bunny', 'stardust_bat': 'Stardust Bat',
     'aurora_reindeer': 'Aurora Reindeer', 'sunset_haetae': 'Sunset Haetae',
 }
-GRADES = {'easy': 2, 'mid': 5, 'hard': 3, 'secret': 2}          # 새 12종
-GRADES_TOTAL = {'easy': 2, 'mid': 8, 'hard': 10, 'secret': 4}    # 보강 후 24종
+GRADES = {'easy': 3, 'mid': 4, 'hard': 3, 'secret': 2}          # 새 12종
+GRADES_TOTAL = {'easy': 5, 'mid': 5, 'hard': 10, 'secret': 4}    # 보강 후 24종
 
 checks = []
 
@@ -195,12 +195,12 @@ def main():
         check('A a3 풀 24종', data['a3Len'] == 24, data['a3Len'])
         check('A a3 한 판 목표 14마리', data['target'] == 14, data['target'])
         check('A 기존 12종 유지 + 새 12종', set(OLD + NEW) == set(data['a3Ids']), sorted(set(OLD + NEW) ^ set(data['a3Ids'])))
-        check('A 보강 후 등급 분포 easy2·mid8·hard10·secret4', data['grades'] == GRADES_TOTAL, data['grades'])
+        check('A 보강 후 등급 분포 easy5·mid5·hard10·secret4', data['grades'] == GRADES_TOTAL, data['grades'])
         new_grades = {}
         for row in data['rows']:
             if 'grade' in row:
                 new_grades[row['grade']] = new_grades.get(row['grade'], 0) + 1
-        check('A 신규 12종 등급 분포 easy2·mid5·hard3·secret2', new_grades == GRADES, new_grades)
+        check('A 신규 12종 등급 분포 easy3·mid4·hard3·secret2', new_grades == GRADES, new_grades)
         check('A 컬렉션 목표 자동 24종 (members)', data['colsMembers'] == 24, data['colsMembers'])
         check('A 칭호 collection_a3 · 숲속의 수집가 유지', data['colsTitleId'] == 'collection_a3' and data['colsTitle'] == '숲속의 수집가',
               [data['colsTitleId'], data['colsTitle']])
