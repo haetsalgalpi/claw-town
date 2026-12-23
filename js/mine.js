@@ -337,15 +337,16 @@
     return null;
   }
   /* ---------------- 장신구 합산 · 중복 착용 감쇠 ----------------
-     탐험대 공용 효과 장신구(사파이어 목걸이 6 · 다이아몬드 반지 8 · 월장석 펜던트 9)를
-     여러 인형이 같이 착용하면, 같은 종류 안에서 효과가 큰 순서대로 100% · 60% · 40%만 적용한다.
+     탐험대 공용 효과 장신구(사파이어 목걸이 6 · 다이아몬드 반지 8 · 월장석 펜던트 9 ·
+     가넷 귀걸이 10 · 토파즈 브로치 11)를 여러 인형이 같이 착용하면,
+     같은 종류 안에서 효과가 큰 순서대로 100% · 60% · 40%만 적용한다.
      · 서로 다른 종류는 각각 100% · 기본 수치(시작 에너지 30, 버섯 회복 6)는 감쇠 없음
-     · 에너지(6)·회복(9) 보너스는 감쇠 합산 뒤 한 번만 반올림, 확률(8)은 소수를 그대로 둔다
+     · 에너지(6)·회복(9) 보너스는 감쇠 합산 뒤 한 번만 반올림, 확률(8)·경험치(10)·점수(11)는 소수를 그대로 둔다
      · 자수정 팔찌(7)는 착용자 재능별 개별 처리(begin 에서 S.bonus[7] 을 따로 채움) · 생활 장신구(0~5)는 감쇠 없음 */
   var ACC_DECAY = [1, 0.6, 0.4];
-  var ACC_SHARED = [6, 8, 9];
+  var ACC_SHARED = [6, 8, 9, 10, 11];
   function sum(ids){
-    var totals = new Array(10).fill(0), seen = {}, groups = {};
+    var totals = new Array(12).fill(0), seen = {}, groups = {};
     ids.forEach(function(id){
       if(seen[id]) return;
       seen[id] = true;
@@ -360,7 +361,7 @@
       vals.sort(function(a, b){ return b - a; });
       var s = 0;
       for(var i = 0; i < vals.length; i++) s += vals[i] * (ACC_DECAY[i] || 0);
-      totals[t] = t === 8 ? Math.round(s * 100) / 100 : Math.round(s);
+      totals[t] = (t === 8 || t === 10 || t === 11) ? Math.round(s * 100) / 100 : Math.round(s);
     });
     return totals;
   }
@@ -371,9 +372,9 @@
      탐험대 인형이 낀 장신구를 이름·강화·효과까지 짧게 보여 준다.
      · 탐험용(kind 'mine')은 초록, 생활용(kind 'life')은 분홍으로 구분.
      · 긴 목록용으로 🔍 태그(짧은 효과)도 같이 제공한다. */
-  var ACC_BADGE = ['알바', '정원', '판매가', '2배', '교환', '환급', '시작', '충전', '원석', '버섯'];
+  var ACC_BADGE = ['알바', '정원', '판매가', '2배', '교환', '환급', '시작', '충전', '원석', '버섯', '경험치', '점수'];
   /* 좁은 카드·슬롯용 짧은 이름 (긴 목록인 안내 모달에서는 전체 이름) */
-  var ACC_SHORT = ['루비', '에메랄드', '황수정', '진주', '오팔', '분홍수정', '사파이어', '자수정', '다이아몬드', '월장석'];
+  var ACC_SHORT = ['루비', '에메랄드', '황수정', '진주', '오팔', '분홍수정', '사파이어', '자수정', '다이아몬드', '월장석', '가넷', '토파즈'];
   /* 영어 모드인지 — 장신구 단위('칸')처럼 숫자 뒤에 붙는 말을 옮길 때 쓴다 */
   function isEn(){
     try{ return !!(window.I18n && I18n.getLang && I18n.getLang() === 'en'); }catch(e){ return false; }
@@ -1672,6 +1673,8 @@
     if(eff[6]) parts.push('시작 에너지 +' + fmtBonus(eff[6]));
     if(eff[8]) parts.push('원석 추가 +' + fmtBonus(eff[8]) + '%');
     if(eff[9]) parts.push('버섯 회복 +' + fmtBonus(eff[9]));
+    if(eff[10]) parts.push('광산 경험치 +' + fmtBonus(eff[10]) + '%');
+    if(eff[11]) parts.push('광산 점수 +' + fmtBonus(eff[11]) + '%');
     if(amCount) parts.push('자수정 팔찌 ' + amCount + '명');
     if(furnCount) parts.push('가구 효과 ' + furnCount + '개');
     return parts.join(' · ');
@@ -1681,6 +1684,8 @@
     if(eff[6]) chips.push('<span class="mn-bonus-chip">시작 에너지 +' + fmtBonus(eff[6]) + '</span>');
     if(eff[8]) chips.push('<span class="mn-bonus-chip">원석 추가 +' + fmtBonus(eff[8]) + '%</span>');
     if(eff[9]) chips.push('<span class="mn-bonus-chip">버섯 회복 +' + fmtBonus(eff[9]) + '</span>');
+    if(eff[10]) chips.push('<span class="mn-bonus-chip">광산 경험치 +' + fmtBonus(eff[10]) + '%</span>');
+    if(eff[11]) chips.push('<span class="mn-bonus-chip">광산 점수 +' + fmtBonus(eff[11]) + '%</span>');
     (ids || []).forEach(function(id){
       var a = equipped(id);
       if(!a || a.t !== 7) return;                        /* 자수정 팔찌 — 감쇠 없이 착용자별 적용 */
@@ -1849,10 +1854,14 @@
      · 서버 응답을 못 받어도 게임 흐름은 막지 않는다 — 결과 화면엔 로컬 계산 점수를 먼저 보여 준다. */
   function cloudApi(){ return window.ClawCloud || null; }
   function cloudAcc(){ var c = cloudApi(); return (c && c.account) ? c.account : null; }
+  /* 광산 경험치(t=10 · 가넷 귀걸이) / 광산 점수(t=11 · 토파즈 브로치) 보너스 %
+     시작(begin) 때 sum() 으로 고정한 S.bonus 를 쓰고, 예전 체크포인트처럼 없으면 장착 목록에서 다시 계산한다. */
   function accBonusPct(type){
+    if(S.bonus && S.bonus[type] != null && isFinite(Number(S.bonus[type]))) return Number(S.bonus[type]);
     var M = window.ClawMineScore;
     if(!M) return 0;
-    var def = type === 10 ? M.SCORE_ACC : M.XP_ACC;
+    var def = D.ACC[type];
+    if(!def) return 0;
     var items = (bag().items || []), vals = [];
     S.active.forEach(function(id){
       items.forEach(function(it){
@@ -1882,9 +1891,10 @@
     var base = M ? M.fromMineSummary(d) : { depth:d.deep, ore:d.loot, rainbow:d.rare, relic:d.relic };
     var baseXp = (L && L.MINE_BASE_XP) || 20;
     var round2 = function(x){ return Math.round(Number(x) * 100) / 100; };
-    d.score = M ? M.finalScore(base, accBonusPct(10))
-      : ((base.depth|0)*2 + (base.ore|0)*2 + (base.rainbow|0)*20 + (base.relic|0)*30);
-    d.xp = round2(baseXp * (1 + accBonusPct(11) / 100));   /* 서버와 같은 공식 — 응답 실패 시에도 이 값을 보여 준다 */
+    /* 2026-12-23 확정: t=11 토파즈 브로치 = 점수 보너스 · t=10 가넷 귀걸이 = 경험치 보너스 */
+    d.score = M ? M.finalScore(base, accBonusPct(11))
+      : Math.floor(((base.depth|0)*2 + (base.ore|0)*2 + (base.rainbow|0)*20 + (base.relic|0)*30) * (1 + accBonusPct(11) / 100));
+    d.xp = round2(baseXp * (1 + accBonusPct(10) / 100));   /* 서버와 같은 공식 — 응답 실패 시에도 이 값을 보여 준다 */
     d.xpPending = true;
     var c = cloudApi(), acc = cloudAcc(), tok = S.scoreSession || '';
     S.scoreSession = '';
@@ -1979,6 +1989,20 @@
           $('mnSumXp').textContent = (xv == null) ? '…' : ('+' + (Math.floor(xv) === xv ? fmt(xv) : xv));
         }
       }
+    }
+    /* 💎 장신구 보너스 — 이번 판 점수·경험치에 반영된 %를 짧게 보여 준다 (연습 지형·보너스 없음은 숨김) */
+    var accNote = $('mnSumAcc');
+    if(accNote){
+      var accParts = [];
+      if(!d.practice){
+        var xpPct = accBonusPct(10), scPct = accBonusPct(11);
+        if(xpPct) accParts.push('<span>' + esc('경험치 +' + fmtBonus(xpPct) + '%') + '</span>');
+        if(scPct) accParts.push('<span>' + esc('점수 +' + fmtBonus(scPct) + '%') + '</span>');
+      }
+      accNote.hidden = !accParts.length;
+      accNote.innerHTML = accParts.length
+        ? '<b>💍 ' + esc('장신구 보너스') + '</b>' + accParts.join('<i> · </i>')
+        : '';
     }
     $('mnSumTeam').innerHTML = d.team.map(function(id){
       var k = talentOf(id);

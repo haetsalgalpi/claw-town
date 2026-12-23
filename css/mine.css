@@ -790,6 +790,21 @@ html[data-theme="dark"] .mr-mine-entry .mr-mine-label{ background:#3b3168ee; col
 #accPanel .acc-card.poor{ opacity:.88; }
 #accPanel .acc-art{ display:grid; place-items:center; width:56px; height:56px; border-radius:13px; background:#fff6e6; }
 #accPanel .acc-art img{ width:100% !important; height:100% !important; object-fit:contain; }
+/* 💎 신규 장신구 임시 아이콘 슬롯 (2026-12-23) — 원화가 없으면 이모지 배지, a10/a11.webp 를 올리면 그대로 원화 */
+#accPanel .acc-art-wrap{ position:relative; display:grid; place-items:center; min-width:0; }
+#accPanel .acc-art-wrap img{ width:100% !important; height:100% !important; object-fit:contain; }
+#accPanel .acc-art-temp{
+  display:none; place-items:center; width:100%; height:100%; border-radius:inherit;
+  background:radial-gradient(circle at 35% 30%, #fffaf2, #ffe9d2 72%, #f6d8b6);
+  line-height:1;
+}
+#accPanel .acc-art-wrap.broken .acc-art-temp{ display:grid; }
+#accPanel .acc-art .acc-art-temp{ font-size:27px; }
+#accPanel .acc-row-art .acc-art-temp{ font-size:22px; }
+#accPanel .acc-wr-art{ width:100%; height:100%; }
+#accPanel .acc-wr-art .acc-art-temp{ font-size:13px; }
+#accPanel .acc-worn-art{ width:12px; height:12px; }
+#accPanel .acc-worn-art .acc-art-temp{ font-size:10px; }
 #accPanel .acc-body{ min-width:0; }
 #accPanel .acc-name{ font:900 12.5px/1.2 system-ui; color:#5b4038; letter-spacing:-.03em; }
 #accPanel .acc-kind{
@@ -896,6 +911,8 @@ html[data-theme="dark"] .mr-mine-entry .mr-mine-label{ background:#3b3168ee; col
 }
 #accPanel .acc-row.on{ border-color:#8fd0b6; background:#f7fdfa; }
 #accPanel .acc-row-art{ display:grid; place-items:center; width:44px; height:44px; border-radius:12px; background:#fff6e6; }
+#accPanel .acc-row-art .acc-art-temp{ border-radius:12px; }
+#accPanel .acc-art .acc-art-temp{ border-radius:13px; }
 #accPanel .acc-row-art img{ width:100% !important; height:100% !important; object-fit:contain; }
 #accPanel .acc-row-body{ min-width:0; display:grid; gap:1px; }
 #accPanel .acc-row-body b{ font:900 11.5px/1.25 system-ui; color:#5b4038; }
@@ -1661,3 +1678,12 @@ html[data-theme="dark"] .mn-g-next{ color:#d8c6e6; }
 .mn-sum-score-txt small{ font:800 9px/1.15 system-ui; color:#9a8474; }
 .mn-sum-score-txt b{ font:900 13px/1.15 system-ui; color:#6b4a3e; display:inline-flex; align-items:baseline; gap:2px; }
 .mn-sum-score-txt b i{ font-style:normal; font-size:10px; font-weight:800; color:#a98a68; }
+/* 💎 장신구 보너스 줄 (2026-12-23) — 경험치(가넷 귀걸이)·점수(토파즈 브로치)가 반영된 % */
+.mn-sum-acc{
+  margin:5px 12px 0 !important; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:3px 4px;
+  font:800 9.5px/1.3 system-ui; color:#7a5a4c;
+}
+.mn-sum-acc[hidden]{ display:none !important; }
+.mn-sum-acc b{ font-weight:900; color:#a8762f; }
+.mn-sum-acc span{ padding:1px 6px; border-radius:999px; background:#fff3dd; border:1px solid #f0d4ae; color:#7a5a44; }
+.mn-sum-acc i{ font-style:normal; color:#c9b49b; }

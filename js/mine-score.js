@@ -7,11 +7,13 @@
   'use strict';
 
   var ACC_DECAY = [1, 0.6, 0.4];
-  /* 신규 장신구 2종 정의 (제작·착용 UI 연결은 피니 통합 단계) */
-  var SCORE_ACC = { name: '광산 점수 장신구(가칭)', kind: 'mine', label: '광산 점수', unit: '%',
-                    scales: [2, 4, 6, 8, 10, 12] };
-  var XP_ACC = { name: '광산 경험치 장신구(가칭)', kind: 'mine', label: '광산 경험치', unit: '%',
+  /* 신규 장신구 2종 정의 (2026-12-23 확정 — js/mine-data.js ACC[10]·ACC[11] 과 같은 값)
+     · ACC[10] = 가넷 귀걸이 → 광산 경험치 (t=10)
+     · ACC[11] = 토파즈 브로치 → 광산 점수 (t=11) */
+  var XP_ACC = { t: 10, name: '가넷 귀걸이', kind: 'mine', label: '광산 경험치', unit: '%',
                  scales: [2, 4, 6, 8, 10, 12] };
+  var SCORE_ACC = { t: 11, name: '토파즈 브로치', kind: 'mine', label: '광산 점수', unit: '%',
+                    scales: [2, 4, 6, 8, 10, 12] };
 
   function baseScore(run) {
     run = run || {};

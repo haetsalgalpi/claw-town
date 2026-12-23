@@ -116,10 +116,12 @@
     { name:'비상식량',      desc:'부활 1회',            icon:'assets/mine/boosts/b8.webp' }
   ];
 
-  /* ---------- 장신구 10종 ----------
+  /* ---------- 장신구 12종 ----------
      kind 'life' = 진열대에 놓인 인형이 착용하면 생활 효과가 켜진다(6종)
-     kind 'mine' = 탐험대가 착용하면 광산 안에서만 효과(4종)
-     fx = 가구 효과 코드(01·02·03·12·15) 또는 '35'(유료 뽑기 1코인 환급 · 장신구 전용, 가구 효과 31~34 는 광산 효과가 쓴다) */
+     kind 'mine' = 탐험대가 착용하면 광산 안에서만 효과(6종)
+     fx = 가구 효과 코드(01·02·03·12·15) 또는 '35'(유료 뽑기 1코인 환급 · 장신구 전용, 가구 효과 31~34 는 광산 효과가 쓴다)
+     · 2026-12-23 신규 2종(10 가넷 귀걸이 · 11 토파즈 브로치)은 임시 이모지 원화(a10.webp 🍷 · a11.webp 💠)로 넣어 두었다.
+       원화 파일만 같은 경로에 교체하면 코드 수정 없이 바로 반영되고, 파일이 없으면 emoji 배지로 대체된다. */
   var ACC = [
     { name:'루비 반지',        kind:'life', label:'알바 수익',      unit:'%',  fx:'01', scales:[1,1.4,1.8,2.4,3,4],    mat:0, art:'assets/mine/acc/a0.webp' },
     { name:'에메랄드 브로치',  kind:'life', label:'정원 수확량',    unit:'%',  fx:'12', scales:[1,1.4,1.8,2.4,3,4],    mat:1, art:'assets/mine/acc/a1.webp' },
@@ -130,7 +132,9 @@
     { name:'사파이어 목걸이',  kind:'mine', label:'시작 에너지',    unit:'',   fx:null, scales:[4,7,10,14,18,24],         mat:0, art:'assets/mine/acc/a6.webp' },
     { name:'자수정 팔찌',      kind:'mine', label:'본인 충전 −',    unit:'칸', fx:null, scales:[1,2,2,3,3,4],            mat:1, art:'assets/mine/acc/a7.webp' },
     { name:'다이아몬드 반지',  kind:'mine', label:'원석 추가',      unit:'%',  fx:null, scales:[5,8,12,16,20,25],         mat:2, art:'assets/mine/acc/a8.webp' },
-    { name:'월장석 펜던트',    kind:'mine', label:'버섯 회복',      unit:'',   fx:null, scales:[2,3,4,5,6,8],            mat:0, art:'assets/mine/acc/a9.webp' }
+    { name:'월장석 펜던트',    kind:'mine', label:'버섯 회복',      unit:'',   fx:null, scales:[2,3,4,5,6,8],            mat:0, art:'assets/mine/acc/a9.webp' },
+    { name:'가넷 귀걸이',      kind:'mine', label:'광산 경험치',    unit:'%',  fx:null, scales:[2,4,6,8,10,12],         mat:1, art:'assets/mine/acc/a10.webp', emoji:'🍷' },
+    { name:'토파즈 브로치',    kind:'mine', label:'광산 점수',      unit:'%',  fx:null, scales:[2,4,6,8,10,12],         mat:2, art:'assets/mine/acc/a11.webp', emoji:'💠' }
   ];
   var RELIC = 'assets/mine/acc/relic.webp';
 
@@ -157,8 +161,8 @@
     var def = ACC[t];
     var m, o, r, c;
     if(lv < 0){
-      /* 첫 제작 — 탐험용(사파이어·자수정·다이아몬드·월장석)은 조금 더 든다 */
-      var heavy = t === 3 || t === 4 || t === 5 || t === 8 || t === 9;
+      /* 첫 제작 — 탐험용(사파이어·자수정·다이아몬드·월장석·가넷·토파즈)은 조금 더 든다 */
+      var heavy = t === 3 || t === 4 || t === 5 || t === 8 || t === 9 || t === 10 || t === 11;
       m = heavy ? 50 : 30; o = heavy ? 30 : 20; r = heavy ? 2 : 1; c = 0;
     } else {
       var rec = RECIPES[lv];

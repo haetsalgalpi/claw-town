@@ -23,6 +23,26 @@
     return d ? d.name : id;
   }
 
+  /* 장신구 원화 슬롯 — 신규 2종(가넷 귀걸이·토파즈 브로치)은 임시 이모지 원화(a10.webp · a11.webp)를 쓴다.
+     art 경로에 원화 파일을 올리면 코드 수정 없이 그대로 교체되고, 파일이 없거나 로드에 실패하면 emoji 배지로 대체된다. */
+  function accArtHTML(def, cls){
+    var em = def.emoji || '💍';
+    var has = !!def.art;
+    return '<span class="acc-art-wrap' + (cls ? ' ' + cls : '') + (has ? '' : ' broken') + '">' +
+      (has ? '<img src="' + esc(def.art) + '" alt="" draggable="false" decoding="async">' : '') +
+      '<span class="acc-art-temp" aria-hidden="true">' + em + '</span>' +
+    '</span>';
+  }
+  /* 원화가 아직 없는 장신구는 이미지 로드가 실패하면 임시 배지로 바꾸고 깨진 img 를 남기지 않는다 */
+  document.addEventListener('error', function(e){
+    var img = e.target;
+    if(!img || img.tagName !== 'IMG' || !img.closest) return;
+    var wrap = img.closest('.acc-art-wrap');
+    if(!wrap) return;
+    wrap.classList.add('broken');
+    img.remove();
+  }, true);
+
   var U = { tab:'make', doll:'', q:'' };
 
   /* ---------- 재료 줄 ---------- */
@@ -45,7 +65,7 @@
         .filter(Boolean).join(' · ');
       var top = def.scales[5];
       return '<article class="acc-card' + (can ? '' : ' poor') + '">' +
-        '<span class="acc-art"><img src="' + def.art + '" alt="" draggable="false" decoding="async"></span>' +
+        accArtHTML(def, 'acc-art') +
         '<div class="acc-body">' +
           '<b class="acc-name">' + esc(def.name) + '</b>' +
           '<span class="acc-kind ' + (def.kind === 'life' ? 'life' : 'mine') + '">' +
@@ -103,7 +123,7 @@
       var life = def.kind === 'life';
       return '<div class="acc-wr-row">' +
         '<span class="acc-wr-face"><img src="assets/dolls/' + esc(it.owner) + '.png" alt="" draggable="false" decoding="async"></span>' +
-        '<span class="acc-wr-gear"><img src="' + def.art + '" alt=""><b>+' + it.lv + '</b></span>' +
+        '<span class="acc-wr-gear">' + accArtHTML(def, 'acc-wr-art') + '<b>+' + it.lv + '</b></span>' +
         '<div class="acc-wr-body">' +
           '<b class="acc-wr-name">' + esc(dollName(it.owner)) +
             '<span class="acc-wr-tag' + (room ? ' in' : '') + '">' + (room ? '진열 중' : '진열 밖') + '</span></b>' +
@@ -173,7 +193,7 @@
         '<img src="assets/dolls/' + esc(id) + '.png" alt="" draggable="false" decoding="async">' +
         '<span>' + esc(dollName(id)) + '</span>' +
         (def ? '<i class="acc-worn" title="' + esc(def.name) + ' +' + wearing.lv + '">' +
-          '<img src="' + def.art + '" alt="">+<b>' + wearing.lv + '</b></i>' : '') +
+          accArtHTML(def, 'acc-worn-art') + '+<b>' + wearing.lv + '</b></i>' : '') +
         (inRoom ? '<i class="acc-inroom" aria-hidden="true">방</i>' : '') +
         '</button>';
     }).join('') + '</div>';
@@ -207,7 +227,7 @@
         var canUp = nextCost ? Gear().canPay(nextCost) : false;
         var inShelf = other ? !!shelfMap()[other] : false;
         return '<article class="acc-row' + (mine ? ' on' : '') + '">' +
-          '<span class="acc-row-art"><img src="' + def.art + '" alt="" draggable="false" decoding="async"></span>' +
+          accArtHTML(def, 'acc-row-art') +
           '<div class="acc-row-body">' +
             '<b>' + esc(def.name) + ' <em>+' + it.lv + '</em>' +
               '<span class="acc-kind ' + (def.kind === 'life' ? 'life' : 'mine') + '">' +

@@ -37,10 +37,11 @@
     /* 배열·항목 '객체'의 정체를 유지한 채 값만 다듬는다 —
        (새 배열로 갈아 끼우면 강화·장착·프리셋이 들고 있던 참조가 끊긴다) */
     if(!Array.isArray(m.items)) m.items = [];
+    var accLen = (D() && D().ACC) ? D().ACC.length : 12;   /* 2026-12-23: 10종 → 12종(가넷 귀걸이·토파즈 브로치) */
     for(var ii = m.items.length - 1; ii >= 0; ii--){
       var it0 = m.items[ii];
       if(!it0 || typeof it0 !== 'object' || !Number.isSafeInteger(it0.uid) ||
-         !Number.isSafeInteger(it0.t) || it0.t < 0 || it0.t >= 10){ m.items.splice(ii, 1); }
+         !Number.isSafeInteger(it0.t) || it0.t < 0 || it0.t >= accLen){ m.items.splice(ii, 1); }
     }
     m.items.forEach(function(it){
       it.lv = Math.min(5, Math.max(0, Math.floor(Number(it.lv) || 0)));

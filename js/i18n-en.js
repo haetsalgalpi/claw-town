@@ -4203,4 +4203,22 @@ window.I18N_EN = {
     "해 질 녘 골목마다 불이 켜지면, 마을 사람들이 먼저 손을 흔들어요.": "When the lanterns light up at dusk, the townsfolk wave to you first.",
     "만렙에 닿은 당신의 이름은 이제 마을의 이야기 속에 오래오래 남습니다.": "Your name now lives on in the town’s stories for good."
   },
+  /* ---------- 💎 신규 광산 장신구 2종 — 가넷 귀걸이(경험치) · 토파즈 브로치(점수) (2026-12-23 MineAcc12) ---------- */
+  "mineAcc12": {
+    "가넷 귀걸이": "Garnet Earrings",
+    "토파즈 브로치": "Topaz Brooch",
+    "가넷": "Garnet",
+    "토파즈": "Topaz",
+    "경험치": "XP",
+    "점수": "Score",
+    "광산 경험치": "Mine XP",
+    "광산 경험치 +{0}%": "Mine XP +{0}%",
+    "광산 점수 +{0}%": "Mine score +{0}%",
+    "광산 경험치 +{0}% → 광산 경험치 +{0}%": "Mine XP +{0}% → Mine XP +{0}%",
+    "광산 점수 +{0}% → 광산 점수 +{0}%": "Mine score +{0}% → Mine score +{0}%",
+    "장신구 보너스": "Accessory bonus",
+    "경험치 +{0}%": "XP +{0}%",
+    "점수 +{0}%": "Score +{0}%",
+    "최고 단계": "Max level"
+  },
 };
