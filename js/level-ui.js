@@ -26,6 +26,15 @@
   var state = { accountId: null, xp: null, synced: false, syncing: null, lastTry: 0, retryTimer: 0 };
   var IDLE_WAIT = 600;                    /* 서버 저장이 끝나기를 기다렸다 다시 시도하는 간격 */
 
+  /* 🎁 레벨 보상 상태 — 서버 정본(get_level_reward_state · claim_level_rewards)
+     level: 서버가 player_progress.xp 로 계산한 현재 레벨 · claimed: 수령 완료 레벨 배열
+     awakenTicket: 서버 원장 잔액 · claiming: 수령 요청 진행 중(중복 클릭 방지) */
+  var REWARD_GAP = 15000;
+  var reward = { accountId: null, level: 0, claimed: [], awakenTicket: 0, loaded: false, loading: false,
+                 lastTry: 0, claiming: false, syncing: null };
+  var TICKET_IMG = 'assets/ui/awaken-ticket.png?v=LevelRewards1';
+  var SEED_NAMES = { 1: ['일반 씨앗', 'Basic Seed'], 2: ['중급 씨앗', 'Fine Seed'], 3: ['고급 씨앗', 'Premium Seed'], 4: ['희귀 씨앗', 'Rare Seed'] };
+
   function cloud(){ try { return window.ClawCloud || null; } catch (e) { return null; } }
   function account(){ var c = cloud(); return (c && c.account) ? c.account : null; }
   function Store(){ return window.ClawTown.storage; }
@@ -41,6 +50,29 @@
   function fmtXp(n){
     var v = Math.round((Number(n) || 0) * 100) / 100;
     return (Math.floor(v) === v) ? fmt(v) : v.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+  }
+
+  function game(){ return (window.ClawTown && window.ClawTown.game) || null; }
+  function toastMsg(msg){ try { var g = game(); if (g && g.toast) g.toast(msg); } catch (e) {} }
+  function ticketCount(){
+    var g = game();
+    var hasLocal = !!(g && g.state && g.state.awakenTicket != null && isFinite(Number(g.state.awakenTicket)));
+    var n = hasLocal ? Number(g.state.awakenTicket) : (reward.loaded ? reward.awakenTicket : 0);
+    return Math.max(0, Math.floor(Number(n) || 0));
+  }
+  function currentLevel(){ var i = info(); return i ? i.level : 0; }
+  function rewardLevel(){ return reward.loaded ? reward.level : currentLevel(); }
+  function unclaimedLevels(){
+    if (!account()) return [];
+    return L.unclaimedRewards(rewardLevel(), reward.claimed).map(function(r){ return r.level; });
+  }
+  function setTicketLocal(n, persist){
+    n = Math.max(0, Math.floor(Number(n) || 0));
+    reward.awakenTicket = n;
+    try {
+      var g = game();
+      if (g && g.state) { g.state.awakenTicket = n; if (persist && g.writeProfile) g.writeProfile(); }
+    } catch (e) {}
   }
 
   function cacheGet(id){
@@ -83,6 +115,7 @@
         if (isFinite(v)) {
           state.xp = num(v); state.synced = true; cacheSet(id, state.xp);
           render();
+          fetchRewardState(false);
           return state.xp;
         }
       }
@@ -98,10 +131,44 @@
     if (state.accountId !== acc.id) {
       state.accountId = acc.id; state.xp = cacheGet(acc.id); state.synced = false; state.syncing = null; state.lastTry = 0;
     }
-    if (state.syncing || state.synced) return;
+    if (state.syncing || state.synced) {
+      if (state.synced) fetchRewardState(false);
+      return;
+    }
     if (state.retryTimer) return;                    /* 저장 완료를 기다리는 중 */
     if (Date.now() - state.lastTry < RETRY_GAP) return;
     sync();
+  }
+
+  /* ---------- 레벨 보상 서버 현황 ---------- */
+  function fetchRewardState(force){
+    var c = cloud(), acc = account();
+    if (!acc || !c || !c.rpcRaw) { reward.loaded = false; reward.claimed = []; return Promise.resolve(null); }
+    if (reward.accountId !== acc.id) {
+      reward.accountId = acc.id; reward.loaded = false; reward.loading = false; reward.syncing = null;
+      reward.level = 0; reward.claimed = []; reward.awakenTicket = 0; reward.claiming = false; reward.lastTry = 0;
+    }
+    if (reward.loading) return reward.syncing || Promise.resolve(null);
+    if (!force && reward.loaded && Date.now() - reward.lastTry < REWARD_GAP) return Promise.resolve(null);
+    reward.loading = true; reward.lastTry = Date.now();
+    var id = acc.id;
+    reward.syncing = c.rpcRaw('get_level_reward_state', { p_player_id: acc.id, p_token: acc.token }).then(function(r){
+      reward.loading = false;
+      if (reward.accountId !== id) return null;
+      var d = (r && r.ok) ? r.data : null;
+      if (d && d.ok) {
+        reward.loaded = true;
+        reward.level = Math.max(1, Math.floor(Number(d.level) || 0));
+        reward.claimed = Array.isArray(d.claimed) ? d.claimed.map(Number) : [];
+        setTicketLocal(d.awakenTicket, false);
+        render();
+        if (isRewardsOpen()) renderRewards();
+        return d;
+      }
+      render();
+      return null;
+    });
+    return reward.syncing;
   }
 
   /* ---------- 표시 ---------- */
@@ -167,7 +234,7 @@
       return '<span class="lv-card-badge">' + badge + '</span>' +
         '<div class="lv-card-info"><div class="lv-card-head"><b class="lv-card-lv">Lv.–</b>' +
         '<span class="lv-card-xp">' + (isEn() ? 'Loading XP…' : '경험치 불러오는 중…') + '</span></div>' +
-        '<span class="lv-bar"><i style="width:0%"></i></span></div>';
+        '<span class="lv-bar"><i style="width:0%"></i></span></div>' + rewardBtnHTML();
     }
     var maxed = !!i.maxed;
     var pct = Math.max(0, Math.min(100, Math.floor(i.pct || 0)));
@@ -184,7 +251,19 @@
         '<span class="lv-bar"><i style="width:' + pct + '%"></i></span>' +
         '<div class="lv-card-foot"><small class="lv-card-sub">' + sub + '</small>' +
           '<span class="lv-card-pct">' + pct + '%</span></div>' +
-      '</div>';
+      '</div>' + rewardBtnHTML();
+  }
+  /* 레벨 카드 안 「레벨 보상 보기 / 받기」 버튼 — 미수령 보상이 있으면 빨간 점·배지 */
+  function rewardBtnHTML(){
+    var u = unclaimedLevels().length;
+    var guest = !account();
+    var label = guest ? (isEn() ? 'Level Rewards' : '레벨 보상 보기')
+                      : (u > 0 ? (isEn() ? 'Level Rewards' : '레벨 보상 받기') : (isEn() ? 'Level Rewards' : '레벨 보상 보기'));
+    return '<button type="button" class="lv-reward-btn' + (u > 0 ? ' has-dot' : '') + '" data-lvl-rewards aria-haspopup="dialog">' +
+      '<span class="lv-reward-ico" aria-hidden="true">🎁</span>' +
+      '<span class="lv-reward-label">' + label + '</span>' +
+      (u > 0 ? '<span class="lv-reward-dot" aria-hidden="true">' + (isEn() ? ('+' + u) : ('+' + u)) + '</span>' : '') +
+      '<span class="lv-reward-arrow" aria-hidden="true">›</span></button>';
   }
   function cardHTML(){ return '<div class="lv-card" id="lvCard" role="group" aria-label="레벨과 경험치">' + cardInner() + '</div>'; }
 
@@ -192,6 +271,231 @@
     stripPaint();
     var card = document.getElementById('lvCard');
     if (card) card.innerHTML = cardInner();
+  }
+
+  /* ---------- 🎁 레벨 보상 모달 ---------- */
+  function ensureDialog(){
+    var dlg = document.getElementById('lvRewardsDlg');
+    if (dlg) return dlg;
+    dlg = document.createElement('dialog');
+    dlg.id = 'lvRewardsDlg';
+    dlg.className = 'game-sheet lr-dlg';
+    dlg.setAttribute('aria-label', isEn() ? 'Level rewards' : '레벨 보상');
+    dlg.innerHTML = '<header class="lr-head"><h2>🎁 ' + (isEn() ? 'Level Rewards' : '레벨 보상') + '</h2>' +
+      '<button type="button" class="lr-close" data-lr-close aria-label="' + (isEn() ? 'Close' : '닫기') + '">×</button></header>' +
+      '<div id="lrBody" class="lr-body"></div>';
+    document.body.appendChild(dlg);
+    dlg.addEventListener('click', function(e){
+      if (e.target === dlg) { dlg.close(); return; }          /* 바깥을 누르면 닫기 */
+      var t = e.target.closest ? e.target.closest('[data-lr-close],[data-lr-claim]') : null;
+      if (!t) return;
+      if (t.hasAttribute('data-lr-close')) { dlg.close(); return; }
+      if (t.hasAttribute('data-lr-claim')) { e.preventDefault(); claimLevelRewards(); }
+    });
+    dlg.addEventListener('close', function(){ render(); });
+    return dlg;
+  }
+  function isRewardsOpen(){ var d = document.getElementById('lvRewardsDlg'); return !!(d && d.open); }
+  function titleName(tid){
+    var t = L.LEVEL_TITLES && L.LEVEL_TITLES[tid];
+    if (!t) return tid;
+    return isEn() ? t.en : t.name;
+  }
+  function rewardParts(r){
+    var out = [];
+    var ko = !isEn();
+    if (r.coins) out.push('🪙 ' + (ko ? ('코인 ' + fmt(r.coins)) : (fmt(r.coins) + ' Coins')));
+    if (r.tickets) out.push('🎫 ' + (ko ? ('초기화 티켓 ' + r.tickets) : ('Refill ticket ×' + r.tickets)));
+    if (r.seeds) Object.keys(r.seeds).forEach(function(id){
+      var nm = SEED_NAMES[id] || [id, id];
+      out.push('🌱 ' + (ko ? (nm[0] + ' ' + r.seeds[id]) : (nm[1] + ' ×' + r.seeds[id])));
+    });
+    if (r.gems) out.push('💎 ' + (ko ? ('별빛 보석 ' + r.gems) : ('Starlight gems ×' + r.gems)));
+    if (r.rainbow) out.push('🌈 ' + (ko ? ('무지개 원석 ' + r.rainbow) : ('Rainbow Ore ×' + r.rainbow)));
+    if (r.awakenTicket) out.push('<img class="lr-inline-ico" src="' + TICKET_IMG + '" alt="" width="18" height="18"> ' +
+      (ko ? ('만능 각성 티켓 ' + r.awakenTicket) : ('Universal Awakening Ticket ×' + r.awakenTicket)));
+    var titles = Array.isArray(r.titles) ? r.titles : (r.title ? [r.title] : []);
+    titles.forEach(function(tid){
+      if (tid) out.push('🏅 ' + (ko ? ('칭호 「' + titleName(tid) + '」') : ('Title “' + titleName(tid) + '”')));
+    });
+    return out;
+  }
+  function rewardLine(r){
+    return rewardParts(r).map(function(s){ return '<span class="lr-item">' + s + '</span>'; }).join('');
+  }
+  function rewardSummaryText(rw){ return rewardParts(rw).map(function(s){ return s.replace(/<[^>]*>/g, '').trim(); }).join(' · '); }
+  function renderRewards(){
+    var dlg = ensureDialog();
+    var body = dlg.querySelector('#lrBody');
+    if (!body) return;
+    var acc = account();
+    var ko = !isEn();
+    var level = reward.loaded ? reward.level : currentLevel();
+    var claimed = reward.claimed || [];
+    var tickets = ticketCount();
+    var ready = acc ? L.unclaimedRewards(level, claimed) : [];
+    var html = '';
+    html += '<div class="lr-top">' +
+      '<div class="lr-now"><small>' + (ko ? '지금 레벨' : 'Current level') + '</small><b>Lv.' + level + '</b></div>' +
+      '<div class="lr-ticket" title="' + (ko ? '만능 각성 티켓' : 'Universal Awakening Ticket') + '">' +
+        '<img class="lr-ticket-ico" src="' + TICKET_IMG + '" width="32" height="32" alt="">' +
+        '<span class="lr-ticket-txt"><small>' + (ko ? '만능 각성 티켓' : 'Universal Awakening Ticket') + '</small>' +
+          '<b><span class="lr-ticket-n">' + tickets + '</span>' + (ko ? '장' : '') + '</b></span>' +
+      '</div>' +
+      '</div>';
+    html += '<p class="lr-lead">' + (ko
+      ? '레벨을 올리면 마일스톤마다 보상을 받아요. 달성한 보상은 한 번에 모아 받을 수 있어요.'
+      : 'Reach level milestones to earn rewards. Claim every reward you\u2019ve reached in one tap.') + '</p>';
+    if (!acc) {
+      html += '<p class="lr-guest">' + (ko ? '로그인하면 레벨 보상을 받을 수 있어요.' : 'Log in to claim level rewards.') + '</p>';
+    } else if (ready.length) {
+      html += '<button type="button" class="lr-claim-all" data-lr-claim="all"' + (reward.claiming ? ' disabled' : '') + '>' +
+        (reward.claiming ? (ko ? '받는 중…' : 'Claiming…')
+          : (ko ? ('받을 보상 ' + ready.length + '개 모두 받기') : ('Claim ' + ready.length + ' reward' + (ready.length > 1 ? 's' : '')))) + '</button>';
+    } else if (level > 0) {
+      html += '<p class="lr-alldone">' + (ko ? '받을 수 있는 보상을 모두 받았어요!' : 'All reached rewards are claimed!') + '</p>';
+    }
+    html += '<ul class="lr-list">';
+    L.LEVEL_REWARDS.forEach(function(r){
+      var isDone = claimed.indexOf(r.level) >= 0;
+      var isReady = !isDone && r.level <= level;
+      var st = isDone ? 'done' : (isReady ? 'ready' : 'locked');
+      var btn;
+      if (!acc) btn = '<span class="lr-state">' + (isReady ? '🔓' : '🔒') + '</span>';
+      else if (isDone) btn = '<span class="lr-state is-done">✓ ' + (ko ? '받음' : 'Claimed') + '</span>';
+      else if (isReady) btn = '<button type="button" class="lr-btn" data-lr-claim="' + r.level + '"' + (reward.claiming ? ' disabled' : '') + '>' + (ko ? '받기' : 'Claim') + '</button>';
+      else btn = '<span class="lr-state">' + (ko ? '미달성' : 'Locked') + '</span>';
+      html += '<li class="lr-row is-' + st + '" data-lv="' + r.level + '">' +
+        '<span class="lr-lv">Lv.' + r.level + '</span>' +
+        '<div class="lr-sum">' + rewardLine(r) + '</div>' +
+        '<div class="lr-act">' + btn + '</div>' +
+      '</li>';
+    });
+    html += '</ul>';
+    html += '<p class="lr-note">' + (ko
+      ? '만능 각성 티켓 1장 = 인형 각성 때 모자란 인형 1마리를 대신해요 (전 등급 · 각성 실패 시에도 티켓이 사용돼요)'
+      : '1 Universal Awakening Ticket replaces 1 missing doll when awakening (any grade · still used if awakening fails)') + '</p>';
+    body.innerHTML = html;
+  }
+  function openRewards(){
+    var dlg = ensureDialog();
+    if (isEn()) dlg.setAttribute('aria-label', 'Level rewards');
+    renderRewards();
+    if (!dlg.open) { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } }
+    if (account()) { fetchRewardState(true).then(function(){ if (isRewardsOpen()) renderRewards(); }); }
+  }
+
+  /* 서버 claim_level_rewards 응답을 이 기기 상태에 반영한다.
+     · 코인·초기화 티켓: players.coins/tickets + mailbox 누계(mailbox grantLocal 과 같은 규칙)
+     · 씨앗·별빛 보석·무지개 원석·칭호: 서버가 state 에 적은 값과 같게 로컬에도 더한다(정원·공방 revision +1)
+     · 만능 각성 티켓: 서버 원장 잔액으로 덮어쓴다 */
+  function applyClaimResult(d, acc){
+    var c = cloud(), g = game();
+    reward.loaded = true;
+    reward.level = Math.max(1, Math.floor(Number(d.level) || 0));
+    reward.claimed = Array.isArray(d.claimedLevels) ? d.claimedLevels.map(Number) : [];
+    reward.awakenTicket = Math.max(0, Math.floor(Number(d.awakenTicket) || 0));
+    if (g && g.state) {
+      var st = g.state;
+      var rw = d.rewards || {};
+      if (d.credits) st.mailbox = { coinCredits: Number(d.credits.coins) || 0, ticketCredits: Number(d.credits.tickets) || 0 };
+      var coins = Math.floor(Number(rw.coins) || 0), tickets = Math.floor(Number(rw.tickets) || 0);
+      if (coins || tickets) {
+        if (g.addCurrency) g.addCurrency(coins, tickets, 'mail');
+        else { st.coins = (Number(st.coins) || 0) + coins; st.tickets = (Number(st.tickets) || 0) + tickets; }
+      }
+      if (rw.seeds && typeof rw.seeds === 'object') {
+        if (!st.garden || typeof st.garden !== 'object') st.garden = { seeds: {}, revision: 0 };
+        if (!st.garden.seeds || typeof st.garden.seeds !== 'object') st.garden.seeds = {};
+        Object.keys(rw.seeds).forEach(function(id){
+          st.garden.seeds[id] = (Number(st.garden.seeds[id]) || 0) + (Number(rw.seeds[id]) || 0);
+        });
+        st.garden.revision = (Number(st.garden.revision) || 0) + 1;
+      }
+      if (Number(rw.gems) > 0) {
+        if (!st.workshop || typeof st.workshop !== 'object') st.workshop = { revision: 0, stock: {}, plans: {}, locked: {}, crafted: {}, gift: -1 };
+        if (!st.workshop.stock || typeof st.workshop.stock !== 'object') st.workshop.stock = {};
+        st.workshop.stock.gem = (Number(st.workshop.stock.gem) || 0) + Math.floor(Number(rw.gems));
+        st.workshop.revision = (Number(st.workshop.revision) || 0) + 1;
+      }
+      if (Number(rw.rainbow) > 0) {
+        if (!st.mine || typeof st.mine !== 'object') st.mine = {};
+        st.mine.rainbow = (Number(st.mine.rainbow) || 0) + Math.floor(Number(rw.rainbow));
+      }
+      if (Array.isArray(rw.titles) && rw.titles.length) {
+        st.mailTitles = (st.mailTitles && typeof st.mailTitles === 'object') ? st.mailTitles : {};
+        rw.titles.forEach(function(tid){ if (tid) st.mailTitles[tid] = true; });
+      }
+      st.awakenTicket = reward.awakenTicket;
+      if (d.player && c && c.applyPlayer) c.applyPlayer(d.player);
+      if (g.writeProfile) g.writeProfile();
+      if (g.refreshWallet) g.refreshWallet();
+      if (c && c.pushSave) { try { c.pushSave(); } catch (e) {} }
+    }
+  }
+  function claimLevelRewards(){
+    var c = cloud(), acc = account();
+    if (!acc || !c || !c.rpcRaw) return Promise.resolve(null);
+    if (reward.claiming) return Promise.resolve(null);
+    var ko = !isEn();
+    reward.claiming = true;
+    if (isRewardsOpen()) renderRewards();
+    return c.rpcRaw('claim_level_rewards', { p_player_id: acc.id, p_token: acc.token }).then(function(r){
+      reward.claiming = false;
+      var d = (r && r.ok) ? r.data : null;
+      if (!d || !d.ok) {
+        toastMsg((r && r.error) || (d && d.error) || (ko ? '보상을 받지 못했어요 · 잠시 후 다시 시도해 주세요' : 'Could not claim rewards · please try again'));
+        if (isRewardsOpen()) renderRewards();
+        return null;
+      }
+      var got = Array.isArray(d.claimed) ? d.claimed : [];
+      if (!got.length) {
+        reward.loaded = true;
+        reward.level = Math.floor(Number(d.level) || reward.level);
+        if (Array.isArray(d.claimedLevels)) reward.claimed = d.claimedLevels.map(Number);
+        reward.awakenTicket = Math.max(0, Math.floor(Number(d.awakenTicket) || 0));
+        setTicketLocal(reward.awakenTicket, true);
+        toastMsg(ko ? '이미 받은 보상이에요' : 'Already claimed');
+        render(); if (isRewardsOpen()) renderRewards();
+        return d;
+      }
+      applyClaimResult(d, acc);
+      var sum = rewardParts(d.rewards || {}).map(function(s){ return s.replace(/<[^>]*>/g, '').trim(); }).join(' · ');
+      toastMsg('🎁 ' + (ko ? ('레벨 보상 수령! ' + sum) : ('Level rewards claimed! ' + sum)));
+      render();
+      if (isRewardsOpen()) renderRewards();
+      return d;
+    }).catch(function(){
+      reward.claiming = false;
+      toastMsg(ko ? '서버에 연결하지 못했어요 · 잠시 후 다시 시도해 주세요' : 'Could not connect · please try again');
+      if (isRewardsOpen()) renderRewards();
+      return null;
+    });
+  }
+
+  /* ---------- 🎟️ 만능 각성 티켓 1장 차감 (각성은 이 성공 뒤에 호출한다) ---------- */
+  function makeNonce(){
+    try { if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID(); } catch (e) {}
+    var s = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c){
+      var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+    return 'aw-' + Date.now().toString(36) + '-' + s;
+  }
+  function spendAwakenTicket(dollId){
+    var c = cloud(), acc = account();
+    if (!acc || !c || !c.rpcRaw) return Promise.resolve({ ok:false, error:'login_required' });
+    var nonce = makeNonce();
+    return c.rpcRaw('spend_awaken_ticket', {
+      p_player_id: acc.id, p_token: acc.token, p_nonce: nonce, p_doll_id: String(dollId || '')
+    }).then(function(r){
+      var d = (r && r.ok) ? r.data : null;
+      if (!d || !d.ok) return { ok:false, error: (d && d.error) || (r && r.error) || 'failed' };
+      setTicketLocal(d.awakenTicket, true);
+      if (reward.loaded) reward.awakenTicket = Math.max(0, Math.floor(Number(d.awakenTicket) || 0));
+      render();
+      return { ok:true, duplicate: !!d.duplicate, awakenTicket: reward.awakenTicket };
+    }).catch(function(){ return { ok:false, error:'network' }; });
   }
 
   /* ---------- 알바 성과 XP (서버 세션) ----------
@@ -277,11 +581,13 @@
         var acc = account();
         if (!acc) {
           if (state.accountId) { state.accountId = null; state.xp = null; state.synced = false; state.syncing = null; state.lastTry = 0; }
+          reward.accountId = null; reward.loaded = false; reward.claimed = []; reward.claiming = false;
           render();
           return;
         }
         if (state.accountId !== acc.id) {
           state.accountId = acc.id; state.xp = cacheGet(acc.id); state.synced = false; state.syncing = null; state.lastTry = 0;
+          reward.accountId = acc.id; reward.loaded = false; reward.claimed = []; reward.claiming = false; reward.lastTry = 0;
         }
         render();
         ensure();
@@ -290,7 +596,14 @@
     document.addEventListener('claw:screen', function(e){
       if (e.detail && e.detail.name === 'myroom') { render(); ensure(); }
     });
-    document.addEventListener('claw:i18n', render);
+    document.addEventListener('claw:i18n', function(){ render(); if (isRewardsOpen()) renderRewards(); });
+    /* 레벨 카드의 「레벨 보상」 버튼은 카드가 자주 다시 그려지므로 문서 위임으로 받는다 */
+    document.addEventListener('click', function(e){
+      var t = e.target && e.target.closest ? e.target.closest('[data-lvl-rewards]') : null;
+      if (!t) return;
+      e.preventDefault();
+      openRewards();
+    });
     var acc = account();
     if (acc) { state.accountId = acc.id; state.xp = cacheGet(acc.id); render(); ensure(); }
   }
@@ -306,7 +619,15 @@
     render: render,
     startPartTime: startPartTime,
     settlePartTime: settlePartTime,
-    claimGardenHarvest: claimGardenHarvest
+    claimGardenHarvest: claimGardenHarvest,
+    /* 🎁 레벨 보상 · 🎟️ 만능 각성 티켓 */
+    openRewards: openRewards,
+    claimLevelRewards: claimLevelRewards,
+    refreshRewardState: function(){ return fetchRewardState(true); },
+    rewardState: function(){ return { level: rewardLevel(), claimed: (reward.claimed || []).slice(), awakenTicket: ticketCount(), loaded: reward.loaded }; },
+    unclaimedLevels: unclaimedLevels,
+    ticketCount: ticketCount,
+    spendAwakenTicket: spendAwakenTicket
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

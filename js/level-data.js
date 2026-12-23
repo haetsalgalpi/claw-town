@@ -27,6 +27,51 @@
   /* 중간 보상 레벨 (피니 id 24: Lv42·45·48) */
   var REWARD_LEVELS = [42, 45, 48];
 
+  /* 🎁 레벨 마일스톤 보상 정본 (2026-12-23 시은 님 확정 · 모모 초안 id=113 + Lv.10 '동네 꼬마' 추가)
+     서버 public._level_rewards() 와 같은 값 — 배열/설정 기반이라 Lv.60~100 확장은 항목 추가만 하면 된다.
+     · coins: 코인  · tickets: 초기화 티켓  · seeds: { 씨앗id: 수량 }
+     · gems: 별빛 보석(workshop.stock.gem)  · rainbow: 무지개 원석(mine.rainbow)
+     · awakenTicket: 만능 각성 티켓(1장 = 각성 시 모자란 인형 1마리 대체 · 전 등급 · 실패 시에도 소모)
+     · title: 레벨 전용 칭호 id (level_10 · level_30 · level_40 · level_50) */
+  var LEVEL_REWARDS = [
+    { level: 5,  coins: 100, seeds: { 1: 3 } },
+    { level: 10, coins: 200, tickets: 1, title: 'level_10' },
+    { level: 15, coins: 300, seeds: { 2: 3 } },
+    { level: 20, coins: 500, tickets: 2, seeds: { 3: 2 } },
+    { level: 25, coins: 800, gems: 3, seeds: { 4: 1 } },
+    { level: 30, gems: 5, rainbow: 3, awakenTicket: 1, title: 'level_30' },
+    { level: 35, gems: 8, rainbow: 5 },
+    { level: 40, gems: 10, awakenTicket: 1, title: 'level_40' },
+    { level: 42, gems: 10, rainbow: 5 },
+    { level: 45, awakenTicket: 1, gems: 10 },
+    { level: 48, awakenTicket: 1, rainbow: 10 },
+    { level: 50, awakenTicket: 2, gems: 20, title: 'level_50' }
+  ];
+  var LEVEL_REWARD_LEVELS = LEVEL_REWARDS.map(function(r){ return r.level; });
+  var LEVEL_TITLES = {
+    level_10: { id: 'level_10', level: 10, name: '동네 꼬마',           en: 'Neighborhood Kid',          emoji: '🐤' },
+    level_30: { id: 'level_30', level: 30, name: '마을의 단골손님',     en: 'Town Regular',              emoji: '🏡' },
+    level_40: { id: 'level_40', level: 40, name: '골목길이 외운 얼굴', en: 'Familiar Face',             emoji: '🏮' },
+    level_50: { id: 'level_50', level: 50, name: '마을이 기억하는 이름', en: 'Name the Town Remembers', emoji: '🌟' }
+  };
+  var AWAKEN_TICKET_NAME = '만능 각성 티켓';
+  function levelReward(level){
+    level = Number(level) || 0;
+    for (var i = 0; i < LEVEL_REWARDS.length; i++) if (LEVEL_REWARDS[i].level === level) return LEVEL_REWARDS[i];
+    return null;
+  }
+  /* level 까지 달성한 마일스톤 목록 */
+  function reachedRewards(level){
+    level = Number(level) || 0;
+    return LEVEL_REWARDS.filter(function(r){ return r.level <= level; });
+  }
+  /* level 까지 달성했지만 아직 안 받은 마일스톤 목록 — claimed 는 서버 level_reward_claims(레벨 배열) */
+  function unclaimedRewards(level, claimed){
+    var got = {};
+    (claimed || []).forEach(function(lv){ got[Number(lv)] = true; });
+    return reachedRewards(level).filter(function(r){ return !got[r.level]; });
+  }
+
   function levelOf(xp) {
     xp = Math.max(0, Number(xp) || 0);
     var level = 1;
@@ -81,6 +126,9 @@
 
   var api = { MAX_LEVEL: MAX_LEVEL, CUMULATIVE: CUMULATIVE, UNLOCK_XP: UNLOCK_XP,
               REWARD_LEVELS: REWARD_LEVELS, MINE_BASE_XP: MINE_BASE_XP, levelOf: levelOf,
+              LEVEL_REWARDS: LEVEL_REWARDS, LEVEL_REWARD_LEVELS: LEVEL_REWARD_LEVELS,
+              LEVEL_TITLES: LEVEL_TITLES, AWAKEN_TICKET_NAME: AWAKEN_TICKET_NAME,
+              levelReward: levelReward, reachedRewards: reachedRewards, unclaimedRewards: unclaimedRewards,
               retroactiveXp: retroactiveXp, partTimeXp: partTimeXp,
               GARDEN_HARVEST_XP: GARDEN_HARVEST_XP, gardenHarvestXp: gardenHarvestXp,
               sumGardenHarvestXp: sumGardenHarvestXp, fmtXp: fmtXp };

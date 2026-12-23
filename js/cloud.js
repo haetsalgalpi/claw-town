@@ -90,6 +90,21 @@
       category:'activity', rarity:'legendary', metric:'mineBest', goal:350, unit:'m',
       cond:'광산 최고 깊이 350m 달성',
       desc:'350m 깊은 곳까지 내려갔다가 등불을 든 수호천사의 손에 이끌려 무사히 돌아왔어요.' },
+    /* ── 레벨 마일스톤 전용 칭호 (Lv.10 · 30 · 40 · 50) ──
+       레벨 보상(claim_level_rewards)을 받으면 서버가 state.game.mailTitles 에 적어 해금한다.
+       임시 깔끔 이모지 아이콘(icon:'') — 원화가 나오면 icon 파일명만 넣으면 된다. */
+    { id:'level_10', name:'동네 꼬마', emoji:'🐤', icon:'', category:'level', rarity:'common', levelGoal:10,
+      cond:'Lv.10 달성 · 레벨 보상 받기',
+      desc:'마을을 처음 걸어 다니던 발걸음이 이제 제법 익숙해졌어요.' },
+    { id:'level_30', name:'마을의 단골손님', emoji:'🏡', icon:'', category:'level', rarity:'uncommon', levelGoal:30,
+      cond:'Lv.30 달성 · 레벨 보상 받기',
+      desc:'이 골목 저 가게, 인사 나눌 얼굴이 하나둘 늘었어요. 마을이 당신을 단골로 기억해요.' },
+    { id:'level_40', name:'골목길이 외운 얼굴', emoji:'🏮', icon:'', category:'level', rarity:'rare', levelGoal:40,
+      cond:'Lv.40 달성 · 레벨 보상 받기',
+      desc:'해 질 녘 골목마다 불이 켜지면, 마을 사람들이 먼저 손을 흔들어요.' },
+    { id:'level_50', name:'마을이 기억하는 이름', emoji:'🌟', icon:'', category:'level', rarity:'legendary', levelGoal:50,
+      cond:'Lv.50 달성 · 레벨 보상 받기',
+      desc:'만렙에 닿은 당신의 이름은 이제 마을의 이야기 속에 오래오래 남습니다.' },
     /* ── 마이룸 (내 방 꾸미기) ──
        metric 'furniture'     : 기본 자취방(starter_*)을 뺀 보유 가구 수
        themeId               : 그 테마 12종을 모두 보유하면 해금 (배치 여부와 무관)
@@ -493,6 +508,10 @@
         var curWish = (out.wishFountain && typeof out.wishFountain === 'object' && !Array.isArray(out.wishFountain)) ? out.wishFountain : {};
         out.wishFountain = Object.assign({}, curWish, markers.wishFountain);
       }
+      /* 🎟️ 만능 각성 티켓 — 서버 원장 잔액의 사본 */
+      if (typeof markers.awakenTicket === 'number' && isFinite(markers.awakenTicket)) {
+        out.awakenTicket = Math.max(0, Math.floor(markers.awakenTicket));
+      }
       if (!out.vouchers || typeof out.vouchers !== 'object' || Array.isArray(out.vouchers)) out.vouchers = {};
       if (!out.mailTitles || typeof out.mailTitles !== 'object' || Array.isArray(out.mailTitles)) out.mailTitles = {};
       return origSet('profile', out);
@@ -526,6 +545,11 @@
       if (st.game && st.game.vouchers && typeof st.game.vouchers === 'object' && !Array.isArray(st.game.vouchers)) {
         g.state.vouchers = st.game.vouchers;
         markers.vouchers = g.state.vouchers;
+      }
+      /* 🎟️ 만능 각성 티켓 — 서버 원장 잔액을 이 기기에도 적는다(클라 증가분은 save_player 가 무시) */
+      if (st.game && typeof st.game.awakenTicket === 'number' && isFinite(st.game.awakenTicket)) {
+        g.state.awakenTicket = Math.max(0, Math.floor(st.game.awakenTicket));
+        markers.awakenTicket = g.state.awakenTicket;
       }
       /* 🔒 소원 지급 누계도 응답값을 마커로 기록한다 — 같은 지급 응답이 두 번 와도 중복 가산하지 않고,
          다음 저장이 이미 받은 소원 지급을 서버에서 또 받지 않게 한다. */
@@ -1450,6 +1474,15 @@
   }
   function progressOf(t){
     if (!t) return { cur:0, goal:1, done:false, text:'' };
+    if(t.category === 'level'){
+      var curLv = 0;
+      try { if (window.ClawLevelUI && window.ClawLevelUI.level) curLv = Number(window.ClawLevelUI.level()) || 0; } catch(e){}
+      var goalLv = Math.max(1, Number(t.levelGoal) || 1);
+      var lvClaimed = !!mailTitles()[t.id];
+      return { cur:Math.min(curLv, goalLv), goal:goalLv, done:lvClaimed,
+        pct:Math.round(Math.min(1, curLv / goalLv) * 100),
+        text:'Lv.' + Math.min(curLv, goalLv) + ' / Lv.' + goalLv };
+    }
     if(t.category === 'garden'){
       var gi = gardenTitleInfo(t);
       return {cur:Math.min(gi.got,gi.total),goal:gi.total,done:gi.earned,

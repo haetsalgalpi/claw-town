@@ -126,7 +126,15 @@
     return Object.keys(a).reduce(function(s, id){ return s + (Math.floor(Number(a[id])) || 0); }, 0);
   }
   function possessed(){ return Object.keys(awakening() || {}).filter(function(id){ return levelOf(id) > 0; }).length; }
-  /* 다음 각성에 필요한 것과 지금 가진 것 */
+  /* 만능 각성 티켓 보유 수 (서버 원장 잔액이 save_player 로 덮어쓰인 표시 캐시) */
+  function awakenTickets(){
+    var g = game();
+    var n = g && g.state ? Number(g.state.awakenTicket) : 0;
+    return isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+  }
+  /* 다음 각성에 필요한 것과 지금 가진 것
+     · ticketOk: 같은 인형이 정확히 1마리 모자라고, 나머지 재료는 충분하며, 만능 각성 티켓이 1장 이상일 때
+       → [만능 각성 티켓 1장으로 대체] 가능 (티켓은 각성 결과와 상관없이 소모) */
   function plan(dollId){
     var lvl = levelOf(dollId), D0 = D();
     if(lvl >= D0.AW.ACTIVE_MAX) return { lvl:lvl, max:true, activeMax:D0.AW.ACTIVE_MAX };
@@ -138,21 +146,32 @@
     ['dup', 'ore', 'rainbow', 'relic'].forEach(function(k){
       if(have[k] < need[k]) lack.push(k);
     });
+    var tickets = awakenTickets();
+    var dupShort = lack.length === 1 && lack[0] === 'dup' && (need.dup - have.dup) === 1;
     return { lvl:lvl, to:lvl + 1, max:false, activeMax:D0.AW.ACTIVE_MAX,
-      rate:D0.awakenRate(lvl), need:need, have:have, lack:lack, ok:!lack.length };
+      rate:D0.awakenRate(lvl), need:need, have:have, lack:lack, ok:!lack.length,
+      awakenTicket:tickets, dupTicketOk:dupShort, ticketOk:dupShort && tickets >= 1 };
   }
-  /* 각성 실행 — 재료를 먼저 소모하고 확률을 굴린다. 성공하면 단계 +1. */
-  function tryLevel(dollId){
+  /* 각성 실행 — 재료를 먼저 소모하고 확률을 굴린다. 성공하면 단계 +1.
+     opts.useTicket: 서버 spend_awaken_ticket 성공 뒤에만 넘긴다 — 부족한 같은 인형 1마리 대신 티켓 사용(중복 인형은 소모하지 않음). */
+  function tryLevel(dollId, opts){
     var g = game(), m = mine(), D0 = D();
     if(!g || !m) return { error:'저장 공간을 찾지 못했어요.' };
+    var useTicket = !!(opts && opts.useTicket);
     var p = plan(dollId);
     if(p.max) return { error:'이미 ' + p.activeMax + '각이에요.' };
-    if(!p.ok) return { error:'재료가 부족해요 · ' + lackText(p), plan:p };
-    /* 소모 — 중복 인형은 1마리를 남긴다 */
+    if(useTicket){
+      if(!p.dupTicketOk) return { error:'티켓으로 대체할 수 없는 재료가 부족해요 · ' + lackText(p), plan:p };
+    } else if(!p.ok){
+      return { error:'재료가 부족해요 · ' + lackText(p), plan:p };
+    }
+    /* 소모 — 중복 인형은 1마리를 남긴다 (티켓 대체 시에는 중복 인형을 쓰지 않는다) */
     var got = g.state.got || {};
     var before = Math.floor(got[dollId] || 0);
-    if(before - p.need.dup < 1) return { error:'중복 인형이 부족해요.' };
-    got[dollId] = before - p.need.dup;
+    if(!useTicket){
+      if(before - p.need.dup < 1) return { error:'중복 인형이 부족해요.' };
+      got[dollId] = before - p.need.dup;
+    }
     if(!apply([0, 0, 0, -p.need.ore, -p.need.rainbow, 0])) return { error:'원석을 쓰지 못했어요.' };
     m.relic = Math.max(0, (m.relic || 0) - p.need.relic);
     /* 확률 판정 */
@@ -163,7 +182,7 @@
     else if(!a[dollId]) delete a[dollId];
     saveMine();
     return { ok:true, id:dollId, success:success, level:levelOf(dollId), to:p.to,
-      rate:p.rate, roll:Math.round(roll * 10) / 10, need:p.need };
+      rate:p.rate, roll:Math.round(roll * 10) / 10, need:p.need, ticketUsed:useTicket };
   }
   function materialName(k){
     return ({ dup:'같은 인형', ore:'일반 원석', rainbow:'무지개 원석', relic:'유물' })[k] || k;
@@ -452,6 +471,7 @@
     state: awakening,
     levelOf: levelOf, total: total, possessed: possessed, ownedCount: ownedCount,
     plan: plan, tryLevel: tryLevel, chargeCut: chargeCut,
+    awakenTickets: awakenTickets,
     materialName: materialName, lackText: lackText,
     save: saveMine
   };

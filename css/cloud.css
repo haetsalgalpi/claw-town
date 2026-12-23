@@ -568,3 +568,84 @@ html[data-theme="dark"] .rk-badge{ background:rgba(255,255,255,.1); border-color
 .rank-empty-score{ display:grid; justify-items:center; gap:2px; padding:14px 8px 4px; }
 .rank-empty-score .rank-state{ margin:4px 4px 8px; }
 .rk-score-row .rk-sub{ min-height:11px; }
+
+/* =========================================================
+   🎁 레벨 마일스톤 보상 · 만능 각성 티켓 (LevelRewards1)
+   ========================================================= */
+.lv-card{ flex-wrap:wrap; }
+.lv-reward-btn{
+  flex:1 1 100%; display:flex; align-items:center; gap:6px; width:100%; min-width:0;
+  margin-top:2px; padding:8px 10px; border-radius:12px; cursor:pointer;
+  border:1.5px solid color-mix(in srgb, var(--pink) 45%, var(--line));
+  background:color-mix(in srgb, var(--panel) 86%, var(--pink) 8%); color:var(--ink);
+  font:800 12px/1.2 system-ui; text-align:left;
+}
+.lv-reward-btn:active{ transform:translateY(1px); }
+.lv-reward-btn.has-dot{ background:color-mix(in srgb, var(--pink) 20%, var(--panel)); }
+.lv-reward-ico{ flex:none; font-size:15px; line-height:1; }
+.lv-reward-label{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lv-reward-dot{
+  flex:none; display:inline-grid; place-items:center; min-width:20px; height:20px; padding:0 6px;
+  border-radius:999px; background:#e8475f; color:#fff; font:900 11px/1 system-ui;
+  box-shadow:0 0 0 2px #fff;
+}
+.lv-reward-arrow{ flex:none; opacity:.6; font-weight:900; }
+
+.lr-dlg{ width:min(430px,94vw); max-height:86dvh; overflow:auto; }
+.lr-head h2{ font-size:18px; margin:0; }
+.lr-close{ font-size:18px; line-height:1; }
+.lr-body{ display:flex; flex-direction:column; gap:8px; min-width:0; }
+.lr-top{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.lr-now{ display:flex; flex-direction:column; padding:6px 10px; border-radius:12px;
+  background:#fff9ef; border:1.5px solid #ecd7be; color:#624751; }
+.lr-now small{ font:700 10px/1.1 system-ui; opacity:.7; }
+.lr-now b{ font:900 16px/1.2 system-ui; }
+.lr-ticket{ flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:7px; padding:6px 10px;
+  border-radius:12px; background:linear-gradient(135deg,#efe2ff,#f7ecff); border:1.5px solid #cdb2ef; color:#4d3674; }
+.lr-ticket-ico{ flex:none; width:32px; height:32px; object-fit:contain; }
+.lr-ticket-txt{ min-width:0; display:flex; flex-direction:column; }
+.lr-ticket-txt small{ font:700 10px/1.15 system-ui; opacity:.85; }
+.lr-ticket-txt b{ font:900 14px/1.2 system-ui; }
+.lr-lead{ margin:0; font:700 11px/1.45 system-ui; color:#6b4d5b; }
+.lr-guest, .lr-alldone{ margin:0; padding:8px 10px; border-radius:10px; background:#fff9ef;
+  border:1px dashed #dec7ac; font:800 12px/1.4 system-ui; color:#624751; text-align:center; }
+.lr-alldone{ background:#eefaf0; border-color:#b9dfc1; color:#2f6b43; }
+.lr-claim-all{
+  width:100%; padding:10px 12px; border-radius:12px; border:none; cursor:pointer;
+  background:linear-gradient(90deg,#ff8fb3,#ff6f9c); color:#fff; font:900 13px/1.2 system-ui;
+  box-shadow:0 3px 10px rgba(255,111,156,.35);
+}
+.lr-claim-all:disabled{ opacity:.6; cursor:default; }
+.lr-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+.lr-row{ display:flex; align-items:center; gap:8px; padding:8px 9px; border-radius:12px;
+  background:#fff9ef; border:1.5px solid #ecd7be; min-width:0; }
+.lr-row.is-ready{ border-color:#f3a9c0; background:linear-gradient(105deg,#fff3f7,#fff9ef); }
+.lr-row.is-done{ opacity:.72; background:#f4f1ec; border-color:#e2d8cb; }
+.lr-row.is-locked{ opacity:.62; }
+.lr-lv{ flex:none; width:44px; font:900 13px/1.1 system-ui; color:#5c3f4a; font-variant-numeric:tabular-nums; }
+.lr-sum{ flex:1 1 auto; min-width:0; display:flex; flex-wrap:wrap; gap:3px 6px; }
+.lr-item{ display:inline-flex; align-items:center; gap:2px; font:800 11px/1.35 system-ui; color:#5b4049;
+  overflow-wrap:anywhere; }
+.lr-inline-ico{ width:16px; height:16px; object-fit:contain; vertical-align:-2px; }
+.lr-act{ flex:none; }
+.lr-btn{ padding:6px 10px; border-radius:10px; border:none; cursor:pointer;
+  background:linear-gradient(90deg,#ff8fb3,#ff6f9c); color:#fff; font:900 11px/1.1 system-ui; }
+.lr-btn:disabled{ opacity:.55; cursor:default; }
+.lr-state{ display:inline-block; font:800 10px/1.2 system-ui; color:#8a6f7a; white-space:nowrap; }
+.lr-state.is-done{ color:#2f7a4b; }
+.lr-note{ margin:2px 0 0; font:600 10px/1.45 system-ui; color:#7a6069; }
+
+/* 공방 각성 탭 — 만능 각성 티켓 대체 안내 */
+.wsa-ticket-chip{ display:inline-flex; align-items:center; gap:4px; }
+.wsa-ticket-mini{ width:20px; height:20px; object-fit:contain; vertical-align:-3px; }
+.wsa-ticket-box{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:8px 0 0; padding:8px 10px;
+  border-radius:14px; border:1.5px solid #cdb2ef; background:linear-gradient(135deg,#f4eaff,#fdf4ff);
+}
+.wsa-ticket-ico{ flex:none; width:44px; height:44px; object-fit:contain; }
+.wsa-ticket-txt{ flex:1 1 140px; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.wsa-ticket-txt b{ font:900 12px/1.25 system-ui; color:#4d3674; }
+.wsa-ticket-txt small{ font:700 10px/1.4 system-ui; color:#6b5a85; overflow-wrap:anywhere; }
+.wsa-btn.ticket{ flex:1 1 100%; background:linear-gradient(90deg,#9b6fe8,#c77df0); color:#fff; }
+.wsa-btn.ticket:disabled{ opacity:.5; }
+.wsa-ticket-hint{ margin:6px 0 0; font:700 11px/1.4 system-ui; color:#7c6480; }
