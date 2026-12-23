@@ -59,9 +59,31 @@
     return 2;                     /* 완료 */
   }
 
+  /* 정원 수확 XP — 시은 님 확정 (2026-12-23): 일반 0.1 · 중급 0.33 · 고급 1.25 · 희귀 4
+     서버 public._garden_harvest_xp / claim_garden_harvest_xp 와 같은 값 */
+  var GARDEN_HARVEST_XP = { 1: 0.1, 2: 0.33, 3: 1.25, 4: 4 };
+  function gardenHarvestXp(seedId) { return GARDEN_HARVEST_XP[Number(seedId)] || 0; }
+  /* XP 표시 — 소수 둘째 자리까지, 끝자리 0 제거 (0.1 · 0.33 · 1.25 · 4 · 5.68) */
+  function fmtXp(v) {
+    var n = Math.round((Number(v) || 0) * 100) / 100;
+    if (!isFinite(n) || n === 0) n = 0;
+    return String(n);
+  }
+  /* 수확 목록의 XP 합계 — 0.1 + 0.33 + 1.25 + 4 = 5.68 (부동소수 오차 없이 1/100 단위로 합산) */
+  function sumGardenHarvestXp(list) {
+    var cents = 0;
+    (list || []).forEach(function (h) {
+      var seed = (h && typeof h === 'object') ? (h.seed != null ? h.seed : h.id) : h;
+      cents += Math.round(gardenHarvestXp(seed) * 100);
+    });
+    return cents / 100;
+  }
+
   var api = { MAX_LEVEL: MAX_LEVEL, CUMULATIVE: CUMULATIVE, UNLOCK_XP: UNLOCK_XP,
               REWARD_LEVELS: REWARD_LEVELS, MINE_BASE_XP: MINE_BASE_XP, levelOf: levelOf,
-              retroactiveXp: retroactiveXp, partTimeXp: partTimeXp };
+              retroactiveXp: retroactiveXp, partTimeXp: partTimeXp,
+              GARDEN_HARVEST_XP: GARDEN_HARVEST_XP, gardenHarvestXp: gardenHarvestXp,
+              sumGardenHarvestXp: sumGardenHarvestXp, fmtXp: fmtXp };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.ClawLevel = api;
 })(typeof window !== 'undefined' ? window : globalThis);

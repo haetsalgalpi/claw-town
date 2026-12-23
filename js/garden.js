@@ -836,6 +836,45 @@
     if(!p.registered) say('💧 물을 줬어요! 성장 ×' + canMul(g.can) + ' · ' + timeText(before) + ' → ' + timeText(after));
   }
 
+  /* ---------- 🌱 정원 수확 XP (서버 검증 청구) ----------
+     · 확정 값: js/level-data.js GARDEN_HARVEST_XP (일반 0.1 · 중급 0.33 · 고급 1.25 · 희귀 4)
+     · 서버 claim_garden_harvest_xp 는 아직 수확 전인 세이브의 밭 상태(씨앗·심은 시각)와
+       씨앗별 최소 성장 시간을 확인한 뒤 xp_ledger 유일 ref 로 지급한다.
+     · 그래서 수확 결과 pushSave 보다 먼저 청구하고, 한 박자(다음 틱) 뒤 모아서 한 번에 보낸다
+       — 일괄 수확도 RPC 1회. 비로그인(게스트)은 조용히 건너뛰고 바로 pushSave 만 한다. */
+  var xpQueue = [], xpTimer = 0, xpToastBase = '';
+  function xpText(amount) {
+    var L = window.ClawLevel;
+    var v = Math.round((Number(amount) || 0) * 100) / 100;
+    return '+' + (L && L.fmtXp ? L.fmtXp(v) : String(v)) + ' XP';
+  }
+  function xpLoggedIn() {
+    try { return !!(window.ClawCloud && window.ClawCloud.account); } catch (e) { return false; }
+  }
+  function pushHarvestSave() {
+    try { if (window.ClawCloud && window.ClawCloud.pushSave) return window.ClawCloud.pushSave(); } catch (e) {}
+    return null;
+  }
+  function queueHarvestXp(entry) {
+    if (!xpLoggedIn()) { pushHarvestSave(); return; }
+    xpQueue.push(entry);
+    if (xpTimer) return;
+    xpTimer = setTimeout(flushHarvestXp, 0);
+  }
+  function flushHarvestXp() {
+    xpTimer = 0;
+    var list = xpQueue; xpQueue = [];
+    if (!list.length) { pushHarvestSave(); return; }
+    var UI = window.ClawLevelUI;
+    if (!UI || !UI.claimGardenHarvest) { pushHarvestSave(); return; }
+    UI.claimGardenHarvest(list).then(function (gained) {
+      pushHarvestSave();                  /* 수확 결과(재료·도감)는 청구 뒤 서버로 */
+      if (!(gained > 0)) return;
+      var line = '✨ ' + xpText(gained);
+      say(xpToastBase ? (xpToastBase + ' · ' + line) : line);
+    }).catch(function () { pushHarvestSave(); });
+  }
+
   /* ---------- 수확 ---------- */
   function rollHarvest(plot) {
     var plant = D.plantById(plot.plant), seed = D.seedById(plot.seed);
@@ -893,8 +932,9 @@
       say('수확을 저장하지 못했어요. 다시 접속해 주세요.');
       return null;
     }
-    /* 🛡️ 수확으로 얻은 재료·도감 기록은 바로 서버에 올린다 */
-    try { if (window.ClawCloud && window.ClawCloud.pushSave) window.ClawCloud.pushSave(); } catch (e) {}
+    /* 🌱 정원 수확 XP — 수확한 밭 정보로 서버에 청구한다(수확 결과 pushSave 는 청구 뒤에).
+       서버가 아직 수확 전인 세이브의 밭 상태로 '그 씨앗이 그 시각에 심겨 있었다'를 확인한다. */
+    queueHarvestXp({ plot: i, seed: p.seed, planted_at: p.plantedAt });
     lastSig = '';
     render();
     var parts = [];
@@ -904,7 +944,6 @@
     var cell = $('gdGrid') && $('gdGrid').querySelector('[data-plot="' + i + '"]');
     floatText(cell, parts.join(' · ') || '수확!', 'is-coin');
     if(guided){
-      window.ClawCloud?.pushSave?.();
       const result=document.createElement('dialog');
       result.className='game-sheet gd-sheet';
       result.innerHTML='<form method="dialog"><h2>'+res.plant.name+' 수확</h2><p>'+parts.join(' · ')+'</p><button class="btn primary">확인</button></form>';
@@ -913,8 +952,9 @@
       result.showModal();
     }else if (!silent) {
       sound(res.plant.grade === 'secret' ? 'gotSecret' : res.plant.grade === 'rare' ? 'gotRare' : 'gotCommon');
-      say((first ? '🌼 새 꽃! ' : '🌼 ') + res.plant.name + ' 수확 · ' +
-        (parts.length ? parts.join(' · ') : '재료 없음') + (res.notes.length ? ' (' + res.notes.join(' · ') + ')' : ''));
+      xpToastBase = (first ? '🌼 새 꽃! ' : '🌼 ') + res.plant.name + ' 수확 · ' +
+        (parts.length ? parts.join(' · ') : '재료 없음') + (res.notes.length ? ' (' + res.notes.join(' · ') + ')' : '');
+      say(xpToastBase);
     }
     return res;
   }
@@ -949,8 +989,9 @@
     if (!got) { say('아직 수확할 꽃이 없어요'); return 0; }
     render();
     sound('gotRare');
-    say('🧺 ' + got + '송이 수확 · 몽글솜 ' + mats.cotton + ' · 실타래 ' + mats.thread +
-      ' · 원단 ' + mats.cloth + (mats.button ? ' · 별빛 단추 ' + mats.button : ''));
+    xpToastBase = '🧺 ' + got + '송이 수확 · 몽글솜 ' + mats.cotton + ' · 실타래 ' + mats.thread +
+      ' · 원단 ' + mats.cloth + (mats.button ? ' · 별빛 단추 ' + mats.button : '');
+    say(xpToastBase);
     return got;
   }
 

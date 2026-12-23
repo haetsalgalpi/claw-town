@@ -13,6 +13,9 @@
                    → settle_parttime_xp. 실패해도 알바·광산 본 흐름은 막지 않는다.
    · 광산 점수: mine.js 가 start_mine_run · submit_mine_run 을 직접 호출하고,
                 결과를 받은 뒤 ClawLevelUI.refresh() 로 XP 표시를 맞춘다.
+   · 정원 수확 XP: garden.js 가 수확 결과를 pushSave 하기 전에 claimGardenHarvest(list) 를 부른다.
+                서버 claim_garden_harvest_xp 가 세이브의 밭 상태(씨앗·심은 시각)·최소 성장 시간·
+                xp_ledger 유일 ref 로 검증해 지급하고, 받은 만큼 상단 캡슐·레벨 카드에 바로 반영한다.
    ========================================================= */
 (function(){
   'use strict';
@@ -231,6 +234,40 @@
     return attempt(1).catch(function(){ return 0; });
   }
 
+  /* ---------- 정원 수확 XP (서버 검증) ----------
+     list: [{ plot, seed, planted_at }] — 방금 수확한 밭 칸들
+       · 서버가 세이브의 밭 상태(씨앗·심은 시각)·씨앗별 최소 성장 시간·
+         xp_ledger 유일 ref(garden:<plot>:<planted_at>) 로 검증해 지급한다.
+       · 비로그인·실패 → 0 (조용히 넘어감 · 정원 수확 흐름을 막지 않는다).
+     반환: 이번에 새로 받은 XP 합계 (Promise<number>). reject 하지 않는다. */
+  function claimGardenHarvest(list){
+    var c = cloud(), acc = account();
+    if (!acc || !c || !c.rpcRaw || !Array.isArray(list) || !list.length) return Promise.resolve(0);
+    var payload = [];
+    list.forEach(function(h){
+      if (!h) return;
+      var plot = Number(h.plot), seed = Number(h.seed), planted = Number(h.planted_at);
+      if (!(plot >= 0 && plot <= 8) || !(seed >= 1 && seed <= 4) || !isFinite(planted)) return;
+      payload.push({ plot: plot, seed: seed, planted_at: Math.round(planted) });
+    });
+    if (!payload.length) return Promise.resolve(0);
+    var id = acc.id;
+    return c.rpcRaw('claim_garden_harvest_xp', {
+      p_player_id: acc.id, p_token: acc.token, p_harvests: payload
+    }).then(function(r){
+      if (!(r && r.ok)) return 0;
+      var gained = Math.max(0, Math.round((Number(r.data) || 0) * 100) / 100);
+      if (gained > 0) {
+        /* 상단 캡슐·레벨 카드 즉시 갱신(낙관 반영) 뒤 서버 누적 XP 로 확정한다 */
+        if (state.accountId === id && state.xp != null) {
+          state.xp = num(state.xp + gained); state.synced = true; cacheSet(id, state.xp); render();
+        }
+        sync();
+      }
+      return gained;
+    }).catch(function(){ return 0; });
+  }
+
   /* ---------- 초기화 ---------- */
   function init(){
     render();
@@ -268,7 +305,8 @@
     cardHTML: cardHTML,
     render: render,
     startPartTime: startPartTime,
-    settlePartTime: settlePartTime
+    settlePartTime: settlePartTime,
+    claimGardenHarvest: claimGardenHarvest
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
