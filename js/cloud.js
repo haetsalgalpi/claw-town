@@ -18,7 +18,7 @@
   var OWNER_KEY = 'saveOwner';
   /* 계정에 종속된 로컬 저장 키 — 로그아웃하면 함께 비운다 */
   var ACCOUNT_KEYS = ['profile', 'myroom'];
-  var ACCOUNT_PREFIXES = ['pit:', 'refill:', 'syncBase:', 'syncDirty:', 'syncAttempt:'];   /* 기계별 진행 중인 판·리필 시각 · 다기기 동기화 기준 */
+  var ACCOUNT_PREFIXES = ['pit:', 'refill:', 'syncBase:', 'syncDirty:', 'syncAttempt:', 'levelProgress:'];   /* 기계별 진행 중인 판·리필 시각 · 다기기 동기화 기준 · 레벨 XP 캐시 */
   var sb = null;
   try {
     if (window.supabase && CFG.url && CFG.anonKey) {
@@ -169,6 +169,17 @@
     return sb.rpc(name, params).then(function(res){
       if (res.error) return { ok:false, error:'서버에 연결하지 못했어요 · 잠시 후 다시 해 주세요' };
       return res.data || { ok:false, error:'응답이 비어 있어요' };
+    }).catch(function(){
+      return { ok:false, error:'서버에 연결하지 못했어요 · 잠시 후 다시 해 주세요' };
+    });
+  }
+  /* 스칼라·배열을 돌려주는 RPC(claim_retroactive_xp · get_mine_weekly_ranking 등)용 —
+     rpc() 는 falsy 한 값(0XP 등)을 '응답 없음'으로 보므로 원본 res.data 를 그대로 전한다. */
+  function rpcRaw(name, params){
+    if (!sb) return Promise.resolve({ ok:false, error:'지금은 서버에 연결할 수 없어요' });
+    return sb.rpc(name, params).then(function(res){
+      if (res.error) return { ok:false, error: res.error.message || '서버에 연결하지 못했어요 · 잠시 후 다시 해 주세요' };
+      return { ok:true, data: res.data };
     }).catch(function(){
       return { ok:false, error:'서버에 연결하지 못했어요 · 잠시 후 다시 해 주세요' };
     });
@@ -1885,6 +1896,7 @@
 
     if (currentTab === 'info') {
       html += '<div class="cloud-pane">' +
+        ((window.ClawLevelUI && window.ClawLevelUI.cardHTML) ? window.ClawLevelUI.cardHTML() : '') +
         '<div class="cloud-stats">' +
           '<div class="cs-cell"><small>코인</small><b>' + coins + '</b></div>' +
           '<div class="cs-cell"><small>티켓</small><b>' + tickets + '</b></div>' +
@@ -2394,6 +2406,28 @@
       if (rankModal && rankModal.getAttribute('aria-hidden') === 'true') rankModal.classList.add('hidden');
     }, 220);
   }
+  /* 🏆 광산 점수 랭킹(프리시즌) — get_mine_weekly_ranking(rank·nickname·title_badge·best_score)
+     기존 깊이(m) 랭킹은 내리고 점수제 랭킹으로 교체한다. 서버가 클로타운시장을 빼고 내려주며
+     여기서도 한 번 더 거른다. week_key 는 프리시즌 누적('preseason'). */
+  function loadScoreRanking(){
+    rpcRaw('get_mine_weekly_ranking', { p_limit: 100 }).then(function(res){
+      rankLoading = false;
+      if (res && res.ok && Array.isArray(res.data)) {
+        var rows = res.data.filter(function(r){ return r && r.nickname && normNick(r.nickname) !== '클로타운시장'; })
+          .map(function(r){
+            return { rank: Math.max(1, Math.floor(Number(r.rank) || 1)), nickname: r.nickname,
+                     title_badge: r.title_badge || '', best_score: Math.max(0, Math.floor(Number(r.best_score) || 0)),
+                     week_key: r.week_key || 'preseason' };
+          });
+        var mineRow = null;
+        if (me) { for (var i = 0; i < rows.length; i++) if (normNick(rows[i].nickname) === normNick(me.nickname)) { mineRow = rows[i]; break; } }
+        rankData = { ok:true, mine: rows, me: mineRow, preseason: rows.length ? rows[0].week_key === 'preseason' : true };
+      } else {
+        rankData = { ok:false, error:(res && res.error) || '순위를 불러오지 못했어요' };
+      }
+      renderRankings();
+    });
+  }
   function loadRankings(){
     if (!sb) {
       rankData = { ok:false, error:'지금은 서버에 연결할 수 없어요' };
@@ -2402,6 +2436,7 @@
     }
     rankLoading = true;
     renderRankings();
+    if (rankTab === 'mine') { loadScoreRanking(); return; }
     var params = { p_kind: rankTab };
     if (me) { params.p_player_id = me.id; params.p_secret = me.token; }
     rpc('get_rankings', params).then(function(r){
@@ -2410,10 +2445,10 @@
       renderRankings();
     });
   }
-  /* 명예의 전당 탭 5종 — 서버 get_rankings 의 목록 키와 단위를 맞춘다
-     ⛏️ 광산 깊이 · 📖 인형 도감 · ✨ 인형 각성 · 🪙 보유 코인 · 💖 좋아요 */
+  /* 명예의 전당 탭 5종 — 🏆 광산 점수(프리시즌) · 📖 인형 도감 · ✨ 인형 각성 · 🪙 보유 코인 · 💖 좋아요
+     나머지 4탭은 서버 get_rankings 의 목록 키와 단위를 맞춘다 */
   var RANK_TABS = [
-    { id:'mine',   icon:'⛏️', label:'광산 깊이', unit:'m',  key:'mine_best',    rankKey:'mine_rank',   empty:'아직 새싹 광산에 다녀온 사람이 없어요 — 첫 탐험가가 되어 보세요!' },
+    { id:'mine',   icon:'🏆', label:'광산 점수', unit:'점', key:'best_score', rankKey:'rank',       empty:'아직 광산 점수 기록이 없어요 — 새싹 광산에서 첫 탐험을 마치고 점수를 남겨 보세요!' },
     { id:'dex',    icon:'📖', label:'인형 도감', unit:'종', key:'dex_count',    rankKey:'dex_rank',    empty:'아직 도감을 모은 사람이 없어요 — 첫 번째 수집가가 되어 보세요!' },
     { id:'awaken', icon:'✨', label:'인형 각성', unit:'★',  key:'awaken_total', rankKey:'awaken_rank', empty:'아직 각성한 인형이 없어요 — 공방에서 첫 각성에 도전해 보세요!' },
     { id:'coins',  icon:'🪙', label:'보유 코인', unit:'코인', key:'coin_count',  rankKey:'coin_rank',   empty:'아직 코인을 모은 사람이 없어요 — 알바로 첫 코인을 모아 보세요!' },
@@ -2427,10 +2462,29 @@
     return Math.max(0, Math.floor(Number(value) || 0)).toLocaleString('ko-KR');
   }
   function rankMedal(n){
+    if (n >= 1 && n <= 3 && window.ClawArt) return window.ClawArt.slot('medal' + n, { alt: isEn() ? ('#' + n) : (n + '위') });
     if (n === 1) return '<span class="rk-medal m1" aria-label="1위">🥇</span>';
     if (n === 2) return '<span class="rk-medal m2" aria-label="2위">🥈</span>';
     if (n === 3) return '<span class="rk-medal m3" aria-label="3위">🥉</span>';
     return '<span class="rk-no">' + n + '</span>';
+  }
+  /* 광산 점수(프리시즌) 행 — rank · nickname · title_badge · best_score */
+  function rankScoreRow(r){
+    var mine = !!(me && normNick(me.nickname) === normNick(r.nickname));
+    var rank = likeCount(r.rank) || 0;
+    var medal = (rank >= 1 && rank <= 3 && window.ClawArt)
+      ? window.ClawArt.slot('medal' + rank, { alt: isEn() ? ('#' + rank) : (rank + '위') })
+      : rankMedal(rank);
+    var badge = (r.title_badge ? String(r.title_badge) : '').trim();
+    var em = badge ? badge.split(' ')[0] : '';
+    var title = badge ? badge.split(' ').slice(1).join(' ') : '';
+    var sub = title || (isEn() ? 'No title' : '칭호 없음');
+    return '<li class="rk-row rk-score-row rk-' + rank + (mine ? ' me' : '') + '">' +
+      '<button type="button" class="rk-visit" data-visit="' + esc(r.nickname) + '" aria-label="' + esc(r.nickname) + ' 님의 마이룸 구경">' +
+      '<span class="rk-medal-wrap">' + medal + '</span>' +
+      '<span class="rk-badge"><span class="rk-ico rk-ico-emoji" aria-hidden="true">' + esc(em || '🐾') + '</span></span>' +
+      '<span class="rk-who"><b class="rk-name">' + esc(r.nickname) + '</b><small class="rk-sub">' + esc(sub) + '</small></span>' +
+      '<span class="rk-score"><b>' + fmtNum(r.best_score) + '</b><small>' + (isEn() ? 'pts' : '점') + '</small></span></button></li>';
   }
   function rankBadge(r){
     var t = r && r.title_id ? titleById(r.title_id) : null;
@@ -2471,18 +2525,24 @@
   function renderRankings(){
     if (!rankBody) return;
     var tabInfo = rankTabInfo(rankTab);
+    var scoreTab = rankTab === 'mine';
     var html = '<div class="cloud-head rank-head">' +
       '<div class="cloud-logo rank-logo" aria-hidden="true">🏆</div>' +
       '<h2>명예의 전당</h2>' +
       '<p class="cloud-sub">' + (isEn()
-        ? 'Mine depth · Doll codex · Doll awakening · Coins · Likes TOP 20'
-        : '광산 깊이 · 인형 도감 · 인형 각성 · 보유 코인 · 좋아요 TOP 20') +
-        '<br><span class="rank-note">' + (isEn() ? 'Tap a nickname to visit their room' : '닉네임을 눌러 마이룸을 구경해 보세요') + '</span></p>' +
+        ? 'Mine score · Doll codex · Doll awakening · Coins · Likes TOP 20'
+        : '광산 점수 · 인형 도감 · 인형 각성 · 보유 코인 · 좋아요 TOP 20') +
+        '<br><span class="rank-note">' + (scoreTab
+          ? (isEn() ? 'Preseason best score · Tap a nickname to visit their room' : '프리시즌 누적 최고점 · 닉네임을 눌러 마이룸을 구경해 보세요')
+          : (isEn() ? 'Tap a nickname to visit their room' : '닉네임을 눌러 마이룸을 구경해 보세요')) + '</span></p>' +
       '</div>';
     html += '<div class="cloud-tabs rank-tabs" role="tablist">';
     RANK_TABS.forEach(function(t){
+      var ico = (t.id === 'mine' && window.ClawArt)
+        ? window.ClawArt.slot('mineTrophy', { w: 15, h: 15, alt: '', cls: 'rk-tab-trophy' })
+        : '<span class="rk-tab-ico" aria-hidden="true">' + t.icon + '</span>';
       html += '<button type="button" class="ct-tab' + (rankTab === t.id ? ' on' : '') + '" data-rtab="' + t.id + '" role="tab" aria-selected="' + (rankTab === t.id) + '">' +
-        '<span class="rk-tab-ico" aria-hidden="true">' + t.icon + '</span> <span>' + t.label + '</span></button>';
+        ico + ' <span>' + t.label + '</span></button>';
     });
     html += '</div>';
 
@@ -2496,14 +2556,37 @@
       var list = Array.isArray(source) ? source : [];
       if (rankTab === 'likes') list = list.filter(function(row){ return row.nickname !== '클로타운 시장'; }).slice(0,20);
       if (!list.length) {
-        html += '<p class="rank-state">' + (Array.isArray(source) ? tabInfo.empty : '순위를 아직 불러올 수 없어요') + '</p>';
+        if (scoreTab) {
+          html += '<div class="rank-empty-score">' +
+            (window.ClawArt ? window.ClawArt.slot('mineTrophy', { w: 52, h: 52, cls: 'rank-empty-trophy', alt: '' }) : '') +
+            '<p class="rank-state">' + esc(tabInfo.empty) + '</p></div>';
+        } else {
+          html += '<p class="rank-state">' + (Array.isArray(source) ? tabInfo.empty : '순위를 아직 불러올 수 없어요') + '</p>';
+        }
+      } else if (scoreTab) {
+        html += '<ol class="rk-list rk-list-score">';
+        list.forEach(function(r){ html += rankScoreRow(r); });
+        html += '</ol>';
       } else {
         html += '<ol class="rk-list">';
         list.forEach(function(r){ html += rankRow(r, rankTab); });
         html += '</ol>';
       }
       html += '<div class="rk-me-wrap">';
-      if (rankData.me) {
+      if (scoreTab) {
+        if (rankData.me) {
+          var sm = rankData.me;
+          html += '<div class="rk-me"><span class="rk-me-label">내 순위</span>' +
+            '<b class="rk-me-rank">' + (isEn() ? '#' + sm.rank : sm.rank + '위') + '</b>' +
+            '<span class="rk-me-score"><b>' + fmtNum(sm.best_score) + '</b>' + tabInfo.unit + '</span></div>';
+        } else if (me) {
+          html += '<div class="rk-me quiet"><span class="rk-me-label">내 순위</span><span class="rk-me-score">' +
+            (isEn() ? 'No score yet — finish a mine run to join the ranking' : '아직 점수 기록이 없어요 — 광산 탐험을 마치면 순위에 올라요') + '</span></div>';
+        } else {
+          html += '<button type="button" class="rk-me rk-login" data-rank="login">' +
+            '<span class="rk-me-label">내 순위</span><span class="rk-me-score">로그인하면 내 순위도 볼 수 있어요 ›</span></button>';
+        }
+      } else if (rankData.me) {
         var m = rankData.me;
         var myRank = m.nickname === '클로타운 시장' ? 0 : likeCount(m[tabInfo.rankKey]);
         html += '<div class="rk-me"><span class="rk-me-label">내 순위</span>' +
@@ -2643,7 +2726,7 @@
     /* 우편함 등 어디서든 '그 사람 마이룸 구경'으로 이동 */
     visitMyRoom: function(nickname, opts){ showRoom(nickname, opts); },
     isMayor: isMayor,
-    rpc: rpc,
+    rpc: rpc, rpcRaw: rpcRaw,
     applyPlayer: applyPlayer,
     titleById: titleById,
     saveSoon: saveSoon, pushSave: pushSave,

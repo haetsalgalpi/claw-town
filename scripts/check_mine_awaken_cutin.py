@@ -466,8 +466,9 @@ with sync_playwright() as pw:
               me:body.querySelector('.rk-me')?.innerText.replace(/\\n/g,' | ')};
     }""")
     print('RANK', json.dumps(rk, ensure_ascii=False))
-    check('rank_five_tabs', rk.get('tabs') == ['⛏️ 광산 깊이', '📖 인형 도감', '✨ 인형 각성', '🪙 보유 코인', '💖 좋아요'], rk.get('tabs'))
-    check('rank_default_mine', rk.get('on') == '⛏️ 광산 깊이' and rk.get('rows') >= 1, rk)
+    # 2026-12-23 PR #44 — 기존 깊이(m) 랭킹을 내리고 광산 점수(프리시즌) 랭킹으로 교체
+    check('rank_five_tabs', rk.get('tabs') == ['🏆 광산 점수', '📖 인형 도감', '✨ 인형 각성', '🪙 보유 코인', '💖 좋아요'], rk.get('tabs'))
+    check('rank_default_mine', rk.get('on') == '🏆 광산 점수' and (rk.get('rows') >= 1 or bool(rk.get('state'))), rk)
 
     for tab, label in [('awaken', '10-rank-awaken'), ('dex', '11-rank-dex'), ('coins', '12-rank-coins'), ('likes', '13-rank-likes')]:
         page.click('#rankBody [data-rtab="%s"]' % tab)

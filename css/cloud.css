@@ -522,3 +522,61 @@ html[data-theme="dark"] .rk-badge{ background:rgba(255,255,255,.1); border-color
 .cloud-privacy dt { font-weight: 700; margin-top: 8px; }
 .cloud-privacy dd { margin: 3px 0 0; }
 .cloud-submit.cloud-danger { background: #a63238; color: #fff; }
+
+/* =========================================================
+   🎖️ 레벨 B안 · 고정 크기 원화 슬롯 (2026-12-23 PR #44 통합)
+   ========================================================= */
+/* 원화 슬롯 — 크기는 항상 고정(width/height · aspect-ratio). 지피 PNG 전까지는 임시 표시(이모지). */
+.art-slot{ position:relative; display:inline-grid; place-items:center; flex:none; overflow:hidden; line-height:1; vertical-align:middle; }
+.art-slot .art-img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block; }
+.art-slot .art-fb{ display:none; }
+.art-slot.is-fallback .art-fb{ display:grid; place-items:center; width:100%; height:100%; }
+.art-level-badge .art-fb{ font-size:27px; }
+.art-xp-icon .art-fb{ font-size:12px; }
+.art-mine-trophy .art-fb{ font-size:24px; }
+.art-medal .art-fb{ font-size:19px; }
+.rk-tab-trophy .art-fb{ font-size:12px; }
+
+/* 마이룸 홈 — '마이룸' 이름표·눈 버튼 아래 레벨 스트립 */
+body[data-screen="myroom"] .lv-strip{
+  position:absolute; z-index:1; left:max(14px,env(safe-area-inset-left));
+  top:calc(65px + env(safe-area-inset-top) + 40px + 9px + 44px + 8px);
+  display:flex; align-items:center; gap:7px; max-width:min(62vw, 230px);
+  padding:4px 10px 5px 8px; border:2px solid #fff9; border-radius:18px;
+  background:#fffaedd8; color:#664b53; box-shadow:0 2px 5px #66434030;
+}
+@media (max-width:600px){
+  body[data-screen="myroom"]:has(#mrRoomIntro:not([hidden])) .lv-strip{
+    top:calc(65px + env(safe-area-inset-top) + 40px + 5px + 26px + 9px + 44px + 8px);
+  }
+}
+.room-view .lv-strip{ display:none; }
+.lv-badge{ flex:none; display:grid; place-items:center; }
+.lv-info{ min-width:0; flex:1 1 auto; display:flex; flex-direction:column; gap:3px; }
+.lv-line{ display:flex; align-items:baseline; gap:5px; min-width:0; }
+.lv-lv{ font:900 14px/1.1 system-ui; color:#6d4560; letter-spacing:-.02em; }
+.lv-xp{ font:800 10px/1.15 system-ui; color:#8b6a5e; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lv-strip.is-guest .lv-xp{ font-weight:700; color:#9a8076; }
+.lv-bar{ display:block; width:100%; height:8px; border-radius:999px; background:#eadbcb; border:1px solid #dcc5b0; overflow:hidden; }
+.lv-bar i{ display:block; height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,#ffb2cf,#ff7fa8 55%,#f26b9a); transition:width .45s ease; }
+
+/* 내 정보 모달 — 레벨 카드 */
+.lv-card{
+  display:flex; align-items:center; gap:10px; margin:0 0 10px; padding:10px 12px; border-radius:16px;
+  border:1.5px solid var(--line); color:var(--ink);
+  background:linear-gradient(135deg, color-mix(in srgb, #ffd98a 26%, var(--panel)), color-mix(in srgb, #ffb6cf 18%, var(--panel)));
+}
+.lv-card-badge{ flex:none; display:grid; place-items:center; }
+.lv-card-info{ min-width:0; flex:1 1 auto; display:flex; flex-direction:column; gap:4px; }
+.lv-card-head{ display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
+.lv-card-lv{ font:900 17px/1.1 system-ui; color:var(--ink); }
+.lv-card-xp{ font:800 11px/1.2 system-ui; color:var(--ink); opacity:.82; }
+.lv-card-sub{ font:700 10px/1.2 system-ui; color:var(--dim); }
+.lv-card .lv-bar{ background:color-mix(in srgb, var(--ink) 12%, var(--panel)); border-color:var(--line); }
+
+/* 명예의 전당 — 광산 점수(프리시즌) 행 · 메달 슬롯 */
+.rk-medal-wrap{ flex:0 0 26px; width:26px; display:grid; place-items:center; }
+.rk-medal-wrap .art-slot{ width:26px; height:26px; }
+.rank-empty-score{ display:grid; justify-items:center; gap:2px; padding:14px 8px 4px; }
+.rank-empty-score .rank-state{ margin:4px 4px 8px; }
+.rk-score-row .rk-sub{ min-height:11px; }

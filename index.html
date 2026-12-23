@@ -61,7 +61,7 @@
 <link rel="stylesheet" href="css/app.css?v=HudRibbon3" />
 <link rel="stylesheet" href="css/myroom.css?v=A3Antique2" />
 <link rel="stylesheet" href="css/collections.css?v=20261212Dock1" />
-<link rel="stylesheet" href="css/cloud.css?v=VibeToggle1" />
+<link rel="stylesheet" href="css/cloud.css?v=LevelMineScore1" />
 <link rel="stylesheet" href="css/mailbox.css?v=Keepsake1" />
 <link rel="stylesheet" href="css/town.css?v=R4Mitten1" />
 <link rel="stylesheet" href="css/push-machine.css?v=20261212Dock1" />
@@ -76,7 +76,7 @@
 <link rel="stylesheet" href="css/renewal-v2.css?v=ShopBuyMulti2">
 <link rel="stylesheet" href="css/garden.css?v=GardenSell1">
 <link rel="stylesheet" href="css/bag.css?v=Bag1">
-<link rel="stylesheet" href="css/mine.css?v=MineAccCollapse1">
+<link rel="stylesheet" href="css/mine.css?v=LevelMineScore1">
 <link rel="stylesheet" href="css/arcade-lobby.css?v=ArcadeLobby2">
 <link rel="stylesheet" href="css/typography.css?v=TownType1">
 </head>
@@ -540,6 +540,7 @@
   </section>
 
 <section id="screen-myroom" class="screen active mr-screen" aria-label="마이룸"><div class="mr-stage-wrap"><div class="mr-stage" id="mrStageMain"></div></div><div class="room-name"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg><h1>마이룸</h1><span id="mrOwnLikes" hidden></span><span class="room-intro" id="mrRoomIntro" hidden data-i18n-skip></span></div>
+<div class="lv-strip" id="levelStrip" role="status" aria-live="polite" aria-label="레벨과 경험치"><span class="lv-badge" id="levelBadgeSlot"></span><span class="lv-info"><span class="lv-line"><b class="lv-lv" id="levelLabel">Lv.1</b><span class="lv-xp" id="levelXpText">로그인하고 경험치를 모아요</span></span><span class="lv-bar" id="levelBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="levelFill"></i></span></span></div>
 <nav class="quick-menu" aria-label="마이룸 메뉴">
 <button type="button" id="btnMail"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#mail"/></svg><span>우편함</span><b class="claim-count" id="mailBadge" hidden></b></button>
 <button type="button" id="bagOpen" aria-haspopup="dialog"><img class="game-icon" src="assets/bag/main.webp" alt=""><span>내 가방</span></button>
@@ -729,6 +730,10 @@
         <p class="mn-sum-num"><b id="mnSumDepth">0</b><i>m</i><span class="mn-sum-new" id="mnSumNew" hidden>NEW!</span></p>
         <p class="mn-sum-best" id="mnSumBest"></p>
       </div>
+      <div class="mn-sum-score" id="mnSumScoreRow">
+        <span class="mn-sum-score-cell"><span class="mn-sum-score-ico" id="mnSumTrophy"></span><span class="mn-sum-score-txt"><small>이번 판 점수</small><b><span id="mnSumScore">0</span><i id="mnSumScoreUnit">점</i></b></span></span>
+        <span class="mn-sum-score-cell"><span class="mn-sum-score-ico" id="mnSumXpIco"></span><span class="mn-sum-score-txt"><small>획득 경험치</small><b><span id="mnSumXp">+0</span><i>XP</i></b></span></span>
+      </div>
       <p class="mn-sum-label">획득 보상</p>
       <ul class="mn-sum-loot" id="mnSumLoot"></ul>
       <p class="mn-sum-label">함께한 탐험대</p>
@@ -914,7 +919,7 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=A3Antique1"></script>
+<script src="js/i18n-en.js?v=LevelMineScore1"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
 <script src="js/data.js?v=EasyDemote1"></script>
@@ -939,19 +944,21 @@
 <script src="js/voice-data.js?v=Sfx1"></script>
 <script src="js/workshop-data.js?v=A3Antique1"></script>
 <script src="js/workshop-core.js?v=A3Antique1"></script>
-<script src="js/game.js?v=ThemeBannerGuard1"></script>
+<script src="js/game.js?v=LevelMineScore1"></script>
 <script src="js/myroom-data.js?v=A3Antique2"></script>
 <script src="js/furniture-effects.js?v=A3Antique1"></script>
 <script src="js/partner-dialogues.js?v=20261221Partner25"></script>
 <script src="js/myroom.js?v=A3Antique1"></script>
-<script src="js/level-data.js?v=LevelB1"></script>
-<script src="js/mine-score.js?v=MineScore1"></script>
+<script src="js/level-data.js?v=LevelMineScore1"></script>
+<script src="js/art-slots.js?v=LevelMineScore1"></script>
+<script src="js/mine-score.js?v=LevelMineScore1"></script>
 <script src="js/mine-data.js?v=LifeAcc2x1"></script>
 <script src="js/mine-link.js?v=Party1"></script>
-<script src="js/sandwich.js?v=Fx29"></script>
+<script src="js/sandwich.js?v=LevelMineScore1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261212Dock1"></script>
-<script src="js/cloud.js?v=SyncFix1"></script>
+<script src="js/cloud.js?v=LevelMineScore1"></script>
+<script src="js/level-ui.js?v=LevelMineScore1"></script>
 <script src="js/myroom-share.js?v=A3Antique1"></script>
 <script src="js/mailbox.js?v=Keepsake1"></script>
 <script src="js/wish-fountain.js?v=SyncFix1"></script>
@@ -967,7 +974,7 @@
 <script src="js/workshop-awaken.js?v=MineTalentStars1"></script>
 <script src="js/feature-guides.js?v=MineVoice1"></script>
 <script src="js/encounter.js?v=Enc51"></script>
-<script src="js/mine.js?v=MineAccCollapse1"></script>
+<script src="js/mine.js?v=LevelMineScore1"></script>
 <script src="js/garden-data.js?v=SeedPrice2"></script>
 <script src="js/garden.js?v=SyncFix1"></script>
 <script src="js/bag.js?v=Bag1"></script>

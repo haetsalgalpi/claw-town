@@ -1646,3 +1646,18 @@ html[data-theme="dark"] .wsa-note{ color:#c8b6dd; }
 .mn-g-stat{ font-weight:800; }
 .mn-g-next{ color:#a98a5c; }
 html[data-theme="dark"] .mn-g-next{ color:#d8c6e6; }
+
+/* =========================================================
+   🏆 탐험 정산 — 이번 판 점수 · 획득 경험치 (2026-12-23 PR #44 통합)
+   ========================================================= */
+.mn-sum-score{ display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:8px 12px 0; }
+.mn-sum-score[hidden]{ display:none !important; }
+.mn-sum-score-cell{
+  display:flex; align-items:center; justify-content:center; gap:6px; min-width:0; padding:7px 4px;
+  border:2px solid #f2dfc2; border-radius:13px; background:linear-gradient(#fffdf7,#fff6e6);
+}
+.mn-sum-score-ico{ flex:none; display:grid; place-items:center; }
+.mn-sum-score-txt{ display:flex; flex-direction:column; align-items:flex-start; gap:1px; min-width:0; }
+.mn-sum-score-txt small{ font:800 9px/1.15 system-ui; color:#9a8474; }
+.mn-sum-score-txt b{ font:900 13px/1.15 system-ui; color:#6b4a3e; display:inline-flex; align-items:baseline; gap:2px; }
+.mn-sum-score-txt b i{ font-style:normal; font-size:10px; font-weight:800; color:#a98a68; }

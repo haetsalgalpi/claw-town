@@ -4360,7 +4360,8 @@
     x:0, y:0, rx:0, ry:0, rot:0, complete:false, earned:0,
     GW:46, GH:36,
     dragging:false, lastX:0, lastY:0, msg:'', raf:null, lastT:0,
-    px:-999, py:-999, ang:-0.5, hover:false, swish:0, t:0
+    px:-999, py:-999, ang:-0.5, hover:false, swish:0, t:0,
+    xpSession:'', xpSid:0          /* 알바 성과 XP 서버 세션 토큰 · 늦은 응답 가드 */
   };
   function potSize(){
     var rect = potCanvas.getBoundingClientRect();
@@ -5182,6 +5183,14 @@
     saveProfile();
     POT.active = true; POT.left = 45; POT.earned = 0; POT.count = 0; POT.complete = false;
     POT.tipsShown = {};
+    /* 🎖️ 알바 성과 XP — 서버 세션 토큰 발급(실패해도 알바는 그대로 진행) */
+    POT.xpSession = '';
+    var xpSid = ++POT.xpSid;
+    if(window.ClawLevelUI && window.ClawLevelUI.startPartTime){
+      window.ClawLevelUI.startPartTime().then(function(tok){
+        if(tok && POT.active && POT.xpSid === xpSid) POT.xpSession = tok;
+      });
+    }
     $('btnPotatoLabel').textContent = '그만두기';
     $('btnPotato').classList.add('running');
     $('potatoShift').textContent = '남은 시간 0:45';
@@ -5211,6 +5220,20 @@
     POT.fxPay = POT.earned > 0 ? fxJobPay(POT.earned) : null;
     if(POT.fxPay && POT.fxPay.extra > 0){ changeCoins(POT.fxPay.extra, true); updateWallet(); }
     saveProfile();
+    /* 🎖️ 알바 성과 XP — save_player 선저장 뒤 settle_parttime_xp.
+       45초 완주(completed) = 완벽(ratio 1 · 4XP) · 중도 포기 = 0XP. 실패해도 본 흐름은 막지 않는다. */
+    var xpTok = POT.xpSession || '';
+    POT.xpSession = '';
+    if(xpTok && window.ClawLevelUI && window.ClawLevelUI.settlePartTime){
+      window.ClawLevelUI.settlePartTime(xpTok, completed ? 1 : 0, !completed).then(function(xp){
+        if(!(xp > 0)) return;
+        var en = false; try { en = !!(window.I18n && window.I18n.getLang && window.I18n.getLang() === 'en'); } catch(e){}
+        var line = (en ? '✨ Shift XP +' : '✨ 알바 경험치 +') + xp + ' XP';
+        var pm = $('potatoMsg');
+        if(pm) pm.innerHTML += '<br>' + line;
+        else toast(line);
+      });
+    }
     clearInterval(POT.timer); POT.timer = null;
     stopPotLoop();
     $('btnPotatoLabel').textContent = '알바 시작';

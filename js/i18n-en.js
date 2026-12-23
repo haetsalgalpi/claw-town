@@ -4120,4 +4120,20 @@ window.I18N_EN = {
     "상시 3 · 테마 6 · 시즌 · 마을 친구 196명": "3 always-on · 6 themed · seasonal · 196 town pals",
     "상시 3 · 테마 6 · 시즌 2 · 마을 친구 196명": "3 always-on · 6 themed · 2 seasonal · 196 town pals"
   },
+  /* ---------- 🎖️ 레벨 B안 · 광산 점수 랭킹 (2026-12-23 PR #44 통합) ---------- */
+  "pr44level": {
+    "레벨과 경험치": "Level and XP",
+    "레벨 배지": "Level badge",
+    "광산 점수 트로피": "Mine score trophy",
+    "로그인하고 경험치를 모아요": "Log in to earn XP",
+    "경험치 불러오는 중…": "Loading XP…",
+    "이번 판 점수": "Run score",
+    "획득 경험치": "XP earned",
+    "광산 점수": "Mine score",
+    "아직 광산 점수 기록이 없어요 — 새싹 광산에서 첫 탐험을 마치고 점수를 남겨 보세요!": "No mine scores yet — finish your first Sprout Mine run to set a score!",
+    "아직 점수 기록이 없어요 — 광산 탐험을 마치면 순위에 올라요": "No score yet — finish a mine run to join the ranking",
+    "프리시즌 누적 최고점 · 닉네임을 눌러 마이룸을 구경해 보세요": "Preseason best score · Tap a nickname to visit their room",
+    "광산 점수 · 인형 도감 · 인형 각성 · 보유 코인 · 좋아요 TOP 20": "Mine score · Doll codex · Doll awakening · Coins · Likes TOP 20",
+    "알바 경험치": "Shift XP"
+  },
 };

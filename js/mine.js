@@ -158,6 +158,7 @@
     active:[], team:[], bonus:[], historyList:[], currentRun:'', record:0,
     furn:blankFurn(),
     milestonePaid:false, fresh:true, summary:null,
+    scoreSession:'',
     grade:'normal', jumpFree:false, colGemFree:false, backBonus:0,
     pCut:{}, keys:0, web:false, lavaTurn:0
   };
@@ -1381,7 +1382,9 @@
         S.over = true; S.settling = false;
         sfx(S.relic ? 'gotSecret' : 'gotRare');
         paintPanel();
-        openSummary(summaryOf(prevBest));
+        var sum = summaryOf(prevBest);
+        submitScoreRun(sum);                /* 실제 런이면 서버에 점수·XP 제출(연습 런 제외) */
+        openSummary(sum);
       } else {
         paintPanel();
         openPanel();
@@ -1402,7 +1405,7 @@
         shield:S.shield, discount:Array.from(S.discount), discCut:Array.from(S.discCut || []), perks:S.perks, gate:S.gate, gateStep:CAMP_STEP,
         limit:S.limit, lives:S.lives, used:S.used, historyList:S.historyList,
         keys:S.keys, web:!!S.web, lavaTurn:S.lavaTurn || 0,
-        waiting:S.waiting, settling:S.settling, pCut:S.pCut, furn:S.furn
+        waiting:S.waiting, settling:S.settling, pCut:S.pCut, furn:S.furn, scoreSession:S.scoreSession
       }));
     }catch(e){}
   }
@@ -1441,6 +1444,7 @@
     S.pCut = (data.pCut && typeof data.pCut === 'object') ? data.pCut : {};
     /* 광산 가구 효과 스냅샷 — 예전 세이브에는 없으니 0으로 */
     S.furn = cleanFurn(data.furn);
+    S.scoreSession = (typeof data.scoreSession === 'string') ? data.scoreSession : '';
     S.waiting = !!data.waiting; S.settling = false; S.armed = false; S.over = false;
     U.party = S.active.slice();
     saveParty();
@@ -1496,6 +1500,8 @@
     S.discount = new Set(); S.discCut = new Map(); S.gate = CAMP_STEP; S.perks = new Array(9).fill(0); S.historyList = [];
     S.grade = 'normal'; S.jumpFree = false; S.colGemFree = false; S.backBonus = 0;
     S.pCut = {};
+    S.scoreSession = '';
+    startScoreSession();                 /* 새 지형(실제 런)만 서버 세션 발급 — 연습은 제외 */
     closeDlg($('mnPanel'));
     sfx('ticket');
     draw('← ↓ → 노란 칸으로 이동해. 위로는 못 돌아가!');
@@ -1833,6 +1839,75 @@
     if(!dlg.open) dlg.showModal();
   }
 
+  /* ---------------- 🏆 광산 점수제 · 프리시즌 랭킹 서버 연동 ----------------
+     · 실제 런(새 지형 begin(true))만 서버 세션을 발급받는다 — 연습(S.practice · '같은 지형')은 호출·제출 모두 제외.
+     · 점수 = 깊이×2 + 일반 원석×2 + 무지개×20 + 유물×30 (+ 시작 시 서버가 고정한 점수 장신구 보너스).
+     · mine.js 종료 요약({deep, loot, rare, relic}) → {depth, ore, rainbow, relic} 매핑은 ClawMineScore.fromMineSummary.
+       (loot = 상자 보석을 포함한 일반 원석 합계 — 어댑터 정의대로 ore 로 그대로 넘긴다)
+     · 서버 응답을 못 받어도 게임 흐름은 막지 않는다 — 결과 화면엔 로컬 계산 점수를 먼저 보여 준다. */
+  function cloudApi(){ return window.ClawCloud || null; }
+  function cloudAcc(){ var c = cloudApi(); return (c && c.account) ? c.account : null; }
+  function accBonusPct(type){
+    var M = window.ClawMineScore;
+    if(!M) return 0;
+    var def = type === 10 ? M.SCORE_ACC : M.XP_ACC;
+    var items = (bag().items || []), vals = [];
+    S.active.forEach(function(id){
+      items.forEach(function(it){
+        if(it && it.owner === id && (it.t | 0) === type){
+          var lv = Math.max(0, Math.min(5, it.lv | 0));
+          vals.push((def.scales && def.scales[lv]) || 0);
+        }
+      });
+    });
+    return M.decayedBonusPct(vals);
+  }
+  function startScoreSession(){
+    S.scoreSession = '';
+    if(S.practice) return;
+    var c = cloudApi(), acc = cloudAcc();
+    if(!acc || !c || !c.rpcRaw) return;
+    var run = S.currentRun;
+    c.rpcRaw('start_mine_run', { p_player_id:acc.id, p_token:acc.token }).then(function(r){
+      if(r && r.ok && typeof r.data === 'string' && r.data.length >= 16 && S.currentRun === run && !S.practice){
+        S.scoreSession = r.data;
+      }
+    }).catch(function(){});
+  }
+  function submitScoreRun(d){
+    if(!d || d.practice) return;
+    var M = window.ClawMineScore, L = window.ClawLevel;
+    var base = M ? M.fromMineSummary(d) : { depth:d.deep, ore:d.loot, rainbow:d.rare, relic:d.relic };
+    var baseXp = (L && L.MINE_BASE_XP) || 20;
+    var round2 = function(x){ return Math.round(Number(x) * 100) / 100; };
+    d.score = M ? M.finalScore(base, accBonusPct(10))
+      : ((base.depth|0)*2 + (base.ore|0)*2 + (base.rainbow|0)*20 + (base.relic|0)*30);
+    d.xp = round2(baseXp * (1 + accBonusPct(11) / 100));   /* 서버와 같은 공식 — 응답 실패 시에도 이 값을 보여 준다 */
+    d.xpPending = true;
+    var c = cloudApi(), acc = cloudAcc(), tok = S.scoreSession || '';
+    S.scoreSession = '';
+    if(!acc || !c || !c.rpcRaw || !tok){
+      d.xpPending = false; d.offline = true;
+      return;
+    }
+    c.rpcRaw('submit_mine_run', {
+      p_player_id:acc.id, p_token:acc.token, p_session_token:tok,
+      p_depth:base.depth | 0, p_ore:base.ore | 0, p_rainbow:base.rainbow | 0, p_relic:base.relic | 0
+    }).then(function(r){
+      d.xpPending = false;
+      if(r && r.ok && r.data != null && isFinite(Number(r.data))){
+        d.score = Math.floor(Number(r.data)); d.submitted = true;
+      } else {
+        d.submitFailed = true;
+      }
+      if(S.summary === d) paintSummary(d);
+      if(window.ClawLevelUI && window.ClawLevelUI.refresh) window.ClawLevelUI.refresh();
+    }).catch(function(){
+      d.xpPending = false; d.submitFailed = true;
+      if(S.summary === d) paintSummary(d);
+    });
+  }
+
   /* ---------------- 탐험 정산 팝업 ---------------- */
   function summaryOf(prevBest){
     var best = prevBest || 0;
@@ -1887,6 +1962,22 @@
             '<i>' + c.icon + '</i><b>' + c.n + '</b><small>' + esc(c.label) + '</small></li>';
         }).join('')
       : '<li class="mn-sum-none"><span>' + (d.practice ? '연습 지형 · 보상 없음' : '이번 탐험엔 보상이 없어요') + '</span></li>';
+    /* 🏆 이번 판 점수 · 경험치 (연습 지형은 점수·XP 없음) */
+    var srow = $('mnSumScoreRow');
+    if(srow){
+      srow.hidden = !!d.practice;
+      if(!d.practice){
+        var art = window.ClawArt;
+        if($('mnSumTrophy')) $('mnSumTrophy').innerHTML = art ? art.slot('mineTrophy') : '🏆';
+        if($('mnSumXpIco')) $('mnSumXpIco').innerHTML = art ? art.slot('xpIcon') : '✨';
+        if($('mnSumScore')) $('mnSumScore').textContent = (d.score == null) ? '…' : fmt(Math.max(0, Math.floor(Number(d.score) || 0)));
+        if($('mnSumScoreUnit')) $('mnSumScoreUnit').textContent = isEn() ? 'pts' : '점';
+        if($('mnSumXp')){
+          var xv = (d.xp == null) ? null : (Math.round(Number(d.xp) * 100) / 100);
+          $('mnSumXp').textContent = (xv == null) ? '…' : ('+' + (Math.floor(xv) === xv ? fmt(xv) : xv));
+        }
+      }
+    }
     $('mnSumTeam').innerHTML = d.team.map(function(id){
       var k = talentOf(id);
       return '<div class="mn-sum-doll"><img src="assets/dolls/' + esc(id) + '.png" alt="" decoding="async">' +

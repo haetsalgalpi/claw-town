@@ -76,8 +76,41 @@
     orderIndex: 0,
     timerId: null,
     seq: 0,          /* 늦게 도착한 애니메이션이 새 판을 덮지 않게 하는 번호 */
-    busy: false
+    busy: false,
+    session: '',     /* 알바 성과 XP 서버 세션 토큰 (start_parttime_session) */
+    sid: 0           /* 세션 토큰 늦은 응답 가드 */
   };
+
+  /* ---------- 🎖️ 알바 성과 XP (서버 세션) ----------
+     시작: start_parttime_session 토큰 발급 · 완료 정산: save_player 선저장 뒤 settle_parttime_xp.
+     · 5접시 완주(perfect) = 완벽(ratio 1) → 서버가 4XP 지급
+     · 미완주·중도 포기 = 완료 횟수(sandwichShifts) 증가가 없으므로 0XP
+     실패해도 알바 본 흐름은 막지 않는다. */
+  function startXpSession(){
+    G.session = '';
+    var sid = ++G.sid;
+    if(!window.ClawLevelUI || !window.ClawLevelUI.startPartTime) return;
+    window.ClawLevelUI.startPartTime().then(function(tok){
+      if(tok && G.sid === sid && G.phase === 'playing') G.session = tok;
+    });
+  }
+  function settleXp(perfect, leaving){
+    var tok = G.session || '';
+    G.session = '';
+    if(!tok || !window.ClawLevelUI || !window.ClawLevelUI.settlePartTime) return;
+    var quit = !perfect;
+    var ratio = perfect ? 1 : Math.max(0, Math.min(1, (Number(G.done) || 0) / CFG.orderGoal));
+    function xpLine(v){
+      var en = false; try { en = !!(window.I18n && window.I18n.getLang && window.I18n.getLang() === 'en'); } catch(e){}
+      return (en ? '✨ Shift XP +' : '✨ 알바 경험치 +') + v + ' XP';
+    }
+    window.ClawLevelUI.settlePartTime(tok, ratio, quit).then(function(xp){
+      if(!(xp > 0)) return;
+      var brk = $('swResBreak');
+      if(!leaving && G.phase === 'result' && brk) brk.innerHTML += '<br>' + xpLine(xp);
+      else toast(xpLine(xp));
+    });
+  }
 
   /* ---------- 저장(코인 외 진행도) ---------- */
   function state(){ var g = game(); return g ? g.state : null; }
@@ -316,6 +349,7 @@
     G.earned = 0;
     G.orderIndex = 0;
     G.busy = false;
+    G.session = ''; G.sid += 1;
     clearTimer();
     resetCounter();
     renderTray();
@@ -368,6 +402,7 @@
     document.querySelectorAll('.sw-ing').forEach(function(b){ b.disabled = false; });
     setBtn(true);
     clearTimer();
+    startXpSession();
     G.timerId = setInterval(function(){
       if(G.phase !== 'playing') return;
       G.left -= 1;
@@ -491,6 +526,7 @@
     }
     save();
     var fxPay = settleFx();
+    settleXp(perfect, false);
     sfx(perfect ? 'gotRare' : 'gotCommon');
     if($('swResDone')) $('swResDone').textContent = G.done + ' / ' + CFG.orderGoal;
     if($('swResTime')) $('swResTime').textContent = fmtTime(Math.max(0, G.left));
@@ -525,6 +561,7 @@
         S.sandwichPlays = Math.max(0, Math.floor(Number(S.sandwichPlays) || 0)) + 1;
       }
       save();
+      settleXp(false, true);
       var fxPay = settleFx();
       toast('알바를 그만뒀어요 · 여기까지 ' + G.earned + ' 코인' + (fxPay.extra > 0 ? ' · ' + (fxPay.mark || '✨') + ' 효과 +' + fxPay.extra : ''));
     }
@@ -536,6 +573,7 @@
   }
 
   function leave(){
+    if(G.phase === 'playing') settleXp(false, true);
     clearTimer();
     G.phase = 'idle';
     G.busy = false;
