@@ -126,10 +126,11 @@ html[data-theme="light"] .myroom-nav{
 /* 바닥은 배경 뒤 · 배경은 바닥 위 — 하단이 뚫린 야외 배경은 바닥이 뒤로 비쳐 보인다 */
 .mr-wall{ top:0; height:60%; z-index:2; background-color:#fdeee4; }
 .mr-floor{ top:60%; bottom:0; z-index:1; background-color:#e8b894; }
+/* 벽·바닥 경계 접촉 그림자 — 위·아래 모두 투명에서 시작·종료하고 경계(~52%)에만 은은하게 몰린다 */
 .mr-shade{
-  position:absolute; left:0; right:0; top:60%; height:4%; z-index:2;
-  transform:translateY(-55%); pointer-events:none;
-  background:linear-gradient(180deg, rgba(120,72,54,.28), rgba(120,72,54,.06) 62%, transparent);
+  position:absolute; left:0; right:0; top:60%; height:7%; z-index:2;
+  transform:translateY(-50%); pointer-events:none;
+  background:linear-gradient(180deg, transparent 0%, rgba(120,72,54,.20) 52%, transparent 100%);
 }
 /* 나이트 — 벽·바닥만 남보라 야간 색감 */
 .mr-stage.night .mr-wall{
@@ -157,15 +158,18 @@ html[data-theme="light"] .myroom-nav{
 .mr-stage.night .mr-floor[data-night="plain"]{
   background-color:transparent; background-blend-mode:normal; filter:none;
 }
-.mr-stage.night:has([data-night="soft"]) .mr-shade{
-  background:linear-gradient(180deg, rgba(44,26,84,.34), rgba(44,26,84,.08) 62%, transparent);
-}
 /* 하단이 뚫린 배경은 벽·바닥 경계선이 없다 — 그림자 선을 감춘다 */
 .mr-stage[data-cutout] .mr-shade{ display:none; }
 /* 배경 이미지의 투명한 하단으로 바닥이 비쳐 보이도록 벽 색을 비운다
    · 하단이 뚫린 야외 배경은 벽을 화면 아래까지 키워 아치·집이 바닥 경계선(~60%)까지 내려오게 한다 */
 .mr-stage[data-cutout] .mr-wall{ background-color:transparent; height:92%; }
-.mr-stage.night .mr-shade{ background:linear-gradient(180deg, rgba(18,8,38,.5), rgba(18,8,38,.1) 62%, transparent); }
+.mr-stage.night .mr-shade{
+  background:linear-gradient(180deg, transparent 0%, rgba(18,8,38,.42) 52%, transparent 100%);
+}
+/* 분홍빛 방(딸기우유 코티지)·골동품 가게 같은 soft 밤은 은은한 남보라 그림자 */
+.mr-stage.night:has([data-night="soft"]) .mr-shade{
+  background:linear-gradient(180deg, transparent 0%, rgba(44,26,84,.30) 52%, transparent 100%);
+}
 
 .mr-layer{ position:absolute; inset:0; pointer-events:none; }
 .mr-item{ position:absolute; }
