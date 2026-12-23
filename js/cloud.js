@@ -2592,7 +2592,7 @@
           var sm = rankData.me;
           html += '<div class="rk-me"><span class="rk-me-label">내 순위</span>' +
             '<b class="rk-me-rank">' + (isEn() ? '#' + sm.rank : sm.rank + '위') + '</b>' +
-            '<span class="rk-me-score"><b>' + fmtNum(sm.best_score) + '</b>' + tabInfo.unit + '</span></div>';
+            '<span class="rk-me-score"><b>' + fmtNum(sm.best_score) + '</b>' + (isEn() ? 'pts' : '점') + '</span></div>';
         } else if (me) {
           html += '<div class="rk-me quiet"><span class="rk-me-label">내 순위</span><span class="rk-me-score">' +
             (isEn() ? 'No score yet — finish a mine run to join the ranking' : '아직 점수 기록이 없어요 — 광산 탐험을 마치면 순위에 올라요') + '</span></div>';
