@@ -10,6 +10,9 @@
         황금 접시   → ↑ VIP 찬장   (붉은 벨벳 쿠션 0.50, 0.228 — 금빛 반짝 · +5코인)
    · 접시 1장 = 1코인(황금 5코인), 콤보 5/10/20 연속 정답 = +1/+1/+3코인(실수 시 초기화).
      기본 접시 보상은 판당 150코인 상한, 콤보 보너스는 상한 밖 · 가구 효과(01·02) 배수 제외.
+   · 황금 접시는 PRD(점진 확률 + 천장): 새 판 시작·황금 직후 첫 접시 1% → 일반 접시가
+     한 장 나올 때마다 +1%p → 황금 이후 25번째 접시(goldenMiss 24)에 100% 확정.
+     정상 상태 기대 확률 ≈ 8.26%(평균 12.1장에 1장), 45장 안에 0장은 불가능.
    · 경제·XP 규칙은 감자·샌드위치 알바와 같다 — 정답 때마다 코인이 바로 들어오고 저장하며,
      서버 XP 세션(start_parttime_session → settle_parttime_xp)을 재사용한다.
      완료 횟수는 기존 화이트리스트 키 shiftsCompleted 로 올려 DB 마이그레이션 없이 정산된다.
@@ -28,7 +31,9 @@
     lives: 3,               /* 목숨 ♥♥♥ */
     normalCoin: 1,          /* 일반 접시 정답 */
     goldenCoin: 5,          /* 황금 접시 정답 */
-    goldenChance: 0.05,     /* 황금 접시 등장 확률 5% */
+    goldenBase: 0.01,       /* 황금 PRD 기본 확률 — 새 판 시작·황금 직후 첫 접시 1% */
+    goldenStep: 0.01,       /* 일반 접시가 연속으로 나올 때마다 +1%p */
+    goldenPity: 25,         /* 천장 — 황금 이후 25번째 접시(goldenMiss 24)는 100% 확정 */
     baseCap: 150,           /* 판당 기본 접시 보상 상한(가구 효과 전) — 빠른 사람 81~98 · 이론 상한 ~270 */
     comboMilestones: { 5: 1, 10: 1, 20: 3 },  /* 연속 정답 5/10/20 → +1/+1/+3코인 */
     comboMax: 20,
@@ -114,10 +119,25 @@
     return clientX < CFG.swipe.edge || clientX > (Number(viewportW) || 0) - CFG.swipe.edge;
   }
   function isCorrect(type, dir){ return DIR_OF[type] === dir; }
-  /* 접시 종류 뽑기 — 황금 5%, 나머지는 깨끗/더러움/금 간을 고르게, 같은 접시 3장 연속이면 다른 것 */
-  function pickType(rng, recent){
+  /* 황금 접시 확률(PRD) — missCount = 마지막 황금 이후 일반 접시가 연속으로 나온 수.
+     0 → 1%, 1 → 2%, … 23 → 24%, 24(천장) → 100% */
+  function goldenChanceFor(missCount){
+    var m = Math.max(0, Math.floor(Number(missCount) || 0));
+    if(m >= CFG.goldenPity - 1) return 1;
+    return Math.min(1, CFG.goldenBase + CFG.goldenStep * m);
+  }
+  /* 접시 종류 뽑기 — 황금은 PRD(점진 확률 + 25장 천장), 나머지는 깨끗/더러움/금 간을 고르게,
+     같은 접시 3장 연속이면 다른 것.
+     state 를 넘기면 state.goldenMiss 를 갱신한다 — 황금 등장 시 0, 일반 접시 등장 시 +1. */
+  function pickType(rng, recent, state){
     rng = rng || Math.random;
-    if(rng() < CFG.goldenChance) return 'golden';
+    var miss = state ? Math.max(0, Math.floor(Number(state.goldenMiss) || 0)) : 0;
+    var chance = goldenChanceFor(miss);
+    if(chance >= 1 || rng() < chance){
+      if(state) state.goldenMiss = 0;
+      return 'golden';
+    }
+    if(state) state.goldenMiss = miss + 1;
     var pool = ['clean', 'dirty', 'cracked'];
     recent = recent || [];
     var last = recent.slice(-CFG.maxSameStreak);
@@ -133,7 +153,7 @@
     return {
       left: CFG.timeLimit, lives: CFG.lives,
       combo: 0, maxCombo: 0,
-      correct: 0, golden: 0, miss: 0,
+      correct: 0, golden: 0, miss: 0, goldenMiss: 0,
       rawBase: 0, base: 0, comboBonus: 0, earned: 0,
       comboHits: [], recent: [],
       startedAt: at || 0, endReason: '', total: 0, fxPay: null
@@ -493,7 +513,7 @@
 
   function spawnNext(){
     if(G.phase !== 'playing') return;
-    var type = pickType(Math.random, G.recent);
+    var type = pickType(Math.random, G.recent, G);
     G.recent.push(type);
     if(G.recent.length > 8) G.recent.shift();
     G.current = type;
@@ -1011,6 +1031,7 @@
     swipeDirection: swipeDirection,
     isEdgeStart: isEdgeStart,
     isCorrect: isCorrect,
+    goldenChanceFor: goldenChanceFor,
     pickType: pickType,
     flyDuration: flyDuration,
     flightFrames: flightFrames,

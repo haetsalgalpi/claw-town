@@ -1,4 +1,4 @@
-/* 🍽️ 접시 정리 — 에셋 · 규칙 · i18n · 주방 씬 좌표 · 쏘옥 궤적 · SFX 검증 (DishIcon3)
+/* 🍽️ 접시 정리 — 에셋 · 규칙 · i18n · 주방 씬 좌표 · 쏘옥 궤적 · SFX 검증 (DishPrd1 — 황금 접시 PRD 25장 천장)
    실행: node scripts/test-dish-swipe.cjs
    · js/dish.js 규칙(45초 · 목숨 3 · 방향 매핑 · 콤보 +1/+1/+3 · 150 상한 · XP 비율 · 스와이프/가장자리 가드)
    · assets/minigame/dish/*.png 9장(RGBA · 모서리 투명 · 안쪽 불투명 · 크기)
@@ -122,7 +122,8 @@ ok(!!D && !!D.cfg, 'ClawDish 로드');
 /* 타이머 · 목숨 · 확률 */
 ok(D.cfg.timeLimit === 45, '제한 시간 45초 (감자 알바와 통일)');
 ok(D.cfg.lives === 3, '목숨 3개');
-ok(D.cfg.goldenChance === 0.05, '황금 접시 등장 확률 5%');
+ok(D.cfg.goldenBase === 0.01 && D.cfg.goldenStep === 0.01 && D.cfg.goldenPity === 25, '황금 PRD — 기본 1% · 일반 접시마다 +1%p · 25장 천장');
+ok(D.cfg.goldenChance === undefined, '기존 평면 5% 확률 제거');
 ok(D.cfg.normalCoin === 1 && D.cfg.goldenCoin === 5, '일반 +1 · 황금 +5');
 ok(D.cfg.baseCap === 150, '기본 접시 보상 상한 150코인 (빠른 사람 81~98 · 이론 상한 ~270 → 시은 님 "150?" 확정)');
 ok(D.cfg.comboMilestones[5] === 1 && D.cfg.comboMilestones[10] === 1 && D.cfg.comboMilestones[20] === 3, '콤보 5/10/20 → +1/+1/+3');
@@ -145,19 +146,89 @@ ok(D.swipeDirection(50, 51) === 'down' && D.swipeDirection(-51, 50) === 'left', 
 ok(D.isEdgeStart(0, 390) && D.isEdgeStart(23, 390) && D.isEdgeStart(367, 390) && D.isEdgeStart(390, 390), '가장자리 24px 터치 무효');
 ok(!D.isEdgeStart(24, 390) && !D.isEdgeStart(366, 390) && !D.isEdgeStart(195, 390), '안쪽 터치는 정상');
 
-/* 접시 뽑기 — 황금 5%, 같은 접시 3연속 회피 */
-ok(D.pickType(() => 0.01) === 'golden', 'rng<0.05 → 황금');
-ok(D.pickType(() => 0.5) !== 'golden', 'rng>=0.05 → 일반');
-ok(D.pickType(() => 0.5, ['clean', 'clean', 'clean']) !== 'clean', '같은 접시 3연속이면 다른 종류');
-ok(D.pickType(() => 0.5, ['clean', 'clean']) !== 'golden', '2연속까지만 허용');
+/* 접시 뽑기 — 황금 PRD(점진 확률 + 25장 천장), 같은 접시 3연속 회피 */
+ok(D.goldenChanceFor(0) === 0.01 && D.goldenChanceFor(1) === 0.02, 'goldenChanceFor(0)=1% · (1)=2%');
+ok(Math.abs(D.goldenChanceFor(23) - 0.24) < 1e-9 && D.goldenChanceFor(24) === 1, 'goldenChanceFor(23)=24% · (24)=100% 천장');
+ok(D.goldenChanceFor(25) === 1 && D.goldenChanceFor(99) === 1 && D.goldenChanceFor(-3) === 0.01, '천장 이상은 100% · 음수는 0으로 보정');
+ok(Math.abs(D.goldenChanceFor(0.7) - 0.01) < 1e-9 && D.goldenChanceFor(24.9) === 1, '소수 missCount 정리');
 (function(){
+  const exact = [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.10, 0.11, 0.12,
+                 0.13, 0.14, 0.15, 0.16, 0.17, 0.18, 0.19, 0.20, 0.21, 0.22, 0.23, 0.24];
+  exact.forEach((v, k) => ok(Math.abs(D.goldenChanceFor(k) - v) < 1e-9, 'PRD ' + (k + 1) + '번째 ' + Math.round(v * 100) + '%'));
+})();
+ok(D.pickType(() => 0.009, [], { goldenMiss: 0 }) === 'golden', '첫 접시 roll 0.009 < 1% → 황금');
+ok(D.pickType(() => 0.0101, [], { goldenMiss: 0 }) !== 'golden', '첫 접시 roll 0.0101 ≥ 1% → 일반');
+ok(D.pickType(() => 0.5, ['clean', 'clean', 'clean'], { goldenMiss: 0 }) !== 'clean', '같은 접시 3연속이면 다른 종류');
+ok(D.pickType(() => 0.5, ['clean', 'clean'], { goldenMiss: 0 }) !== 'golden', '2연속까지만 허용');
+
+/* 황금이 나오면 카운터 0으로 리셋 — 다음 접시는 다시 1%부터 */
+(function(){
+  const st = { goldenMiss: 0 };
+  const q = [0.5, 0.5, 0.5, 0.5, 0.005, 0.015, 0.5];   /* 일반=roll+pool 2회 · 황금=roll 1회 */
+  let i = 0; const rng = () => q[i++];
+  ok(D.pickType(rng, [], st) !== 'golden' && st.goldenMiss === 1, 'PRD 1장째 일반 → goldenMiss 1');
+  ok(D.pickType(rng, [], st) !== 'golden' && st.goldenMiss === 2, 'PRD 2장째 일반 → goldenMiss 2');
+  ok(D.pickType(rng, [], st) === 'golden' && st.goldenMiss === 0, 'PRD 3장째 황금 → goldenMiss 0 리셋');
+  ok(D.pickType(rng, [], st) !== 'golden' && st.goldenMiss === 1, '황금 다음 4장째는 다시 1% (roll 0.015는 일반)');
+  ok(D.pickType(() => 0.015, [], { goldenMiss: 2 }) === 'golden', '리셋되지 않았다면 3%라 roll 0.015는 황금');
+  ok(D.pickType(() => 0.0095, [], { goldenMiss: 0 }) === 'golden' && D.pickType(() => 0.01, [], { goldenMiss: 0 }) !== 'golden', '리셋 뒤 첫 접시 경계 1%');
+  ok(D.pickType(() => 0.23, [], { goldenMiss: 23 }) === 'golden' && D.pickType(() => 0.25, [], { goldenMiss: 23 }) !== 'golden', '24% 경계 — roll 0.23은 황금 · roll 0.25는 일반(→ 다음 장 천장)');
+  ok(D.pickType(() => 0.999, [], { goldenMiss: 24 }) === 'golden' && D.pickType(() => 1, [], { goldenMiss: 24 }) === 'golden', '25장째는 roll과 무관하게 100% 확정');
+})();
+
+/* 천장 — rng가 아무리 높아도 25·50·75·100장째에 반드시 황금 (45장 안 0장 불가능) */
+(function(){
+  const st = { goldenMiss: 0 };
+  const neverGold = () => 0.999;
+  const hits = [];
+  let gap = 0, maxGap = 0;
+  for(let i = 1; i <= 100; i++){
+    const t = D.pickType(neverGold, [], st);
+    gap++;
+    if(t === 'golden'){ hits.push(i); if(gap > maxGap) maxGap = gap; gap = 0; }
+  }
+  ok(JSON.stringify(hits) === JSON.stringify([25, 50, 75, 100]), '천장 — rng 0.999여도 25·50·75·100장째 확정');
+  ok(maxGap === 25, '최대 간격 정확히 25장');
+  const st45 = { goldenMiss: 0 }; let g45 = 0, first45 = 0;
+  for(let i = 1; i <= 45; i++){ if(D.pickType(neverGold, [], st45) === 'golden'){ g45++; if(!first45) first45 = i; } }
+  ok(g45 === 1 && first45 === 25, '45장 안 황금 0장 불가능 (25장째 1장 확정)');
+  ok(D.goldenChanceFor(24) === 1 && D.pickType(() => 1, [], { goldenMiss: 24 }) === 'golden', 'roll 1이어도 천장은 100% 확정');
+})();
+
+/* 새 판 시작 → goldenMiss 0 */
+ok(D.newRun(0).goldenMiss === 0, 'newRun goldenMiss 0');
+(function(){
+  D.state.goldenMiss = 7;
+  D.enter();
+  ok(D.state.goldenMiss === 0, '새 판 시작(enter) → goldenMiss 0 리셋');
+})();
+
+/* 50,000장 시뮬레이션 — 정상 상태 ≈8.26% · 최대 간격 ≤ 25 · 일반 3종 균등 */
+(function(){
+  let prod = 1, E = 1;
+  for(let k = 0; k < 24; k++){ prod *= (1 - D.goldenChanceFor(k)); E += prod; }
+  ok(Math.abs(E - 12.11) < 0.01, '정확한 기대 간격 E[L] ≈ 12.11장 (' + E.toFixed(3) + ')');
+  ok(Math.abs(1 / E - 0.0826) < 0.0005, '정확한 정상 상태 비율 ≈ 8.26% (' + (1 / E * 100).toFixed(3) + '%)');
+  ok(Math.abs(prod - 0.0376) < 0.001, 'P(25장 연속 일반) ≈ 3.76% (' + (prod * 100).toFixed(2) + '%)');
+
   let s = 1234567;
   const rng = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
   const cnt = { clean: 0, dirty: 0, cracked: 0, golden: 0 };
   const recent = [];
-  const N = 40000;
-  for(let i = 0; i < N; i++){ const t = D.pickType(rng, recent); cnt[t]++; recent.push(t); }
-  ok(Math.abs(cnt.golden / N - 0.05) < 0.01, '황금 비율 ≈5% (' + (cnt.golden / N * 100).toFixed(2) + '%)');
+  const st = { goldenMiss: 0 };
+  const N = 50000;
+  let gap = 0, maxGap = 0, overPity = 0;
+  for(let i = 0; i < N; i++){
+    const t = D.pickType(rng, recent, st);
+    cnt[t]++;
+    recent.push(t); if(recent.length > 8) recent.shift();
+    gap++;
+    if(t === 'golden'){ if(gap > maxGap) maxGap = gap; if(gap > 25) overPity++; gap = 0; }
+  }
+  const rate = cnt.golden / N;
+  ok(Math.abs(rate - 0.0826) < 0.004, '50,000장 시뮬 황금 비율 ≈8.26% (' + (rate * 100).toFixed(2) + '%)');
+  ok(maxGap <= 25 && overPity === 0, '시뮬 최대 간격 ≤ 25장 (' + maxGap + '장)');
+  ok(st.goldenMiss === gap, '시뮬 종료 카운터 = 마지막 황금 이후 일반 접시 수 (' + gap + ')');
   const ng = N - cnt.golden;
   ['clean', 'dirty', 'cracked'].forEach(t => ok(Math.abs(cnt[t] / ng - 1 / 3) < 0.02, t + ' 일반 3종 균등 (' + (cnt[t] / ng * 100).toFixed(1) + '%)'));
 })();
@@ -280,8 +351,9 @@ ok(gameSrc.includes("assets/minigame/dish/dish_stack.png"), '알바 카드 그�
 ok(/dishDay: '', dishPlays: 0, dishBest: 0, dishShifts: 0/.test(gameSrc), 'S 기본값 dish 필드');
 ok(idx.includes('id="screen-dish"') && /class="screen ds-screen"/.test(idx), 'index.html #screen-dish');
 ok(idx.includes('href="css/dish.css?v=DishIcon3"'), 'css/dish.css 캐시버스터 DishIcon3');
-ok(idx.includes('src="js/dish.js?v=DishIcon3"'), 'js/dish.js 캐시버스터 DishIcon3');
+ok(idx.includes('src="js/dish.js?v=DishPrd1"'), 'js/dish.js 캐시버스터 DishPrd1');
 ok(idx.includes('src="js/game.js?v=DishIcon3"'), 'js/game.js 캐시버스터 DishIcon3');
+ok(!idx.includes('dish.js?v=DishIcon3'), 'index.html 옛 dish.js 캐시버스터 제거');
 ok(idx.includes('접시 정리') && !idx.includes('접시 분류 스와이프'), 'index.html 제목 접시 정리 (옛 이름 제거)');
 ['up', 'left', 'right', 'down'].forEach(d => {
   ok(new RegExp('class="ds-bin ' + d + '"[^>]*data-dir="' + d + '"').test(idx), '통 버튼 ' + d);
