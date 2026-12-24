@@ -157,6 +157,7 @@
     coinsEarned: 0, coinsSpent: 0, peakCoins: 0, shiftsCompleted: 0, dollsSold: 0,
     featureGuides: null, residentTour: null, workshop:null, paco:null, workshopTour:null,
     sandwichOrders: 0, sandwichShifts: 0, sandwichDay: '', sandwichPlays: 0,
+    dishDay: '', dishPlays: 0, dishBest: 0, dishShifts: 0,
     wishGuest: null, wishFountain: null, wishOwner: null,
     pushMachines: null, hiddenTitles: null, collectionClaims: {}, collectionCompleted: {},
     vouchers: {},   /* 우편으로 받은 특수 재화 (가구 교환권 등) */
@@ -4288,11 +4289,17 @@
       tags:['한 개 +2', '황금 +8', '필러'], art:'potato' },
     { id:'sandwich', go:'sandwich', name:'샌드위치 만들기',
       desc:'60초 안에 주문서대로 5접시를 완성해요',
-      tags:['접시 +2~8', '완주 40~60'], art:'sandwich' }
+      tags:['접시 +2~8', '완주 40~60'], art:'sandwich' },
+    { id:'dish', go:'dish', name:'접시 분류 스와이프',
+      desc:'45초 동안 접시를 방향에 맞게 보내요',
+      tags:['정답 +1', '황금 +5', '콤보 보너스'], art:'dish' }
   ];
   function albaArt(kind){
     if(kind === 'sandwich'){
       return '<img src="assets/minigame/sandwich/sandwich_icon.png" alt="" draggable="false">';
+    }
+    if(kind === 'dish'){
+      return '<img src="assets/minigame/dish/plate_golden.png" alt="" draggable="false">';
     }
     return '<img src="' + DINER_ART + 'potato-basket.png" alt="" draggable="false">';
   }

@@ -130,8 +130,8 @@ function freshLink(mine) {
   const idx = read('index.html');
   ok(/js\/myroom\.js\?v=PresetOreEx1/.test(idx) && /js\/workshop\.js\?v=PresetOreEx1/.test(idx) &&
      /js\/workshop-core\.js\?v=PresetOreEx1/.test(idx) && /js\/workshop-data\.js\?v=PresetOreEx1/.test(idx) &&
-     /js\/mine-link\.js\?v=PresetOreEx1/.test(idx) && /js\/i18n-en\.js\?v=FurnTitles1/.test(idx) &&
-     /css\/workshop\.css\?v=PresetOreEx1/.test(idx), '캐시버스터 PresetOreEx1 (+ i18n-en.js FurnTitles1)');
+     /js\/mine-link\.js\?v=PresetOreEx1/.test(idx) && /js\/i18n-en\.js\?v=DishSwipe1/.test(idx) &&
+     /css\/workshop\.css\?v=PresetOreEx1/.test(idx), '캐시버스터 PresetOreEx1 (+ i18n-en.js DishSwipe1)');
   const en = read('js/i18n-en.js');
   ok(en.includes('가구를 바꾸면 진열장 칸이 좁아져 인형 {0}마리가 진열에서 빠져요.') && en.includes('⛏️ Ore Exchange'), 'EN 번역 추가');
 }

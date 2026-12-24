@@ -327,6 +327,42 @@
           tone({ freq:hz('C4'), type:'sine', dur:0.9, gain:0.03, delay:d + 0.20, attack:0.08 });
         })();
         break;
+      /* 🍽️ 접시 분류 스와이프 — 통마다 다른 소리 (js/dish.js, DishSwipe1) */
+      case 'dishWash':                               /* ← 설거지통 — 보글 퐁당 */
+        tone({ freq:360, to:150, type:'sine', dur:0.20, gain:0.07, delay:d, glide:0.7, attack:0.012 });
+        tone({ freq:560, to:300, type:'sine', dur:0.10, gain:0.03, delay:d + 0.03 });
+        noise({ freq:900, to:380, filter:'lowpass', dur:0.14, gain:0.026, q:0.8, delay:d + 0.01 });
+        tone({ freq:640, to:880, type:'sine', dur:0.07, gain:0.024, delay:d + 0.09, attack:0.006 });
+        break;
+      case 'dishRack':                               /* → 건조대 — 맑은 두 음 */
+        chime(hz('G6'), d, 0.8);
+        chime(hz('C7'), d + 0.065, 0.55);
+        noise({ freq:5200, filter:'highpass', dur:0.045, gain:0.012, delay:d });
+        break;
+      case 'dishTrash':                              /* ↓ 쓰레기통 — 작고 조용한 와장창(도자기 톡) */
+        noise({ freq:1800, to:420, filter:'lowpass', dur:0.15, gain:0.022, q:0.9, delay:d });
+        tone({ freq:210, to:120, type:'triangle', dur:0.09, gain:0.03, delay:d, glide:0.8 });
+        (function(){
+          var tinks = [[2500,2000,0.010],[2050,1650,0.045],[1700,1320,0.085],[1420,1080,0.125]];
+          for(var ti=0;ti<tinks.length;ti++){
+            tone({ freq:tinks[ti][0], to:tinks[ti][1], type:'sine', dur:0.055, gain:0.019 - ti*0.002,
+                   delay:d + tinks[ti][2], attack:0.004 });
+          }
+        })();
+        break;
+      case 'dishVip':                                /* ↑ VIP 찬장 — 반짝 오르는 아르페지오 */
+        (function(){
+          var arp = ['C6','E6','G6','C7'];
+          for(var vi=0;vi<arp.length;vi++) box(hz(arp[vi]), d + vi * 0.06, 0.05, 0.5, 'triangle');
+          chime(hz('E7'), d + 0.26, 0.65);
+          chime(hz('G7'), d + 0.34, 0.42);
+          noise({ freq:3000, to:6400, filter:'bandpass', dur:0.36, gain:0.022, q:0.9, delay:d + 0.04 });
+        })();
+        break;
+      case 'dishMiss':                               /* 실수 — 낮고 둔탁한 툭 */
+        tone({ freq:190, to:110, type:'triangle', dur:0.16, gain:0.055, delay:d, glide:0.75 });
+        noise({ freq:520, to:220, filter:'lowpass', dur:0.10, gain:0.03, q:0.9, delay:d });
+        break;
       /* 기타 */
       case 'win':                                    /* 호환 — 작은 차임 */
         box(hz('G5'), d, 0.045, 0.3);

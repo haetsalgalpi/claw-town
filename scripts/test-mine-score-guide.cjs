@@ -33,8 +33,8 @@ ok(idx.includes('<p class="mn-sum-calc" id="mnSumCalc" hidden></p>'), 'index.htm
 ok(idx.indexOf('id="mnSumCalc"') > idx.indexOf('id="mnSumScoreRow"') && idx.indexOf('id="mnSumCalc"') < idx.indexOf('id="mnSumAcc"'),
    '#mnSumCalc — 이번 판 점수(row) 아래 · 장신구 보너스(acc) 위');
 const BUSTERS = {
-  'css/mine.css': 'MineScoreGuide1', 'css/cloud.css': 'MineScoreGuide1', 'js/cloud.js': 'FurnTitles1',
-  'js/i18n-en.js': 'FurnTitles1', 'js/mine-data.js': 'MineScoreGuide1', 'js/mine.js': 'MineScoreGuide1',
+  'css/mine.css': 'MineScoreGuide1', 'css/cloud.css': 'MineScoreGuide1', 'js/cloud.js': 'DishSwipe1',
+  'js/i18n-en.js': 'DishSwipe1', 'js/mine-data.js': 'MineScoreGuide1', 'js/mine.js': 'MineScoreGuide1',
   'js/partner-dialogues.js': 'MineScoreGuide1'
 };
 Object.keys(BUSTERS).forEach(f => {

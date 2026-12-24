@@ -1,0 +1,929 @@
+/* =========================================================
+   dish.js — 🍽️ 마을 식당 알바 '접시 분류 스와이프'
+   · 45초 · 목숨 3개(♥♥♥) 동안 접시가 한 장씩 나온다.
+   · 접시를 방향에 맞게 보내면 정답 —
+        더러운 접시 → ← 설거지통   (물방울 퐁당)
+        깨끗한 접시 → → 건조대     (반짝 별)
+        금 간 접시  → ↓ 쓰레기통   (조용한 와장창)
+        황금 접시   → ↑ VIP 찬장   (금빛 반짝 · +5코인)
+   · 접시 1장 = 1코인(황금 5코인), 콤보 5/10/20 연속 정답 = +1/+1/+3코인(실수 시 초기화).
+     기본 접시 보상은 판당 150코인 상한, 콤보 보너스는 상한 밖 · 가구 효과(01·02) 배수 제외.
+   · 경제·XP 규칙은 감자·샌드위치 알바와 같다 — 정답 때마다 코인이 바로 들어오고 저장하며,
+     서버 XP 세션(start_parttime_session → settle_parttime_xp)을 재사용한다.
+     완료 횟수는 기존 화이트리스트 키 shiftsCompleted 로 올려 DB 마이그레이션 없이 정산된다.
+   · 조작: 스와이프(터치·마우스) · 화면의 4개 통 버튼 · 키보드 방향키/WASD
+   ========================================================= */
+(function(){
+  'use strict';
+
+  var ART = 'assets/minigame/dish/';
+
+  /* ---------- 설정 ---------- */
+  var CFG = {
+    id: 'dish_swipe',
+    name: '접시 분류 스와이프',
+    timeLimit: 45,          /* 제한 시간(초) — 감자 알바와 같은 45초 */
+    lives: 3,               /* 목숨 ♥♥♥ */
+    normalCoin: 1,          /* 일반 접시 정답 */
+    goldenCoin: 5,          /* 황금 접시 정답 */
+    goldenChance: 0.05,     /* 황금 접시 등장 확률 5% */
+    baseCap: 150,           /* 판당 기본 접시 보상 상한(가구 효과 전) — 빠른 사람 81~98 · 이론 상한 ~270 */
+    comboMilestones: { 5: 1, 10: 1, 20: 3 },  /* 연속 정답 5/10/20 → +1/+1/+3코인 */
+    comboMax: 20,
+    xpTarget: 30,           /* XP 진행률 기준 접시 수 */
+    maxSameStreak: 3,       /* 같은 접시 3장 연속까지만 */
+    dailyLimit: 0,          /* 하루 제한 없음 */
+    swipe: { minDist: 40, edge: 24, lockMs: 150 },
+    /* 0~15초 / 15~30초 / 30~45초 — 날아가는 속도만 살짝 빨라진다(자동 실패 없음) */
+    flyBands: [
+      { until: 15000, ms: 220 },
+      { until: 30000, ms: 200 },
+      { until: 45000, ms: 180 }
+    ]
+  };
+
+  var DIR_OF = { clean: 'right', dirty: 'left', cracked: 'down', golden: 'up' };
+  var BIN_OF = { right: 'rack', left: 'sink', down: 'trash', up: 'vip' };
+  var PLATE = {
+    clean: ART + 'plate_clean.png',
+    dirty: ART + 'plate_dirty.png',
+    cracked: ART + 'plate_cracked.png',
+    golden: ART + 'plate_golden.png'
+  };
+  var TYPE_LABEL = { clean: '깨끗한 접시', dirty: '더러운 접시', cracked: '금 간 접시', golden: '황금 접시' };
+
+  function $(id){ return document.getElementById(id); }
+  function game(){ return window.ClawTown && window.ClawTown.game; }
+  function state(){ var g = game(); return g ? g.state : null; }
+  function now(){ return Date.now(); }
+  function todayKey(){
+    var d = new Date();
+    var mm = String(d.getMonth() + 1).padStart(2, '0');
+    var dd = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + mm + '-' + dd;
+  }
+  function save(){
+    var g = game();
+    if(g && g.writeProfile) g.writeProfile();
+  }
+  function toast(msg){ var g = game(); if(g && g.toast) g.toast(msg); }
+  function sfx(name, opt){ var g = game(); if(g && g.sfx) g.sfx(name, opt); }
+
+  /* =========================================================
+     순수 규칙 함수 — 테스트(scripts/test-dish-swipe.cjs)에서 그대로 검증
+     ========================================================= */
+  function coinFor(type){ return type === 'golden' ? CFG.goldenCoin : CFG.normalCoin; }
+  function comboBonusFor(combo){
+    var n = Math.floor(Number(combo) || 0);
+    return Object.prototype.hasOwnProperty.call(CFG.comboMilestones, n) ? CFG.comboMilestones[n] : 0;
+  }
+  function capBase(raw){
+    var v = Math.max(0, Math.floor(Number(raw) || 0));
+    return Math.min(CFG.baseCap, v);
+  }
+  /* XP 비율 — 정확도(정답/(정답+실수)) 또는 목표 30장 대비 진행률 중 큰 값, 0~1 */
+  function xpRatio(correct, miss){
+    var c = Math.max(0, Math.floor(Number(correct) || 0));
+    var m = Math.max(0, Math.floor(Number(miss) || 0));
+    var acc = c / Math.max(1, c + m);
+    var prog = Math.min(1, c / CFG.xpTarget);
+    return Math.max(0, Math.min(1, Math.max(acc, prog)));
+  }
+  /* 스와이프 판정 — 40px 이상 + 가장 큰 축(45° 이내) 방향. 미만이면 null(제자리 복귀 · 실수 아님) */
+  function swipeDirection(dx, dy){
+    dx = Number(dx) || 0; dy = Number(dy) || 0;
+    var ax = Math.abs(dx), ay = Math.abs(dy);
+    if(Math.max(ax, ay) < CFG.swipe.minDist) return null;
+    if(ax >= ay) return dx > 0 ? 'right' : 'left';
+    return dy > 0 ? 'down' : 'up';
+  }
+  /* 화면 좌우 가장자리 24px 에서 시작한 터치는 OS 뒤로가기 제스처 보호를 위해 무효 */
+  function isEdgeStart(clientX, viewportW){
+    return clientX < CFG.swipe.edge || clientX > (Number(viewportW) || 0) - CFG.swipe.edge;
+  }
+  function isCorrect(type, dir){ return DIR_OF[type] === dir; }
+  /* 접시 종류 뽑기 — 황금 5%, 나머지는 깨끗/더러움/금 간을 고르게, 같은 접시 3장 연속이면 다른 것 */
+  function pickType(rng, recent){
+    rng = rng || Math.random;
+    if(rng() < CFG.goldenChance) return 'golden';
+    var pool = ['clean', 'dirty', 'cracked'];
+    recent = recent || [];
+    var last = recent.slice(-CFG.maxSameStreak);
+    if(last.length === CFG.maxSameStreak && last[0] === last[1] && last[1] === last[2]){
+      pool = pool.filter(function(t){ return t !== last[2]; });
+    }
+    var i = Math.floor(rng() * pool.length);
+    if(i < 0) i = 0;
+    if(i >= pool.length) i = pool.length - 1;
+    return pool[i];
+  }
+  function newRun(at){
+    return {
+      left: CFG.timeLimit, lives: CFG.lives,
+      combo: 0, maxCombo: 0,
+      correct: 0, golden: 0, miss: 0,
+      rawBase: 0, base: 0, comboBonus: 0, earned: 0,
+      comboHits: [], recent: [],
+      startedAt: at || 0, endReason: '', total: 0, fxPay: null
+    };
+  }
+  /* 정답 1장 반영 — 지급액(pay: 접시 보상 상한 적용분) · bonus: 콤보 보너스 */
+  function applyCorrect(run, type){
+    var before = run.base;
+    run.rawBase += coinFor(type);
+    run.base = capBase(run.rawBase);
+    var pay = run.base - before;
+    run.correct += 1;
+    if(type === 'golden') run.golden += 1;
+    run.combo += 1;
+    if(run.combo > run.maxCombo) run.maxCombo = run.combo;
+    var bonus = comboBonusFor(run.combo);
+    if(bonus > 0){ run.comboBonus += bonus; run.comboHits.push(run.combo); }
+    run.earned = run.base + run.comboBonus;
+    return { pay: pay, bonus: bonus };
+  }
+  /* 실수 — 목숨 -1 · 콤보 초기화 */
+  function applyWrong(run){
+    run.miss += 1;
+    run.combo = 0;
+    run.lives = Math.max(0, run.lives - 1);
+    return run.lives;
+  }
+  /* 0~45초 구간별 날아가는 시간(ms) */
+  function flyDuration(elapsedMs){
+    var e = Math.max(0, Number(elapsedMs) || 0);
+    for(var i = 0; i < CFG.flyBands.length; i++){
+      if(e < CFG.flyBands[i].until) return CFG.flyBands[i].ms;
+    }
+    return CFG.flyBands[CFG.flyBands.length - 1].ms;
+  }
+  /* 모션 줄이기 설정 — 있으면 궤적·튐을 차분하게 줄인다 */
+  function reducedMotion(){
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch(e){ return false; }
+  }
+
+  /* =========================================================
+     진행 상태
+     ========================================================= */
+  var G = newRun(0);
+  G.phase = 'idle';      /* idle · ready · playing · result */
+  G.current = null;      /* 지금 나와 있는 접시 종류 */
+  G.busy = false;        /* 날아가는 중 · 실수 연출 중 입력 잠금 */
+  G.seq = 0;             /* 늦게 끝나는 애니메이션이 새 접시를 덮지 않게 하는 번호 */
+  G.timerId = null;
+  G.deadline = 0;
+  G.session = '';
+  G.sid = 0;
+  G.lockUntil = 0;
+  G.pointerId = null;
+  G.dragStart = null;
+  G.fxDone = false;
+  G._shownLives = CFG.lives;
+
+  function resetRun(){
+    var fresh = newRun(now());
+    Object.keys(fresh).forEach(function(k){ G[k] = fresh[k]; });
+    G.fxDone = false;
+  }
+
+  /* ---------- 🎖️ 알바 성과 XP (서버 세션 — 샌드위치·감자와 같은 RPC 재사용) ---------- */
+  function startXpSession(){
+    G.session = '';
+    var sid = ++G.sid;
+    if(!window.ClawLevelUI || !window.ClawLevelUI.startPartTime) return;
+    window.ClawLevelUI.startPartTime().then(function(tok){
+      if(tok && G.sid === sid && G.phase === 'playing') G.session = tok;
+    });
+  }
+  function xpLine(v){
+    var en = false;
+    try { en = !!(window.I18n && window.I18n.getLang && window.I18n.getLang() === 'en'); } catch(e){}
+    return (en ? '✨ Shift XP +' : '✨ 알바 경험치 +') + v + ' XP';
+  }
+  function settleXp(quit, leaving, ratio){
+    var tok = G.session || '';
+    G.session = '';
+    if(!tok || !window.ClawLevelUI || !window.ClawLevelUI.settlePartTime) return;
+    window.ClawLevelUI.settlePartTime(tok, Math.max(0, Math.min(1, Number(ratio) || 0)), !!quit).then(function(xp){
+      if(!(xp > 0)) return;
+      var brk = $('dsResBreak');
+      if(!leaving && G.phase === 'result' && brk){
+        brk.innerHTML += '<br><span class="ds-xp">' + xpLine(xp) + '</span>';
+      } else {
+        toast(xpLine(xp));
+      }
+    });
+  }
+
+  /* ---------- 진행도 저장 ---------- */
+  function recordRun(completed){
+    var S = state();
+    if(!S) return;
+    var today = todayKey();
+    if(S.dishDay !== today){ S.dishDay = today; S.dishPlays = 0; }
+    S.dishPlays = Math.max(0, Math.floor(Number(S.dishPlays) || 0)) + 1;
+    var score = G.base + G.comboBonus;
+    S.dishBest = Math.max(Math.max(0, Math.floor(Number(S.dishBest) || 0)), score);
+    if(completed){
+      S.dishShifts = Math.max(0, Math.floor(Number(S.dishShifts) || 0)) + 1;
+      /* 서버 settle_parttime_xp 가 확인하는 완료 횟수(화이트리스트 키) — DB 변경 없이 XP 정산 */
+      S.shiftsCompleted = Math.max(0, Math.floor(Number(S.shiftsCompleted) || 0)) + 1;
+      if(window.ResidentTour && window.ResidentTour.worked) window.ResidentTour.worked();
+    }
+    save();
+  }
+
+  /* ---------- ✨ 가구 효과 (01 알바 보상 · 02 2배 확률) ----------
+     기본 접시 보상(G.base)에만 적용하고 콤보 보너스는 배수하지 않는다. 한 판에 한 번만. */
+  function settleFx(){
+    if(G.fxDone) return G.fxPay || { extra: 0, line: '', mark: '✨' };
+    G.fxDone = true;
+    var out = { extra: 0, line: '', mark: '✨' };
+    if(!(G.base > 0)){ G.fxPay = out; return out; }
+    var c = window.FurnitureFX && window.FurnitureFX.current ? window.FurnitureFX.current() : null;
+    if(!c || !c.any()){ G.fxPay = out; return out; }
+    var r = c.jobPay(G.base);
+    if(!r || !(r.extra > 0)){ G.fxPay = out; return out; }
+    var g = game();
+    if(g && g.earnCoins) g.earnCoins(r.extra); else save();
+    out.extra = r.extra;
+    out.mark = r.mark || '✨';
+    out.line = (r.label || '✨ 가구 효과') + ' +' + r.extra + ' 코인' + (r.doubled ? ' · 2배 발동!' : '');
+    G.fxPay = out;
+    return out;
+  }
+
+  /* =========================================================
+     HUD · 준비/결과 화면
+     ========================================================= */
+  function fmtTime(sec){
+    sec = Math.max(0, Math.round(sec));
+    return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  }
+  function renderHud(){
+    var t = $('dsTime');
+    if(t){
+      t.textContent = fmtTime(G.left);
+      t.classList.toggle('urgent', G.phase === 'playing' && G.left <= 10);
+    }
+    var lives = $('dsLives');
+    if(lives){
+      lives.setAttribute('aria-label', '목숨 ' + Math.max(0, G.lives));
+      var lost = G.lives < G._shownLives;
+      var hearts = lives.querySelectorAll('.ds-heart');
+      for(var i = 0; i < hearts.length; i++){
+        var on = i < G.lives;
+        hearts[i].classList.toggle('on', on);
+        hearts[i].classList.toggle('off', !on);
+        hearts[i].textContent = on ? '♥' : '♡';
+        if(lost && i >= G.lives && i < G._shownLives){
+          (function(h){ h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop'); setTimeout(function(){ if(h) h.classList.remove('pop'); }, 460); })(hearts[i]);
+        }
+      }
+      G._shownLives = G.lives;
+    }
+    var combo = $('dsCombo');
+    if(combo){
+      var show = G.phase === 'playing' && G.combo >= 2;
+      combo.hidden = !show;
+      var cn = $('dsComboNum');
+      if(cn) cn.textContent = String(G.combo);
+    }
+    var sc = $('dsScore');
+    if(sc) sc.textContent = String(G.earned);
+  }
+  function popCombo(){
+    var combo = $('dsCombo');
+    if(!combo) return;
+    combo.classList.remove('pop');
+    void combo.offsetWidth;
+    combo.classList.add('pop');
+    setTimeout(function(){ if(combo) combo.classList.remove('pop'); }, 480);
+  }
+  function setBinsEnabled(on){
+    var stage = $('dsStage');
+    if(!stage) return;
+    stage.querySelectorAll('.ds-bin').forEach(function(b){
+      if(on) b.removeAttribute('disabled'); else b.setAttribute('disabled', '');
+    });
+  }
+  function setNote(text){
+    var n = $('dsNote');
+    if(n) n.textContent = text || '';
+  }
+  function resetPlateVisual(){
+    var plate = $('dsPlate');
+    var wrap = $('dsPlateWrap');
+    if(plate){
+      try { plate.getAnimations().forEach(function(a){ a.cancel(); }); } catch(e){}
+      plate.style.transition = '';
+      plate.style.transform = '';
+      plate.style.opacity = '';
+      plate.style.filter = '';
+    }
+    if(wrap){
+      wrap.classList.remove('wrong', 'pop', 'fly', 'goldspawn');
+      wrap.style.transform = '';
+      wrap.style.transition = '';
+      wrap.style.opacity = '';
+    }
+    clearAim();
+    var stage = $('dsStage');
+    if(stage) stage.querySelectorAll('.ds-bin').forEach(function(b){ b.classList.remove('hit', 'aim'); });
+    var fx = $('dsFx');
+    if(fx) fx.innerHTML = '';
+    var combo = $('dsCombo');
+    if(combo) combo.classList.remove('pop');
+  }
+
+  function enter(){
+    G.phase = 'ready';
+    resetRun();
+    G.current = null;
+    G.busy = false;
+    G.seq += 1;
+    G.pointerId = null;
+    G.dragStart = null;
+    G.lockUntil = 0;
+    G.session = '';
+    G.sid += 1;
+    clearTimer();
+    resetPlateVisual();
+    if($('dsPlate')) $('dsPlate').src = PLATE.clean;
+    setBinsEnabled(false);
+    var ready = $('dsReady'); if(ready) ready.hidden = false;
+    var res = $('dsResult'); if(res) res.hidden = true;
+    renderHud();
+    setNote('접시를 방향으로 밀어 보내세요');
+  }
+
+  function start(){
+    if(G.phase === 'playing') return;
+    resetRun();
+    G.phase = 'playing';
+    G.current = null;
+    G.busy = false;
+    G.seq += 1;
+    G.pointerId = null;
+    G.dragStart = null;
+    G.lockUntil = 0;
+    var ready = $('dsReady'); if(ready) ready.hidden = true;
+    var res = $('dsResult'); if(res) res.hidden = true;
+    resetPlateVisual();
+    setBinsEnabled(true);
+    renderHud();
+    startXpSession();
+    startTimer();
+    spawnNext();
+    setNote('접시를 방향으로 밀어 보내세요');
+    sfx('tap');
+  }
+
+  function startTimer(){
+    clearTimer();
+    G.deadline = now() + CFG.timeLimit * 1000;
+    G.left = CFG.timeLimit;
+    renderHud();
+    G.timerId = setInterval(tick, 200);
+  }
+  function tick(){
+    if(G.phase !== 'playing') return;
+    var leftMs = G.deadline - now();
+    var sec = Math.max(0, Math.ceil(leftMs / 1000));
+    if(sec !== G.left){ G.left = sec; renderHud(); }
+    if(leftMs <= 0) finish('time');
+  }
+  function clearTimer(){
+    if(G.timerId){ clearInterval(G.timerId); G.timerId = null; }
+  }
+
+  /* =========================================================
+     접시 등장 · 판정
+     ========================================================= */
+  /* 드래그 중인 접시를 손끝 쪽으로 부드럽게 따라오게 한다 */
+  function setDragOffset(dx, dy, withRotate){
+    var wrap = $('dsPlateWrap');
+    if(!wrap) return;
+    var tx = Math.max(-38, Math.min(38, dx * 0.34));
+    var ty = Math.max(-38, Math.min(38, dy * 0.34));
+    var rot = withRotate ? Math.max(-10, Math.min(10, dx * 0.08)) : 0;
+    wrap.style.transition = 'none';
+    wrap.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) rotate(' + rot.toFixed(1) + 'deg)';
+  }
+  /* 놓았을 때 — 40px 미만·애매한 방향이면 튕기듯 제자리로 (실수 아님) */
+  function snapWrapHome(bouncy){
+    var wrap = $('dsPlateWrap');
+    if(!wrap) return;
+    if(bouncy && reducedMotion()){
+      wrap.style.transition = 'transform .14s ease-out';
+    } else if(bouncy){
+      wrap.style.transition = 'transform 260ms cubic-bezier(.22, 1.5, .36, 1)';
+    } else {
+      wrap.style.transition = 'none';
+    }
+    wrap.style.transform = '';
+    if(bouncy) setTimeout(function(){ if(wrap && !G.dragStart) wrap.style.transition = ''; }, 290);
+  }
+  function clearAim(){
+    var stage = $('dsStage');
+    if(!stage) return;
+    stage.querySelectorAll('.ds-bin.aim').forEach(function(b){ b.classList.remove('aim'); });
+  }
+  /* 가리키는 방향의 통을 살짝 키워 보여 준다 */
+  function aimAt(dir){
+    var stage = $('dsStage');
+    if(!stage) return;
+    stage.querySelectorAll('.ds-bin').forEach(function(b){
+      b.classList.toggle('aim', !!dir && b.getAttribute('data-dir') === dir);
+    });
+  }
+  function aimDirection(dx, dy){
+    var ax = Math.abs(dx), ay = Math.abs(dy);
+    if(Math.max(ax, ay) < 14) return null;
+    if(ax >= ay) return dx > 0 ? 'right' : 'left';
+    return dy > 0 ? 'down' : 'up';
+  }
+
+  function spawnNext(){
+    if(G.phase !== 'playing') return;
+    var type = pickType(Math.random, G.recent);
+    G.recent.push(type);
+    if(G.recent.length > 8) G.recent.shift();
+    G.current = type;
+    G.busy = false;
+    G.dragStart = null;
+    clearAim();
+    var plate = $('dsPlate');
+    var wrap = $('dsPlateWrap');
+    if(!plate) return;
+    try { plate.getAnimations().forEach(function(a){ a.cancel(); }); } catch(e){}
+    plate.src = PLATE[type];
+    plate.alt = TYPE_LABEL[type] || '';
+    plate.setAttribute('data-type', type);
+    plate.style.transition = '';
+    plate.style.transform = '';
+    plate.style.opacity = '';
+    if(wrap){
+      wrap.style.transition = 'none';
+      wrap.style.transform = '';
+      wrap.setAttribute('data-type', type);
+      wrap.classList.remove('wrong', 'fly', 'pop', 'goldspawn');
+      void wrap.offsetWidth;
+      wrap.classList.add('pop');
+      if(type === 'golden'){
+        wrap.classList.add('goldspawn');
+        setTimeout(function(){ if(wrap) wrap.classList.remove('goldspawn'); }, 560);
+      }
+    }
+  }
+
+  function judge(dir){
+    if(G.phase !== 'playing' || G.busy || !G.current) return false;
+    var t = now();
+    if(t < G.lockUntil) return false;
+    G.lockUntil = t + CFG.swipe.lockMs;
+    var type = G.current;
+    var ok = isCorrect(type, dir);
+    if(ok) correctFx(type, dir);
+    else wrongFx(type);
+    return ok;
+  }
+
+  function correctFx(type, dir){
+    G.busy = true;
+    snapWrapHome(false);
+    clearAim();
+    var r = applyCorrect(G, type);
+    var award = r.pay + r.bonus;
+    if(award > 0){
+      var g = game();
+      if(g && g.earnCoins) g.earnCoins(award); else save();
+    }
+    renderHud();
+    if(r.bonus > 0) popCombo();
+    sfxFor(dir);
+    var dur = flyDuration(now() - G.startedAt);
+    flyPlate(dir, dur, function(){ spawnNext(); });
+    burst(dir);
+    punchBin(dir);
+    var gained = (type === 'golden') ? r.pay : r.pay;
+    floatText(dir, '+' + gained, type === 'golden' ? 'gold' : 'coin');
+    if(r.bonus > 0){
+      floatText(dir, '콤보 ' + G.combo + ' · +' + r.bonus, 'combo');
+      setNote('콤보 ' + G.combo + '! 보너스 +' + r.bonus + ' 코인');
+    } else {
+      setNote(type === 'golden' ? '황금 접시! +' + gained + ' 코인' : '정답!');
+    }
+  }
+
+  function wrongFx(type){
+    G.busy = true;
+    snapWrapHome(false);
+    clearAim();
+    applyWrong(G);
+    renderHud();
+    sfx('dishMiss');
+    var wrap = $('dsPlateWrap');
+    if(wrap){
+      wrap.classList.remove('wrong');
+      void wrap.offsetWidth;
+      wrap.classList.add('wrong');
+    }
+    setNote(G.lives > 0 ? '앗, 방향이 달라요!' : '하트를 다 썼어요');
+    var seq = G.seq;
+    setTimeout(function(){
+      if(seq !== G.seq || G.phase !== 'playing') return;
+      if(wrap) wrap.classList.remove('wrong');
+      if(G.lives <= 0){ finish('lives'); return; }
+      spawnNext();
+    }, 420);
+  }
+
+  function sfxFor(dir){
+    if(dir === 'left') sfx('dishWash');
+    else if(dir === 'right') sfx('dishRack');
+    else if(dir === 'down') sfx('dishTrash');
+    else if(dir === 'up') sfx('dishVip');
+  }
+
+  /* 방향별 궤적 키프레임 — 접시는 통으로 아치를 그리거나 툭 떨어지며 작아진다 */
+  function flightFrames(dir, dx, dy){
+    function K(tx, ty, sc, rot){
+      return 'translate(-50%,-50%) translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + sc + ') rotate(' + rot.toFixed(1) + 'deg)';
+    }
+    var rot = dir === 'left' ? -28 : (dir === 'right' ? 28 : (dir === 'down' ? 8 : -8));
+    if(reducedMotion()){
+      return [
+        { transform: K(0, 0, 1, 0), opacity: 1, offset: 0 },
+        { transform: K(dx, dy, .16, rot), opacity: .2, offset: 1, easing: 'ease-in' }
+      ];
+    }
+    if(dir === 'left'){                    /* 설거지통 — 포물선 위 아치 → 퐁당 */
+      var apexY = Math.min(dy * 0.5, 0) - Math.min(78, 34 + Math.abs(dx) * 0.5);
+      return [
+        { transform: K(0, 0, 1, 0), opacity: 1, offset: 0, easing: 'cubic-bezier(.22,.68,.36,1)' },
+        { transform: K(dx * 0.52, apexY, .64, rot * 0.55), opacity: 1, offset: 0.52, easing: 'cubic-bezier(.55,0,.82,.6)' },
+        { transform: K(dx, dy, .16, rot), opacity: .25, offset: 1 }
+      ];
+    }
+    if(dir === 'right'){                   /* 건조대 — 가벼운 깡충 아치 */
+      var hopY = Math.min(dy * 0.5, 0) - Math.min(42, 20 + Math.abs(dx) * 0.24);
+      return [
+        { transform: K(0, 0, 1, 0), opacity: 1, offset: 0, easing: 'cubic-bezier(.2,.7,.4,1)' },
+        { transform: K(dx * 0.5, hopY, .68, rot * 0.5), opacity: 1, offset: 0.5, easing: 'cubic-bezier(.5,0,.8,.55)' },
+        { transform: K(dx, dy, .16, rot), opacity: .25, offset: 1 }
+      ];
+    }
+    if(dir === 'down'){                    /* 쓰레기통 — 살짝 들어 올렸다 중력 낙하 */
+      return [
+        { transform: K(0, 0, 1, 0), opacity: 1, offset: 0, easing: 'cubic-bezier(.2,.8,.4,1)' },
+        { transform: K(dx * 0.08, -15, .93, rot * 0.2), opacity: 1, offset: 0.24, easing: 'cubic-bezier(.55,0,.85,.5)' },
+        { transform: K(dx, dy, .16, rot), opacity: .25, offset: 1 }
+      ];
+    }
+    /* VIP 찬장 — 살짝 움츠렸다가 위로 폴짝 */
+    return [
+      { transform: K(0, 0, 1, 0), opacity: 1, offset: 0, easing: 'cubic-bezier(.3,.1,.4,1)' },
+      { transform: K(dx * 0.06, 4, .9, 0), opacity: 1, offset: 0.17, easing: 'cubic-bezier(.2,.9,.4,1)' },
+      { transform: K(dx * 0.44, dy * 0.5, .68, rot * 0.5), opacity: 1, offset: 0.56, easing: 'cubic-bezier(.4,0,.7,.6)' },
+      { transform: K(dx, dy, .16, rot), opacity: .25, offset: 1 }
+    ];
+  }
+
+  /* 접시가 해당 통으로 날아간다(Web Animations — transform/opacity 만) — 다 들어가면 다음 접시가 바로 나온다 */
+  function flyPlate(dir, dur, done){
+    var plate = $('dsPlate');
+    var stage = $('dsStage');
+    var bin = stage ? stage.querySelector('.ds-bin[data-dir="' + dir + '"]') : null;
+    var art = bin ? (bin.querySelector('.ds-bin-art') || bin) : null;
+    var seq = G.seq;
+    if(!plate || !stage || !bin){
+      setTimeout(function(){ if(seq === G.seq && G.phase === 'playing') done(); }, dur);
+      return;
+    }
+    var pr = plate.getBoundingClientRect();
+    var br = art.getBoundingClientRect();
+    var dx = (br.left + br.width / 2) - (pr.left + pr.width / 2);
+    var dy = (br.top + br.height / 2) - (pr.top + pr.height / 2);
+    var wrap = $('dsPlateWrap');
+    if(wrap) wrap.classList.add('fly');
+    try { plate.getAnimations().forEach(function(a){ a.cancel(); }); } catch(e){}
+    var frames = flightFrames(dir, dx, dy);
+    var anim = null;
+    try { if(plate.animate) anim = plate.animate(frames, { duration: dur, fill: 'both' }); } catch(e){ anim = null; }
+    if(!anim){
+      /* 아주 오래된 브라우저 — 단순 직선 이동으로 대신 */
+      plate.style.transition = 'transform ' + dur + 'ms ease-in, opacity ' + dur + 'ms ease-in';
+      void plate.offsetWidth;
+      plate.style.transform = frames[frames.length - 1].transform;
+      plate.style.opacity = '0.2';
+    }
+    setTimeout(function(){
+      if(seq !== G.seq || G.phase !== 'playing') return;
+      if(anim){ try { anim.cancel(); } catch(e){} }
+      done();
+    }, dur);
+  }
+
+  function punchBin(dir){
+    var stage = $('dsStage');
+    if(!stage) return;
+    var bin = stage.querySelector('.ds-bin[data-dir="' + dir + '"]');
+    if(!bin) return;
+    if(bin.__dsHitT){ clearTimeout(bin.__dsHitT); bin.__dsHitT = null; }
+    bin.classList.remove('hit');
+    void bin.offsetWidth;
+    bin.classList.add('hit');
+    bin.__dsHitT = setTimeout(function(){ if(bin){ bin.classList.remove('hit'); bin.__dsHitT = null; } }, 540);
+  }
+
+  /* ---------- 파티클 — 통 이미지 중심에서 터진다 ---------- */
+  var fxSeq = 0;
+  function burst(dir){
+    var fx = $('dsFx');
+    var stage = $('dsStage');
+    if(!fx || !stage) return;
+    var bin = stage.querySelector('.ds-bin[data-dir="' + dir + '"]');
+    var art = bin ? (bin.querySelector('.ds-bin-art') || bin) : null;
+    if(!art) return;
+    var fr = fx.getBoundingClientRect();
+    var br = art.getBoundingClientRect();
+    var cx = br.left + br.width / 2 - fr.left;
+    var cy = br.top + br.height / 2 - fr.top;
+    var conf = {
+      left:  { n: 10, kind: 'drop',  cols: ['#8fd3ff', '#c4e9ff', '#ffffff', '#6fc3f5', '#a9e2ff'] },
+      right: { n: 9,  kind: 'star',  cols: ['#ffd86b', '#ffb7d5', '#b9e6c4', '#c9b6ff', '#fff2a8'] },
+      down:  { n: 7,  kind: 'shard', cols: ['#d9d2c7', '#bfb5a6', '#efe9df', '#a9a093'] },
+      up:    { n: 12, kind: 'gold',  cols: ['#ffd95e', '#fff0a8', '#f5b93a', '#ffffff'] }
+    }[dir];
+    if(!conf) return;
+    function addP(kind, tx, ty, dur, bg, rot){
+      var q = document.createElement('i');
+      q.className = 'ds-p ds-p-' + kind;
+      q.style.left = cx + 'px';
+      q.style.top = cy + 'px';
+      q.style.setProperty('--tx', tx.toFixed(1) + 'px');
+      q.style.setProperty('--ty', ty.toFixed(1) + 'px');
+      q.style.setProperty('--rot', (rot == null ? (Math.random() * 220 - 110) : rot).toFixed(0) + 'deg');
+      q.style.setProperty('--dur', dur.toFixed(0) + 'ms');
+      if(bg) q.style.background = bg;
+      fx.appendChild(q);
+    }
+    for(var i = 0; i < conf.n; i++){
+      var ang = (Math.PI * 2 * i / conf.n) + (Math.random() * 0.5 - 0.25);
+      var dist = (dir === 'down' ? 18 : 26) + Math.random() * 22;
+      var tx = Math.cos(ang) * dist + (dir === 'down' ? (Math.random() * 16 - 8) : 0);
+      var ty = Math.sin(ang) * dist + (dir === 'down' ? 6 : (dir === 'up' ? -8 : 0));
+      addP(conf.kind, tx, ty, 380 + Math.random() * 200, conf.cols[i % conf.cols.length]);
+    }
+    /* 설거지통 — 퐁당 뒤 보글보글 올라오는 물방울 */
+    if(dir === 'left'){
+      for(var b = 0; b < 4; b++){
+        addP('bubble', (Math.random() * 26 - 13), -(24 + Math.random() * 22), 560 + Math.random() * 200, null, 0);
+      }
+    }
+    /* 쓰레기통 — 도자기 조각과 함께 작게 피어오르는 먼지 */
+    if(dir === 'down'){
+      for(var u = 0; u < 4; u++){
+        addP('dust', (Math.random() * 30 - 15), -(6 + Math.random() * 12), 420 + Math.random() * 180, (u % 2 ? '#cdbfa7' : '#e6dccb'), 0);
+      }
+    }
+    var my = ++fxSeq;
+    if(fx) fx.__dsBurst = my;
+    setTimeout(function(){ if(fx && fx.__dsBurst === my) fx.innerHTML = ''; }, 820);
+  }
+
+  function floatText(dir, text, cls){
+    var fx = $('dsFx');
+    var stage = $('dsStage');
+    if(!fx || !stage) return;
+    var bin = stage.querySelector('.ds-bin[data-dir="' + dir + '"]');
+    var art = bin ? (bin.querySelector('.ds-bin-art') || bin) : null;
+    if(!art) return;
+    var fr = fx.getBoundingClientRect();
+    var br = art.getBoundingClientRect();
+    var s = document.createElement('span');
+    s.className = 'ds-float' + (cls ? ' ' + cls : '');
+    s.textContent = text;
+    s.style.left = (br.left + br.width / 2 - fr.left) + 'px';
+    s.style.top = (br.top + br.height / 2 - fr.top) + 'px';
+    fx.appendChild(s);
+    setTimeout(function(){ if(s && s.parentNode) s.parentNode.removeChild(s); }, 760);
+  }
+
+  /* =========================================================
+     끝 · 결과 · 나가기
+     ========================================================= */
+  function finish(reason){
+    if(G.phase !== 'playing') return;
+    G.phase = 'result';
+    G.busy = true;
+    G.seq += 1;
+    G.pointerId = null; G.dragStart = null;
+    clearTimer();
+    clearAim();
+    setBinsEnabled(false);
+    var plate = $('dsPlate');
+    if(plate){
+      try { plate.getAnimations().forEach(function(a){ a.cancel(); }); } catch(e){}
+      plate.style.transition = 'opacity .16s'; plate.style.opacity = '0';
+    }
+    var ratio = xpRatio(G.correct, G.miss);
+    recordRun(true);
+    var fx = settleFx();
+    var total = G.base + G.comboBonus + fx.extra;
+    G.total = total;
+    G.endReason = reason || 'time';
+    var perfect = G.miss === 0 && G.correct >= 10;
+    sfx(perfect ? 'gotRare' : 'gotCommon');
+    var res = $('dsResult');
+    if(res){
+      if($('dsResTitle')) $('dsResTitle').textContent = perfect ? '완벽한 알바!' : (reason === 'lives' ? '하트를 다 썼어요!' : '알바 끝!');
+      if($('dsResArt')) $('dsResArt').src = perfect ? PLATE.golden : PLATE.clean;
+      if($('dsResCorrect')) $('dsResCorrect').textContent = String(G.correct);
+      if($('dsResCombo')) $('dsResCombo').textContent = String(G.maxCombo);
+      if($('dsResLives')) $('dsResLives').textContent = String(Math.max(0, G.lives));
+      if($('dsResCoin')) $('dsResCoin').textContent = '+' + total;
+      var brk = $('dsResBreak');
+      if(brk){
+        var html = '<span>접시 보상 <b>+' + G.base + '</b></span>';
+        if(G.golden > 0) html += ' <span class="ds-sub">황금 ' + G.golden + '장</span>';
+        html += '<br><span>콤보 보너스 <b>+' + G.comboBonus + '</b></span>';
+        if(fx.line) html += '<br><span>' + fx.line + '</span>';
+        brk.innerHTML = html;
+      }
+      res.hidden = false;
+    }
+    settleXp(false, false, ratio);
+    toast('접시 분류 알바비 +' + total + ' 코인!' + (fx.extra > 0 ? ' · ' + (fx.mark || '✨') + ' 효과 +' + fx.extra : ''));
+    setNote('');
+  }
+
+  function exit(){
+    if(G.phase === 'playing'){
+      clearTimer();
+      G.phase = 'result';
+      G.busy = true;
+      G.seq += 1;
+      G.pointerId = null; G.dragStart = null;
+      var ratio = xpRatio(G.correct, G.miss);
+      recordRun(false);
+      var fx = settleFx();
+      var total = G.base + G.comboBonus + fx.extra;
+      settleXp(true, true, ratio);
+      toast('알바를 그만뒀어요 · 여기까지 ' + total + ' 코인' + (fx.extra > 0 ? ' · ' + (fx.mark || '✨') + ' 효과 +' + fx.extra : ''));
+    }
+    clearTimer();
+    G.phase = 'idle';
+    G.busy = false;
+    G.current = null;
+    G.seq += 1;
+    G.pointerId = null; G.dragStart = null;
+    setBinsEnabled(false);
+    var g = game();
+    if(g && g.showScreen) g.showScreen('work');
+  }
+
+  function leave(){
+    if(G.phase === 'playing'){
+      var ratio = xpRatio(G.correct, G.miss);
+      recordRun(false);
+      settleFx();
+      settleXp(true, true, ratio);
+    }
+    clearTimer();
+    G.phase = 'idle';
+    G.busy = false;
+    G.current = null;
+    G.seq += 1;
+    G.pointerId = null; G.dragStart = null;
+    setBinsEnabled(false);
+  }
+
+  /* =========================================================
+     입력 — 스와이프 · 통 버튼 · 키보드
+     ========================================================= */
+  function screenActive(){
+    var sec = $('screen-dish');
+    return !!(sec && sec.classList.contains('active'));
+  }
+
+  function onPointerDown(e){
+    if(!screenActive() || G.phase !== 'playing') return;
+    if(e.target && e.target.closest && e.target.closest('.ds-bin')) return;  /* 통 버튼은 클릭으로 */
+    if(G.pointerId !== null) return;                                          /* 멀티터치: 첫 터치만 */
+    if(e.isPrimary === false) return;
+    var vw = window.innerWidth || 0;
+    if(isEdgeStart(e.clientX, vw)) return;                                    /* 좌우 24px 가장자리 무효 */
+    G.pointerId = e.pointerId;
+    G.dragStart = { x: e.clientX, y: e.clientY, t: now() };
+    try { if(e.pointerId != null && e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId); } catch(err){}
+  }
+  function onPointerMove(e){
+    if(G.pointerId === null || e.pointerId !== G.pointerId) return;
+    if(!G.dragStart) return;
+    if(G.phase !== 'playing' || G.busy) return;
+    var dx = e.clientX - G.dragStart.x, dy = e.clientY - G.dragStart.y;
+    /* 접시가 손끝을 부드럽게 따라오고(기울기 dx*0.08deg) 가리키는 통을 살짝 키운다 */
+    setDragOffset(dx, dy, true);
+    aimAt(aimDirection(dx, dy));
+  }
+  function onPointerUp(e){
+    if(G.pointerId === null || e.pointerId !== G.pointerId) return;
+    var start = G.dragStart;
+    G.pointerId = null; G.dragStart = null;
+    clearAim();
+    if(!start) return;
+    var dx = e.clientX - start.x, dy = e.clientY - start.y;
+    var dir = swipeDirection(dx, dy);
+    if(dir){
+      judge(dir);
+    } else {
+      /* 40px 미만·애매한 방향 — 통통 튀며 제자리 복귀(실수 아님) */
+      snapWrapHome(true);
+    }
+  }
+  function onPointerCancel(e){
+    if(G.pointerId === null || e.pointerId !== G.pointerId) return;
+    G.pointerId = null; G.dragStart = null;
+    clearAim();
+    snapWrapHome(true);
+  }
+
+  var KEY_DIR = {
+    ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', ArrowUp: 'up',
+    a: 'left', d: 'right', s: 'down', w: 'up', A: 'left', D: 'right', S: 'down', W: 'up'
+  };
+  function onKeyDown(e){
+    if(!screenActive() || G.phase !== 'playing') return;
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    var dir = KEY_DIR[e.key];
+    if(!dir) return;
+    e.preventDefault();
+    judge(dir);
+  }
+
+  function bind(){
+    var stage = $('dsStage');
+    if(stage){
+      stage.addEventListener('pointerdown', onPointerDown);
+      stage.addEventListener('pointermove', onPointerMove);
+      stage.addEventListener('pointerup', onPointerUp);
+      stage.addEventListener('pointercancel', onPointerCancel);
+      /* 스크롤·뒤로가기 제스처 방지 (게임 영역) */
+      stage.addEventListener('touchmove', function(e){ if(screenActive()) e.preventDefault(); }, { passive: false });
+    }
+    document.addEventListener('click', function(e){
+      if(!screenActive()) return;
+      var bin = e.target.closest && e.target.closest('.ds-bin');
+      if(bin){ judge(bin.getAttribute('data-dir')); return; }
+      var t = e.target.closest && e.target.closest('[data-ds]');
+      if(!t) return;
+      var act = t.getAttribute('data-ds');
+      if(act === 'start') start();
+      else if(act === 'retry') enter();
+      else if(act === 'exit') exit();
+    });
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('claw:screen', function(e){
+      if(!e.detail) return;
+      if(e.detail.name === 'dish') enter();
+      else if(e.detail.previous === 'dish') leave();
+    });
+  }
+
+  window.ClawDish = {
+    cfg: CFG,
+    art: PLATE,
+    dirOf: DIR_OF,
+    binOf: BIN_OF,
+    state: G,
+    enter: enter,
+    leave: leave,
+    start: start,
+    exit: exit,
+    judge: judge,
+    finish: finish,
+    coinFor: coinFor,
+    comboBonusFor: comboBonusFor,
+    capBase: capBase,
+    xpRatio: xpRatio,
+    swipeDirection: swipeDirection,
+    isEdgeStart: isEdgeStart,
+    isCorrect: isCorrect,
+    pickType: pickType,
+    flyDuration: flyDuration,
+    flightFrames: flightFrames,
+    aimDirection: aimDirection,
+    reducedMotion: reducedMotion,
+    newRun: newRun,
+    applyCorrect: applyCorrect,
+    applyWrong: applyWrong
+  };
+
+  if(typeof document !== 'undefined'){
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+    else bind();
+  }
+  if(typeof module !== 'undefined' && module.exports) module.exports = window.ClawDish;
+})();

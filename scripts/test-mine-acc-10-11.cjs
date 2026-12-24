@@ -167,7 +167,7 @@ CACHE_BUSTER_CHECK: {
   /* 2026-12-24 FurnTitles1 에서 i18n-en.js 는 더 새 버스터로 갱신됨 (mine-link.js 는 PresetOreEx1) */
   const files = ['css/mine.css', 'js/mine-data.js', 'js/mine.js'];
   files.forEach(f => ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=MineScoreGuide1').test(idx), '캐시버스터 MineScoreGuide1 ' + f));
-  ok(new RegExp('js/i18n-en\\.js\\?v=FurnTitles1').test(idx), '캐시버스터 FurnTitles1 js/i18n-en.js');
+  ok(new RegExp('js/i18n-en\\.js\\?v=DishSwipe1').test(idx), '캐시버스터 DishSwipe1 js/i18n-en.js');
   ok(new RegExp('js/mine-link\\.js\\?v=PresetOreEx1').test(idx), '캐시버스터 PresetOreEx1 js/mine-link.js');
   const still = ['js/mine-score.js', 'js/workshop-mine.js'];
   still.forEach(f => ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=MineAcc12').test(idx), '캐시버스터 MineAcc12 ' + f));

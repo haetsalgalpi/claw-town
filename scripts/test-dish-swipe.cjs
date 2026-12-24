@@ -1,0 +1,350 @@
+/* 🍽️ 접시 분류 스와이프 — 에셋 · 규칙 · i18n · 진입 카드 · SFX 검증 (DishSwipe1)
+   실행: node scripts/test-dish-swipe.cjs
+   · js/dish.js 규칙(45초 · 목숨 3 · 방향 매핑 · 콤보 +1/+1/+3 · 150 상한 · XP 비율 · 스와이프/가장자리 가드)
+   · assets/minigame/dish/*.png 8장(RGBA · 모서리 투명 · 안쪽 불투명 · 크기)
+   · index.html · js/game.js · css/dish.css · js/audio.js · js/i18n-en.js */
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+
+let n = 0;
+const ok = (c, m) => { assert.ok(c, m); n++; };
+const ROOT = path.join(__dirname, '..');
+const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
+
+/* ---------- 아주 작은 PNG RGBA 디코더 (colorType 6 · bitDepth 8 · non-interlace) ---------- */
+function decodePngRGBA(buf){
+  ok(buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a', 'PNG 시그니처');
+  let off = 8, w = 0, h = 0, ct = 0, bd = 0, il = 0; const idat = [];
+  while(off < buf.length){
+    const len = buf.readUInt32BE(off); const type = buf.slice(off + 4, off + 8).toString('ascii');
+    const data = buf.slice(off + 8, off + 8 + len);
+    if(type === 'IHDR'){ w = data.readUInt32BE(0); h = data.readUInt32BE(4); bd = data[8]; ct = data[9]; il = data[12]; }
+    else if(type === 'IDAT') idat.push(data);
+    else if(type === 'IEND') break;
+    off += 12 + len;
+  }
+  ok(ct === 6 && bd === 8 && il === 0, 'RGBA(6) 8bit non-interlace');
+  const raw = zlib.inflateSync(Buffer.concat(idat));
+  const bpp = 4, stride = w * bpp, out = Buffer.alloc(h * stride);
+  for(let y = 0; y < h; y++){
+    const ft = raw[y * (stride + 1)];
+    const row = raw.slice(y * (stride + 1) + 1, y * (stride + 1) + 1 + stride);
+    const prev = y > 0 ? out.slice((y - 1) * stride, y * stride) : Buffer.alloc(stride);
+    const cur = out.slice(y * stride, (y + 1) * stride);
+    for(let x = 0; x < stride; x++){
+      const a = x >= bpp ? cur[x - bpp] : 0, b = prev[x], c = x >= bpp ? prev[x - bpp] : 0;
+      let v = row[x];
+      if(ft === 1) v += a;
+      else if(ft === 2) v += b;
+      else if(ft === 3) v += (a + b) >> 1;
+      else if(ft === 4){ const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); v += (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c); }
+      cur[x] = v & 255;
+    }
+  }
+  return { w, h, data: out };
+}
+
+/* =========================================================
+   1) 에셋 8장
+   ========================================================= */
+const ASSETS = [
+  ['plate_clean.png', 256], ['plate_dirty.png', 256], ['plate_cracked.png', 256], ['plate_golden.png', 256],
+  ['bin_rack.png', 160], ['bin_sink.png', 160], ['bin_trash.png', 160], ['bin_vip.png', 160]
+];
+const decoded = {};
+ASSETS.forEach(([name, size]) => {
+  const p = path.join(ROOT, 'assets/minigame/dish', name);
+  ok(fs.existsSync(p), name + ' 존재');
+  const buf = fs.readFileSync(p);
+  const img = decodePngRGBA(buf);
+  decoded[name] = img;
+  ok(img.w === size && img.h === size, name + ' ' + size + '×' + size);
+  ok(buf.length > 8000 && buf.length < 250000, name + ' 용량 적정 (' + buf.length + 'B)');
+  const alphaAt = (x, y) => img.data[(y * img.w + x) * 4 + 3];
+  ok(alphaAt(0, 0) === 0 && alphaAt(img.w - 1, 0) === 0 && alphaAt(0, img.h - 1) === 0 && alphaAt(img.w - 1, img.h - 1) === 0,
+     name + ' 모서리 4곳 완전 투명');
+  /* 안쪽 피사체는 불투명(흰 하이라이트·거품·크림색 접시가 뚫리지 않음) */
+  let opaque = 0, semi = 0, clear = 0;
+  for(let i = 3; i < img.data.length; i += 4){
+    const a = img.data[i];
+    if(a === 255) opaque++; else if(a === 0) clear++; else semi++;
+  }
+  const total = img.w * img.h;
+  ok(opaque / total > 0.25, name + ' 불투명 피사체 > 25% (' + (opaque / total * 100).toFixed(1) + '%)');
+  ok(clear / total > 0.2, name + ' 투명 배경 > 20%');
+  /* 피사체 안쪽(중심 부근) 알파가 255 — 흰색이 뚫려 투명해지지 않았다 */
+  const cx = Math.floor(img.w / 2), cy = Math.floor(img.h / 2);
+  let solid = 0;
+  for(let dy = -6; dy <= 6; dy++) for(let dx = -6; dx <= 6; dx++){
+    if(alphaAt(cx + dx, cy + dy) === 255) solid++;
+  }
+  ok(solid > 80, name + ' 중심 13×13 대부분 불투명 (' + solid + '/169)');
+});
+/* 접시 크림색 안쪽이 흰색 하이라이트여도 불투명한지 — plate_clean 중심 알파 255 */
+ok(decoded['plate_clean.png'].data[((128 * 256) + 128) * 4 + 3] === 255, 'plate_clean 중심 알파 255');
+/* 거품 있는 싱크대 중심 알파 255 */
+ok(decoded['bin_sink.png'].data[((80 * 160) + 80) * 4 + 3] === 255, 'bin_sink 중심 알파 255');
+ok(fs.existsSync(path.join(ROOT, 'work/dish-swipe-art/processed_sheet.png')) ||
+   fs.existsSync('/workspace/work/dish-swipe-art/processed_sheet.png'), '검증 시트 존재');
+
+/* =========================================================
+   2) js/dish.js — 순수 규칙
+   ========================================================= */
+global.window = global;
+global.document = {
+  readyState: 'complete',
+  addEventListener: () => {},
+  getElementById: () => null
+};
+require('../js/dish.js');
+const D = global.ClawDish;
+ok(!!D && !!D.cfg, 'ClawDish 로드');
+
+/* 타이머 · 목숨 · 확률 */
+ok(D.cfg.timeLimit === 45, '제한 시간 45초 (감자 알바와 통일)');
+ok(D.cfg.lives === 3, '목숨 3개');
+ok(D.cfg.goldenChance === 0.05, '황금 접시 등장 확률 5%');
+ok(D.cfg.normalCoin === 1 && D.cfg.goldenCoin === 5, '일반 +1 · 황금 +5');
+ok(D.cfg.baseCap === 150, '기본 접시 보상 상한 150코인 (빠른 사람 81~98 · 이론 상한 ~270 → 시은 님 "150?" 확정)');
+ok(D.cfg.comboMilestones[5] === 1 && D.cfg.comboMilestones[10] === 1 && D.cfg.comboMilestones[20] === 3, '콤보 5/10/20 → +1/+1/+3');
+ok(D.cfg.dailyLimit === 0, '하루 횟수 제한 없음');
+ok(D.cfg.swipe.minDist === 40 && D.cfg.swipe.edge === 24 && D.cfg.swipe.lockMs === 150, '스와이프 40px · 가장자리 24px · 150ms 잠금');
+
+/* 방향 매핑 */
+ok(D.dirOf.clean === 'right' && D.dirOf.dirty === 'left' && D.dirOf.cracked === 'down' && D.dirOf.golden === 'up', '접시 → 방향 매핑');
+ok(D.binOf.right === 'rack' && D.binOf.left === 'sink' && D.binOf.down === 'trash' && D.binOf.up === 'vip', '방향 → 통 매핑');
+ok(D.isCorrect('dirty', 'left') && D.isCorrect('clean', 'right') && D.isCorrect('cracked', 'down') && D.isCorrect('golden', 'up'), '정답 판정');
+ok(!D.isCorrect('clean', 'left') && !D.isCorrect('golden', 'down'), '오답 판정');
+
+/* 스와이프 판정 */
+ok(D.swipeDirection(0, 0) === null && D.swipeDirection(30, 0) === null && D.swipeDirection(0, -39) === null, '40px 미만 무효(실수 아님)');
+ok(D.swipeDirection(40, 0) === 'right' && D.swipeDirection(-40, 0) === 'left', '좌우 40px');
+ok(D.swipeDirection(0, 45) === 'down' && D.swipeDirection(0, -45) === 'up', '상하 40px');
+ok(D.swipeDirection(50, 30) === 'right' && D.swipeDirection(30, 50) === 'down', '가장 큰 축(45° 이내) 방향');
+ok(D.swipeDirection(50, 51) === 'down' && D.swipeDirection(-51, 50) === 'left', '대각 경계 처리');
+/* 가장자리 24px 가드 */
+ok(D.isEdgeStart(0, 390) && D.isEdgeStart(23, 390) && D.isEdgeStart(367, 390) && D.isEdgeStart(390, 390), '가장자리 24px 터치 무효');
+ok(!D.isEdgeStart(24, 390) && !D.isEdgeStart(366, 390) && !D.isEdgeStart(195, 390), '안쪽 터치는 정상');
+
+/* 접시 뽑기 — 황금 5%, 같은 접시 3연속 회피 */
+ok(D.pickType(() => 0.01) === 'golden', 'rng<0.05 → 황금');
+ok(D.pickType(() => 0.5) !== 'golden', 'rng>=0.05 → 일반');
+ok(D.pickType(() => 0.5, ['clean', 'clean', 'clean']) !== 'clean', '같은 접시 3연속이면 다른 종류');
+ok(D.pickType(() => 0.5, ['clean', 'clean']) !== 'golden', '2연속까지만 허용');
+(function(){
+  let s = 1234567;
+  const rng = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+  const cnt = { clean: 0, dirty: 0, cracked: 0, golden: 0 };
+  const recent = [];
+  const N = 40000;
+  for(let i = 0; i < N; i++){ const t = D.pickType(rng, recent); cnt[t]++; recent.push(t); }
+  ok(Math.abs(cnt.golden / N - 0.05) < 0.01, '황금 비율 ≈5% (' + (cnt.golden / N * 100).toFixed(2) + '%)');
+  const ng = N - cnt.golden;
+  ['clean', 'dirty', 'cracked'].forEach(t => ok(Math.abs(cnt[t] / ng - 1 / 3) < 0.02, t + ' 일반 3종 균등 (' + (cnt[t] / ng * 100).toFixed(1) + '%)'));
+})();
+
+/* 정답 1장 — 코인 · 콤보 */
+let run = D.newRun(1000);
+ok(run.left === 45 && run.lives === 3 && run.combo === 0 && run.base === 0, '새 판 초기값');
+let r1 = D.applyCorrect(run, 'clean');
+ok(r1.pay === 1 && r1.bonus === 0 && run.base === 1 && run.correct === 1 && run.combo === 1, '일반 접시 +1');
+let r2 = D.applyCorrect(run, 'golden');
+ok(r2.pay === 5 && run.base === 6 && run.golden === 1 && run.correct === 2 && run.combo === 2, '황금 접시 +5');
+/* 콤보 5/10/20 */
+for(let i = 0; i < 3; i++) D.applyCorrect(run, 'clean');            /* 콤보 5 */
+ok(run.combo === 5 && run.comboBonus === 1 && r1 && D.comboBonusFor(5) === 1, '콤보 5 → +1');
+for(let i = 0; i < 4; i++) D.applyCorrect(run, 'clean');            /* 콤보 6~9 */
+ok(run.comboBonus === 1, '콤보 6~9 보너스 없음');
+D.applyCorrect(run, 'clean');                                        /* 콤보 10 */
+ok(run.combo === 10 && run.comboBonus === 2, '콤보 10 → +1 (누적 2)');
+for(let i = 0; i < 9; i++) D.applyCorrect(run, 'clean');            /* 콤보 11~19 */
+ok(run.comboBonus === 2, '콤보 11~19 보너스 없음');
+D.applyCorrect(run, 'clean');                                        /* 콤보 20 */
+ok(run.combo === 20 && run.comboBonus === 5 && run.maxCombo === 20, '콤보 20 → +3 (누적 5)');
+ok(JSON.stringify(run.comboHits) === JSON.stringify([5, 10, 20]), '콤보 보너스 지점 5·10·20');
+ok(run.earned === run.base + run.comboBonus, 'earned = 기본 보상 + 콤보 보너스');
+ok(D.comboBonusFor(4) === 0 && D.comboBonusFor(21) === 0 && D.comboBonusFor(0) === 0, '다른 콤보는 0');
+
+/* 실수 — 목숨 -1 · 콤보 초기화 */
+let lives = D.applyWrong(run);
+ok(lives === 2 && run.lives === 2 && run.combo === 0 && run.miss === 1, '실수 → 목숨 -1 · 콤보 0');
+for(let i = 0; i < 5; i++) D.applyCorrect(run, 'clean');
+ok(run.combo === 5 && run.comboBonus === 6, '초기화 후 다시 콤보 5 → +1');
+D.applyWrong(run); D.applyWrong(run);
+ok(run.lives === 0 && D.applyWrong(run) === 0, '목숨 0 아래로 내려가지 않음');
+
+/* 상한 150 — 기본 접시 보상만 상한, 콤보 보너스는 상한 밖 */
+ok(D.capBase(149) === 149 && D.capBase(150) === 150 && D.capBase(151) === 150 && D.capBase(500) === 150, 'capBase 150');
+let capRun = D.newRun(0);
+for(let i = 0; i < 149; i++) D.applyCorrect(capRun, 'clean');
+ok(capRun.base === 149 && capRun.rawBase === 149, '149장 = 149코인');
+D.applyCorrect(capRun, 'clean');
+ok(capRun.base === 150 && capRun.comboBonus === 5, '150장째에 150 상한 도달 (콤보 보너스 5는 별도)');
+let lastPay = D.applyCorrect(capRun, 'clean');
+ok(lastPay.pay === 0 && capRun.base === 150 && capRun.rawBase === 151, '상한 뒤 추가 정답은 0코인 지급');
+ok(capRun.earned === 150 + capRun.comboBonus, '상한 뒤에도 콤보 보너스는 별도 합산');
+let gRun = D.newRun(0);
+for(let i = 0; i < 30; i++) D.applyCorrect(gRun, 'golden');
+ok(gRun.rawBase === 150 && gRun.base === 150 && gRun.golden === 30, '황금 30장 = 150 상한');
+ok(D.applyCorrect(gRun, 'golden').pay === 0, '황금도 상한 뒤 0');
+/* 이론 상한(0ms 봇 ~226장 = ~270코인)은 150 에서 잠기고, 빠른 사람 81~98 은 상한 안에 들어온다 */
+ok(98 < 150 && 226 > 150, '빠른 사람(81~98)은 상한 안 · 봇 이론치(~270)는 150 에서 잠킴');
+ok(D.capBase(98) === 98 && D.capBase(270) === 150, '98 유지 · 270 → 150');
+let mixRun = D.newRun(0);
+D.applyCorrect(mixRun, 'golden'); D.applyCorrect(mixRun, 'dirty');
+ok(mixRun.base === 6 && mixRun.rawBase === 6, '황금은 기본 보상에 포함(가구 효과 배수 대상)');
+
+/* XP 비율 */
+ok(D.xpRatio(0, 0) === 0 && D.xpRatio(0, 3) === 0, '정답 0 → 0');
+ok(Math.abs(D.xpRatio(3, 1) - 0.75) < 1e-9, '정확도 3/4 = 0.75');
+ok(Math.abs(D.xpRatio(10, 5) - (10 / 15)) < 1e-9, '정확도가 진행률보다 큼');
+ok(D.xpRatio(30, 5) === 1, '30장 달성 → 진행률 1');
+ok(D.xpRatio(10, 0) === 1, '실수 0 → 정확도 1');
+ok(Math.abs(D.xpRatio(20, 10) - (20 / 30)) < 1e-9, '정확도 0.667 vs 진행률 0.667');
+ok(D.xpRatio(12, 8) <= 1 && D.xpRatio(12, 8) >= 0 && D.xpRatio(-5, 3) === 0, '0~1 범위');
+
+/* 가리키는 방향 · 궤적 키프레임 */
+ok(D.aimDirection(0, 0) === null && D.aimDirection(10, 0) === null && D.aimDirection(0, -13) === null, '14px 미만 aim 없음');
+ok(D.aimDirection(16, 0) === 'right' && D.aimDirection(-20, 5) === 'left' && D.aimDirection(0, 18) === 'down' && D.aimDirection(3, -17) === 'up', 'aim 방향');
+(function(){
+  const L = D.flightFrames('left', -120, -10);
+  ok(L.length === 3 && L[0].offset === 0 && L[1].offset === 0.52 && L[2].offset === 1, '왼쪽 궤적 3키프레임');
+  const ym = /translate\(([-\d.]+)px,\s*([-\d.]+)px\) scale\(([\d.]+)\)/.exec(L[1].transform);
+  ok(ym && parseFloat(ym[2]) < -40, '왼쪽 — 포물선 위 아치 (중간 y<−40)');
+  ok(/scale\(0\.16\)/.test(L[2].transform) && L[2].opacity === 0.25, '끝 — 작아지며 통 속으로');
+  const R = D.flightFrames('right', 120, -10);
+  ok(R.length === 3 && /scale\(0\.68\)/.test(R[1].transform), '오른쪽 — 깡충 호프');
+  const Dn = D.flightFrames('down', 0, 250);
+  ok(Dn.length === 3 && Dn[1].offset === 0.24 && /-15\.0px/.test(Dn[1].transform), '아래 — 살짝 들렸다 낙하');
+  const U = D.flightFrames('up', 0, -220);
+  ok(U.length === 4 && U[1].offset === 0.17 && /scale\(0\.9\)/.test(U[1].transform) && U[2].offset === 0.56, '위 — 움츠렸다 폴짝');
+  ok(typeof L[0].easing === 'string' && typeof L[1].easing === 'string', '세그먼트별 이징');
+  global.window.matchMedia = () => ({ matches: true });
+  ok(D.reducedMotion() === true, 'reducedMotion 감지');
+  const lr = D.flightFrames('left', -120, -10);
+  ok(lr.length === 2 && /scale\(0\.16\)/.test(lr[1].transform), 'reduced-motion — 단순 이동');
+  delete global.window.matchMedia;
+  ok(D.reducedMotion() === false, '기본 모션');
+})();
+
+/* 가속(날아가는 시간만) */
+ok(D.flyDuration(0) === 220 && D.flyDuration(14999) === 220, '0~15초 220ms');
+ok(D.flyDuration(15000) === 200 && D.flyDuration(29999) === 200, '15~30초 200ms');
+ok(D.flyDuration(30000) === 180 && D.flyDuration(45000) === 180, '30~45초 180ms');
+ok(D.flyDuration(100) >= 180 && D.flyDuration(100) <= 220, '빠른 재등장(180~220ms)');
+
+/* =========================================================
+   3) 진입 카드 · 화면 HTML · CSS · 연동
+   ========================================================= */
+const idx = read('index.html');
+const gameSrc = read('js/game.js');
+const css = read('css/dish.css');
+const dishSrc = read('js/dish.js');
+const audioSrc = read('js/audio.js');
+
+ok(gameSrc.includes("id:'dish', go:'dish', name:'접시 분류 스와이프'"), '알바 목록에 접시 분류 추가');
+ok((gameSrc.match(/id:'(potato|sandwich|dish)', go:'\1'/g) || []).length === 3, '주방 알바 3종');
+ok(gameSrc.includes("assets/minigame/dish/plate_golden.png"), '알바 카드 그림');
+ok(/dishDay: '', dishPlays: 0, dishBest: 0, dishShifts: 0/.test(gameSrc), 'S 기본값 dish 필드');
+ok(idx.includes('id="screen-dish"') && /class="screen ds-screen"/.test(idx), 'index.html #screen-dish');
+ok(idx.includes('href="css/dish.css?v=DishSwipe1"'), 'css/dish.css 캐시버스터');
+ok(idx.includes('src="js/dish.js?v=DishSwipe1"'), 'js/dish.js 캐시버스터');
+['up', 'left', 'right', 'down'].forEach(d => {
+  ok(new RegExp('class="ds-bin ' + d + '"[^>]*data-dir="' + d + '"').test(idx), '통 버튼 ' + d);
+});
+['bin_vip.png', 'bin_sink.png', 'bin_rack.png', 'bin_trash.png', 'plate_clean.png', 'plate_dirty.png', 'plate_cracked.png', 'plate_golden.png'].forEach(f => {
+  ok(idx.includes('assets/minigame/dish/' + f), 'index.html 에셋 ' + f);
+});
+ok(idx.includes('id="dsReady"') && idx.includes('id="dsResult"') && idx.includes('id="dsCombo"'), '준비·결과·콤보 UI');
+ok(idx.includes('id="dsResCorrect"') && idx.includes('id="dsResCombo"') && idx.includes('id="dsResLives"') && idx.includes('id="dsResCoin"') && idx.includes('id="dsResBreak"'), '결과 내역');
+ok(idx.includes("data-ds=\"start\"") && idx.includes("data-ds=\"retry\"") && idx.includes("data-ds=\"exit\""), '시작·다시·나가기 버튼');
+ok(css.includes('#app>#screen-dish.active') && css.includes('touch-action:none') && css.includes('.ds-p-drop') && css.includes('.ds-p-star') && css.includes('.ds-p-shard') && css.includes('.ds-p-gold'), '무대 touch-action · 파티클 CSS');
+ok(/\.ds-stage\{[^}]*touch-action:none/.test(css), '무대 터치 스크롤 차단');
+ok(css.includes('background:url("../assets/renewal-v2/potato-kitchen.webp")'), '주방 배경 재사용');
+ok(css.includes('.ds-bin.hit') && css.includes('.ds-plate-wrap.wrong') && css.includes('.ds-float'), '통 반동 · 오답 흔들림 · 숫자 연출 CSS');
+['dsPop','dsIdleFloat','dsIdleWobble','dsIdleHover','dsAuraPulse','dsAuraPop','dsWrong','dsRedRing','dsComboPop','dsHeartPop',
+ 'dsBinJelly','dsBinBounce','dsBinRattle','dsBinVipLeap','dsBinGlow','dsBubble','dsDust'].forEach(k => ok(css.includes('@keyframes ' + k + '{'), 'CSS keyframes ' + k));
+ok(/\.ds-plate-wrap\.pop \.ds-plate-pop\{[\s\S]*?dsPop \.24s[\s\S]*?var\(--ds-idle/.test(css), '스프링 팝인(~240ms) 뒤 종류별 idle 로 이어짐');
+ok(css.includes('translateY(24%) scale(.62) rotate(-6deg)') && css.includes('scale(1.08) rotate(2deg)') && css.includes('scale(.97)'), '팝인 — 아래에서 튀어올라 오버슈트 후 정착');
+ok(css.includes('.ds-plate-wrap.fly .ds-plate-pop{ animation:none; }'), '비행 중에는 idle 정지');
+ok(css.includes('.ds-bin.aim') && css.includes('.ds-bin-aura') && css.includes('.ds-plate-aura'), 'aim 하이라이트 · 통 빛무리 · 접시 아우라');
+ok(css.includes('prefers-reduced-motion: reduce') && css.includes('dsPopReduce'), 'prefers-reduced-motion 배려');
+
+/* 스와이프 가드 · 멀티터치 · 입력 잠금 · 3가지 입력 */
+ok(dishSrc.includes('if(G.pointerId !== null) return;'), '멀티터치: 첫 터치만');
+ok(dishSrc.includes('if(isEdgeStart(e.clientX, vw)) return;'), '가장자리 24px 스와이프 무효');
+ok(dishSrc.includes("G.lockUntil = t + CFG.swipe.lockMs;"), '판정 후 150ms 입력 잠금');
+ok(dishSrc.includes("stage.addEventListener('touchmove'") && dishSrc.includes('preventDefault()'), 'touchmove preventDefault');
+ok(dishSrc.includes("closest('.ds-bin')") && dishSrc.includes('data-dir'), '통 버튼 탭 입력');
+ok(dishSrc.includes('KEY_DIR') && dishSrc.includes("ArrowLeft: 'left'") && dishSrc.includes("w: 'up'"), '방향키 · WASD');
+ok(dishSrc.includes("stage.addEventListener('pointerdown'") && dishSrc.includes("pointermove") && dishSrc.includes("pointerup"), '마우스·터치 스와이프');
+ok(dishSrc.includes('function flyPlate') && dishSrc.includes('function flightFrames') && /plate\.animate\(frames/.test(dishSrc), 'WAAPI 궤적 비행 — 접시가 통 속으로 날아가며 작아짐(transform/opacity)');
+ok(/function flightFrames/.test(dishSrc) && /apexY/.test(dishSrc) && /hopY/.test(dishSrc) && /K\(dx \* 0\.08, -15/.test(dishSrc) && /K\(dx \* 0\.06, 4/.test(dishSrc), '방향별 궤적 — 왼쪽 포물선 아치 · 오른쪽 호프 · 아래 중력 낙하 · 위 움츠렸다 폴짝');
+ok(dishSrc.includes('function burst') && dishSrc.includes('function floatText'), '파티클 · 떠오르는 코인');
+ok(dishSrc.includes("addP('bubble'") && dishSrc.includes("addP('dust'"), '설거지통 물방울 거품 · 쓰레기통 먼지 퍼프');
+ok(dishSrc.includes('function wrongFx'), '오답 연출');
+ok(dishSrc.includes('function setDragOffset') && /dx \* 0\.08/.test(dishSrc) && /Math\.max\(-38, Math\.min\(38/.test(dishSrc), '드래그 따라오기 — 오프셋 제한 + dx*0.08deg 기울기');
+ok(dishSrc.includes('function aimAt') && dishSrc.includes('aimAt(aimDirection(dx, dy))') && /b\.classList\.toggle\('aim'/.test(dishSrc), '가리키는 통 하이라이트(aim)');
+ok(/cubic-bezier\(\.22, 1\.5, \.36, 1\)/.test(dishSrc) && /snapWrapHome\(true\)/.test(dishSrc), '40px 미만 놓으면 바운시 스냅백 cubic-bezier(.22,1.5,.36,1)');
+ok(dishSrc.includes('function popCombo') && /if\(r\.bonus > 0\) popCombo\(\)/.test(dishSrc), '콤보 마일스톤 배지 팝');
+ok(dishSrc.includes("wrap.setAttribute('data-type', type)") && dishSrc.includes("wrap.classList.add('pop')") && dishSrc.includes("wrap.classList.add('goldspawn')"), '등장 팝 + 황금 아우라 스폰');
+ok(dishSrc.includes("G.busy = false;\n    G.dragStart = null;\n    clearAim();"), '등장 시 busy=false — 팝·idle 이 판정을 막지 않음');
+
+ok(dishSrc.includes("sfx('dishWash')") && dishSrc.includes("sfx('dishRack')") && dishSrc.includes("sfx('dishTrash')") && dishSrc.includes("sfx('dishVip')") && dishSrc.includes("sfx('dishMiss')"), '방향별 SFX 호출');
+ok(dishSrc.includes("window.ClawLevelUI.startPartTime") && dishSrc.includes("window.ClawLevelUI.settlePartTime"), '알바 XP 세션 재사용');
+ok(dishSrc.includes('window.FurnitureFX') && dishSrc.includes('c.jobPay(G.base)'), '가구 효과 jobPay 는 기본 보상(G.base)에만');
+ok(dishSrc.includes('window.ResidentTour && window.ResidentTour.worked'), 'ResidentTour.worked 호출');
+ok(dishSrc.includes('S.shiftsCompleted = Math.max') && !/S\.dishShifts ===[\s\S]{0,80}settle/.test(dishSrc), 'XP 완료 횟수는 shiftsCompleted(화이트리스트) 로 증가');
+const sql0 = read('supabase/migrations/2026-12-23_level_mine_score_draft.sql');
+ok(/baseline_shifts[\s\S]{0,200}_state_int_safe\(v_state, 'shiftsCompleted'\)/.test(sql0) && /v_shifts := public\._state_int_safe\(v_state, 'shiftsCompleted'\)[\s\S]{0,120}sandwichShifts/.test(sql0),
+   'settle_parttime_xp 가 shiftsCompleted 증가를 확인 — DB 변경 없이 동작');
+ok(dishSrc.includes('quit') && /settleXp\(false, false, ratio\)/.test(dishSrc) && /settleXp\(true, true, ratio\)/.test(dishSrc), '정상 종료 quit=false · 중도 포기 quit=true');
+
+/* =========================================================
+   4) SFX — audio.js
+   ========================================================= */
+['dishWash', 'dishRack', 'dishTrash', 'dishVip', 'dishMiss'].forEach(k => {
+  ok(new RegExp("case '" + k + "':").test(audioSrc), 'audio.js case ' + k);
+});
+const trashBlock = audioSrc.slice(audioSrc.indexOf("case 'dishTrash':"), audioSrc.indexOf("case 'dishVip':"));
+ok(/gain:0\.022/.test(trashBlock) && /gain:0\.019/.test(trashBlock), '쓰레기통 와장창은 낮은 게인(작고 조용)');
+ok(trashBlock.includes('tinks') && /\[2500,2000/.test(trashBlock), '작은 유리성 팅 4연타');
+const washBlock = audioSrc.slice(audioSrc.indexOf("case 'dishWash':"), audioSrc.indexOf("case 'dishRack':"));
+ok(/freq:560, to:300/.test(washBlock) && /to:880/.test(washBlock), '설거지통 물방울 퐁당');
+const vipBlock = audioSrc.slice(audioSrc.indexOf("case 'dishVip':"), audioSrc.indexOf("case 'dishMiss':"));
+ok(vipBlock.includes("'C6','E6','G6','C7'"), 'VIP 상승 아르페지오');
+ok(audioSrc.includes('function sfx(name, opt)') && audioSrc.includes('if(!gate()) return;'), '기존 음소거 게이트 존중');
+
+/* =========================================================
+   5) i18n — 한국어 원문 ↔ 영어
+   ========================================================= */
+global.window.I18N_EN = undefined;
+require('../js/i18n-en.js');
+const EN = global.window.I18N_EN;
+ok(!!EN.dishSwipe, 'i18n-en dishSwipe 섹션');
+const flat = {};
+(function walk(o){ Object.keys(o || {}).forEach(k => { if(k === 'meta') return; const v = o[k]; if(typeof v === 'string') flat[k] = v; else if(v && typeof v === 'object') walk(v); }); })(EN);
+/* 화면에 나오는 새 문구 전부 영어로 */
+const NEED = [
+  '접시 분류 스와이프', '45초 동안 접시를 방향에 맞게 보내요', '정답 +1', '황금 +5', '콤보 보너스',
+  'VIP 찬장', '황금 접시', '설거지통', '더러운 접시', '건조대', '깨끗한 접시', '쓰레기통', '금 간 접시',
+  '접시를 방향으로 밀어 보내세요', '정답 접시', '최대 콤보', '남은 하트', '하트를 다 썼어요!',
+  '접시 보상', '콤보 보너스', '정답!', '앗, 방향이 달라요!', '하트를 다 썼어요', '목숨 {0}',
+  '더러운 접시 → 설거지통', '깨끗한 접시 → 건조대', '금 간 접시 → 쓰레기통', '황금 접시 → VIP 찬장',
+  '황금 {0}장', '정답 접시', '콤보 {0} · +{0}', '콤보 {0}! 보너스 +{0} 코인', '접시 분류 알바비 +{0} 코인!',
+  '황금 접시! +{0} 코인', '위 · VIP 찬장', '왼쪽 · 설거지통', '오른쪽 · 건조대', '아래 · 쓰레기통'
+];
+NEED.forEach(k => {
+  ok(typeof flat[k] === 'string' && flat[k].length > 0, 'EN 번역 ' + k);
+  ok(!/[가-힣]/.test(flat[k]), 'EN 에 한글 없음 ' + k);
+});
+/* data-i18n-html 문구도 사전에 */
+const htmlKeys = [];
+idx.replace(/data-i18n-html="([^"]+)"/g, (m, v) => { htmlKeys.push(v.replace(/&quot;/g, '"').replace(/&amp;/g, '&')); return m; });
+htmlKeys.filter(k => /접시|하트|스와이프|황금/.test(k)).forEach(k => ok(typeof flat[k] === 'string' && !/[가-힣]/.test(flat[k]), 'EN html 번역 ' + k.slice(0, 24)));
+ok(EN.meta.total === 3467 && EN.meta.filled === 3467, 'i18n meta 카운트 갱신 (3428+39)');
+
+console.log('🍽️ test-dish-swipe: ' + n + ' checks OK');

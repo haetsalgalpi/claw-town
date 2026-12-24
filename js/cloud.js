@@ -963,6 +963,13 @@
       if ((!game.mailTitles || Array.isArray(game.mailTitles)) && prev.mailTitles) game.mailTitles = prev.mailTitles;
       if (!game.mailTitles || typeof game.mailTitles !== 'object' || Array.isArray(game.mailTitles)) game.mailTitles = {};
       if (!game.vouchers && prev.vouchers) game.vouchers = prev.vouchers;
+      /* 접시 분류 스와이프(DishSwipe1) 진행도 — save_player 화이트리스트에 없는 기기 전용 키라
+         서버 상태에 없으면 이 기기에 남아 있는 값을 그대로 메워 둔다(클라우드 동기화가 지우지 않게). */
+      if (trustLocal && prev) {
+        ['dishDay','dishPlays','dishBest','dishShifts'].forEach(function(k){
+          if (game[k] === undefined && prev[k] !== undefined) game[k] = prev[k];
+        });
+      }
       var cloudCoins = Math.max(walletNum(state.game.coins), walletNum(cloud && cloud.coins));
       var cloudTickets = Math.max(walletNum(state.game.tickets), walletNum(cloud && cloud.tickets));
       if (opts.mergeLocal && trustLocal && !pristineGuestSave(prev)) {

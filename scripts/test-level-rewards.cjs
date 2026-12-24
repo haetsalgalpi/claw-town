@@ -204,10 +204,10 @@ const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 ['level-data.js', 'level-ui.js', 'workshop-awaken.js'].forEach(f => {
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=BagSync1').test(idx), 'cache buster ' + f);
 });
-/* 2026-12-24 FurnTitles1 에서 cloud.js · i18n-en.js 가 더 새 버스터로 갱신됨 (PresetOreEx1: mine-link.js) */
-ok(new RegExp('js/cloud\\.js\\?v=FurnTitles1').test(idx), 'cache buster cloud.js (FurnTitles1)');
+/* 2026-12-24 DishSwipe1 에서 cloud.js · i18n-en.js 가 더 새 버스터로 갱신됨 (PresetOreEx1: mine-link.js) */
+ok(new RegExp('js/cloud\\.js\\?v=DishSwipe1').test(idx), 'cache buster cloud.js (DishSwipe1)');
 ['i18n-en.js'].forEach(f => {
-  ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=FurnTitles1').test(idx), 'cache buster ' + f + ' (FurnTitles1)');
+  ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=DishSwipe1').test(idx), 'cache buster ' + f + ' (DishSwipe1)');
 });
 ok(new RegExp('js/mine-link\\.js\\?v=PresetOreEx1').test(idx), 'cache buster mine-link.js (PresetOreEx1)');
 ok(/css\/cloud\.css\?v=MineScoreGuide1/.test(idx), 'cache buster cloud.css');

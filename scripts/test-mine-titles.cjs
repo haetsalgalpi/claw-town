@@ -61,7 +61,7 @@ ok(srcLink.includes("'bestRunRainbow'") && srcLink.includes('bestRunRainbow: m.b
 });
 ok(/TITLE_ICON_VER = '20261224FurnTitles'/.test(srcCloud), 'TITLE_ICON_VER 갱신');
 /* 2026-12-24 FurnTitles1 에서 cloud.js · i18n-en.js 가 더 새 버스터로 갱신됨 (MineScoreGuide1: mine.js · PresetOreEx1: mine-link.js) */
-const MINE_TITLE_BUSTER = { 'cloud.js': 'FurnTitles1', 'hidden-titles.js': 'MineTitles1', 'mine-link.js': 'PresetOreEx1', 'mine.js': 'MineScoreGuide1', 'i18n-en.js': 'FurnTitles1' };
+const MINE_TITLE_BUSTER = { 'cloud.js': 'DishSwipe1', 'hidden-titles.js': 'MineTitles1', 'mine-link.js': 'PresetOreEx1', 'mine.js': 'MineScoreGuide1', 'i18n-en.js': 'DishSwipe1' };
 Object.keys(MINE_TITLE_BUSTER).forEach(f => {
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=' + MINE_TITLE_BUSTER[f]).test(srcIndex), 'index.html 캐시버스터 ' + f);
 });

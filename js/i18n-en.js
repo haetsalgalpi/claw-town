@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 3428, "filled": 3428
+    "total": 3467, "filled": 3467
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      188개 ---------- */
@@ -4256,5 +4256,47 @@ window.I18N_EN = {
     "유물 {0}×30={0}": "Relic {0}×30={0}",
     "깊이 0": "Depth 0",
     "(소수 버림)": "(rounded down)"
+  },
+  /* ---------- 🍽️ 접시 분류 스와이프 — 마을 식당 알바 (js/dish.js · index.html · DishSwipe1) ---------- */
+  "dishSwipe": {
+    "접시 분류 스와이프": "Dish Sorting Swipe",
+    "45초 동안 접시를 방향에 맞게 보내요": "Sort the plates by direction for 45 seconds",
+    "정답 +1": "Correct +1",
+    "황금 +5": "Golden +5",
+    "콤보 보너스": "Combo bonus",
+    "위 · VIP 찬장": "Up · VIP cabinet",
+    "왼쪽 · 설거지통": "Left · Wash basin",
+    "오른쪽 · 건조대": "Right · Drying rack",
+    "아래 · 쓰레기통": "Down · Trash bin",
+    "VIP 찬장": "VIP cabinet",
+    "황금 접시": "Golden plate",
+    "설거지통": "Wash basin",
+    "더러운 접시": "Dirty plate",
+    "건조대": "Drying rack",
+    "깨끗한 접시": "Clean plate",
+    "쓰레기통": "Trash bin",
+    "금 간 접시": "Cracked plate",
+    "콤보": "Combo",
+    "접시를 방향으로 밀어 보내세요": "Swipe the plate in the right direction",
+    "45초 동안 접시가 한 장씩 나와요. 목숨은 하트 3개 ♥♥♥<br>접시를 알맞은 통으로 보내면 코인을 받아요!": "Plates come out one at a time for 45 seconds. You have 3 hearts ♥♥♥<br>Send each plate to the right spot to earn coins!",
+    "더러운 접시 → 설거지통": "Dirty plate → Wash basin",
+    "깨끗한 접시 → 건조대": "Clean plate → Drying rack",
+    "금 간 접시 → 쓰레기통": "Cracked plate → Trash bin",
+    "황금 접시 → VIP 찬장": "Golden plate → VIP cabinet",
+    "정답 <b>+1 코인</b> (황금 <b>+5</b>) · 연속 정답 5/10/20 보너스 <b>+1/+1/+3</b><br>스와이프 · 통 버튼 · 방향키(←→↓↑)로 보내요": "Correct <b>+1 coin</b> (golden <b>+5</b>) · 5/10/20 streaks pay <b>+1/+1/+3</b><br>Swipe, tap a bin, or use the arrow keys (←→↓↑)",
+    "정답 접시": "Sorted",
+    "최대 콤보": "Best combo",
+    "남은 하트": "Hearts left",
+    "하트를 다 썼어요!": "Out of hearts!",
+    "접시 보상": "Plate pay",
+    "황금 {0}장": "Golden ×{0}",
+    "정답!": "Correct!",
+    "황금 접시! +{0} 코인": "Golden plate! +{0} coins",
+    "앗, 방향이 달라요!": "Oops, wrong way!",
+    "하트를 다 썼어요": "Out of hearts",
+    "콤보 {0}! 보너스 +{0} 코인": "Combo {0}! Bonus +{0} coins",
+    "콤보 {0} · +{0}": "Combo {0} · +{0}",
+    "접시 분류 알바비 +{0} 코인!": "Dish sorting shift · +{0} coins!",
+    "목숨 {0}": "Lives {0}"
   },
 };
