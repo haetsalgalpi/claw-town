@@ -176,6 +176,8 @@
   border-radius: 999px; padding: 1px 7px; white-space: nowrap;
 }
 .shop-sell-txt small { grid-column: 1 / -1; font-size: .68rem; font-weight: 800; color: #b0577c; }
+.shop-sell-txt small .shop-sell-bonus { font-style: normal; margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: #fff0f5; border: 1px solid #f3bccf; color: #b0567c; font-size: .6rem; font-weight: 900; white-space: nowrap; }
+[data-theme="dark"] .shop-sell-txt small .shop-sell-bonus { background: #4a2f4a; border-color: #8a5d7a; color: #ffc2da; }
 [data-theme="dark"] .shop-sell-txt small { color: #ffb6d3; }
 .shop-sell-card.is-empty .shop-sell-txt b { opacity: .65; }
 /* 수량 직접 입력 — − / 숫자 입력칸 / + / 최대 + 판매(+N🪙) 버튼 */

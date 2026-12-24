@@ -22,7 +22,7 @@
   var EFFECTS = {
     '01': { no:'01', name:'알바 보상',        full:'알바 보상 증가',              unit:'%', type:'pct',   cat:'economy', icon:'💼' },
     '02': { no:'02', name:'알바 2배 확률',    full:'알바 보상 2배 획득 확률',      unit:'%', type:'prob',  cat:'economy', icon:'⚡', cap:100 },
-    '03': { no:'03', name:'인형 판매가',      full:'인형 판매 가격 증가',          unit:'%', type:'pct',   cat:'economy', icon:'🧸' },
+    '03': { no:'03', name:'인형 판매가',      full:'인형 판매가 증가',            unit:'%', type:'pct',   cat:'economy', icon:'🧸' },
     '04': { no:'04', name:'소원 보상',        full:'소원의 분수 보상 증가',        unit:'%', type:'pct',   cat:'economy', icon:'⛲' },
     '05': { no:'05', name:'상점 할인',        full:'상점 아이템 할인',             unit:'%', type:'pct',   cat:'economy', icon:'🏷️', cap:50 },
     '06': { no:'06', name:'구매 환급 확률',   full:'구매 비용 50% 환급 확률',      unit:'%', type:'prob',  cat:'economy', icon:'💸', cap:100 },

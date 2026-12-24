@@ -1103,10 +1103,31 @@
     var ms = mineSellData();
     return (ms && ms.prices && ms.prices[key]) || 0;
   }
+  /* ---------- 황수정 귀걸이(t=2) 재료 판매 보너스 (2026-12-24) ----------
+     · 가구 03·핫초코 03 같은 다른 03 출처는 섞지 않고 MineAccessories.citrinePct()만 읽는다
+     · 상한 +30% · Math.floor 버림 — cotton 5×1.30=6.5→6 < 정가 7, thread 8×1.30=10.4→10 < 11,
+       cloth 12×1.30=15.6→15 < 16 (round 면 16이 되어 정가와 같아지므로 반드시 floor) */
+  var MAT_SELL_BONUS_CAP = 30;
+  function matSellBonusPct() {
+    try {
+      var MA = window.MineAccessories;
+      var p = (MA && typeof MA.citrinePct === 'function') ? Number(MA.citrinePct()) : 0;
+      if (!isFinite(p) || p <= 0) return 0;
+      return Math.min(MAT_SELL_BONUS_CAP, p);
+    } catch (e) { return 0; }
+  }
+  /* pct 를 인자로 받으면 그 값으로, 생략하면 지금 황수정 귀걸이 보너스로 계산한다 */
+  function matSellGain(price, qty, pct) {
+    var p = (pct === undefined || pct === null) ? matSellBonusPct() : Number(pct);
+    if (!isFinite(p) || p <= 0) p = 0;
+    else p = Math.min(MAT_SELL_BONUS_CAP, p);
+    return Math.floor(Number(price) * Number(qty) * (1 + p / 100) + 1e-9);
+  }
+  function fmtPct(p) { return String(Math.round(Number(p) * 100) / 100); }
   function sellEntry(key) {
     var m = sellMat(key);
     if (!m) return null;
-    return { key: key, name: m.name, icon: m.icon || '', img: m.img || '', price: sellPrice(key), have: stockOf(key) };
+    return { key: key, name: m.name, icon: m.icon || '', img: m.img || '', price: sellPrice(key), have: stockOf(key), bonusPct: matSellBonusPct() };
   }
   /* 상점 판매 탭이 읽는 목록 — 정원 재료·광산 재료를 나눠 돌려준다 */
   function sellCatalog() {
@@ -1118,18 +1139,21 @@
   }
   function sellSheetHTML() {
     var html = '<div class="gd-sell-wallet"><span>🪙 보유 코인</span><b id="gdSellCoins">' + fmt(coinNow()) + '</b></div>';
+    var pct = matSellBonusPct();
+    var pctTag = pct > 0 ? '<em class="gd-sell-bonus">💍 +' + fmtPct(pct) + '%</em>' : '';
     D.SELL_ORDER.forEach(function (key) {
       var m = D.SELL_MATS[key], price = sellPrice(key), have = stockOf(key);
       var off = have < 1 ? ' disabled' : '';
+      var g1 = matSellGain(price, 1, pct), g10 = matSellGain(price, 10, pct), gall = matSellGain(price, Math.max(0, have), pct);
       html += '<article class="gd-sell-card' + (have ? '' : ' is-empty') + '" data-sell-mat="' + key + '">' +
         '<span class="gd-sell-art"><em aria-hidden="true">' + m.icon + '</em>' + imgOr(m.img) + '</span>' +
         '<div class="gd-sell-txt"><b>' + m.name + '</b>' +
           '<em class="gd-sell-have">보유 ' + fmt(have) + '개</em>' +
-          '<small>개당 ' + fmt(price) + '🪙</small></div>' +
+          '<small>개당 ' + fmt(price) + '🪙' + pctTag + '</small></div>' +
         '<div class="gd-sell-btns">' +
-          '<button type="button" class="gd-sell-btn" data-sell="' + key + '" data-qty="1"' + off + '><b>1개</b><i>+' + fmt(price) + '🪙</i></button>' +
-          '<button type="button" class="gd-sell-btn" data-sell="' + key + '" data-qty="10"' + (have < 10 ? ' disabled' : '') + '><b>10개</b><i>+' + fmt(price * 10) + '🪙</i></button>' +
-          '<button type="button" class="gd-sell-btn gd-sell-all" data-sell="' + key + '" data-qty="all"' + off + '><b>전부</b><i>+' + fmt(price * have) + '🪙</i></button>' +
+          '<button type="button" class="gd-sell-btn" data-sell="' + key + '" data-qty="1"' + off + '><b>1개</b><i>+' + fmt(g1) + '🪙</i></button>' +
+          '<button type="button" class="gd-sell-btn" data-sell="' + key + '" data-qty="10"' + (have < 10 ? ' disabled' : '') + '><b>10개</b><i>+' + fmt(g10) + '🪙</i></button>' +
+          '<button type="button" class="gd-sell-btn gd-sell-all" data-sell="' + key + '" data-qty="all"' + off + '><b>전부</b><i>+' + fmt(gall) + '🪙</i></button>' +
         '</div></article>';
     });
     return html;
@@ -1154,7 +1178,8 @@
     if (!(qty >= 1) || have < 1) { sound('clawMiss'); say('팔 수 있는 재료가 없어요'); return 0; }
     if (qty > have) { sound('clawMiss'); say('보유한 재료보다 많이 팔 수 없어요'); return 0; }
     if (isMine ? !minePiece() : (!bag || !bag.stock)) { sound('clawMiss'); say('팔 수 있는 재료가 없어요'); return 0; }
-    var gain = qty * price;
+    var pct = matSellBonusPct();
+    var gain = matSellGain(price, qty, pct);
     if (isMine) {
       var mm = minePiece();
       mm[key] = Math.max(0, have - qty);
@@ -1169,7 +1194,7 @@
     sound('gotCommon');
     render();
     if ($('gdSellSheet') && $('gdSellSheet').open) renderSellSheet();
-    say('🪙 ' + m.name + ' ' + qty + '개를 팔아 ' + fmt(gain) + '코인을 받았어요');
+    say('🪙 ' + m.name + ' ' + qty + '개를 팔아 ' + fmt(gain) + '코인을 받았어요' + (pct > 0 ? ' · 💍 +' + fmtPct(pct) + '%' : ''));
     return gain;
   }
 
@@ -1469,6 +1494,7 @@
     openSeedSheet: openSeedSheet, openSeedPick: openSeedPick, openDex: openDex, openCanSheet: openCanSheet,
     openSellSheet: openSellSheet, sell: sellMaterial, sellPrice: sellPrice,
     sellCatalog: sellCatalog, sellEntry: sellEntry, sellHave: stockOf,
+    sellGain: matSellGain, sellBonusPct: matSellBonusPct, sellBonusCap: MAT_SELL_BONUS_CAP,
     buySeed: buySeed, claimDexReward: claimDexReward, rewardDone: rewardDone,
     readyCount: readyCount, dexCount: dexCount, dexGradeCount: dexGradeCount,
     art: { plant: plantArt, stage: stageArt, can: canArt, seed: seedArt },

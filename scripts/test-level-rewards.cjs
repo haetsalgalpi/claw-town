@@ -204,12 +204,12 @@ const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 ['level-data.js', 'level-ui.js', 'workshop-awaken.js'].forEach(f => {
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=BagSync1').test(idx), 'cache buster ' + f);
 });
-/* 2026-12-24 CitrineLabel1 — 황수정 귀걸이 '인형 판매가' 표기 수정으로 i18n-en.js 갱신 (cloud.js: MoonlightFix1 · mine-link.js: PresetOreEx1) */
+/* 2026-12-24 CitrineMat1 — 황수정 귀걸이 재료 판매 보너스·용어 통일로 i18n-en.js · mine-link.js 갱신 (cloud.js: MoonlightFix1) */
 ok(new RegExp('js/cloud\\.js\\?v=MoonlightFix1').test(idx), 'cache buster cloud.js (MoonlightFix1)');
 ['i18n-en.js'].forEach(f => {
-  ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=CitrineLabel1').test(idx), 'cache buster ' + f + ' (CitrineLabel1)');
+  ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=CitrineMat1').test(idx), 'cache buster ' + f + ' (CitrineMat1)');
 });
-ok(new RegExp('js/mine-link\\.js\\?v=PresetOreEx1').test(idx), 'cache buster mine-link.js (PresetOreEx1)');
+ok(new RegExp('js/mine-link\\.js\\?v=CitrineMat1').test(idx), 'cache buster mine-link.js (CitrineMat1)');
 ok(/css\/cloud\.css\?v=MineScoreGuide1/.test(idx), 'cache buster cloud.css');
 ok(/js\/bag\.js\?v=BagSync1/.test(idx) && /css\/app\.css\?v=BagSync1/.test(idx) && /css\/game-shell\.css\?v=BagSync1/.test(idx), 'cache buster bag.js/app.css/game-shell.css');
 const png = fs.readFileSync(path.join(ROOT, 'assets/ui/awaken-ticket.png'));

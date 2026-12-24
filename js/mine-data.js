@@ -125,7 +125,7 @@
   var ACC = [
     { name:'루비 반지',        kind:'life', label:'알바 수익',      unit:'%',  fx:'01', scales:[1,1.4,1.8,2.4,3,4],    mat:0, art:'assets/mine/acc/a0.webp' },
     { name:'에메랄드 브로치',  kind:'life', label:'정원 수확량',    unit:'%',  fx:'12', scales:[1,1.4,1.8,2.4,3,4],    mat:1, art:'assets/mine/acc/a1.webp' },
-    { name:'황수정 귀걸이',    kind:'life', label:'인형 판매가',   unit:'%',  fx:'03', scales:[1,1.4,1.8,2.2,2.6,3],  mat:2, art:'assets/mine/acc/a2.webp' },
+    { name:'황수정 귀걸이',    kind:'life', label:'판매가',         unit:'%',  fx:'03', scales:[1,1.4,1.8,2.2,2.6,3],  mat:2, art:'assets/mine/acc/a2.webp' },
     { name:'진주 목걸이',      kind:'life', label:'알바 2배',       unit:'%p', fx:'02', scales:[0.5,0.8,1.1,1.5,2,2.5],   mat:0, art:'assets/mine/acc/a3.webp' },
     { name:'오팔 팔찌',        kind:'life', label:'공방 교환 추가', unit:'%',  fx:'15', scales:[1.5,2.3,3,3.8,4.5,6],         mat:1, art:'assets/mine/acc/a4.webp' },
     { name:'분홍수정 머리핀',  kind:'life', label:'뽑기 1코인 환급', unit:'%', fx:'35', scales:[1,1.4,1.8,2.4,3,4],    mat:2, art:'assets/mine/acc/a5.webp' },

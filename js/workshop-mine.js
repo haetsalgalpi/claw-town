@@ -45,16 +45,16 @@
 
   var U = { tab:'make', doll:'', q:'' };
 
-  /* 황수정 귀걸이(fx '03')는 인형 교환(판매) 전용 — 정원·광산 재료 판매에는 붙지 않는다는 안내 */
+  /* 황수정 귀걸이(fx '03')는 진열대 장신구 — 인형·재료 판매 둘 다 적용된다는 짧은 안내 (2026-12-24) */
   function dollSaleOnly(def){ return !!(def && def.fx === '03'); }
   function craftHintHTML(def){
     return dollSaleOnly(def)
-      ? '<p class="acc-hint">마이룸 진열대 인형에게 착용 시, 인형 교환에서만 적용돼요 · 정원·광산 재료 판매에는 적용되지 않아요</p>'
+      ? '<p class="acc-hint">마이룸 진열대 인형 착용 시 적용 · 인형·재료 판매</p>'
       : '';
   }
   function rowHintHTML(def){
     return dollSaleOnly(def)
-      ? '<small class="acc-hint">인형 교환에서만 적용 · 재료 판매는 해당 없음</small>'
+      ? '<small class="acc-hint">마이룸 진열대 인형 착용 시 적용 · 인형·재료 판매</small>'
       : '';
   }
 
@@ -278,7 +278,7 @@
     var dollSale = acc.list.some(function(x){ return x.e === '03'; });
     return '<div class="acc-life"><b>💍 진열대 생활 효과</b>' +
       acc.list.map(function(x){ return '<span>' + esc(x.text) + '</span>'; }).join('') +
-      (dollSale ? '<small class="acc-life-note">인형 교환에서만 적용 · 재료 판매는 해당 없음</small>' : '') + '</div>';
+      (dollSale ? '<small class="acc-life-note">마이룸 진열대 인형 착용 시 적용 · 인형·재료 판매</small>' : '') + '</div>';
   }
 
   /* ---------- 탭 본문 ---------- */

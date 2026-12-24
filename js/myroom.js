@@ -1064,17 +1064,25 @@
      · 판매 버튼은 누르는 순간 저장값을 다시 읽어 초과 판매와 연타를 막는다
      ========================================================= */
   function sellApi(){ return (window.ClawGarden && window.ClawGarden.sell) ? window.ClawGarden : null; }
+  function sellPctText(p){ return String(Math.round(Number(p) * 100) / 100); }
+  function sellGainOf(price, qty, pct){
+    var api = sellApi();
+    if(api && api.sellGain) return api.sellGain(price, qty, pct);
+    var p = Math.max(0, Math.min(30, Number(pct) || 0));
+    return Math.floor(Number(price) * Number(qty) * (1 + p / 100) + 1e-9);
+  }
   function sellCardHTML(it){
     var have = Math.max(0, Number(it.have) || 0), price = Math.max(0, Number(it.price) || 0);
+    var pct = Math.max(0, Math.min(30, Number(it.bonusPct) || 0));
     var empty = have < 1, init = empty ? 0 : 1, key = esc(it.key);
     var off = empty ? ' disabled' : '';
     return '<article class="shop-sell-card' + (empty ? ' is-empty' : '') + '" data-sell-mat="' + key +
-        '" data-price="' + price + '" data-have="' + have + '">' +
+        '" data-price="' + price + '" data-have="' + have + '" data-bonus="' + pct + '">' +
       '<span class="shop-sell-art"><em aria-hidden="true">' + (it.icon || '') + '</em>' +
         (it.img ? '<img src="' + esc(it.img) + '" alt="" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">' : '') + '</span>' +
       '<div class="shop-sell-txt"><b>' + esc(it.name) + '</b>' +
         '<em class="shop-sell-have">보유 ' + fmt(have) + '개</em>' +
-        '<small>개당 ' + fmt(price) + '🪙</small></div>' +
+        '<small>개당 ' + fmt(price) + '🪙' + (pct > 0 ? '<em class="shop-sell-bonus">💍 +' + sellPctText(pct) + '%</em>' : '') + '</small></div>' +
       '<div class="shop-sell-buy">' +
         '<div class="shop-qty" role="group" aria-label="판매 수량">' +
           '<button type="button" class="shop-qty-btn" data-mr="sell-step" data-v="' + key + '" data-step="-1" aria-label="수량 줄이기"' + (empty || init <= 1 ? ' disabled' : '') + '>−</button>' +
@@ -1083,7 +1091,7 @@
           '<button type="button" class="shop-qty-max" data-mr="sell-max" data-v="' + key + '"' + (empty || init >= have ? ' disabled' : '') + '>최대</button>' +
         '</div>' +
         '<button type="button" class="shop-sell-go" data-mr="sell-mat" data-v="' + key + '"' + off + '>' +
-          '<b>판매</b><i class="shop-sell-gain">(+' + fmt(empty ? 0 : price) + '🪙)</i></button>' +
+          '<b>판매</b><i class="shop-sell-gain">(+' + fmt(empty ? 0 : sellGainOf(price, init, pct)) + '🪙)</i></button>' +
       '</div></article>';
   }
   function sellQtyOf(card){
@@ -1100,9 +1108,10 @@
     if(!card) return 0;
     var price = Number(card.getAttribute('data-price')) || 0;
     var have = Number(card.getAttribute('data-have')) || 0;
+    var bonus = Math.max(0, Math.min(30, Number(card.getAttribute('data-bonus')) || 0));
     var n = sellQtyOf(card);
     var gain = card.querySelector('.shop-sell-gain');
-    if(gain) gain.textContent = '(+' + fmt(n * price) + '🪙)';
+    if(gain) gain.textContent = '(+' + fmt(sellGainOf(price, n, bonus)) + '🪙)';
     var go = card.querySelector('.shop-sell-go');
     if(go) go.disabled = have < 1 || n < 1 || n > have;
     var minus = card.querySelector('[data-mr="sell-step"][data-step="-1"]');

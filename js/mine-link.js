@@ -455,6 +455,33 @@
     return out;
   }
 
+  /* ---------- 황수정 귀걸이(t=2) 재료 판매 보너스 (2026-12-24) ----------
+     · 진열대에 놓인 인형이 찬 황수정 귀걸이(t=2 · fx 03)만 따로 합산한다 · 생활 장신구라 감쇠 없음
+     · 가구 03 · 핫초코 03 같은 다른 03 출처는 절대 섞지 않는다(섞으면 정가 역전)
+     · 상한 30% — Math.min(30, raw) · 실제 지급·버림은 garden.js matSellGain() */
+  var CITRINE_CAP = 30;
+  function citrineRawPct(){
+    var ids = shelf(), m = mine(), seen = {}, raw = 0;
+    if(!m) return 0;
+    (m.items || []).forEach(function(it, idx){
+      if(!it || (it.t | 0) !== 2) return;
+      var key = it.uid == null ? 'i' + idx : it.uid;
+      if(seen[key]) return;
+      var def = D().ACC[it.t];
+      if(!def || def.kind !== 'life') return;
+      if(!it.owner || ids.indexOf(it.owner) < 0) return;
+      seen[key] = true;
+      var lv = Math.max(0, Math.min(5, it.lv | 0));
+      raw += Number(def.scales[lv]) || 0;
+    });
+    return Math.round(raw * 100) / 100;
+  }
+  function citrinePct(){
+    var raw = citrineRawPct();
+    if(!(raw > 0)) return 0;
+    return Math.min(CITRINE_CAP, raw);
+  }
+
   root.MineLink = {
     valid: function(){ return !!(game() && storage()); },
     read: read, write: write, apply: apply,
@@ -472,7 +499,10 @@
   root.MineAccessories = {
     activeDolls: function(){ return shelf(); },
     totals: lifeTotals,
-    merge: merge
+    merge: merge,
+    citrinePct: citrinePct,
+    citrineRawPct: citrineRawPct,
+    CITRINE_CAP: CITRINE_CAP
   };
   root.DollAwaken = {
     state: awakening,
