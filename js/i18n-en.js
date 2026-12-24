@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 3467, "filled": 3467
+    "total": 3471, "filled": 3471
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      188개 ---------- */
@@ -4257,10 +4257,14 @@ window.I18N_EN = {
     "깊이 0": "Depth 0",
     "(소수 버림)": "(rounded down)"
   },
-  /* ---------- 🍽️ 접시 분류 스와이프 — 마을 식당 알바 (js/dish.js · index.html · DishSwipe1) ---------- */
+  /* ---------- 🍽️ 접시 정리 — 마을 식당 알바 (js/dish.js · index.html · DishTidy2) ---------- */
   "dishSwipe": {
-    "접시 분류 스와이프": "Dish Sorting Swipe",
-    "45초 동안 접시를 방향에 맞게 보내요": "Sort the plates by direction for 45 seconds",
+    "접시 정리": "Dish Sorting",
+    "45초 동안 접시를 알맞은 곳에 정리해요": "Sort the plates into the right spot for 45 seconds",
+    "↑ VIP": "↑ VIP",
+    "← 설거지통": "← Wash basin",
+    "→ 건조대": "→ Drying rack",
+    "↓ 쓰레기통": "↓ Trash bin",
     "정답 +1": "Correct +1",
     "황금 +5": "Golden +5",
     "콤보 보너스": "Combo bonus",
@@ -4278,7 +4282,7 @@ window.I18N_EN = {
     "금 간 접시": "Cracked plate",
     "콤보": "Combo",
     "접시를 방향으로 밀어 보내세요": "Swipe the plate in the right direction",
-    "45초 동안 접시가 한 장씩 나와요. 목숨은 하트 3개 ♥♥♥<br>접시를 알맞은 통으로 보내면 코인을 받아요!": "Plates come out one at a time for 45 seconds. You have 3 hearts ♥♥♥<br>Send each plate to the right spot to earn coins!",
+    "45초 동안 접시가 한 장씩 나와요. 목숨은 하트 3개 ♥♥♥<br>접시를 알맞은 곳으로 보내면 코인을 받아요!": "Plates come out one at a time for 45 seconds. You have 3 hearts ♥♥♥<br>Send each plate to the right spot to earn coins!",
     "더러운 접시 → 설거지통": "Dirty plate → Wash basin",
     "깨끗한 접시 → 건조대": "Clean plate → Drying rack",
     "금 간 접시 → 쓰레기통": "Cracked plate → Trash bin",
@@ -4296,7 +4300,7 @@ window.I18N_EN = {
     "하트를 다 썼어요": "Out of hearts",
     "콤보 {0}! 보너스 +{0} 코인": "Combo {0}! Bonus +{0} coins",
     "콤보 {0} · +{0}": "Combo {0} · +{0}",
-    "접시 분류 알바비 +{0} 코인!": "Dish sorting shift · +{0} coins!",
+    "접시 정리 알바비 +{0} 코인!": "Dish sorting shift · +{0} coins!",
     "목숨 {0}": "Lives {0}"
   },
 };

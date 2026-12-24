@@ -1,11 +1,13 @@
 /* =========================================================
-   dish.js — 🍽️ 마을 식당 알바 '접시 분류 스와이프'
+   dish.js — 🍽️ 마을 식당 알바 '접시 정리'
    · 45초 · 목숨 3개(♥♥♥) 동안 접시가 한 장씩 나온다.
-   · 접시를 방향에 맞게 보내면 정답 —
-        더러운 접시 → ← 설거지통   (물방울 퐁당)
-        깨끗한 접시 → → 건조대     (반짝 별)
-        금 간 접시  → ↓ 쓰레기통   (조용한 와장창)
-        황금 접시   → ↑ VIP 찬장   (금빛 반짝 · +5코인)
+   · 단일 수채화 주방 씬(kitchen_scene.webp 756×1344) 위에
+     타원 린넨 매트(50%, 49.5%)·투명 히트존 4곳이 씬 비율 그대로 겹친다.
+   · 접시를 방향에 맞게 보내면 입구 안으로 '쏘옥' 들어가며 정답 —
+        더러운 접시 → ← 설거지통   (싱크대 거품 물 표면 0.135, 0.515 — 물방울 퐁당)
+        깨끗한 접시 → → 건조대     (나무 건조대 칸 0.86, 0.47 — 반짝 별)
+        금 간 접시  → ↓ 쓰레기통   (열린 어두운 입구 0.50, 0.805 — 조용한 와장창)
+        황금 접시   → ↑ VIP 찬장   (붉은 벨벳 쿠션 0.50, 0.228 — 금빛 반짝 · +5코인)
    · 접시 1장 = 1코인(황금 5코인), 콤보 5/10/20 연속 정답 = +1/+1/+3코인(실수 시 초기화).
      기본 접시 보상은 판당 150코인 상한, 콤보 보너스는 상한 밖 · 가구 효과(01·02) 배수 제외.
    · 경제·XP 규칙은 감자·샌드위치 알바와 같다 — 정답 때마다 코인이 바로 들어오고 저장하며,
@@ -21,7 +23,7 @@
   /* ---------- 설정 ---------- */
   var CFG = {
     id: 'dish_swipe',
-    name: '접시 분류 스와이프',
+    name: '접시 정리',
     timeLimit: 45,          /* 제한 시간(초) — 감자 알바와 같은 45초 */
     lives: 3,               /* 목숨 ♥♥♥ */
     normalCoin: 1,          /* 일반 접시 정답 */
@@ -51,6 +53,16 @@
     golden: ART + 'plate_golden.png'
   };
   var TYPE_LABEL = { clean: '깨끗한 접시', dirty: '더러운 접시', cracked: '금 간 접시', golden: '황금 접시' };
+  /* 씬 이미지(kitchen_scene.webp 756×1344) 위 입구 좌표 — 0~1 비율.
+     CSS 히트존의 --mx/--my 와 같은 물체를 가리킨다. */
+  var MOUTH = {
+    up:    { x: 0.500, y: 0.228 },   /* VIP 붉은 벨벳 쿠션 가운데 */
+    left:  { x: 0.135, y: 0.515 },   /* 싱크대 거품 물 표면 */
+    right: { x: 0.860, y: 0.470 },   /* 나무 건조대 칸 안쪽 */
+    down:  { x: 0.500, y: 0.805 }    /* 쓰레기통 뚜껑 열린 어두운 입구 */
+  };
+  var SCENE_AR = 756 / 1344;          /* kitchen_scene.webp 가로:세로 (9:16) */
+  var SAFE_TOP = 0.185, SAFE_BOTTOM = 0.955;  /* 쿠션 위 ~ 쓰레기통 바닥 — 항상 보여야 하는 세로 범위 */
 
   function $(id){ return document.getElementById(id); }
   function game(){ return window.ClawTown && window.ClawTown.game; }
@@ -253,6 +265,40 @@
     return out;
   }
 
+  /* ---------- 씬 박스 맞춤 ----------
+     가로는 절대 자르지 않는다(싱크대 왼끝 · 건조대 오른끝 100% 유지).
+     세로가 모자라면 위쪽 빈 벽(햇살 드는 벽)부터 자르고, 아래쪽 바닥은 최소만 자른다.
+     HUD(34px + 여백)는 씬 위쪽 빈 벽에 떠 있고, 쿠션 top 이 HUD 아래로 들어오게 한다. */
+  function layoutScene(){
+    var stage = $('dsStage');
+    var scene = $('dsScene');
+    if(!stage || !scene) return null;
+    var W = stage.clientWidth, H = stage.clientHeight;
+    if(!(W > 0) || !(H > 0)) return null;
+    var hud = document.querySelector('.ds-hud');
+    var hudH = hud ? hud.offsetHeight : 34;
+    var topSafe = 8 + hudH + 4;               /* HUD 아래 안전선(px) */
+    var maxH = (H - topSafe) / (SAFE_BOTTOM - SAFE_TOP);
+    var w = W, h = w / SCENE_AR;
+    if(h > maxH){ h = maxH; w = h * SCENE_AR; }   /* 세로에 맞춰 조금 축소(가로 비율 유지) */
+    var top = (H - h) / 2;
+    var minTop = topSafe - SAFE_TOP * h;      /* 쿠션 top 을 HUD 아래로 */
+    var maxTop = H - SAFE_BOTTOM * h;         /* 쓰레기통 바닥을 무대 안으로 */
+    if(minTop <= maxTop){
+      if(top < minTop) top = minTop;
+      if(top > maxTop) top = maxTop;
+    } else if(top > maxTop) top = maxTop;
+    var left = (W - w) / 2;
+    scene.style.width = Math.round(w) + 'px';
+    scene.style.height = Math.round(h) + 'px';
+    scene.style.left = Math.round(left) + 'px';
+    scene.style.top = Math.round(top) + 'px';
+    scene.style.setProperty('--sw', Math.round(w) + 'px');
+    scene.style.setProperty('--sh', Math.round(h) + 'px');
+    scene.style.setProperty('--u', (w / 390).toFixed(3) + 'px');
+    return { w: w, h: h, left: left, top: top, W: W, H: H };
+  }
+
   /* =========================================================
      HUD · 준비/결과 화면
      ========================================================= */
@@ -322,7 +368,7 @@
       plate.style.filter = '';
     }
     if(wrap){
-      wrap.classList.remove('wrong', 'pop', 'fly', 'goldspawn');
+      wrap.classList.remove('wrong', 'pop', 'fly', 'goldspawn', 'sink');
       wrap.style.transform = '';
       wrap.style.transition = '';
       wrap.style.opacity = '';
@@ -337,6 +383,7 @@
   }
 
   function enter(){
+    layoutScene();
     G.phase = 'ready';
     resetRun();
     G.current = null;
@@ -467,7 +514,7 @@
       wrap.style.transition = 'none';
       wrap.style.transform = '';
       wrap.setAttribute('data-type', type);
-      wrap.classList.remove('wrong', 'fly', 'pop', 'goldspawn');
+      wrap.classList.remove('wrong', 'fly', 'pop', 'goldspawn', 'sink');
       void wrap.offsetWidth;
       wrap.classList.add('pop');
       if(type === 'golden'){
@@ -504,16 +551,22 @@
     sfxFor(dir);
     var dur = flyDuration(now() - G.startedAt);
     flyPlate(dir, dur, function(){ spawnNext(); });
-    burst(dir);
-    punchBin(dir);
-    var gained = (type === 'golden') ? r.pay : r.pay;
-    floatText(dir, '+' + gained, type === 'golden' ? 'gold' : 'coin');
-    if(r.bonus > 0){
-      floatText(dir, '콤보 ' + G.combo + ' · +' + r.bonus, 'combo');
-      setNote('콤보 ' + G.combo + '! 보너스 +' + r.bonus + ' 코인');
-    } else {
-      setNote(type === 'golden' ? '황금 접시! +' + gained + ' 코인' : '정답!');
-    }
+    /* 물방울·조각·별·금빛은 접시가 입구에 닿는 순간 입구에서 터진다 */
+    var seq = G.seq;
+    var hitAt = Math.max(0, Math.round(dur * 0.82));
+    setTimeout(function(){
+      if(seq !== G.seq || G.phase !== 'playing') return;
+      burst(dir);
+      punchBin(dir);
+      var gained = r.pay;
+      floatText(dir, '+' + gained, type === 'golden' ? 'gold' : 'coin');
+      if(r.bonus > 0){
+        floatText(dir, '콤보 ' + G.combo + ' · +' + r.bonus, 'combo');
+        setNote('콤보 ' + G.combo + '! 보너스 +' + r.bonus + ' 코인');
+      } else {
+        setNote(type === 'golden' ? '황금 접시! +' + gained + ' 코인' : '정답!');
+      }
+    }, hitAt);
   }
 
   function wrongFx(type){
@@ -529,7 +582,9 @@
       void wrap.offsetWidth;
       wrap.classList.add('wrong');
     }
-    setNote(G.lives > 0 ? '앗, 방향이 달라요!' : '하트를 다 썼어요');
+    var msg = G.lives > 0 ? '앗, 방향이 달라요!' : '하트를 다 썼어요';
+    setNote(msg);
+    floatCenter(msg, 'bad');
     var seq = G.seq;
     setTimeout(function(){
       if(seq !== G.seq || G.phase !== 'playing') return;
@@ -546,65 +601,74 @@
     else if(dir === 'up') sfx('dishVip');
   }
 
-  /* 방향별 궤적 키프레임 — 접시는 통으로 아치를 그리거나 툭 떨어지며 작아진다 */
+  /* 방향별 '쏘옥' 궤적 — dx,dy 는 접시 중심에서 각 통의 '입구'까지의 거리(px).
+     모든 방향: 끝 12~30% 구간에서 작아지며 빠르게 사라져 입구 안으로 쏙 들어간다. */
   function flightFrames(dir, dx, dy){
     function K(tx, ty, sc, rot){
       return 'translate(-50%,-50%) translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + sc + ') rotate(' + rot.toFixed(1) + 'deg)';
     }
-    var rot = dir === 'left' ? -28 : (dir === 'right' ? 28 : (dir === 'down' ? 8 : -8));
+    var rot = dir === 'left' ? -34 : (dir === 'right' ? 34 : (dir === 'down' ? 10 : -8));
     if(reducedMotion()){
       return [
         { transform: K(0, 0, 1, 0), opacity: 1, offset: 0 },
-        { transform: K(dx, dy, .16, rot), opacity: .2, offset: 1, easing: 'ease-in' }
+        { transform: K(dx, dy, .18, rot), opacity: 0, offset: 1, easing: 'ease-in' }
       ];
     }
-    if(dir === 'left'){                    /* 설거지통 — 포물선 위 아치 → 퐁당 */
-      var apexY = Math.min(dy * 0.5, 0) - Math.min(78, 34 + Math.abs(dx) * 0.5);
+    if(dir === 'left'){                    /* 설거지통 — 싱크대 위 높은 아치 → 거품 물 표면으로 쏘옥 */
+      var apexY = Math.min(dy * 0.4, 0) - Math.min(92, 36 + Math.abs(dx) * 0.40);
       return [
-        { transform: K(0, 0, 1, 0), opacity: 1, offset: 0, easing: 'cubic-bezier(.22,.68,.36,1)' },
-        { transform: K(dx * 0.52, apexY, .64, rot * 0.55), opacity: 1, offset: 0.52, easing: 'cubic-bezier(.55,0,.82,.6)' },
-        { transform: K(dx, dy, .16, rot), opacity: .25, offset: 1 }
+        { transform: K(0, 0, 1, 0), opacity: 1, offset: 0, easing: 'cubic-bezier(.2,.65,.35,1)' },
+        { transform: K(dx * 0.54, apexY, .70, rot * 0.45), opacity: 1, offset: 0.42, easing: 'cubic-bezier(.5,.05,.78,.55)' },
+        { transform: K(dx * 0.86, dy - 24, .52, rot * 0.8), opacity: 1, offset: 0.72, easing: 'cubic-bezier(.45,0,.75,.6)' },
+        { transform: K(dx * 0.97, dy - 6, .34, rot * 0.94), opacity: .9, offset: 0.88, easing: 'cubic-bezier(.5,0,.8,.7)' },
+        { transform: K(dx, dy + 10, .12, rot), opacity: 0, offset: 1 }
       ];
     }
-    if(dir === 'right'){                   /* 건조대 — 가벼운 깡충 아치 */
-      var hopY = Math.min(dy * 0.5, 0) - Math.min(42, 20 + Math.abs(dx) * 0.24);
+    if(dir === 'right'){                   /* 건조대 — 가벼운 깡충 호프 → 옆으로 세워져 칸 사이로 쏘옥 */
+      var hopY = Math.min(dy * 0.4, 0) - Math.min(46, 18 + Math.abs(dx) * 0.28);
       return [
         { transform: K(0, 0, 1, 0), opacity: 1, offset: 0, easing: 'cubic-bezier(.2,.7,.4,1)' },
-        { transform: K(dx * 0.5, hopY, .68, rot * 0.5), opacity: 1, offset: 0.5, easing: 'cubic-bezier(.5,0,.8,.55)' },
-        { transform: K(dx, dy, .16, rot), opacity: .25, offset: 1 }
+        { transform: K(dx * 0.50, hopY, .74, rot * 0.5), opacity: 1, offset: 0.40, easing: 'cubic-bezier(.4,.05,.75,.55)' },
+        { transform: K(dx * 0.84, dy - 14, .56, rot * 1.1), opacity: 1, offset: 0.70, easing: 'cubic-bezier(.4,0,.75,.6)' },
+        { transform: K(dx * 0.96, dy - 2, .42, rot * 1.5), opacity: .92, offset: 0.88, easing: 'cubic-bezier(.5,0,.8,.7)' },
+        { transform: K(dx, dy + 6, .16, rot * 1.7), opacity: 0, offset: 1 }
       ];
     }
-    if(dir === 'down'){                    /* 쓰레기통 — 살짝 들어 올렸다 중력 낙하 */
+    if(dir === 'down'){                    /* 쓰레기통 — 살짝 들렸다가 어두운 입구로 수직 낙하 */
       return [
         { transform: K(0, 0, 1, 0), opacity: 1, offset: 0, easing: 'cubic-bezier(.2,.8,.4,1)' },
-        { transform: K(dx * 0.08, -15, .93, rot * 0.2), opacity: 1, offset: 0.24, easing: 'cubic-bezier(.55,0,.85,.5)' },
-        { transform: K(dx, dy, .16, rot), opacity: .25, offset: 1 }
+        { transform: K(dx * 0.05, -20, .94, rot * 0.2), opacity: 1, offset: 0.20, easing: 'cubic-bezier(.5,0,.85,.5)' },
+        { transform: K(dx * 0.55, dy * 0.72, .70, rot * 0.6), opacity: 1, offset: 0.66, easing: 'cubic-bezier(.45,0,.8,.55)' },
+        { transform: K(dx * 0.92, dy - 12, .50, rot * 0.9), opacity: 1, offset: 0.86, easing: 'cubic-bezier(.5,0,.8,.6)' },
+        { transform: K(dx, dy + 16, .14, rot * 1.2), opacity: 0, offset: 1 }
       ];
     }
-    /* VIP 찬장 — 살짝 움츠렸다가 위로 폴짝 */
+    /* VIP 찬장 — 살짝 움츠렸다가 붉은 벨벳 쿠션 위로 둥실 */
     return [
       { transform: K(0, 0, 1, 0), opacity: 1, offset: 0, easing: 'cubic-bezier(.3,.1,.4,1)' },
-      { transform: K(dx * 0.06, 4, .9, 0), opacity: 1, offset: 0.17, easing: 'cubic-bezier(.2,.9,.4,1)' },
-      { transform: K(dx * 0.44, dy * 0.5, .68, rot * 0.5), opacity: 1, offset: 0.56, easing: 'cubic-bezier(.4,0,.7,.6)' },
-      { transform: K(dx, dy, .16, rot), opacity: .25, offset: 1 }
+      { transform: K(dx * 0.05, 6, .90, 0), opacity: 1, offset: 0.14, easing: 'cubic-bezier(.2,.9,.4,1)' },
+      { transform: K(dx * 0.42, dy * 0.62, .74, rot * 0.6), opacity: 1, offset: 0.54, easing: 'cubic-bezier(.3,0,.6,.6)' },
+      { transform: K(dx * 0.94, dy - 4, .54, 0), opacity: 1, offset: 0.80, easing: 'cubic-bezier(.2,1.3,.4,1)' },
+      { transform: K(dx, dy + 1, .48, 0), opacity: 1, offset: 0.92, easing: 'cubic-bezier(.4,0,.7,.6)' },
+      { transform: K(dx, dy - 2, .40, 0), opacity: 0, offset: 1 }
     ];
   }
 
-  /* 접시가 해당 통으로 날아간다(Web Animations — transform/opacity 만) — 다 들어가면 다음 접시가 바로 나온다 */
+  /* 접시가 해당 통의 '입구'로 날아간다(Web Animations — transform/opacity 만).
+     목표점 = 씬 박스의 MOUTH 비율 좌표. 다 들어가면 다음 접시가 바로 나온다. */
   function flyPlate(dir, dur, done){
     var plate = $('dsPlate');
-    var stage = $('dsStage');
-    var bin = stage ? stage.querySelector('.ds-bin[data-dir="' + dir + '"]') : null;
-    var art = bin ? (bin.querySelector('.ds-bin-art') || bin) : null;
+    var scene = $('dsScene');
     var seq = G.seq;
-    if(!plate || !stage || !bin){
+    if(!plate || !scene){
       setTimeout(function(){ if(seq === G.seq && G.phase === 'playing') done(); }, dur);
       return;
     }
     var pr = plate.getBoundingClientRect();
-    var br = art.getBoundingClientRect();
-    var dx = (br.left + br.width / 2) - (pr.left + pr.width / 2);
-    var dy = (br.top + br.height / 2) - (pr.top + pr.height / 2);
+    var sr = scene.getBoundingClientRect();
+    var m = MOUTH[dir] || { x: .5, y: .5 };
+    var dx = (sr.left + sr.width * m.x) - (pr.left + pr.width / 2);
+    var dy = (sr.top + sr.height * m.y) - (pr.top + pr.height / 2);
     var wrap = $('dsPlateWrap');
     if(wrap) wrap.classList.add('fly');
     try { plate.getAnimations().forEach(function(a){ a.cancel(); }); } catch(e){}
@@ -616,7 +680,7 @@
       plate.style.transition = 'transform ' + dur + 'ms ease-in, opacity ' + dur + 'ms ease-in';
       void plate.offsetWidth;
       plate.style.transform = frames[frames.length - 1].transform;
-      plate.style.opacity = '0.2';
+      plate.style.opacity = '0';
     }
     setTimeout(function(){
       if(seq !== G.seq || G.phase !== 'playing') return;
@@ -637,19 +701,22 @@
     bin.__dsHitT = setTimeout(function(){ if(bin){ bin.classList.remove('hit'); bin.__dsHitT = null; } }, 540);
   }
 
-  /* ---------- 파티클 — 통 이미지 중심에서 터진다 ---------- */
+  /* ---------- 파티클 — 입구(물 표면 · 뚜껑 입구 · 건조대 칸 · 벨벳 쿠션)에서 터진다 ---------- */
+  function mouthPoint(dir){
+    var scene = $('dsScene'), fx = $('dsFx');
+    if(!scene || !fx) return null;
+    var sr = scene.getBoundingClientRect(), fr = fx.getBoundingClientRect();
+    var m = MOUTH[dir] || { x: .5, y: .5 };
+    return { x: sr.left + sr.width * m.x - fr.left, y: sr.top + sr.height * m.y - fr.top };
+  }
+
   var fxSeq = 0;
   function burst(dir){
     var fx = $('dsFx');
-    var stage = $('dsStage');
-    if(!fx || !stage) return;
-    var bin = stage.querySelector('.ds-bin[data-dir="' + dir + '"]');
-    var art = bin ? (bin.querySelector('.ds-bin-art') || bin) : null;
-    if(!art) return;
-    var fr = fx.getBoundingClientRect();
-    var br = art.getBoundingClientRect();
-    var cx = br.left + br.width / 2 - fr.left;
-    var cy = br.top + br.height / 2 - fr.top;
+    if(!fx) return;
+    var pt = mouthPoint(dir);
+    if(!pt) return;
+    var cx = pt.x, cy = pt.y;
     var conf = {
       left:  { n: 10, kind: 'drop',  cols: ['#8fd3ff', '#c4e9ff', '#ffffff', '#6fc3f5', '#a9e2ff'] },
       right: { n: 9,  kind: 'star',  cols: ['#ffd86b', '#ffb7d5', '#b9e6c4', '#c9b6ff', '#fff2a8'] },
@@ -671,44 +738,56 @@
     }
     for(var i = 0; i < conf.n; i++){
       var ang = (Math.PI * 2 * i / conf.n) + (Math.random() * 0.5 - 0.25);
-      var dist = (dir === 'down' ? 18 : 26) + Math.random() * 22;
-      var tx = Math.cos(ang) * dist + (dir === 'down' ? (Math.random() * 16 - 8) : 0);
-      var ty = Math.sin(ang) * dist + (dir === 'down' ? 6 : (dir === 'up' ? -8 : 0));
+      var dist = (dir === 'down' ? 20 : 26) + Math.random() * 24;
+      var tx = Math.cos(ang) * dist;
+      var ty = Math.sin(ang) * dist;
+      if(dir === 'left'){ ty = ty * 0.75 - 8; }                 /* 물방울은 위로 튀어 오른다 */
+      else if(dir === 'down'){ ty = -6 - Math.abs(Math.sin(ang)) * dist - Math.random() * 10; tx *= .9; }  /* 조각은 입구 위로 퍼프 */
+      else if(dir === 'up'){ ty = ty * 0.7 - 8; }
+      else if(dir === 'right'){ ty = ty * 0.8 - 8; }
       addP(conf.kind, tx, ty, 380 + Math.random() * 200, conf.cols[i % conf.cols.length]);
     }
-    /* 설거지통 — 퐁당 뒤 보글보글 올라오는 물방울 */
+    /* 설거지통 — 물 표면에서 퐁당 뒤 보글보글 올라오는 물방울 */
     if(dir === 'left'){
-      for(var b = 0; b < 4; b++){
-        addP('bubble', (Math.random() * 26 - 13), -(24 + Math.random() * 22), 560 + Math.random() * 200, null, 0);
+      for(var b = 0; b < 5; b++){
+        addP('bubble', (Math.random() * 30 - 15), -(16 + Math.random() * 24), 560 + Math.random() * 220, null, 0);
       }
     }
-    /* 쓰레기통 — 도자기 조각과 함께 작게 피어오르는 먼지 */
+    /* 쓰레기통 — 어두운 입구에서 도자기 조각과 함께 작게 피어오르는 먼지 */
     if(dir === 'down'){
-      for(var u = 0; u < 4; u++){
-        addP('dust', (Math.random() * 30 - 15), -(6 + Math.random() * 12), 420 + Math.random() * 180, (u % 2 ? '#cdbfa7' : '#e6dccb'), 0);
+      for(var u = 0; u < 5; u++){
+        addP('dust', (Math.random() * 36 - 18), -(8 + Math.random() * 16), 420 + Math.random() * 180, (u % 2 ? '#cdbfa7' : '#e6dccb'), 0);
       }
     }
     var my = ++fxSeq;
     if(fx) fx.__dsBurst = my;
-    setTimeout(function(){ if(fx && fx.__dsBurst === my) fx.innerHTML = ''; }, 820);
+    setTimeout(function(){ if(fx && fx.__dsBurst === my) fx.innerHTML = ''; }, 860);
   }
 
   function floatText(dir, text, cls){
     var fx = $('dsFx');
-    var stage = $('dsStage');
-    if(!fx || !stage) return;
-    var bin = stage.querySelector('.ds-bin[data-dir="' + dir + '"]');
-    var art = bin ? (bin.querySelector('.ds-bin-art') || bin) : null;
-    if(!art) return;
-    var fr = fx.getBoundingClientRect();
-    var br = art.getBoundingClientRect();
+    if(!fx) return;
+    var pt = mouthPoint(dir);
+    if(!pt) return;
     var s = document.createElement('span');
     s.className = 'ds-float' + (cls ? ' ' + cls : '');
     s.textContent = text;
-    s.style.left = (br.left + br.width / 2 - fr.left) + 'px';
-    s.style.top = (br.top + br.height / 2 - fr.top) + 'px';
+    s.style.left = pt.x + 'px';
+    s.style.top = (pt.y - 6) + 'px';
     fx.appendChild(s);
-    setTimeout(function(){ if(s && s.parentNode) s.parentNode.removeChild(s); }, 760);
+    setTimeout(function(){ if(s && s.parentNode) s.parentNode.removeChild(s); }, 820);
+  }
+  /* 오답 문구 — 매트 위 접시 바로 위에 살짝 떠오르는 빨간 안내 */
+  function floatCenter(text, cls){
+    var fx = $('dsFx');
+    if(!fx) return;
+    var s = document.createElement('span');
+    s.className = 'ds-float' + (cls ? ' ' + cls : '');
+    s.textContent = text;
+    s.style.left = '50%';
+    s.style.top = '44%';
+    fx.appendChild(s);
+    setTimeout(function(){ if(s && s.parentNode) s.parentNode.removeChild(s); }, 900);
   }
 
   /* =========================================================
@@ -755,7 +834,7 @@
       res.hidden = false;
     }
     settleXp(false, false, ratio);
-    toast('접시 분류 알바비 +' + total + ' 코인!' + (fx.extra > 0 ? ' · ' + (fx.mark || '✨') + ' 효과 +' + fx.extra : ''));
+    toast('접시 정리 알바비 +' + total + ' 코인!' + (fx.extra > 0 ? ' · ' + (fx.mark || '✨') + ' 효과 +' + fx.extra : ''));
     setNote('');
   }
 
@@ -885,6 +964,10 @@
       else if(act === 'exit') exit();
     });
     document.addEventListener('keydown', onKeyDown);
+    if(typeof window.addEventListener === 'function'){
+      window.addEventListener('resize', layoutScene);
+      window.addEventListener('orientationchange', function(){ setTimeout(layoutScene, 120); });
+    }
     document.addEventListener('claw:screen', function(e){
       if(!e.detail) return;
       if(e.detail.name === 'dish') enter();
@@ -895,8 +978,11 @@
   window.ClawDish = {
     cfg: CFG,
     art: PLATE,
+    mouth: MOUTH,
     dirOf: DIR_OF,
     binOf: BIN_OF,
+    layoutScene: layoutScene,
+    mouthPoint: mouthPoint,
     state: G,
     enter: enter,
     leave: leave,

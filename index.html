@@ -69,7 +69,7 @@
 <link rel="stylesheet" href="css/town-guide.css?v=20261220Replay1" />
 <link rel="stylesheet" href="css/game-shell.css?v=BagSync1">
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
-<link rel="stylesheet" href="css/dish.css?v=DishSwipe1">
+<link rel="stylesheet" href="css/dish.css?v=DishTidy2">
 <link rel="stylesheet" href="css/resident-tour.css?v=GuidedPlay2">
 <link rel="stylesheet" href="css/encounter.css?v=VoiceEnc1">
 <link rel="stylesheet" href="css/workshop.css?v=PresetOreEx1">
@@ -472,8 +472,8 @@
     </div>
   </section>
 
-  <!-- ================= 알바 · 접시 분류 스와이프 ================= -->
-  <section id="screen-dish" class="screen ds-screen" aria-label="접시 분류 스와이프">
+  <!-- ================= 알바 · 접시 정리 ================= -->
+  <section id="screen-dish" class="screen ds-screen" aria-label="접시 정리">
     <div class="ds-hud">
       <button class="ds-exit" type="button" data-ds="exit" aria-label="나가기">✕</button>
       <div class="ds-clock">
@@ -487,54 +487,51 @@
     </div>
 
     <div class="ds-stage" id="dsStage">
-      <div class="ds-bg" aria-hidden="true"></div>
-      <button class="ds-bin up" type="button" data-dir="up" data-bin="vip" aria-label="위 · VIP 찬장" disabled>
-        <span class="ds-bin-aura" aria-hidden="true"></span>
-        <img class="ds-bin-art" src="assets/minigame/dish/bin_vip.png" alt="" draggable="false">
-        <span class="ds-bin-txt"><b>VIP 찬장</b><small>황금 접시</small></span>
-        <span class="ds-bin-key" aria-hidden="true">↑</span>
-      </button>
-      <button class="ds-bin left" type="button" data-dir="left" data-bin="sink" aria-label="왼쪽 · 설거지통" disabled>
-        <span class="ds-bin-aura" aria-hidden="true"></span>
-        <img class="ds-bin-art" src="assets/minigame/dish/bin_sink.png" alt="" draggable="false">
-        <span class="ds-bin-txt"><b>설거지통</b><small>더러운 접시</small></span>
-        <span class="ds-bin-key" aria-hidden="true">←</span>
-      </button>
-      <div class="ds-center">
-        <div class="ds-plate-wrap" id="dsPlateWrap" data-type="clean">
-          <span class="ds-plate-aura" aria-hidden="true"></span>
-          <div class="ds-plate-pop" id="dsPlatePop">
-            <img class="ds-plate" id="dsPlate" src="assets/minigame/dish/plate_clean.png" alt="" draggable="false">
+      <div class="ds-scene" id="dsScene">
+        <button class="ds-bin up" type="button" data-dir="up" data-bin="vip" aria-label="위 · VIP 찬장" disabled>
+          <span class="ds-bin-aura" aria-hidden="true"></span>
+          <span class="ds-bin-mouth" aria-hidden="true"></span>
+          <span class="ds-bin-txt"><b>↑ VIP</b></span>
+        </button>
+        <button class="ds-bin left" type="button" data-dir="left" data-bin="sink" aria-label="왼쪽 · 설거지통" disabled>
+          <span class="ds-bin-aura" aria-hidden="true"></span>
+          <span class="ds-bin-mouth" aria-hidden="true"></span>
+          <span class="ds-bin-txt"><b>← 설거지통</b></span>
+        </button>
+        <div class="ds-plate-anchor" id="dsCenter">
+          <div class="ds-plate-wrap" id="dsPlateWrap" data-type="clean">
+            <span class="ds-plate-aura" aria-hidden="true"></span>
+            <div class="ds-plate-pop" id="dsPlatePop">
+              <img class="ds-plate" id="dsPlate" src="assets/minigame/dish/plate_clean.png" alt="" draggable="false">
+            </div>
           </div>
         </div>
+        <button class="ds-bin right" type="button" data-dir="right" data-bin="rack" aria-label="오른쪽 · 건조대" disabled>
+          <span class="ds-bin-aura" aria-hidden="true"></span>
+          <span class="ds-bin-mouth" aria-hidden="true"></span>
+          <span class="ds-bin-txt"><b>→ 건조대</b></span>
+        </button>
+        <button class="ds-bin down" type="button" data-dir="down" data-bin="trash" aria-label="아래 · 쓰레기통" disabled>
+          <span class="ds-bin-aura" aria-hidden="true"></span>
+          <span class="ds-bin-mouth" aria-hidden="true"></span>
+          <span class="ds-bin-txt"><b>↓ 쓰레기통</b></span>
+        </button>
+        <div class="ds-fx" id="dsFx" aria-hidden="true"></div>
       </div>
-      <button class="ds-bin right" type="button" data-dir="right" data-bin="rack" aria-label="오른쪽 · 건조대" disabled>
-        <span class="ds-bin-aura" aria-hidden="true"></span>
-        <img class="ds-bin-art" src="assets/minigame/dish/bin_rack.png" alt="" draggable="false">
-        <span class="ds-bin-txt"><b>건조대</b><small>깨끗한 접시</small></span>
-        <span class="ds-bin-key" aria-hidden="true">→</span>
-      </button>
-      <button class="ds-bin down" type="button" data-dir="down" data-bin="trash" aria-label="아래 · 쓰레기통" disabled>
-        <span class="ds-bin-aura" aria-hidden="true"></span>
-        <img class="ds-bin-art" src="assets/minigame/dish/bin_trash.png" alt="" draggable="false">
-        <span class="ds-bin-txt"><b>쓰레기통</b><small>금 간 접시</small></span>
-        <span class="ds-bin-key" aria-hidden="true">↓</span>
-      </button>
       <div class="ds-combo" id="dsCombo" hidden>콤보 <b id="dsComboNum">0</b></div>
-      <p class="ds-note" id="dsNote">접시를 방향으로 밀어 보내세요</p>
-      <div class="ds-fx" id="dsFx" aria-hidden="true"></div>
+      <p class="ds-sr" id="dsNote" aria-live="polite">접시를 방향으로 밀어 보내세요</p>
     </div>
 
     <div class="ds-overlay" id="dsReady">
       <div class="ds-card">
         <img class="ds-card-art" src="assets/minigame/dish/plate_golden.png" alt="" draggable="false">
-        <h3>접시 분류 스와이프</h3>
-        <p data-i18n-html="45초 동안 접시가 한 장씩 나와요. 목숨은 하트 3개 ♥♥♥<br>접시를 알맞은 통으로 보내면 코인을 받아요!">45초 동안 접시가 한 장씩 나와요. 목숨은 하트 3개 ♥♥♥<br>접시를 알맞은 통으로 보내면 코인을 받아요!</p>
+        <h3>접시 정리</h3>
+        <p data-i18n-html="45초 동안 접시가 한 장씩 나와요. 목숨은 하트 3개 ♥♥♥<br>접시를 알맞은 곳으로 보내면 코인을 받아요!">45초 동안 접시가 한 장씩 나와요. 목숨은 하트 3개 ♥♥♥<br>접시를 알맞은 곳으로 보내면 코인을 받아요!</p>
         <ul class="ds-rules">
-          <li><img src="assets/minigame/dish/plate_dirty.png" alt="" draggable="false"><b>←</b>더러운 접시 → 설거지통</li>
-          <li><img src="assets/minigame/dish/plate_clean.png" alt="" draggable="false"><b>→</b>깨끗한 접시 → 건조대</li>
-          <li><img src="assets/minigame/dish/plate_cracked.png" alt="" draggable="false"><b>↓</b>금 간 접시 → 쓰레기통</li>
-          <li><img src="assets/minigame/dish/plate_golden.png" alt="" draggable="false"><b>↑</b>황금 접시 → VIP 찬장</li>
+          <li><img src="assets/minigame/dish/plate_dirty.png" alt="" draggable="false"><span class="ds-rule-txt"><span class="ds-rule-name">더러운 접시</span><b class="ds-rule-dest">← 설거지통</b></span></li>
+          <li><img src="assets/minigame/dish/plate_clean.png" alt="" draggable="false"><span class="ds-rule-txt"><span class="ds-rule-name">깨끗한 접시</span><b class="ds-rule-dest">→ 건조대</b></span></li>
+          <li><img src="assets/minigame/dish/plate_cracked.png" alt="" draggable="false"><span class="ds-rule-txt"><span class="ds-rule-name">금 간 접시</span><b class="ds-rule-dest">↓ 쓰레기통</b></span></li>
+          <li><img src="assets/minigame/dish/plate_golden.png" alt="" draggable="false"><span class="ds-rule-txt"><span class="ds-rule-name">황금 접시</span><b class="ds-rule-dest">↑ VIP</b></span></li>
         </ul>
         <p class="ds-hint" data-i18n-html="정답 <b>+1 코인</b> (황금 <b>+5</b>) · 연속 정답 5/10/20 보너스 <b>+1/+1/+3</b><br>스와이프 · 통 버튼 · 방향키(←→↓↑)로 보내요">정답 <b>+1 코인</b> (황금 <b>+5</b>) · 연속 정답 5/10/20 보너스 <b>+1/+1/+3</b><br>스와이프 · 통 버튼 · 방향키(←→↓↑)로 보내요</p>
         <button class="ds-btn primary big" type="button" data-ds="start">알바 시작</button>
@@ -1012,7 +1009,7 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=DishSwipe1"></script>
+<script src="js/i18n-en.js?v=DishTidy2"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
 <script src="js/data.js?v=EasyDemote1"></script>
@@ -1037,7 +1034,7 @@
 <script src="js/voice-data.js?v=Sfx1"></script>
 <script src="js/workshop-data.js?v=PresetOreEx1"></script>
 <script src="js/workshop-core.js?v=PresetOreEx1"></script>
-<script src="js/game.js?v=DishSwipe1"></script>
+<script src="js/game.js?v=DishTidy2"></script>
 <script src="js/myroom-data.js?v=A3Antique2"></script>
 <script src="js/furniture-effects.js?v=A3Antique1"></script>
 <script src="js/partner-dialogues.js?v=MineScoreGuide1"></script>
@@ -1048,7 +1045,7 @@
 <script src="js/mine-data.js?v=MineScoreGuide1"></script>
 <script src="js/mine-link.js?v=PresetOreEx1"></script>
 <script src="js/sandwich.js?v=LevelMineScore1"></script>
-<script src="js/dish.js?v=DishSwipe1"></script>
+<script src="js/dish.js?v=DishTidy2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261212Dock1"></script>
 <script src="js/cloud.js?v=DishSwipe1"></script>

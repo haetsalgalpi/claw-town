@@ -1,4 +1,4 @@
-/* 🍽️ 접시 분류 스와이프 — 에셋 · 규칙 · i18n · 진입 카드 · SFX 검증 (DishSwipe1)
+/* 🍽️ 접시 정리 — 에셋 · 규칙 · i18n · 주방 씬 좌표 · 쏘옥 궤적 · SFX 검증 (DishTidy2)
    실행: node scripts/test-dish-swipe.cjs
    · js/dish.js 규칙(45초 · 목숨 3 · 방향 매핑 · 콤보 +1/+1/+3 · 150 상한 · XP 비율 · 스와이프/가장자리 가드)
    · assets/minigame/dish/*.png 8장(RGBA · 모서리 투명 · 안쪽 불투명 · 크기)
@@ -87,6 +87,21 @@ ASSETS.forEach(([name, size]) => {
 ok(decoded['plate_clean.png'].data[((128 * 256) + 128) * 4 + 3] === 255, 'plate_clean 중심 알파 255');
 /* 거품 있는 싱크대 중심 알파 255 */
 ok(decoded['bin_sink.png'].data[((80 * 160) + 80) * 4 + 3] === 255, 'bin_sink 중심 알파 255');
+/* 단일 수채화 주방 씬 — kitchen_scene.webp (756×1344, 9:16) */
+(function(){
+  const sp = path.join(ROOT, 'assets/minigame/dish/kitchen_scene.webp');
+  ok(fs.existsSync(sp), 'kitchen_scene.webp 존재');
+  const buf = fs.readFileSync(sp);
+  ok(buf.slice(0, 4).toString('ascii') === 'RIFF' && buf.slice(8, 12).toString('ascii') === 'WEBP', 'kitchen_scene.webp RIFF/WEBP');
+  ok(buf.length > 60000 && buf.length < 400000, 'kitchen_scene.webp 용량 적정 (' + buf.length + 'B)');
+  /* VP8X/VP8 헤더에서 가로·세로 확인 */
+  const fourcc = buf.slice(12, 16).toString('ascii');
+  let w = 0, h = 0;
+  if(fourcc === 'VP8X'){ w = 1 + buf.readUIntLE(24, 3); h = 1 + buf.readUIntLE(27, 3); }
+  else if(fourcc === 'VP8 '){ w = buf.readUInt16LE(26) & 0x3fff; h = buf.readUInt16LE(28) & 0x3fff; }
+  else if(fourcc === 'VP8L'){ const b = buf.readUInt32LE(21); w = (b & 0x3fff) + 1; h = ((b >> 14) & 0x3fff) + 1; }
+  ok(w === 756 && h === 1344, 'kitchen_scene.webp 756×1344 (' + w + '×' + h + ')');
+})();
 ok(fs.existsSync(path.join(ROOT, 'work/dish-swipe-art/processed_sheet.png')) ||
    fs.existsSync('/workspace/work/dish-swipe-art/processed_sheet.png'), '검증 시트 존재');
 
@@ -210,22 +225,34 @@ ok(D.xpRatio(12, 8) <= 1 && D.xpRatio(12, 8) >= 0 && D.xpRatio(-5, 3) === 0, '0~
 ok(D.aimDirection(0, 0) === null && D.aimDirection(10, 0) === null && D.aimDirection(0, -13) === null, '14px 미만 aim 없음');
 ok(D.aimDirection(16, 0) === 'right' && D.aimDirection(-20, 5) === 'left' && D.aimDirection(0, 18) === 'down' && D.aimDirection(3, -17) === 'up', 'aim 방향');
 (function(){
-  const L = D.flightFrames('left', -120, -10);
-  ok(L.length === 3 && L[0].offset === 0 && L[1].offset === 0.52 && L[2].offset === 1, '왼쪽 궤적 3키프레임');
-  const ym = /translate\(([-\d.]+)px,\s*([-\d.]+)px\) scale\(([\d.]+)\)/.exec(L[1].transform);
-  ok(ym && parseFloat(ym[2]) < -40, '왼쪽 — 포물선 위 아치 (중간 y<−40)');
-  ok(/scale\(0\.16\)/.test(L[2].transform) && L[2].opacity === 0.25, '끝 — 작아지며 통 속으로');
-  const R = D.flightFrames('right', 120, -10);
-  ok(R.length === 3 && /scale\(0\.68\)/.test(R[1].transform), '오른쪽 — 깡충 호프');
-  const Dn = D.flightFrames('down', 0, 250);
-  ok(Dn.length === 3 && Dn[1].offset === 0.24 && /-15\.0px/.test(Dn[1].transform), '아래 — 살짝 들렸다 낙하');
-  const U = D.flightFrames('up', 0, -220);
-  ok(U.length === 4 && U[1].offset === 0.17 && /scale\(0\.9\)/.test(U[1].transform) && U[2].offset === 0.56, '위 — 움츠렸다 폴짝');
+  /* 쏘옥 입구 좌표 — 씬(756×1344) 기준 비율 */
+  ok(D.mouth.up.x === 0.5 && Math.abs(D.mouth.up.y - 0.228) < 1e-9, 'VIP 입구 — 붉은 벨벳 쿠션 (0.50, 0.228)');
+  ok(Math.abs(D.mouth.left.x - 0.135) < 1e-9 && Math.abs(D.mouth.left.y - 0.515) < 1e-9, '설거지통 입구 — 싱크대 거품 물 표면 (0.135, 0.515)');
+  ok(Math.abs(D.mouth.right.x - 0.86) < 1e-9 && Math.abs(D.mouth.right.y - 0.47) < 1e-9, '건조대 입구 — 나무 칸 안쪽 (0.86, 0.47)');
+  ok(D.mouth.down.x === 0.5 && Math.abs(D.mouth.down.y - 0.805) < 1e-9, '쓰레기통 입구 — 열린 어두운 입구 (0.50, 0.805)');
+  ok(typeof D.layoutScene === 'function' && typeof D.mouthPoint === 'function', '씬 맞춤·입구 좌표 함수');
+
+  function tr(frame){
+    const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\) scale\(([\d.]+)\) rotate\(([-\d.]+)deg\)/.exec(frame.transform);
+    return m ? { x: parseFloat(m[1]), y: parseFloat(m[2]), s: parseFloat(m[3]), r: parseFloat(m[4]) } : null;
+  }
+  const L = D.flightFrames('left', -140, 11);
+  ok(L.length === 5 && L[0].offset === 0 && L[1].offset === 0.42 && L[2].offset === 0.72 && L[3].offset === 0.88 && L[4].offset === 1, '왼쪽 궤적 5키프레임 (아치→입구)');
+  ok(tr(L[1]).y < -50 && tr(L[1]).s === 0.7, '왼쪽 — 싱크대 위 높은 아치');
+  ok(tr(L[3]).s === 0.34 && L[3].opacity < 1 && tr(L[4]).s === 0.12 && L[4].opacity === 0, '왼쪽 — 물 표면에서 빠르게 작아지며 사라짐');
+  const R = D.flightFrames('right', 140, -17);
+  ok(R.length === 5 && R[1].offset === 0.40 && tr(R[1]).s === 0.74 && tr(R[4]).s === 0.16 && R[4].opacity === 0, '오른쪽 — 깡충 호프 후 칸 사이로 쏘옥');
+  ok(Math.abs(tr(R[3]).r) > 40, '오른쪽 — 옆으로 세워져 건조대 칸에 끼움');
+  const Dn = D.flightFrames('down', 0, 215);
+  ok(Dn.length === 5 && Dn[1].offset === 0.20 && /-20\.0px/.test(Dn[1].transform) && tr(Dn[4]).s === 0.14 && Dn[4].opacity === 0, '아래 — 살짝 들렸다 어두운 입구로 수직 낙하');
+  const U = D.flightFrames('up', 0, -184);
+  ok(U.length === 6 && U[1].offset === 0.14 && tr(U[1]).s === 0.9 && U[2].offset === 0.54 && U[3].offset === 0.80 && tr(U[3]).s === 0.54, '위 — 움츠렸다 벨벳 쿠션 위로 둥실');
+  ok(tr(U[5]).s === 0.4 && U[5].opacity === 0, '위 — 쿠션 안에서 사라지며 금빛 팝');
   ok(typeof L[0].easing === 'string' && typeof L[1].easing === 'string', '세그먼트별 이징');
   global.window.matchMedia = () => ({ matches: true });
   ok(D.reducedMotion() === true, 'reducedMotion 감지');
-  const lr = D.flightFrames('left', -120, -10);
-  ok(lr.length === 2 && /scale\(0\.16\)/.test(lr[1].transform), 'reduced-motion — 단순 이동');
+  const lr = D.flightFrames('left', -140, 11);
+  ok(lr.length === 2 && tr(lr[1]).s === 0.18 && lr[1].opacity === 0, 'reduced-motion — 단순 이동');
   delete global.window.matchMedia;
   ok(D.reducedMotion() === false, '기본 모션');
 })();
@@ -245,25 +272,31 @@ const css = read('css/dish.css');
 const dishSrc = read('js/dish.js');
 const audioSrc = read('js/audio.js');
 
-ok(gameSrc.includes("id:'dish', go:'dish', name:'접시 분류 스와이프'"), '알바 목록에 접시 분류 추가');
+ok(gameSrc.includes("id:'dish', go:'dish', name:'접시 정리'"), '알바 목록에 접시 정리로 이름 변경');
+ok(gameSrc.includes("desc:'45초 동안 접시를 알맞은 곳에 정리해요'"), '알바 카드 설명 갱신');
 ok((gameSrc.match(/id:'(potato|sandwich|dish)', go:'\1'/g) || []).length === 3, '주방 알바 3종');
 ok(gameSrc.includes("assets/minigame/dish/plate_golden.png"), '알바 카드 그림');
 ok(/dishDay: '', dishPlays: 0, dishBest: 0, dishShifts: 0/.test(gameSrc), 'S 기본값 dish 필드');
 ok(idx.includes('id="screen-dish"') && /class="screen ds-screen"/.test(idx), 'index.html #screen-dish');
-ok(idx.includes('href="css/dish.css?v=DishSwipe1"'), 'css/dish.css 캐시버스터');
-ok(idx.includes('src="js/dish.js?v=DishSwipe1"'), 'js/dish.js 캐시버스터');
+ok(idx.includes('href="css/dish.css?v=DishTidy2"'), 'css/dish.css 캐시버스터 DishTidy2');
+ok(idx.includes('src="js/dish.js?v=DishTidy2"'), 'js/dish.js 캐시버스터 DishTidy2');
+ok(idx.includes('접시 정리') && !idx.includes('접시 분류 스와이프'), 'index.html 제목 접시 정리 (옛 이름 제거)');
 ['up', 'left', 'right', 'down'].forEach(d => {
   ok(new RegExp('class="ds-bin ' + d + '"[^>]*data-dir="' + d + '"').test(idx), '통 버튼 ' + d);
 });
-['bin_vip.png', 'bin_sink.png', 'bin_rack.png', 'bin_trash.png', 'plate_clean.png', 'plate_dirty.png', 'plate_cracked.png', 'plate_golden.png'].forEach(f => {
+['plate_clean.png', 'plate_dirty.png', 'plate_cracked.png', 'plate_golden.png'].forEach(f => {
   ok(idx.includes('assets/minigame/dish/' + f), 'index.html 에셋 ' + f);
 });
+ok(!idx.includes('bin_vip.png') && !idx.includes('bin_sink.png') && !idx.includes('bin_rack.png') && !idx.includes('bin_trash.png'), '둥둥 뜨는 통 PNG 4종은 플레이 DOM 에서 제거');
+ok(idx.includes('ds-scene') && idx.includes('kitchen_scene') === false && css.includes('assets/minigame/dish/kitchen_scene.webp'), '단일 주방 씬은 CSS 배경으로');
 ok(idx.includes('id="dsReady"') && idx.includes('id="dsResult"') && idx.includes('id="dsCombo"'), '준비·결과·콤보 UI');
 ok(idx.includes('id="dsResCorrect"') && idx.includes('id="dsResCombo"') && idx.includes('id="dsResLives"') && idx.includes('id="dsResCoin"') && idx.includes('id="dsResBreak"'), '결과 내역');
 ok(idx.includes("data-ds=\"start\"") && idx.includes("data-ds=\"retry\"") && idx.includes("data-ds=\"exit\""), '시작·다시·나가기 버튼');
 ok(css.includes('#app>#screen-dish.active') && css.includes('touch-action:none') && css.includes('.ds-p-drop') && css.includes('.ds-p-star') && css.includes('.ds-p-shard') && css.includes('.ds-p-gold'), '무대 touch-action · 파티클 CSS');
 ok(/\.ds-stage\{[^}]*touch-action:none/.test(css), '무대 터치 스크롤 차단');
-ok(css.includes('background:url("../assets/renewal-v2/potato-kitchen.webp")'), '주방 배경 재사용');
+ok(css.includes('background:url("../assets/minigame/dish/kitchen_scene.webp")'), '단일 수채화 주방 씬 배경');
+ok(css.includes('clear:both') === false && css.includes('.ds-plate-anchor') && css.includes('.ds-plate-anchor{\n  position:absolute; left:50%; top:49.5%'), '매트 중심(50%, 49.5%) 접시 앵커');
+ok(css.includes('background:transparent') && /border:0; background:transparent/.test(css), '히트존 투명(네모 박스 없음)');
 ok(css.includes('.ds-bin.hit') && css.includes('.ds-plate-wrap.wrong') && css.includes('.ds-float'), '통 반동 · 오답 흔들림 · 숫자 연출 CSS');
 ['dsPop','dsIdleFloat','dsIdleWobble','dsIdleHover','dsAuraPulse','dsAuraPop','dsWrong','dsRedRing','dsComboPop','dsHeartPop',
  'dsBinJelly','dsBinBounce','dsBinRattle','dsBinVipLeap','dsBinGlow','dsBubble','dsDust'].forEach(k => ok(css.includes('@keyframes ' + k + '{'), 'CSS keyframes ' + k));
@@ -282,8 +315,12 @@ ok(dishSrc.includes("closest('.ds-bin')") && dishSrc.includes('data-dir'), '통 
 ok(dishSrc.includes('KEY_DIR') && dishSrc.includes("ArrowLeft: 'left'") && dishSrc.includes("w: 'up'"), '방향키 · WASD');
 ok(dishSrc.includes("stage.addEventListener('pointerdown'") && dishSrc.includes("pointermove") && dishSrc.includes("pointerup"), '마우스·터치 스와이프');
 ok(dishSrc.includes('function flyPlate') && dishSrc.includes('function flightFrames') && /plate\.animate\(frames/.test(dishSrc), 'WAAPI 궤적 비행 — 접시가 통 속으로 날아가며 작아짐(transform/opacity)');
-ok(/function flightFrames/.test(dishSrc) && /apexY/.test(dishSrc) && /hopY/.test(dishSrc) && /K\(dx \* 0\.08, -15/.test(dishSrc) && /K\(dx \* 0\.06, 4/.test(dishSrc), '방향별 궤적 — 왼쪽 포물선 아치 · 오른쪽 호프 · 아래 중력 낙하 · 위 움츠렸다 폴짝');
-ok(dishSrc.includes('function burst') && dishSrc.includes('function floatText'), '파티클 · 떠오르는 코인');
+ok(/function flightFrames/.test(dishSrc) && /apexY/.test(dishSrc) && /hopY/.test(dishSrc) && /K\(dx \* 0\.05, -20/.test(dishSrc) && /K\(dx \* 0\.05, 6/.test(dishSrc), '방향별 궤적 — 왼쪽 높은 아치 · 오른쪽 호프 · 아래 낙하 · 위 둥실');
+ok(/var MOUTH = \{/.test(dishSrc) && /function mouthPoint/.test(dishSrc) && /sr\.left \+ sr\.width \* m\.x/.test(dishSrc), '모든 비행·파티클 목표점이 씬 비율 입구 좌표(MOUTH)');
+ok(/function layoutScene/.test(dishSrc) && /SAFE_TOP = 0\.185, SAFE_BOTTOM = 0\.955/.test(dishSrc) && /scene\.style\.setProperty\('--u'/.test(dishSrc), '씬 박스 맞춤 — 가로 유지·위 벽만 크롭·HUD 아래 안전선');
+ok(/hitAt = Math\.max\(0, Math\.round\(dur \* 0\.82\)\)/.test(dishSrc), '물방울·조각·별·금빛은 입구 도착 순간(82%)에 터짐');
+ok(/function floatCenter/.test(dishSrc) && /floatCenter\(msg, 'bad'\)/.test(dishSrc), '오답은 매트 위 중앙 플로팅 안내');
+ok(dishSrc.includes('function burst') && dishSrc.includes('function floatText') && dishSrc.includes('function mouthPoint'), '파티클 · 떠오르는 코인');
 ok(dishSrc.includes("addP('bubble'") && dishSrc.includes("addP('dust'"), '설거지통 물방울 거품 · 쓰레기통 먼지 퍼프');
 ok(dishSrc.includes('function wrongFx'), '오답 연출');
 ok(dishSrc.includes('function setDragOffset') && /dx \* 0\.08/.test(dishSrc) && /Math\.max\(-38, Math\.min\(38/.test(dishSrc), '드래그 따라오기 — 오프셋 제한 + dx*0.08deg 기울기');
@@ -329,12 +366,12 @@ const flat = {};
 (function walk(o){ Object.keys(o || {}).forEach(k => { if(k === 'meta') return; const v = o[k]; if(typeof v === 'string') flat[k] = v; else if(v && typeof v === 'object') walk(v); }); })(EN);
 /* 화면에 나오는 새 문구 전부 영어로 */
 const NEED = [
-  '접시 분류 스와이프', '45초 동안 접시를 방향에 맞게 보내요', '정답 +1', '황금 +5', '콤보 보너스',
+  '접시 정리', '45초 동안 접시를 알맞은 곳에 정리해요', '↑ VIP', '← 설거지통', '→ 건조대', '↓ 쓰레기통', '정답 +1', '황금 +5', '콤보 보너스',
   'VIP 찬장', '황금 접시', '설거지통', '더러운 접시', '건조대', '깨끗한 접시', '쓰레기통', '금 간 접시',
   '접시를 방향으로 밀어 보내세요', '정답 접시', '최대 콤보', '남은 하트', '하트를 다 썼어요!',
   '접시 보상', '콤보 보너스', '정답!', '앗, 방향이 달라요!', '하트를 다 썼어요', '목숨 {0}',
   '더러운 접시 → 설거지통', '깨끗한 접시 → 건조대', '금 간 접시 → 쓰레기통', '황금 접시 → VIP 찬장',
-  '황금 {0}장', '정답 접시', '콤보 {0} · +{0}', '콤보 {0}! 보너스 +{0} 코인', '접시 분류 알바비 +{0} 코인!',
+  '황금 {0}장', '정답 접시', '콤보 {0} · +{0}', '콤보 {0}! 보너스 +{0} 코인', '접시 정리 알바비 +{0} 코인!',
   '황금 접시! +{0} 코인', '위 · VIP 찬장', '왼쪽 · 설거지통', '오른쪽 · 건조대', '아래 · 쓰레기통'
 ];
 NEED.forEach(k => {
@@ -345,6 +382,6 @@ NEED.forEach(k => {
 const htmlKeys = [];
 idx.replace(/data-i18n-html="([^"]+)"/g, (m, v) => { htmlKeys.push(v.replace(/&quot;/g, '"').replace(/&amp;/g, '&')); return m; });
 htmlKeys.filter(k => /접시|하트|스와이프|황금/.test(k)).forEach(k => ok(typeof flat[k] === 'string' && !/[가-힣]/.test(flat[k]), 'EN html 번역 ' + k.slice(0, 24)));
-ok(EN.meta.total === 3467 && EN.meta.filled === 3467, 'i18n meta 카운트 갱신 (3428+39)');
+ok(EN.meta.total === 3471 && EN.meta.filled === 3471, 'i18n meta 카운트 갱신 (3467+4)');
 
 console.log('🍽️ test-dish-swipe: ' + n + ' checks OK');

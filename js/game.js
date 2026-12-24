@@ -4290,8 +4290,8 @@
     { id:'sandwich', go:'sandwich', name:'샌드위치 만들기',
       desc:'60초 안에 주문서대로 5접시를 완성해요',
       tags:['접시 +2~8', '완주 40~60'], art:'sandwich' },
-    { id:'dish', go:'dish', name:'접시 분류 스와이프',
-      desc:'45초 동안 접시를 방향에 맞게 보내요',
+    { id:'dish', go:'dish', name:'접시 정리',
+      desc:'45초 동안 접시를 알맞은 곳에 정리해요',
       tags:['정답 +1', '황금 +5', '콤보 보너스'], art:'dish' }
   ];
   function albaArt(kind){
