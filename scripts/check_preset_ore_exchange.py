@@ -171,27 +171,41 @@ def open_fx(page):
 def open_workshop_trade(page):
     page.evaluate("ClawTown.game.showScreen('workshop')")
     page.wait_for_timeout(600)
-    for _ in range(5):
-        skip = page.query_selector('.rt-guest .rt-skip, #residentTour:not([hidden]) .rt-skip')
-        if not skip or not skip.is_visible():
-            break
+
+    def _accept(d):
         try:
-            skip.click(timeout=3000)
+            d.accept()
         except Exception:
-            break
-        page.wait_for_timeout(250)
-    if page.locator('.ws-panel').count() == 0:
-        page.locator('[data-ws=tab][data-id="0"]').click()
-        page.wait_for_timeout(450)
-    for _ in range(4):
-        skip = page.query_selector('.rt-skip')
-        if not skip or not skip.is_visible():
-            break
+            pass
+
+    page.on('dialog', _accept)
+    try:
+        for _ in range(8):
+            skip = page.query_selector('.rt-skip')
+            if not skip or not skip.is_visible():
+                break
+            try:
+                skip.click(timeout=3000)
+            except Exception:
+                break
+            page.wait_for_timeout(350)
+        if page.locator('.ws-panel').count() == 0 and page.locator('[data-ws=tab][data-id="0"]').count():
+            page.locator('[data-ws=tab][data-id="0"]').click()
+            page.wait_for_timeout(450)
+        for _ in range(4):
+            skip = page.query_selector('.rt-skip')
+            if not skip or not skip.is_visible():
+                break
+            try:
+                skip.click(timeout=3000)
+            except Exception:
+                break
+            page.wait_for_timeout(200)
+    finally:
         try:
-            skip.click(timeout=3000)
+            page.remove_listener('dialog', _accept)
         except Exception:
-            break
-        page.wait_for_timeout(200)
+            pass
     if page.locator('.ws-panel').count() == 0 and page.locator('[data-ws=tab][data-id="0"]').count():
         page.locator('[data-ws=tab][data-id="0"]').click()
         page.wait_for_timeout(450)
@@ -598,15 +612,16 @@ def main():
                 scenario_empty(page, shots=shots)
                 scenario_ore(page, shots=shots)
             else:
-                # 라이브 스모크 — 게스트 상태에서 프리셋 패널·공방 재료 교환 탭이 뜨는지만
+                # 라이브 스모크 — 게스트 상태에서 프리셋 패널·공방 재료 교환 탭(원석 교환 포함)이 뜨는지
                 open_fx(page)
                 ok(page.locator('.mp-panel').count() == 1, 'LIVE 프리셋 패널')
                 open_workshop_trade(page)
                 ok(page.locator('[data-ws=trade]').count() >= 10, 'LIVE 재료 교환 줄')
-                if page.locator('[data-ws=tab][data-id="0"]').count():
-                    page.locator('[data-ws=tab][data-id="0"]').click()
-                    page.wait_for_timeout(400)
                 ok(page.locator('[data-ws="ore-trade"]').count() == 2, 'LIVE 원석 교환 줄 2개')
+                ok('원석 교환' in page.locator('.ws-panel').inner_text(), 'LIVE 원석 교환 제목 KO')
+                page.evaluate("() => { if(window.I18n) I18n.setLang('en'); }")
+                page.wait_for_timeout(400)
+                ok('Ore Exchange' in page.locator('.ws-panel').inner_text(), 'LIVE 원석 교환 제목 EN')
             check_layout(page, 'w%d' % w)
             if not LIVE:
                 en_ore_ui(page, shots=shots)
