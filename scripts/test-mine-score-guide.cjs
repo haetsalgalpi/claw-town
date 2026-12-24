@@ -33,7 +33,7 @@ ok(idx.includes('<p class="mn-sum-calc" id="mnSumCalc" hidden></p>'), 'index.htm
 ok(idx.indexOf('id="mnSumCalc"') > idx.indexOf('id="mnSumScoreRow"') && idx.indexOf('id="mnSumCalc"') < idx.indexOf('id="mnSumAcc"'),
    '#mnSumCalc — 이번 판 점수(row) 아래 · 장신구 보너스(acc) 위');
 const BUSTERS = {
-  'css/mine.css': 'MineScoreGuide1', 'css/cloud.css': 'MineScoreGuide1', 'js/cloud.js': 'DishSwipe1',
+  'css/mine.css': 'MineScoreGuide1', 'css/cloud.css': 'MineScoreGuide1', 'js/cloud.js': 'StarlitIcon1',
   'js/i18n-en.js': 'DishTidy2', 'js/mine-data.js': 'MineScoreGuide1', 'js/mine.js': 'MineScoreGuide1',
   'js/partner-dialogues.js': 'MineScoreGuide1'
 };

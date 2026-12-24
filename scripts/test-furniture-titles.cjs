@@ -60,8 +60,8 @@ expect.forEach(t => {
   ok(colorType === 6, t.icon + ' RGBA(6) (' + colorType + ')');
   ok(buf.length > 20000 && buf.length < 400000, t.icon + ' 크기 적정 (' + buf.length + 'B)');
 });
-ok(/TITLE_ICON_VER = '20261224FurnTitles'/.test(srcCloud), 'TITLE_ICON_VER 갱신');
-const BUSTER = { 'cloud.js': 'DishSwipe1', 'i18n-en.js': 'DishTidy2', 'myroom-data.js': 'A3Antique2' };
+ok(/TITLE_ICON_VER = '20261224StarlitStar'/.test(srcCloud), 'TITLE_ICON_VER 갱신');
+const BUSTER = { 'cloud.js': 'StarlitIcon1', 'i18n-en.js': 'DishTidy2', 'myroom-data.js': 'A3Antique2' };
 Object.keys(BUSTER).forEach(f => {
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=' + BUSTER[f]).test(srcIndex), 'index.html 캐시버스터 ' + f);
 });

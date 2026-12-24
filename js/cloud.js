@@ -41,7 +41,7 @@
      rarity   : common | uncommon | rare | legendary */
   var TITLE_ICON_PATH = 'assets/titles/';
   /* 아이콘 파일을 갈아 끼울 때 브라우저 캐시가 옛 그림을 보여 주지 않도록 붙이는 버전 */
-  var TITLE_ICON_VER = '20261224FurnTitles';
+  var TITLE_ICON_VER = '20261224StarlitStar';
   var RARITY = {
     common:    { label:'일반', cls:'r-common' },
     uncommon:  { label:'고급', cls:'r-uncommon' },
