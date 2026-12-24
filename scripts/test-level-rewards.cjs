@@ -205,7 +205,7 @@ const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=BagSync1').test(idx), 'cache buster ' + f);
 });
 /* 2026-12-24 StarlitIcon1 에서 cloud.js 가 더 새 버스터로 갱신됨 (i18n-en.js: DishTidy2 · mine-link.js: PresetOreEx1) */
-ok(new RegExp('js/cloud\\.js\\?v=StarlitIcon1').test(idx), 'cache buster cloud.js (StarlitIcon1)');
+ok(new RegExp('js/cloud\\.js\\?v=MoonlightFix1').test(idx), 'cache buster cloud.js (MoonlightFix1)');
 ['i18n-en.js'].forEach(f => {
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=DishTidy2').test(idx), 'cache buster ' + f + ' (DishTidy2)');
 });
