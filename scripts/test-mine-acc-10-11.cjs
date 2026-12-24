@@ -43,7 +43,7 @@ for (let i = 0; i <= 9; i++) ok(fs.existsSync(path.join(ROOT, 'assets/mine/acc/a
 /* 기존 10종 정의는 그대로 */
 const OLD = [
   ['루비 반지', 'life', '알바 수익', 0], ['에메랄드 브로치', 'life', '정원 수확량', 1],
-  ['황수정 귀걸이', 'life', '판매가', 2], ['진주 목걸이', 'life', '알바 2배', 0],
+  ['황수정 귀걸이', 'life', '인형 판매가', 2], ['진주 목걸이', 'life', '알바 2배', 0],
   ['오팔 팔찌', 'life', '공방 교환 추가', 1], ['분홍수정 머리핀', 'life', '뽑기 1코인 환급', 2],
   ['사파이어 목걸이', 'mine', '시작 에너지', 0], ['자수정 팔찌', 'mine', '본인 충전 −', 1],
   ['다이아몬드 반지', 'mine', '원석 추가', 2], ['월장석 펜던트', 'mine', '버섯 회복', 0]
@@ -165,12 +165,11 @@ ok(idx.includes('id="mnSumAcc"'), 'index.html #mnSumAcc');
 ok(/id="mnAccSum"/.test(idx) === false, '불필요 id 없음');
 CACHE_BUSTER_CHECK: {
   /* 2026-12-24 FurnTitles1 에서 i18n-en.js 는 더 새 버스터로 갱신됨 (mine-link.js 는 PresetOreEx1) */
-  const files = ['css/mine.css', 'js/mine-data.js', 'js/mine.js'];
-  files.forEach(f => ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=MineScoreGuide1').test(idx), '캐시버스터 MineScoreGuide1 ' + f));
-  ok(new RegExp('js/i18n-en\\.js\\?v=DishTidy2').test(idx), '캐시버스터 DishTidy2 js/i18n-en.js');
+  /* 2026-12-24 CitrineLabel1 — 황수정 귀걸이 '인형 판매가' 표기 수정으로 5개 파일 갱신 (mine-link.js: PresetOreEx1 유지) */
+  const files = ['css/mine.css', 'js/mine-data.js', 'js/mine.js', 'js/workshop-mine.js', 'js/i18n-en.js'];
+  files.forEach(f => ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=CitrineLabel1').test(idx), '캐시버스터 CitrineLabel1 ' + f));
   ok(new RegExp('js/mine-link\\.js\\?v=PresetOreEx1').test(idx), '캐시버스터 PresetOreEx1 js/mine-link.js');
-  const still = ['js/mine-score.js', 'js/workshop-mine.js'];
-  still.forEach(f => ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=MineAcc12').test(idx), '캐시버스터 MineAcc12 ' + f));
+  ok(new RegExp('js/mine-score\\.js\\?v=MineAcc12').test(idx), '캐시버스터 MineAcc12 js/mine-score.js');
 }
 
 /* ── 6) workshop-mine.js · css/mine.css — 원화 슬롯 + 임시 이모지 fallback ── */
@@ -194,6 +193,13 @@ ok(EN.mineAcc12['광산 경험치'] === 'Mine XP' && EN.mineAcc12['광산 경험
 ok(EN.mineAcc12['광산 점수 +{0}%'] === 'Mine score +{0}%', 'EN 점수 라벨');
 ok(EN.mineAcc12['경험치 +{0}%'] === 'XP +{0}%' && EN.mineAcc12['점수 +{0}%'] === 'Score +{0}%' && EN.mineAcc12['장신구 보너스'] === 'Accessory bonus', 'EN 정산 보너스');
 ok(EN.pr44level['광산 점수'] === 'Mine score', '기존 광산 점수 EN 유지');
+/* 황수정 귀걸이 — '인형 판매가' 표기 (2026-12-24 CitrineLabel1) */
+ok(D.ACC[2].label === '인형 판매가' && D.ACC[2].scales.join(',') === '1,1.4,1.8,2.2,2.6,3', 'ACC[2] 라벨 인형 판매가 · 효과 수치 유지');
+ok(srcMine.includes("'인형판매'") && !srcMine.includes("'판매가', '2배'"), 'ACC_BADGE[2] 인형판매');
+ok(L.describe(2, 5) === '인형 판매가 +3%', '황수정 귀걸이 describe — 인형 판매가 +3%');
+const flatEN = Object.assign({}, ...Object.keys(EN).filter(k => k !== 'meta' && EN[k] && typeof EN[k] === 'object').map(k => EN[k]));
+ok(flatEN['인형 판매가'] === 'Plushie price' && flatEN['인형 판매가 +{0}%'] === 'Plushie sale price +{0}%' && flatEN['인형판매'] === 'Plushie', 'EN 인형 판매가 번역');
+ok(wm.includes('인형 교환에서만 적용돼요') && wm.includes('인형 교환에서만 적용 · 재료 판매는 해당 없음') && wm.includes("def.fx === '03'"), '공방 장신구 — 황수정 귀걸이 인형 교환 전용 안내');
 
 /* ── 8) 서버 마이그레이션 ── */
 const sql = read('supabase/migrations/2026-12-23_mine_acc_10_11.sql');

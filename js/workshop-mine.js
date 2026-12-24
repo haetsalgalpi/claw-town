@@ -45,6 +45,19 @@
 
   var U = { tab:'make', doll:'', q:'' };
 
+  /* 황수정 귀걸이(fx '03')는 인형 교환(판매) 전용 — 정원·광산 재료 판매에는 붙지 않는다는 안내 */
+  function dollSaleOnly(def){ return !!(def && def.fx === '03'); }
+  function craftHintHTML(def){
+    return dollSaleOnly(def)
+      ? '<p class="acc-hint">마이룸 진열대 인형에게 착용 시, 인형 교환에서만 적용돼요 · 정원·광산 재료 판매에는 적용되지 않아요</p>'
+      : '';
+  }
+  function rowHintHTML(def){
+    return dollSaleOnly(def)
+      ? '<small class="acc-hint">인형 교환에서만 적용 · 재료 판매는 해당 없음</small>'
+      : '';
+  }
+
   /* ---------- 재료 줄 ---------- */
   function stockHTML(){
     var st = Link() ? Link().stockOf() : [0, 0, 0, 0, 0, 0];
@@ -71,6 +84,7 @@
           '<span class="acc-kind ' + (def.kind === 'life' ? 'life' : 'mine') + '">' +
             (def.kind === 'life' ? '생활 효과' : '탐험 효과') + '</span>' +
           '<p class="acc-fx">' + esc(Gear().describe(t, 0)) + ' <em>→</em> ' + esc(Gear().describe(t, 5)) + '</p>' +
+          craftHintHTML(def) +
           '<p class="acc-cost">' + esc(costText) + '</p>' +
         '</div>' +
         '<button type="button" class="acc-btn" data-acc-craft="' + t + '"' + (can ? '' : ' disabled') + '>제작</button>' +
@@ -128,6 +142,7 @@
           '<b class="acc-wr-name">' + esc(dollName(it.owner)) +
             '<span class="acc-wr-tag' + (room ? ' in' : '') + '">' + (room ? '진열 중' : '진열 밖') + '</span></b>' +
           '<small class="acc-wr-fx">' + esc(def.name) + ' · ' + esc(Gear().describe(it.t, it.lv)) + '</small>' +
+          rowHintHTML(def) +
           (life && !room ? '<small class="acc-wr-warn">진열대에 놓으면 효과가 켜져요</small>' : '') +
         '</div>' +
         '<button type="button" class="acc-btn ghost acc-wr-off" data-acc-off="' + it.uid + '">해제</button>' +
@@ -234,6 +249,7 @@
                 (def.kind === 'life' ? '생활' : '탐험') + '</span></b>' +
             '<small>' + esc(Gear().describe(it.t, it.lv)) +
               (it.lv < 5 ? ' → ' + esc(Gear().describe(it.t, it.lv + 1)) : ' · 최고 단계') + '</small>' +
+            rowHintHTML(def) +
             (mine
               ? '<small class="acc-owner on">✔ 지금 ' + esc(dollName(U.doll)) + ' 착용 중</small>'
               : other
@@ -259,8 +275,10 @@
   function lifeHTML(){
     var acc = window.MineAccessories ? window.MineAccessories.totals() : { list: [] };
     if(!acc.list.length) return '';
+    var dollSale = acc.list.some(function(x){ return x.e === '03'; });
     return '<div class="acc-life"><b>💍 진열대 생활 효과</b>' +
-      acc.list.map(function(x){ return '<span>' + esc(x.text) + '</span>'; }).join('') + '</div>';
+      acc.list.map(function(x){ return '<span>' + esc(x.text) + '</span>'; }).join('') +
+      (dollSale ? '<small class="acc-life-note">인형 교환에서만 적용 · 재료 판매는 해당 없음</small>' : '') + '</div>';
   }
 
   /* ---------- 탭 본문 ---------- */

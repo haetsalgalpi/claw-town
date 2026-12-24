@@ -61,7 +61,8 @@ expect.forEach(t => {
   ok(buf.length > 20000 && buf.length < 400000, t.icon + ' 크기 적정 (' + buf.length + 'B)');
 });
 ok(/TITLE_ICON_VER = '20261224MoonCloudFix'/.test(srcCloud), 'TITLE_ICON_VER 갱신');
-const BUSTER = { 'cloud.js': 'MoonlightFix1', 'i18n-en.js': 'DishTidy2', 'myroom-data.js': 'A3Antique2' };
+/* 2026-12-24 CitrineLabel1 — i18n-en.js 가 황수정 귀걸이 표기 수정으로 더 새 버스터로 갱신됨 */
+const BUSTER = { 'cloud.js': 'MoonlightFix1', 'i18n-en.js': 'CitrineLabel1', 'myroom-data.js': 'A3Antique2' };
 Object.keys(BUSTER).forEach(f => {
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=' + BUSTER[f]).test(srcIndex), 'index.html 캐시버스터 ' + f);
 });

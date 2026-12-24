@@ -816,6 +816,9 @@ html[data-theme="dark"] .mr-mine-entry .mr-mine-label{ background:#3b3168ee; col
 #accPanel .acc-fx{ margin:3px 0 1px; font:800 10.5px/1.35 system-ui; color:#6f5449; }
 #accPanel .acc-fx em{ font-style:normal; color:#b9a596; }
 #accPanel .acc-cost{ margin:0; font:700 9.5px/1.3 system-ui; color:#9a8474; }
+/* 황수정 귀걸이(fx 03) — 인형 교환 전용 안내 */
+#accPanel .acc-hint{ margin:1px 0 0; font:800 8.5px/1.35 system-ui; color:#b0567c; }
+#accPanel .acc-life-note{ flex:1 1 100%; font:800 8.5px/1.35 system-ui; color:#a07552; }
 #accPanel .acc-btn{
   grid-column:1/-1; padding:8px; border:2px solid #d5b48d; border-radius:11px;
   background:linear-gradient(#fffcf5,#fff2db); color:#7a5a44; font:900 11.5px/1 system-ui;
@@ -953,6 +956,8 @@ html[data-theme="dark"] #accPanel .acc-worn b{ color:#ffd79b; }
 html[data-theme="dark"] #accPanel .acc-wr-tag{ background:#553f5c; color:#d8bfd2; }
 html[data-theme="dark"] #accPanel .acc-wr-tag.in{ background:#3c5a4e; border-color:#5d8a76; color:#b8f0d8; }
 html[data-theme="dark"] #accPanel .acc-wr-warn{ color:#ffd79b; }
+html[data-theme="dark"] #accPanel .acc-hint{ color:#ffb3cc; }
+html[data-theme="dark"] #accPanel .acc-life-note{ color:#f0c999; }
 html[data-theme="dark"] #accPanel .acc-worn-head small,
 html[data-theme="dark"] #accPanel .acc-owner.free{ color:#c7b3d8 !important; }
 html[data-theme="dark"] #accPanel .acc-owner.on{ color:#9fe8c8 !important; }

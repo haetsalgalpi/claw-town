@@ -372,7 +372,7 @@
      탐험대 인형이 낀 장신구를 이름·강화·효과까지 짧게 보여 준다.
      · 탐험용(kind 'mine')은 초록, 생활용(kind 'life')은 분홍으로 구분.
      · 긴 목록용으로 🔍 태그(짧은 효과)도 같이 제공한다. */
-  var ACC_BADGE = ['알바', '정원', '판매가', '2배', '교환', '환급', '시작', '충전', '원석', '버섯', '경험치', '점수'];
+  var ACC_BADGE = ['알바', '정원', '인형판매', '2배', '교환', '환급', '시작', '충전', '원석', '버섯', '경험치', '점수'];
   /* 좁은 카드·슬롯용 짧은 이름 (긴 목록인 안내 모달에서는 전체 이름) */
   var ACC_SHORT = ['루비', '에메랄드', '황수정', '진주', '오팔', '분홍수정', '사파이어', '자수정', '다이아몬드', '월장석', '가넷', '토파즈'];
   /* 영어 모드인지 — 장신구 단위('칸')처럼 숫자 뒤에 붙는 말을 옮길 때 쓴다 */
@@ -942,17 +942,40 @@
           if(z >= 2 && q2 < 0.09) return 2;
           if((t === 1 && chestP && roll(i, j, 3) < chestP) || (S.perks[7] && q2 > 0.97)) return 7;
           if(t === 3 && roll(i, j, 4) < rainP) return 9;
-          /* 150m+ 심층 — 깊어질수록 용암·암석이 늘어 유료 칸 밀도가 올라간다 */
-          if(j >= 150 && t !== 6){
+          /* 150m+ 심층 — 깊어질수록 용암·암석이 늘어 유료 칸 밀도가 올라간다
+             · 2026-12-24 심층 가볍게 완화: 용암 상한 30→20%(350m 10% · 500m 20%) · 암석 상한 38→25%(444m+)
+             · 버섯(t4)은 덮어쓰기에서 제외해 200m+에서도 버섯 확률(~2.73%)이 그대로 남는다.
+             · depthCost(j)(150m +1 · 250m +2 · 350m +3)는 그대로 둔다. */
+          if(j >= 150 && t !== 6 && t !== 4){
             var q3 = roll(i, j, 5), q4 = roll(i, j, 6);
-            var lavaP = j >= 200 ? Math.min(0.30, (j - 200) / 1000) : 0;
-            var rockP = Math.min(0.38, 0.04 + (j - 150) / 900);
+            var lavaP = j >= 200 ? Math.min(0.20, (j - 200) / 1500) : 0;
+            var rockP = Math.min(0.25, 0.04 + (j - 150) / 1400);
             if(q3 < lavaP) return 12;
-            if(q4 < rockP && (t === 0 || t === 1 || t === 3 || t === 4)) return 2;
+            if(q4 < rockP && (t === 0 || t === 1 || t === 3)) return 2;
           }
           return t;
         });
         applyGimmicks(a, j);
+        /* 25m 중간 에너지 결정(확정 1칸) — 50m 쉼터 한가운데 줄(j % 50 === 25).
+           · 기믹·용암·암석 덮어쓰기가 모두 끝난 뒤에 놓아 절대 덮이지 않는다.
+           · 열은 시드 고정 roll(0, j, 77) 로 정하고, 벽·열쇠·잠긴 상자이거나 갇힘 우려가 있으면 다른 열을 찾는다.
+           · 효과는 기존 t=8 그대로(cost 1 + depthCost · 직접 +10 / 간접 +5) — 250m+ 에서도 순이익 +7. */
+        if(j % 50 === 25 && a.indexOf(8) < 0){
+          var midCol = Math.floor(roll(0, j, 77) * 7) % 7;
+          var midPlain = { 0:1, 1:1, 2:1, 12:1, 18:1, 21:1 };
+          var midSkip = { 8:1, 14:1, 15:1, 17:1, 19:1, 20:1 };
+          var midPlaced = -1;
+          for(var midPass = 0; midPass < 3 && midPlaced < 0; midPass++){
+            for(var mc = 0; mc < 7; mc++){
+              var midTry = (midCol + mc) % 7;
+              if(midPass === 0 ? !midPlain[a[midTry]] : (midPass === 1 ? !!midSkip[a[midTry]] : isWallLike(a[midTry]))) continue;
+              var midArr = a.slice(); midArr[midTry] = 8;
+              if(!segmentsHaveExit(j, midArr)) continue;
+              midPlaced = midTry; break;
+            }
+          }
+          a[midPlaced >= 0 ? midPlaced : midCol] = 8;
+        }
       }
       S.grid.set(j, a);
     }

@@ -60,8 +60,8 @@ ok(srcLink.includes("'bestRunRainbow'") && srcLink.includes('bestRunRainbow: m.b
   ok(buf.length > 20000 && buf.length < 400000, f + ' 크기 적정 (' + buf.length + 'B)');
 });
 ok(/TITLE_ICON_VER = '20261224MoonCloudFix'/.test(srcCloud), 'TITLE_ICON_VER 갱신');
-/* 2026-12-24 StarlitIcon1 에서 cloud.js 가 더 새 버스터로 갱신됨 (MineScoreGuide1: mine.js · PresetOreEx1: mine-link.js) */
-const MINE_TITLE_BUSTER = { 'cloud.js': 'MoonlightFix1', 'hidden-titles.js': 'MineTitles1', 'mine-link.js': 'PresetOreEx1', 'mine.js': 'MineScoreGuide1', 'i18n-en.js': 'DishTidy2' };
+/* 2026-12-24 CitrineLabel1 — 황수정 귀걸이 표기 수정으로 mine.js · i18n-en.js 갱신 (cloud.js: MoonlightFix1 · mine-link.js: PresetOreEx1) */
+const MINE_TITLE_BUSTER = { 'cloud.js': 'MoonlightFix1', 'hidden-titles.js': 'MineTitles1', 'mine-link.js': 'PresetOreEx1', 'mine.js': 'CitrineLabel1', 'i18n-en.js': 'CitrineLabel1' };
 Object.keys(MINE_TITLE_BUSTER).forEach(f => {
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=' + MINE_TITLE_BUSTER[f]).test(srcIndex), 'index.html 캐시버스터 ' + f);
 });
