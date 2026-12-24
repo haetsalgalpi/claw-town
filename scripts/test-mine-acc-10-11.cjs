@@ -164,10 +164,12 @@ const idx = read('index.html');
 ok(idx.includes('id="mnSumAcc"'), 'index.html #mnSumAcc');
 ok(/id="mnAccSum"/.test(idx) === false, '불필요 id 없음');
 CACHE_BUSTER_CHECK: {
-  /* 2026-12-23 MineScoreGuide1 에서 css/mine.css · i18n-en.js · mine-data.js · mine.js 는 더 새 버스터로 갱신됨 */
-  const files = ['css/mine.css', 'js/i18n-en.js', 'js/mine-data.js', 'js/mine.js'];
+  /* 2026-12-24 PresetOreEx1 에서 i18n-en.js · mine-link.js 는 더 새 버스터로 갱신됨 */
+  const files = ['css/mine.css', 'js/mine-data.js', 'js/mine.js'];
   files.forEach(f => ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=MineScoreGuide1').test(idx), '캐시버스터 MineScoreGuide1 ' + f));
-  const still = ['js/mine-score.js', 'js/mine-link.js', 'js/workshop-mine.js'];
+  const fresh = ['js/i18n-en.js', 'js/mine-link.js'];
+  fresh.forEach(f => ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=PresetOreEx1').test(idx), '캐시버스터 PresetOreEx1 ' + f));
+  const still = ['js/mine-score.js', 'js/workshop-mine.js'];
   still.forEach(f => ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=MineAcc12').test(idx), '캐시버스터 MineAcc12 ' + f));
 }
 

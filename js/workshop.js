@@ -84,7 +84,7 @@
     try { if (window.ClawCloud && window.ClawCloud.pushSave) window.ClawCloud.pushSave(); } catch (e) {}
     return gains;
   }
-  const labels = { ...C.names, coins: '코인' };
+  const labels = { ...C.names, coins: '코인', ore: '일반 원석', rainbow: '무지개 원석' };
   const amounts = (obj) =>
     Object.entries(obj)
       .map(([key, n]) => labels[key] + ' ' + n)
@@ -120,13 +120,26 @@
   const icons = ['exchange', 'gacha', 'craft', 'blueprint_exchange', 'inventory', 'accessory', 'awaken'];
   const img = (key, size = 32) =>
     '<img class="ws-icon" src="' +
-    (key === 'coins' ? 'assets/ui/wish_coin.png' : 'assets/workshop/' + key + '.webp') +
+    (key === 'coins'
+      ? 'assets/ui/wish_coin.png'
+      : key === 'ore'
+        ? 'assets/mine/tiles/t03.webp'
+        : key === 'rainbow'
+          ? 'assets/mine/tiles/t09.webp'
+          : 'assets/workshop/' + key + '.webp') +
     '" width="' +
     size +
     '" height="' +
     size +
     '" alt="">';
   const qty = (k) => bag().stock[k] || 0;
+  /* 원석은 공방 재고가 아니라 광산 세이브(game.state.mine)에 있다 */
+  const oreQty = (k) => {
+    const m = game && game.state && game.state.mine;
+    const v = m ? Number(m[k]) : 0;
+    return Number.isSafeInteger(v) && v > 0 ? v : 0;
+  };
+  const haveOf = (k) => (k === 'ore' || k === 'rainbow' ? oreQty(k) : qty(k));
   const groups = [
     ['정원 재료', 'cotton', 'thread', 'cloth', 'button'],
     ['가구 제작 재료', 'wood', 'fabric', 'paint', 'parts', 'gem'],
@@ -240,8 +253,52 @@
               img(Object.keys(out)[0], 48),
             ),
         )
-        .join('') + cash()
+        .join('') + oreTrades() + cash()
     );
+  }
+  /* ⛏️ 원석 교환 — 일반 원석 30 → 무지개 원석 1 · 무지개 원석 10 → 별빛 단추 1 */
+  function oreTrades() {
+    return (
+      '<h3>⛏️ 원석 교환</h3>' +
+      C.oreTrades
+        .map(([cost, out], i) =>
+          row(
+            amounts(out),
+            '<output></output>',
+            '<input type="number" min="1" value="1" aria-label="교환 횟수"><button class="max">최대</button>' +
+              button('ore-trade', i, '교환'),
+            '<span class="ws-pair">' + img(Object.keys(cost)[0], 32) + '<i>→</i>' + img(Object.keys(out)[0], 32) + '</span>',
+          ),
+        )
+        .join('')
+    );
+  }
+  /* 교환 줄 — 수량 입력·최대 버튼·부족 시 비활성 (재료 교환·원석 교환 공통) */
+  function bindTradeRow(b, list) {
+    const pair = list && list[b.dataset.id];
+    if (!pair) return;
+    const [cost, reward] = pair,
+      a = b.closest('article'),
+      input = a.querySelector('input');
+    const max = Math.min(...Object.entries(cost).map(([k, n]) => Math.floor(haveOf(k) / n)));
+    input.max = Math.max(0, max);
+    input.oninput = () => {
+      const count = input.valueAsNumber;
+      b.disabled = !input.checkValidity() || !Number.isSafeInteger(count) || count < 1;
+      a.querySelector('output').textContent =
+        Object.entries(cost)
+          .map(([k, n]) => labels[k] + ' ' + haveOf(k) + ' / ' + n * (count || 0))
+          .join(' · ') +
+        ' → ' +
+        Object.entries(reward)
+          .map(([k, n]) => labels[k] + ' ' + n * (count || 0))
+          .join('');
+    };
+    a.querySelector('.max').onclick = () => {
+      input.value = max;
+      input.oninput();
+    };
+    input.oninput();
   }
   function cash() {
     const max = qty('piece');
@@ -513,30 +570,8 @@
       host.insertAdjacentHTML('beforeend', '<button type="button" class="ws-lamp" data-go="atelier" aria-label="천장 전등 · 작은 작업실"></button>');
       placeLamp(host);
     }
-    host.querySelectorAll('[data-ws=trade]').forEach((b) => {
-      const [cost, reward] = C.trades[b.dataset.id],
-        a = b.closest('article'),
-        input = a.querySelector('input');
-      const max = Math.min(...Object.entries(cost).map(([k, n]) => Math.floor(qty(k) / n)));
-      input.max = max;
-      input.oninput = () => {
-        const count = input.valueAsNumber;
-        b.disabled = !input.checkValidity() || !Number.isSafeInteger(count) || count < 1;
-        a.querySelector('output').textContent =
-          Object.entries(cost)
-            .map(([k, n]) => labels[k] + ' ' + qty(k) + ' / ' + n * (count || 0))
-            .join(' · ') +
-          ' → ' +
-          Object.entries(reward)
-            .map(([k, n]) => labels[k] + ' ' + n * (count || 0))
-            .join('');
-      };
-      a.querySelector('.max').onclick = () => {
-        input.value = max;
-        input.oninput();
-      };
-      input.oninput();
-    });
+    host.querySelectorAll('[data-ws=trade]').forEach((b) => bindTradeRow(b, C.trades));
+    host.querySelectorAll('[data-ws="ore-trade"]').forEach((b) => bindTradeRow(b, C.oreTrades));
     if ($('wsCount')) {
       $('wsCount').oninput = updateCash;
       $('wsMax').onclick = () => {
@@ -567,6 +602,7 @@
       cmd.count = $('wsCount').valueAsNumber;
     }
     if (action === 'trade') cmd.count = btn.parentNode.querySelector('input').valueAsNumber;
+    if (action === 'ore-trade') cmd.count = btn.parentNode.querySelector('input').valueAsNumber;
     if (
       ['break', 'exchange', 'craft'].includes(action) &&
       !confirm(item(id).name + ' 도안 · ' + btn.textContent + ' 진행할까요?')
@@ -612,7 +648,7 @@
       const run = () => commit(cmd);
       const gains = navigator.locks ? await navigator.locks.request('claw-workshop', run) : run();
       if (['draw', 'craft'].includes(cmd.action)) reveal(cmd, gains);
-      else if (['cash', 'trade', 'break'].includes(cmd.action))
+      else if (['cash', 'trade', 'ore-trade', 'break'].includes(cmd.action))
         notice(img(gains.plan ? 'plan1' : Object.keys(gains)[0]) + amounts(gains) + fxLine(gains));
       else
         game.toast(

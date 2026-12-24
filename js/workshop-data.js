@@ -63,6 +63,14 @@
       [{ button: 1 }, { paint: 4 }],
       [{ button: 1 }, { parts: 3 }],
     ],
+    /* ⛏️ 원석 교환 — 광산 원석(game.mine.ore·rainbow)을 더 높은 재화로 바꾼다.
+       · 일반 원석 30 → 무지개 원석 1 (30:1)
+       · 무지개 원석 10 → 별빛 단추 1 (10:1 · 시은 님 확정 2026-12-23)
+       cost·reward 키 ore·rainbow 는 mine 의 원석, 그 외 키(button 등)는 workshop.stock 재료다. */
+    oreTrades: [
+      [{ ore: 30 }, { rainbow: 1 }],
+      [{ rainbow: 10 }, { button: 1 }],
+    ],
     pieces: [0, 5, 10, 25, 100],
     /* 천장(도안 조각 교환) 단가 — 뽑기 종류 3분류
        · always    : 상시 뽑기(별빛 오두막)

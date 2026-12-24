@@ -204,12 +204,12 @@ const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 ['level-data.js', 'level-ui.js', 'workshop-awaken.js'].forEach(f => {
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=BagSync1').test(idx), 'cache buster ' + f);
 });
-/* 2026-12-23 MineAcc12 · MineScoreGuide1 에서 cloud.js · i18n-en.js 는 더 새 버스터로 갱신됨 */
+/* 2026-12-23 MineAcc12 · MineScoreGuide1 · 2026-12-24 PresetOreEx1 에서는 cloud.js · i18n-en.js · mine-link.js 가 더 새 버스터로 갱신됨 */
 ok(new RegExp('js/cloud\\.js\\?v=MineScoreGuide1').test(idx), 'cache buster cloud.js (MineScoreGuide1)');
 ['i18n-en.js'].forEach(f => {
-  ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=MineScoreGuide1').test(idx), 'cache buster ' + f + ' (MineScoreGuide1)');
+  ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=PresetOreEx1').test(idx), 'cache buster ' + f + ' (PresetOreEx1)');
 });
-ok(new RegExp('js/mine-link\\.js\\?v=MineAcc12').test(idx), 'cache buster mine-link.js (MineAcc12)');
+ok(new RegExp('js/mine-link\\.js\\?v=PresetOreEx1').test(idx), 'cache buster mine-link.js (PresetOreEx1)');
 ok(/css\/cloud\.css\?v=MineScoreGuide1/.test(idx), 'cache buster cloud.css');
 ok(/js\/bag\.js\?v=BagSync1/.test(idx) && /css\/app\.css\?v=BagSync1/.test(idx) && /css\/game-shell\.css\?v=BagSync1/.test(idx), 'cache buster bag.js/app.css/game-shell.css');
 const png = fs.readFileSync(path.join(ROOT, 'assets/ui/awaken-ticket.png'));

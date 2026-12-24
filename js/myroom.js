@@ -1894,9 +1894,11 @@
       var sets = presetSets();
       if(!sets) return '';
       var cards = sets.map(function(set, n){
+        /* 깨진/빈 세트(room 이 없는 프리셋)는 저장된 세트로 보여 주지 않는다 */
+        var has = !!(set && set.room && typeof set.room === 'object' && !Array.isArray(set.room));
         var head = '<header><b>세트 ' + (n + 1) + '</b>' +
-          (set ? '<small>저장됨</small>' : '<small class="off">빈칸</small>') + '</header>';
-        if(!set){
+          (has ? '<small>저장됨</small>' : '<small class="off">빈칸</small>') + '</header>';
+        if(!has){
           return '<article class="mp-set empty">' + head +
             '<p class="mp-desc">비어 있어요</p>' +
             '<div class="mp-acts"><button type="button" class="mp-save" data-mr="preset-save" data-i="' + n + '">저장</button></div>' +
@@ -2668,9 +2670,20 @@
         if(!presetSets()) return;
         var an = Number(t.getAttribute('data-i'));
         var part = t.getAttribute('data-part') || 'all';
-        if(!presetApply(an, part)){ game().toast('이 세트는 아직 비어 있어요'); return; }
+        var pres = presetApply(an, part);
+        if(!pres.ok){
+          if(pres.reason === 'empty') game().toast('이 세트는 아직 비어 있어요');
+          return;
+        }
         game().sfx && game().sfx('ticket');
-        game().toast('세트 ' + (an + 1) + ' ' + (part === 'room' ? '가구만' : part === 'dolls' ? '진열·장신구' : '전체') + ' 적용 완료');
+        var extra = '';
+        if(pres.plan && pres.plan.skippedFurniture.length){
+          extra += ' · ' + presetText('보유하지 않은 가구 {0}개 제외', [pres.plan.skippedFurniture.length]);
+        }
+        if(pres.plan && pres.plan.skippedDolls.length){
+          extra += ' · ' + presetText('진열할 수 없는 인형 {0}개 제외', [pres.plan.skippedDolls.length]);
+        }
+        game().toast('세트 ' + (an + 1) + ' ' + (part === 'room' ? '가구만' : part === 'dolls' ? '진열·장신구' : '전체') + ' 적용 완료' + extra);
         renderEffects();
         return;
       }
@@ -2894,31 +2907,130 @@
     Object.keys(S.plush || {}).forEach(function(k){ plush[k] = (S.plush[k] || []).slice(); });
     return { layout: Object.assign({}, S.layout), plush: plush, partner: S.partner || null };
   }
-  /* part: 'all' 전체 · 'room' 가구만 · 'dolls' 진열 인형만 */
-  function applySet(room, part){
-    if(!room || typeof room !== 'object') return false;
+  function presetText(text, vars){
+    try { return (window.I18n && window.I18n.t) ? window.I18n.t(text, vars) : text; }
+    catch(e){ return text; }
+  }
+  /* 실제 보유 수 — got[id] 가 1 이상이어야 진열·단짝·장신구 주인으로 인정한다 */
+  function presetDollCount(id){
+    try {
+      var g = game();
+      var n = (g && g.state && g.state.got) ? Number(g.state.got[id]) : 0;
+      return (isFinite(n) && n > 0) ? Math.floor(n) : 0;
+    } catch(e){ return 0; }
+  }
+  /* 가구 보유 판정 — 소원의 분수 보상 가구(rewardOnly)는 분수 기록에서 본다(ownsFx 와 같은 규칙) */
+  function ownsPresetItem(id){
+    var it = D.itemById(id);
+    return !!(it && ownsFx(id));
+  }
+  /* 계획한 배치의 진열 칸 수 */
+  function capacityIn(layout, slotId){
+    var it = D.itemById(layout[slotId]);
+    return (it && it.plushSlots) ? it.plushSlots.length : 0;
+  }
+  /* 프리셋 적용 계획 — 아무것도 바꾸지 않고 결과와 경고만 계산한다.
+     · 가구: 존재 + 그 슬롯의 가구 + 실제 보유 확인. 못 놓는 가구는 건너뛴다
+     · 진열 인형: 존재 + 실제 보유 수만큼만(중복 초과분 제거)
+     · 단짝: '전체' 적용에서만 바뀐다 — '가구만'은 단짝을 건드리지 않는다
+     · 진열장 칸이 줄어 빠지는 인형은 cut 에 모은다(적용 전 확인창용) */
+  function planSet(room, part){
     var mode = (part === 'room' || part === 'dolls') ? part : 'all';
+    var out = { ok:false, mode:mode, layout:null, plush:null, partner:S.partner,
+      cut:[], skippedFurniture:[], skippedDolls:[] };
+    if(!room || typeof room !== 'object' || Array.isArray(room)) return out;
+    out.ok = true;
+
+    var layout = S.layout;
     if(mode !== 'dolls'){
-      var layout = (room.layout && typeof room.layout === 'object') ? room.layout : S.layout;
-      var next = {};
-      Object.keys(layout).forEach(function(slot){
-        var id = layout[slot];
-        if(id && D.itemById(id)) next[slot] = id;
+      layout = {};
+      var srcL = (room.layout && typeof room.layout === 'object' && !Array.isArray(room.layout)) ? room.layout : {};
+      D.ROOM_SLOTS.forEach(function(sl){
+        var id = srcL[sl.id];
+        if(typeof id !== 'string' || !id) return;
+        var it = D.itemById(id);
+        if(!it || it.slot !== sl.id) return;
+        if(!ownsPresetItem(id)){ out.skippedFurniture.push(it.name); return; }
+        layout[sl.id] = id;
       });
-      S.layout = next;
-      S.partner = (typeof room.partner === 'string' && game().dollById(room.partner)) ? room.partner : null;
+      out.layout = layout;
     }
-    if(mode !== 'room'){
-      var plush = {};
-      if(room.plush && typeof room.plush === 'object'){
-        Object.keys(room.plush).forEach(function(slot){
-          var arr = room.plush[slot];
-          if(Array.isArray(arr)) plush[slot] = arr.slice();
+
+    if(mode === 'all'){
+      var pid = (typeof room.partner === 'string' && room.partner) ? room.partner : null;
+      out.partner = (pid && game().dollById(pid) && presetDollCount(pid) > 0) ? pid : null;
+    }
+
+    if(mode === 'dolls' || mode === 'all'){
+      var srcP = (room.plush && typeof room.plush === 'object' && !Array.isArray(room.plush)) ? room.plush : {};
+      var used = {}, nextPlush = {};
+      DISPLAYS.forEach(function(d){
+        var arr = Array.isArray(srcP[d.id]) ? srcP[d.id] : [];
+        var cap = capacityIn(layout, d.id);
+        var clean = [];
+        arr.forEach(function(id){
+          if(typeof id !== 'string' || !id) return;
+          var doll = game().dollById(id);
+          if(!doll){ out.skippedDolls.push(id); return; }
+          var have = presetDollCount(id);
+          var u = used[id] || 0;
+          if(u >= have){ out.skippedDolls.push(doll.name); return; }   /* 미보유 · 보유 수를 넘는 중복 */
+          used[id] = u + 1;
+          clean.push(id);
         });
-      }
-      S.plush = plush;
+        if(clean.length > cap){
+          clean.slice(cap).forEach(function(id){
+            out.cut.push({ shelf:d.label, id:id, name:(game().dollById(id) || {}).name || id });
+          });
+          clean = clean.slice(0, cap);
+        }
+        nextPlush[d.id] = clean;
+      });
+      out.plush = nextPlush;
+    } else {
+      var keep = {};
+      DISPLAYS.forEach(function(d){
+        var arr0 = (S.plush[d.id] || []).slice();
+        var cap0 = capacityIn(layout, d.id);
+        if(arr0.length > cap0){
+          for(var ci = cap0; ci < arr0.length; ci++){
+            var cid = arr0[ci];
+            if(!cid) continue;
+            out.cut.push({ shelf:d.label, id:cid, name:(game().dollById(cid) || {}).name || cid });
+          }
+        }
+        keep[d.id] = arr0.slice(0, cap0);
+      });
+      out.plush = keep;
     }
-    DISPLAYS.forEach(function(d){ fitPlush(d.id); });
+    return out;
+  }
+  /* 계획을 실제 상태에 반영하고 저장한다 — 확인을 통과한 뒤에만 부른다 */
+  function applyPlan(plan){
+    if(!plan || !plan.ok) return false;
+    if(plan.mode !== 'dolls') S.layout = plan.layout;
+    if(plan.mode === 'all') S.partner = plan.partner;
+    if(plan.mode === 'room'){
+      DISPLAYS.forEach(function(d){
+        var cap = capacityIn(S.layout, d.id);
+        var arr = (plan.plush[d.id] || []).slice();
+        if(arr.length > cap) arr = arr.slice(0, cap);
+        while(arr.length < cap) arr.push(null);
+        if(cap === 0 && !arr.length) delete S.plush[d.id];
+        else S.plush[d.id] = arr;
+      });
+    } else {
+      var next = {};
+      DISPLAYS.forEach(function(d){
+        var cap = capacityIn(S.layout, d.id);
+        var arr = (plan.plush[d.id] || []).slice();
+        if(arr.length > cap) arr = arr.slice(0, cap);
+        while(arr.length < cap) arr.push(null);
+        if(cap === 0 && !arr.length) return;
+        next[d.id] = arr;
+      });
+      S.plush = next;
+    }
     if(S.partner && !game().dollById(S.partner)) S.partner = null;
     save();
     var name = currentScreen();
@@ -2926,6 +3038,50 @@
     else if(name === 'myroom-interior'){ resetPreview(); renderInterior(); }
     else if(name === 'myroom-plush'){ resetPreview(); renderPlush(); }
     return true;
+  }
+  /* part: 'all' 전체 · 'room' 가구만 · 'dolls' 진열 인형만
+     opts.confirmed 가 참일 때만 칸이 모자라 빠지는 인형이 있는 적용을 허용한다 */
+  function applySet(room, part, opts){
+    var plan = planSet(room, part);
+    if(!plan.ok) return false;
+    if(plan.cut.length && !(opts && opts.confirmed)) return false;
+    return applyPlan(plan);
+  }
+  /* 칸 부족 경고 문구 — 빠지는 인형 개수와 이름을 알린다 */
+  function cutMessage(plan){
+    var n = plan.cut.length;
+    var counts = {}, order = [];
+    plan.cut.forEach(function(c){
+      var nm = c.name || c.id;
+      if(!counts[nm]){ counts[nm] = 0; order.push(nm); }
+      counts[nm]++;
+    });
+    var list = order.map(function(nm){ return counts[nm] > 1 ? nm + ' ×' + counts[nm] : nm; }).join(', ');
+    var head = plan.mode === 'room'
+      ? presetText('가구를 바꾸면 진열장 칸이 좁아져 인형 {0}마리가 진열에서 빠져요.', [n])
+      : presetText('진열장 칸이 모자라 인형 {0}마리가 진열에서 빠져요.', [n]);
+    return head + '\n' + presetText('빠지는 인형: {0}', [list]) + '\n\n' + presetText('적용할까요?', []);
+  }
+  /* 장신구 주인 — 존재 + 실제 보유 확인, 같은 인형에는 1개만(equip 규칙과 일치) */
+  function applyGearFromSet(set){
+    if(!window.MineGear) return;
+    var items = window.MineGear.list();
+    var byUid = {};
+    items.forEach(function(it){ byUid[it.uid] = it; });
+    var assigned = {}, usedOwner = {};
+    var gear = (set && Array.isArray(set.gear)) ? set.gear : [];
+    gear.forEach(function(g){
+      if(!Array.isArray(g)) return;
+      var uid = g[0], owner = g[1];
+      if(!Number.isSafeInteger(uid) || typeof owner !== 'string' || !owner) return;
+      if(!byUid[uid] || assigned[uid] !== undefined) return;
+      if(!game().dollById(owner) || presetDollCount(owner) <= 0) return;
+      if(usedOwner[owner]) return;              /* 한 인형에 장신구 1개만 */
+      assigned[uid] = owner;
+      usedOwner[owner] = uid;
+    });
+    items.forEach(function(it){ it.owner = assigned[it.uid] || null; });
+    window.MineLink.save();
   }
 
   /* 프리셋 저장/적용 — 광산 모듈이 있을 때만 */
@@ -2947,27 +3103,29 @@
     window.MineLink.save();
     return true;
   }
+  /* 반환 { ok, reason:'empty'|'cancel', plan } — 빈 세트와 사용자가 취소한 경우를 구분한다 */
   function presetApply(n, part){
     var sets = presetSets();
-    if(!sets || !sets[n]) return false;
+    if(!sets || !sets[n] || !sets[n].room) return { ok:false, reason:'empty' };
     var set = sets[n];
-    if(!applySet(set.room, part)) return false;
-    if(part !== 'room' && window.MineGear){
-      var want = {};
-      (set.gear || []).forEach(function(g){ want[g[0]] = g[1]; });
-      window.MineGear.list().forEach(function(it){
-        var owner = want[it.uid];
-        it.owner = (owner && game().dollById(owner)) ? owner : null;
-      });
-      window.MineLink.save();
+    var plan = planSet(set.room, part);
+    if(!plan.ok) return { ok:false, reason:'empty' };
+    if(plan.cut.length){
+      var ok = false;
+      try { ok = window.confirm(cutMessage(plan)); } catch(e){ ok = false; }
+      if(!ok) return { ok:false, reason:'cancel', plan:plan };
     }
-    return true;
+    if(!applyPlan(plan)) return { ok:false, reason:'empty' };
+    if(part !== 'room' && window.MineGear) applyGearFromSet(set);
+    return { ok:true, plan:plan };
   }
 
   window.MyRoom = {
     state: S,
     captureSet: captureSet,
     applySet: applySet,
+    presetApply: presetApply,
+    planSet: planSet,
     normalizeIntro: normalizeIntro,
     setIntro: function(text){
       var next = normalizeIntro(text);

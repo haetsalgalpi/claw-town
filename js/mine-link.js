@@ -53,7 +53,13 @@
     for(var si = 0; si < 3; si++){
       var set = m.sets[si];
       if(!set || typeof set !== 'object'){ m.sets[si] = null; continue; }
-      if(!set.room || typeof set.room !== 'object') set.room = null;
+      /* 깨진/빈 세트(방 데이터가 없는 프리셋)는 저장된 세트로 보지 않는다 —
+         패널이 '저장됨'으로 잘못 보여 주지 않도록 세트 자체를 빈칸(null)으로 정리한다. */
+      var room0 = set.room;
+      var roomOk = !!(room0 && typeof room0 === 'object' && !Array.isArray(room0) &&
+        ((room0.layout && typeof room0.layout === 'object' && !Array.isArray(room0.layout)) ||
+         (room0.plush && typeof room0.plush === 'object' && !Array.isArray(room0.plush))));
+      if(!roomOk){ m.sets[si] = null; continue; }
       if(!Array.isArray(set.gear)) set.gear = [];
       else set.gear = set.gear.filter(function(x){
         return Array.isArray(x) && Number.isSafeInteger(x[0]) && typeof x[1] === 'string';

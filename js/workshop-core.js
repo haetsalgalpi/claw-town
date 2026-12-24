@@ -274,6 +274,41 @@
         add(k, 1);
         fxNotes.push(fxSrc('15') + C.names[k] + ' 1개 추가');
       }
+    } else if (action === 'ore-trade') {
+      /* ⛏️ 원석 교환 — 광산 원석(ore·rainbow) ↔ 무지개 원석·별빛 단추.
+         · 가구 효과 14·15는 기존 재료 교환 전용이라 여기에는 적용하지 않는다(비율 고정)
+         · 입력 state 는 건드리지 않고 next.mine 사본만 고친다 */
+      const pair = Array.isArray(C.oreTrades) ? C.oreTrades[id] : null;
+      requireOk(Array.isArray(pair) && pair.length === 2, '없는 교환');
+      const [cost, reward] = pair;
+      requireOk(positive(cmd.count), '교환 수량 오류');
+      const mineNum = (v) => {
+        const x = Number(v);
+        return Number.isSafeInteger(x) && x > 0 ? x : 0;
+      };
+      const srcMine = state.mine && typeof state.mine === 'object' && !Array.isArray(state.mine) ? state.mine : {};
+      const mk = { ...srcMine };
+      for (const [k, n] of Object.entries(cost)) {
+        requireOk((k === 'ore' || k === 'rainbow') && positive(n), '교환 재료 오류');
+        const need = n * cmd.count;
+        requireOk(positive(need), '교환 수량 오류');
+        const have = mineNum(mk[k]);
+        requireOk(have >= need, '보유 수량이 부족해요.');
+        mk[k] = have - need;
+      }
+      for (const [k, n] of Object.entries(reward)) {
+        const amt = n * cmd.count;
+        requireOk(positive(n) && positive(amt), '교환 수량 오류');
+        if (k === 'ore' || k === 'rainbow') {
+          const have = mineNum(mk[k]);
+          requireOk(have + amt <= 1000000, '수량 범위 오류');
+          mk[k] = have + amt;
+          gains[k] = (gains[k] || 0) + amt;
+        } else {
+          add(k, amt);
+        }
+      }
+      next.mine = mk;
     } else if (action === 'draw' || action === 'exchange') {
       /* 지금 화면이 보고 있는 뽑기(열린 시즌 전체 또는 상시)만 허용한다 */
       const pick = byId(cmd.season);

@@ -277,11 +277,27 @@
     [data-ws='craft'],
     [data-ws='recycle'],
     [data-ws='trade'],
+    [data-ws='ore-trade'],
     [data-ws='exchange']
   ):enabled {
   background: #526f90;
   color: white;
   border-color: #8faac4;
+}
+/* ⛏️ 원석 교환 줄 — 교환 전 재료 → 결과 아이콘 한 쌍 */
+#bench .ws-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+#bench .ws-pair img {
+  width: 32px !important;
+  height: 32px !important;
+}
+#bench .ws-pair i {
+  font-style: normal;
+  color: #b08968;
+  font-size: 12px;
 }
 .ws-grid,
 .ws-results {
