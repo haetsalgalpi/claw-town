@@ -41,7 +41,7 @@
      rarity   : common | uncommon | rare | legendary */
   var TITLE_ICON_PATH = 'assets/titles/';
   /* 아이콘 파일을 갈아 끼울 때 브라우저 캐시가 옛 그림을 보여 주지 않도록 붙이는 버전 */
-  var TITLE_ICON_VER = '20261223MineTitles';
+  var TITLE_ICON_VER = '20261224FurnTitles';
   var RARITY = {
     common:    { label:'일반', cls:'r-common' },
     uncommon:  { label:'고급', cls:'r-uncommon' },
@@ -137,7 +137,17 @@
       category:'garden', rarity:'legendary', metric:'gardenDex', goal:24, unit:'종',
       cond:'정원의 모든 꽃 수집 완료',
       desc:'작은 씨앗에서 시작된 마법, 마침내 세상의 모든 꽃을 피워냈어요.' },
-    { id:'acorn_cottage_master', name:'도토리 오두막의 주인', icon:'acorn_cottage_master.png', emoji:'🌰', category:'myroom', rarity:'legendary', themeId:'acorn_cottage', cond:'도토리 오두막 12종 완성' }
+    { id:'acorn_cottage_master', name:'도토리 오두막의 주인', icon:'acorn_cottage_master.png', emoji:'🌰', category:'myroom', rarity:'legendary', themeId:'acorn_cottage', cond:'도토리 오두막 12종 완성' },
+    /* 🌠 별빛 오두막 · 🕰️ 골동품 가게 — 12종 완성 세트 칭호 (2026-12-24 · office_messages id=148)
+       · 골동품 가게는 2027-01-01 시즌 오픈 전까지 일반 유저에게 숨긴다(클로타운 시장만 미리보기)
+         — 컬렉션 칭호(잃어버린 한 짝 보관소)와 같은 season.start 날짜 기준(titleSeasonHidden) */
+    { id:'starlit_cottage_master', name:'별을 담는 오두막지기', icon:'title_starlit_cottage_master.png', emoji:'🌠',
+      category:'myroom', rarity:'legendary', themeId:'starlit_cottage', cond:'별빛 오두막 12종 완성',
+      desc:'은하수가 흐르는 밤, 별을 담으러 온 작은 오두막이 완성되었어요. 초승달 지붕 아래 모인 별빛이 이제 당신의 밤을 오래도록 비춰 줄 거예요.' },
+    { id:'antique_shop_master', name:'시간을 파는 가게 주인', icon:'title_antique_shop_master.png', emoji:'🕰️',
+      category:'myroom', rarity:'legendary', themeId:'antique_shop', cond:'골동품 가게 12종 완성',
+      season:{ start:'2027-01-01T00:00:00+09:00', end:'2027-03-01T00:00:00+09:00' },
+      desc:'오래된 시간이 머무는 골동품 가게가 완성되었어요. 금빛 괘종시계와 색유리 꽃등이 어우러진 이곳에서, 잊고 있던 추억이 하나둘 깨어나요.' }
   ].concat(window.ClawWishData.titles,window.ClawHiddenTitles.titles,window.ClawAquarium.title).concat(window.ClawCollections.machines.map(function(group){
     return {id:group.titleId,name:group.title,category:'collection',rarity:'legendary',
       machineGroup:group,badge:group.badge,icon:group.icon,desc:group.titleDesc,cond:group.name+' 인형 100% 수집'};
@@ -1521,6 +1531,14 @@
       text: shown + ' / ' + goal + (t.unit || '')
     };
   }
+  /* 오픈 전 시즌 테마 칭호(골동품 가게 등)는 시작 시각 전까지 화면에서 숨긴다.
+     기계 컬렉션 칭호(ClawCollections.seasonGateVisible)와 같은 기준 — 클로타운 시장 계정만 미리보기. */
+  function titleSeasonHidden(t){
+    if (!t || !t.season) return false;
+    var start = t.season.start ? Date.parse(t.season.start) : -Infinity;
+    if (Date.now() >= start) return false;
+    return !isMayor();
+  }
   /* 우편으로 받은 칭호 — 조건과 상관없이 열린다 (state.game.mailTitles) */
   function mailTitles(){
     try {
@@ -2040,7 +2058,7 @@
         return true;
       });
       var myroomTitles = TITLES.filter(function(t){ return t.category === 'myroom'; });
-      var shownMyroom = myroomTitles.filter(function(t){ return !t.soon; });   /* 미출시 테마 칭호는 화면에서 숨김 */
+      var shownMyroom = myroomTitles.filter(function(t){ return !t.soon && !titleSeasonHidden(t); });   /* 미출시 테마·오픈 전 시즌 칭호는 화면에서 숨김 */
       var hiddenTitles = window.ClawHiddenTitles.titles;
       function tally(titles){
         var count = titles.filter(function(t){ return unlocked(t.id); }).length;
@@ -2923,6 +2941,7 @@
     postPull: postPull,
     redeem: redeem, setTitle: setTitle,
     titles: TITLES, unlocked: unlocked, ctx: ctx, progressOf: progressOf, rarity: RARITY,
+    titleSeasonHidden: titleSeasonHidden,
     onChange: onChange,
     /* 두 기기·계정 세이브 병합 규칙 (검증·디버깅용) */
     _mergeCloudRoom: mergeCloudRoom,

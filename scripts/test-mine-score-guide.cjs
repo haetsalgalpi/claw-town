@@ -33,8 +33,8 @@ ok(idx.includes('<p class="mn-sum-calc" id="mnSumCalc" hidden></p>'), 'index.htm
 ok(idx.indexOf('id="mnSumCalc"') > idx.indexOf('id="mnSumScoreRow"') && idx.indexOf('id="mnSumCalc"') < idx.indexOf('id="mnSumAcc"'),
    '#mnSumCalc — 이번 판 점수(row) 아래 · 장신구 보너스(acc) 위');
 const BUSTERS = {
-  'css/mine.css': 'MineScoreGuide1', 'css/cloud.css': 'MineScoreGuide1', 'js/cloud.js': 'MineScoreGuide1',
-  'js/i18n-en.js': 'PresetOreEx1', 'js/mine-data.js': 'MineScoreGuide1', 'js/mine.js': 'MineScoreGuide1',
+  'css/mine.css': 'MineScoreGuide1', 'css/cloud.css': 'MineScoreGuide1', 'js/cloud.js': 'FurnTitles1',
+  'js/i18n-en.js': 'FurnTitles1', 'js/mine-data.js': 'MineScoreGuide1', 'js/mine.js': 'MineScoreGuide1',
   'js/partner-dialogues.js': 'MineScoreGuide1'
 };
 Object.keys(BUSTERS).forEach(f => {
@@ -42,7 +42,7 @@ Object.keys(BUSTERS).forEach(f => {
 });
 ok(/js\/mine-score\.js\?v=MineAcc12/.test(idx) && /js\/workshop-mine\.js\?v=MineAcc12/.test(idx) && /js\/mine-link\.js\?v=PresetOreEx1/.test(idx),
    '변경 없는 파일의 기존 캐시버스터 유지');
-ok(!/css\/mine\.css\?v=MineAcc12/.test(idx) && !/js\/mine\.js\?v=MineAcc12/.test(idx) && !/js\/cloud\.js\?v=BagSync1/.test(idx) && !/js\/i18n-en\.js\?v=MineAcc12/.test(idx),
+ok(!/css\/mine\.css\?v=MineAcc12/.test(idx) && !/js\/mine\.js\?v=MineAcc12/.test(idx) && !/js\/cloud\.js\?v=BagSync1/.test(idx) && !/js\/i18n-en\.js\?v=MineAcc12/.test(idx) && !/js\/cloud\.js\?v=MineScoreGuide1/.test(idx) && !/js\/i18n-en\.js\?v=PresetOreEx1/.test(idx),
    '캐시버스터 후퇴 없음');
 
 /* ── 3) mine.js — 정산 계산 내역 · 도움말 점수 계산 ── */

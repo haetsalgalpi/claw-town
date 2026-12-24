@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 3422, "filled": 3422
+    "total": 3428, "filled": 3428
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      188개 ---------- */
@@ -2979,6 +2979,12 @@ window.I18N_EN = {
     "350m 깊은 곳까지 내려갔다가 등불을 든 수호천사의 손에 이끌려 무사히 돌아왔어요.": "You went 350m down and came back safe, guided by a guardian angel holding a lantern.",
     "도토리 오두막의 주인": "Acorn Cabin Keeper",
     "도토리 오두막 12종 완성": "Collect all 12 Acorn Cabin items",
+    "별을 담는 오두막지기": "Starlit Cottage Keeper",
+    "별빛 오두막 12종 완성": "Collect all 12 Starlit Cottage items",
+    "은하수가 흐르는 밤, 별을 담으러 온 작은 오두막이 완성되었어요. 초승달 지붕 아래 모인 별빛이 이제 당신의 밤을 오래도록 비춰 줄 거예요.": "Under a flowing galaxy, your little cottage for catching stars is complete. The starlight gathered beneath its crescent roof will keep your nights glowing.",
+    "시간을 파는 가게 주인": "Keeper of the Time Shop",
+    "골동품 가게 12종 완성": "Collect all 12 Antique Shop items",
+    "오래된 시간이 머무는 골동품 가게가 완성되었어요. 금빛 괘종시계와 색유리 꽃등이 어우러진 이곳에서, 잊고 있던 추억이 하나둘 깨어나요.": "Your antique shop where old times linger is complete. Here, beside the golden grandfather clock and stained-glass lamp, forgotten memories wake one by one.",
     "인형 100% 수집": "Collect 100% of plushies",
     "지금은 서버에 연결할 수 없어요": "Can't reach the server right now.",
     "서버에 연결하지 못했어요 · 잠시 후 다시 해 주세요": "Couldn't connect. Please try again soon.",
