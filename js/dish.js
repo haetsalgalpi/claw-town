@@ -35,7 +35,7 @@
     xpTarget: 30,           /* XP 진행률 기준 접시 수 */
     maxSameStreak: 3,       /* 같은 접시 3장 연속까지만 */
     dailyLimit: 0,          /* 하루 제한 없음 */
-    swipe: { minDist: 40, edge: 24, lockMs: 150 },
+    swipe: { minDist: 30, edge: 24, lockMs: 150 },
     /* 0~15초 / 15~30초 / 30~45초 — 날아가는 속도만 살짝 빨라진다(자동 실패 없음) */
     flyBands: [
       { until: 15000, ms: 220 },
@@ -101,7 +101,7 @@
     var prog = Math.min(1, c / CFG.xpTarget);
     return Math.max(0, Math.min(1, Math.max(acc, prog)));
   }
-  /* 스와이프 판정 — 40px 이상 + 가장 큰 축(45° 이내) 방향. 미만이면 null(제자리 복귀 · 실수 아님) */
+  /* 스와이프 판정 — 30px 이상 + 가장 큰 축(45° 이내) 방향. 미만이면 null(제자리 복귀 · 실수 아님) */
   function swipeDirection(dx, dy){
     dx = Number(dx) || 0; dy = Number(dy) || 0;
     var ax = Math.abs(dx), ay = Math.abs(dy);
@@ -889,13 +889,17 @@
 
   function onPointerDown(e){
     if(!screenActive() || G.phase !== 'playing') return;
-    if(e.target && e.target.closest && e.target.closest('.ds-bin')) return;  /* 통 버튼은 클릭으로 */
     if(G.pointerId !== null) return;                                          /* 멀티터치: 첫 터치만 */
     if(e.isPrimary === false) return;
     var vw = window.innerWidth || 0;
     if(isEdgeStart(e.clientX, vw)) return;                                    /* 좌우 24px 가장자리 무효 */
+    /* 쓰레기통·싱크·건조대·VIP 히트존 위에서도 드래그를 시작할 수 있다.
+       히트존은 손가락 닿는 넓은 영역이라 여기서 막으면 스와이프가 통째로 먹힌다.
+       짧게 톡 누르면(binDir·안 움직임) 그 통으로, 30px 이상 밀면 스와이프 방향이 이긴다. */
+    var bin = e.target && e.target.closest ? e.target.closest('.ds-bin') : null;
+    var binDir = (bin && !bin.disabled) ? bin.getAttribute('data-dir') : null;
     G.pointerId = e.pointerId;
-    G.dragStart = { x: e.clientX, y: e.clientY, t: now() };
+    G.dragStart = { x: e.clientX, y: e.clientY, t: now(), binDir: binDir, moved: false };
     try { if(e.pointerId != null && e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId); } catch(err){}
   }
   function onPointerMove(e){
@@ -903,6 +907,7 @@
     if(!G.dragStart) return;
     if(G.phase !== 'playing' || G.busy) return;
     var dx = e.clientX - G.dragStart.x, dy = e.clientY - G.dragStart.y;
+    if(Math.hypot(dx, dy) >= 16) G.dragStart.moved = true;
     /* 접시가 손끝을 부드럽게 따라오고(기울기 dx*0.08deg) 가리키는 통을 살짝 키운다 */
     setDragOffset(dx, dy, true);
     aimAt(aimDirection(dx, dy));
@@ -914,11 +919,16 @@
     clearAim();
     if(!start) return;
     var dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if(Math.hypot(dx, dy) >= 16) start.moved = true;
     var dir = swipeDirection(dx, dy);
     if(dir){
+      /* 방향 스와이프가 항상 우선 — 쓰레기통 영역에서 시작했어도 왼쪽으로 밀면 왼쪽 판정 */
       judge(dir);
+    } else if(start.binDir && !start.moved){
+      /* 움직임 없는 짧은 탭만 그 통으로 */
+      judge(start.binDir);
     } else {
-      /* 40px 미만·애매한 방향 — 통통 튀며 제자리 복귀(실수 아님) */
+      /* 30px 미만·애매한 방향 — 통통 튀며 제자리 복귀(실수 아님) */
       snapWrapHome(true);
     }
   }
@@ -955,7 +965,11 @@
     document.addEventListener('click', function(e){
       if(!screenActive()) return;
       var bin = e.target.closest && e.target.closest('.ds-bin');
-      if(bin){ judge(bin.getAttribute('data-dir')); return; }
+      if(bin){
+        /* 포인터 탭은 pointerup 에서 이미 판정했다 — 여기서는 키보드 Enter/Space(detail 0)만 */
+        if(!e.detail) judge(bin.getAttribute('data-dir'));
+        return;
+      }
       var t = e.target.closest && e.target.closest('[data-ds]');
       if(!t) return;
       var act = t.getAttribute('data-ds');

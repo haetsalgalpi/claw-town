@@ -1,7 +1,7 @@
-/* 🍽️ 접시 정리 — 에셋 · 규칙 · i18n · 주방 씬 좌표 · 쏘옥 궤적 · SFX 검증 (DishTidy2)
+/* 🍽️ 접시 정리 — 에셋 · 규칙 · i18n · 주방 씬 좌표 · 쏘옥 궤적 · SFX 검증 (DishIcon3)
    실행: node scripts/test-dish-swipe.cjs
    · js/dish.js 규칙(45초 · 목숨 3 · 방향 매핑 · 콤보 +1/+1/+3 · 150 상한 · XP 비율 · 스와이프/가장자리 가드)
-   · assets/minigame/dish/*.png 8장(RGBA · 모서리 투명 · 안쪽 불투명 · 크기)
+   · assets/minigame/dish/*.png 9장(RGBA · 모서리 투명 · 안쪽 불투명 · 크기)
    · index.html · js/game.js · css/dish.css · js/audio.js · js/i18n-en.js */
 'use strict';
 const assert = require('assert');
@@ -48,10 +48,11 @@ function decodePngRGBA(buf){
 }
 
 /* =========================================================
-   1) 에셋 8장
+   1) 에셋 9장 (접시 4 · 통 4 · 메뉴 아이콘 dish_stack)
    ========================================================= */
 const ASSETS = [
   ['plate_clean.png', 256], ['plate_dirty.png', 256], ['plate_cracked.png', 256], ['plate_golden.png', 256],
+  ['dish_stack.png', 256],
   ['bin_rack.png', 160], ['bin_sink.png', 160], ['bin_trash.png', 160], ['bin_vip.png', 160]
 ];
 const decoded = {};
@@ -126,7 +127,7 @@ ok(D.cfg.normalCoin === 1 && D.cfg.goldenCoin === 5, '일반 +1 · 황금 +5');
 ok(D.cfg.baseCap === 150, '기본 접시 보상 상한 150코인 (빠른 사람 81~98 · 이론 상한 ~270 → 시은 님 "150?" 확정)');
 ok(D.cfg.comboMilestones[5] === 1 && D.cfg.comboMilestones[10] === 1 && D.cfg.comboMilestones[20] === 3, '콤보 5/10/20 → +1/+1/+3');
 ok(D.cfg.dailyLimit === 0, '하루 횟수 제한 없음');
-ok(D.cfg.swipe.minDist === 40 && D.cfg.swipe.edge === 24 && D.cfg.swipe.lockMs === 150, '스와이프 40px · 가장자리 24px · 150ms 잠금');
+ok(D.cfg.swipe.minDist === 30 && D.cfg.swipe.edge === 24 && D.cfg.swipe.lockMs === 150, '스와이프 30px · 가장자리 24px · 150ms 잠금');
 
 /* 방향 매핑 */
 ok(D.dirOf.clean === 'right' && D.dirOf.dirty === 'left' && D.dirOf.cracked === 'down' && D.dirOf.golden === 'up', '접시 → 방향 매핑');
@@ -135,9 +136,9 @@ ok(D.isCorrect('dirty', 'left') && D.isCorrect('clean', 'right') && D.isCorrect(
 ok(!D.isCorrect('clean', 'left') && !D.isCorrect('golden', 'down'), '오답 판정');
 
 /* 스와이프 판정 */
-ok(D.swipeDirection(0, 0) === null && D.swipeDirection(30, 0) === null && D.swipeDirection(0, -39) === null, '40px 미만 무효(실수 아님)');
-ok(D.swipeDirection(40, 0) === 'right' && D.swipeDirection(-40, 0) === 'left', '좌우 40px');
-ok(D.swipeDirection(0, 45) === 'down' && D.swipeDirection(0, -45) === 'up', '상하 40px');
+ok(D.swipeDirection(0, 0) === null && D.swipeDirection(29, 0) === null && D.swipeDirection(0, -29) === null, '30px 미만 무효(실수 아님)');
+ok(D.swipeDirection(30, 0) === 'right' && D.swipeDirection(-30, 0) === 'left', '좌우 30px');
+ok(D.swipeDirection(0, 45) === 'down' && D.swipeDirection(0, -45) === 'up', '상하 30px 이상');
 ok(D.swipeDirection(50, 30) === 'right' && D.swipeDirection(30, 50) === 'down', '가장 큰 축(45° 이내) 방향');
 ok(D.swipeDirection(50, 51) === 'down' && D.swipeDirection(-51, 50) === 'left', '대각 경계 처리');
 /* 가장자리 24px 가드 */
@@ -275,16 +276,17 @@ const audioSrc = read('js/audio.js');
 ok(gameSrc.includes("id:'dish', go:'dish', name:'접시 정리'"), '알바 목록에 접시 정리로 이름 변경');
 ok(gameSrc.includes("desc:'45초 동안 접시를 알맞은 곳에 정리해요'"), '알바 카드 설명 갱신');
 ok((gameSrc.match(/id:'(potato|sandwich|dish)', go:'\1'/g) || []).length === 3, '주방 알바 3종');
-ok(gameSrc.includes("assets/minigame/dish/plate_golden.png"), '알바 카드 그림');
+ok(gameSrc.includes("assets/minigame/dish/dish_stack.png"), '알바 카드 그림 — dish_stack.png 수채화 접시 더미');
 ok(/dishDay: '', dishPlays: 0, dishBest: 0, dishShifts: 0/.test(gameSrc), 'S 기본값 dish 필드');
 ok(idx.includes('id="screen-dish"') && /class="screen ds-screen"/.test(idx), 'index.html #screen-dish');
-ok(idx.includes('href="css/dish.css?v=DishTidy2"'), 'css/dish.css 캐시버스터 DishTidy2');
-ok(idx.includes('src="js/dish.js?v=DishTidy2"'), 'js/dish.js 캐시버스터 DishTidy2');
+ok(idx.includes('href="css/dish.css?v=DishIcon3"'), 'css/dish.css 캐시버스터 DishIcon3');
+ok(idx.includes('src="js/dish.js?v=DishIcon3"'), 'js/dish.js 캐시버스터 DishIcon3');
+ok(idx.includes('src="js/game.js?v=DishIcon3"'), 'js/game.js 캐시버스터 DishIcon3');
 ok(idx.includes('접시 정리') && !idx.includes('접시 분류 스와이프'), 'index.html 제목 접시 정리 (옛 이름 제거)');
 ['up', 'left', 'right', 'down'].forEach(d => {
   ok(new RegExp('class="ds-bin ' + d + '"[^>]*data-dir="' + d + '"').test(idx), '통 버튼 ' + d);
 });
-['plate_clean.png', 'plate_dirty.png', 'plate_cracked.png', 'plate_golden.png'].forEach(f => {
+['plate_clean.png', 'plate_dirty.png', 'plate_cracked.png', 'plate_golden.png'].forEach(f => {  /* 결과·준비 오버레이의 황금 접시는 그대로 */
   ok(idx.includes('assets/minigame/dish/' + f), 'index.html 에셋 ' + f);
 });
 ok(!idx.includes('bin_vip.png') && !idx.includes('bin_sink.png') && !idx.includes('bin_rack.png') && !idx.includes('bin_trash.png'), '둥둥 뜨는 통 PNG 4종은 플레이 DOM 에서 제거');
@@ -312,6 +314,12 @@ ok(dishSrc.includes('if(isEdgeStart(e.clientX, vw)) return;'), '가장자리 24p
 ok(dishSrc.includes("G.lockUntil = t + CFG.swipe.lockMs;"), '판정 후 150ms 입력 잠금');
 ok(dishSrc.includes("stage.addEventListener('touchmove'") && dishSrc.includes('preventDefault()'), 'touchmove preventDefault');
 ok(dishSrc.includes("closest('.ds-bin')") && dishSrc.includes('data-dir'), '통 버튼 탭 입력');
+/* 🩹 Android 실기기 — 히트존 위에서도 드래그 시작 · 스와이프 우선 · 짧은 탭만 통으로 */
+ok(!/closest\('\.ds-bin'\)\)\s*return;\s*\/\* 통 버튼은 클릭으로/.test(dishSrc), '히트존 위 pointerdown 을 버리지 않음');
+ok(dishSrc.includes('binDir: binDir, moved: false') && dishSrc.includes('Math.hypot(dx, dy) >= 16') && dishSrc.includes('G.dragStart.moved = true'), '16px 이동하면 dragStart.moved');
+ok(dishSrc.includes('else if(start.binDir && !start.moved)') && /if\(dir\)\{[\s\S]{0,160}judge\(dir\);/.test(dishSrc), '스와이프 우선 · 움직임 없는 짧은 탭만 binDir 판정');
+ok(dishSrc.includes('if(!e.detail) judge(bin.getAttribute(\'data-dir\'))'), '클릭 중복 방지 — 키보드 Enter/Space(detail 0)만');
+ok(/\.ds-bin\{[^}]*touch-action:none/.test(css), '.ds-bin touch-action:none (Android Chrome 스와이프 가로채기 방지)');
 ok(dishSrc.includes('KEY_DIR') && dishSrc.includes("ArrowLeft: 'left'") && dishSrc.includes("w: 'up'"), '방향키 · WASD');
 ok(dishSrc.includes("stage.addEventListener('pointerdown'") && dishSrc.includes("pointermove") && dishSrc.includes("pointerup"), '마우스·터치 스와이프');
 ok(dishSrc.includes('function flyPlate') && dishSrc.includes('function flightFrames') && /plate\.animate\(frames/.test(dishSrc), 'WAAPI 궤적 비행 — 접시가 통 속으로 날아가며 작아짐(transform/opacity)');

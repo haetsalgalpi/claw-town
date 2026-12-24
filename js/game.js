@@ -4299,7 +4299,7 @@
       return '<img src="assets/minigame/sandwich/sandwich_icon.png" alt="" draggable="false">';
     }
     if(kind === 'dish'){
-      return '<img src="assets/minigame/dish/plate_golden.png" alt="" draggable="false">';
+      return '<img src="assets/minigame/dish/dish_stack.png" alt="" draggable="false">';
     }
     return '<img src="' + DINER_ART + 'potato-basket.png" alt="" draggable="false">';
   }
