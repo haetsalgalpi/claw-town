@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 4114, "filled": 3795
+    "total": 4123, "filled": 3804
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      188개 ---------- */
@@ -214,6 +214,15 @@ window.I18N_EN = {
     "켜기": "On",
     "끄기": "Off",
     "배경음악": "Music",
+    "사운드 조절": "Sound",
+    "배경음악 볼륨": "Music volume",
+    "효과음": "Effects",
+    "효과음 볼륨": "Effects volume",
+    "성우 목소리": "Voice",
+    "성우 목소리 볼륨": "Voice volume",
+    "기본 (50)": "Default (50)",
+    "기본값 (50)": "Reset (50)",
+    "0 끄기 · 50 기본 · 100 더 크게": "0 Off · 50 Default · 100 Louder",
     "마을 안내서": "Town guide",
     "안내서": "Guide",
     "쿠폰": "Coupon",

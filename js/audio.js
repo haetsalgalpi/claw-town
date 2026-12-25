@@ -14,11 +14,73 @@
      ========================================================= */
 
   var AC = window.AudioContext || window.webkitAudioContext;
-  var ctx = null, master = null, sfxBus = null, bgmBus = null, comp = null;
+  var ctx = null, master = null, sfxBus = null, bgmBus = null, comp = null, limiter = null;
   var enabled = true, bgmOn = true, unlocked = false;
   var masterLevel = 0.95, sfxLevel = 0.85;
   var noiseBuf = null;
   var motor = null, tension = null;
+
+  /* =========================================================
+     사운드 3채널 볼륨 (SoundVol1, 2026-12-25)
+     · 채널: bgm(배경음악) · sfx(효과음) · voice(성우 목소리)
+     · 눈금: 0 ~ 100. 0 = 끄기 · 50 = 지금 기본 볼륨(1.0×) · 100 = 더 크게(2.0× 부스트)
+     · 게인 변환: vol === 0 ? 0 : vol / 50  (선형)
+     · 기본값은 모두 50 — 50 일 때 기존 소리와 100% 같다.
+     · 기기 저장: localStorage 'clawSoundVolumes' (JSON). 저장소가 막히면 메모리 값만 쓴다.
+     ========================================================= */
+  var VOL_KEY = 'clawSoundVolumes';
+  var VOL_CHANNELS = ['bgm', 'sfx', 'voice'];
+  var VOL_DEFAULT = 50;
+  var volumes = loadVolumes();
+
+  function getStore(){
+    try { if(typeof localStorage !== 'undefined' && localStorage) return localStorage; } catch(e){}
+    try { if(typeof window !== 'undefined' && window && window.localStorage) return window.localStorage; } catch(e){}
+    return null;
+  }
+  function sanitizeVol(v){
+    if(v === null || v === undefined || v === '') return null;
+    var n = Number(v);
+    if(!isFinite(n)) return null;
+    n = Math.round(n);
+    if(n < 0) n = 0;
+    if(n > 100) n = 100;
+    return n;
+  }
+  function defaultVolumes(){ return { bgm:VOL_DEFAULT, sfx:VOL_DEFAULT, voice:VOL_DEFAULT }; }
+  function loadVolumes(){
+    var out = defaultVolumes();
+    var st = getStore();
+    if(!st) return out;
+    try {
+      var raw = st.getItem(VOL_KEY);
+      if(!raw) return out;
+      var obj = JSON.parse(raw);
+      if(!obj || typeof obj !== 'object') return out;
+      for(var i = 0; i < VOL_CHANNELS.length; i++){
+        var ch = VOL_CHANNELS[i];
+        var v = sanitizeVol(obj[ch]);
+        out[ch] = v == null ? VOL_DEFAULT : v;
+      }
+    } catch(e){ return defaultVolumes(); }
+    return out;
+  }
+  function saveVolumes(){
+    var st = getStore();
+    if(!st) return false;
+    try {
+      st.setItem(VOL_KEY, JSON.stringify({ bgm:volumes.bgm, sfx:volumes.sfx, voice:volumes.voice }));
+      return true;
+    } catch(e){ return false; }
+  }
+  function gainOfVol(v){
+    var n = sanitizeVol(v);
+    if(n == null) n = VOL_DEFAULT;
+    return n === 0 ? 0 : n / 50;
+  }
+  function volGain(ch){ return gainOfVol(volumes[ch]); }
+  function getVolume(ch){ return VOL_CHANNELS.indexOf(ch) >= 0 ? volumes[ch] : null; }
+  function getVolumes(){ return { bgm:volumes.bgm, sfx:volumes.sfx, voice:volumes.voice }; }
 
   function now(){ return ctx ? ctx.currentTime : 0; }
   function gainNode(v){
@@ -40,12 +102,23 @@
       comp.threshold.value = -18; comp.knee.value = 26; comp.ratio.value = 3;
       comp.attack.value = 0.004; comp.release.value = 0.25;
     } catch(e){ comp = null; }
+    /* SoundVol1 — 100(2.0×) 부스트에서도 피크가 찌그러지지 않게 맨 끝에 소프트 리미터.
+       50 이하 기본 레벨에서는 threshold(-6dB) 아래라 음색·크기를 거의 건드리지 않는다. */
+    try {
+      limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -6; limiter.knee.value = 12; limiter.ratio.value = 8;
+      limiter.attack.value = 0.005; limiter.release.value = 0.1;
+    } catch(e){ limiter = null; }
     master = gainNode(masterLevel);
-    sfxBus = gainNode(sfxLevel);
+    sfxBus = gainNode(sfxLevel * volGain('sfx'));
     bgmBus = gainNode(0);
     sfxBus.connect(master);
     bgmBus.connect(master);
-    if(comp){ master.connect(comp); comp.connect(ctx.destination); }
+    if(comp){
+      master.connect(comp);
+      if(limiter){ comp.connect(limiter); limiter.connect(ctx.destination); }
+      else comp.connect(ctx.destination);
+    } else if(limiter){ master.connect(limiter); limiter.connect(ctx.destination); }
     else master.connect(ctx.destination);
     try { noiseBuf = makeNoise(1.0); } catch(e){ noiseBuf = null; }
     return ctx;
@@ -540,7 +613,8 @@
         g.setValueCurveAtTime(curve, t, Math.max(0.02, f));
       } catch(e){}
     } else {
-      try { s.el.volume = Math.max(0, Math.min(1, v * bgmOut)); } catch(e){}
+      /* 비라우팅 폴백: element.volume 은 1.0 을 넘을 수 없어 잘라 쓴다 */
+      try { s.el.volume = Math.max(0, Math.min(1, v * bgmOut * volGain('bgm'))); } catch(e){}
     }
     if(v <= 0.001 && !s.el.paused){
       if(s.stopTimer) clearTimeout(s.stopTimer);
@@ -551,10 +625,18 @@
     }
   }
 
-  /* 전체 배경음악 볼륨(bgmBus) — 평소 0.52 · 덕킹 0.20 · 끔/음소거 0 */
+  /* 배경음악 버스의 실제 게인 — 기본 레벨(0.52/0.20) × 채널 배율(0 ~ 2.0).
+     웹오디오 GainNode 는 1.0 을 넘는 값도 그대로 통과시키므로 100(2.0×)까지 부스트된다.
+     0 은 exponentialRamp 가 닿지 못하는 0.0001 바닥값으로 두어 사실상 무음. */
+  function bgmBusGainFor(level){
+    if(level <= 0.0005) return 0.0001;
+    return Math.max(0.0001, Math.min(4, level * volGain('bgm')));
+  }
+
+  /* 전체 배경음악 볼륨(bgmBus) — 평소 0.52 · 덕킹 0.20 · 끔/음소거 0 (× bgm 채널 배율) */
   function setBgmOutput(level, fade){
-    var v = Math.max(0.0001, Math.min(1, level));
-    bgmOut = level <= 0.0005 ? 0 : v;
+    bgmOut = level <= 0.0005 ? 0 : Math.min(1, level);
+    var v = bgmBusGainFor(level);
     var f = fade == null ? 0.35 : fade;
     if(bgmBus && ctx){
       try {
@@ -569,7 +651,7 @@
     for(var k in tracks){
       var s = tracks[k];
       if(!s || s.routed || !s.el) continue;
-      try { s.el.volume = Math.max(0, Math.min(1, s.mix * bgmOut)); } catch(e){}
+      try { s.el.volume = Math.max(0, Math.min(1, s.mix * bgmOut * volGain('bgm'))); } catch(e){}
     }
   }
 
@@ -706,7 +788,51 @@
     opt = opt || {};
     if(typeof opt.master === 'boolean') enabled = opt.master;
     if(typeof opt.bgm === 'boolean') bgmOn = opt.bgm;
-    if(ctx){ applyMaster(); if(bgmOn && enabled) startBgm(); }
+    if(ctx){ applyMaster(); applySfxGain(); applyBgmGain(); if(bgmOn && enabled) startBgm(); }
+  }
+
+  /* 채널 볼륨을 지금 소리에 바로 반영 */
+  function applySfxGain(){
+    if(!sfxBus || !ctx) return;
+    try { sfxBus.gain.setTargetAtTime(sfxLevel * volGain('sfx'), now(), 0.02); } catch(e){}
+  }
+  function applyBgmGain(){
+    if(!bgmBus || !ctx || bgmOut <= 0) return;
+    try {
+      var t = now();
+      var cur = Math.max(0.0001, bgmBus.gain.value);
+      bgmBus.gain.cancelScheduledValues(t);
+      bgmBus.gain.setValueAtTime(cur, t);
+      bgmBus.gain.exponentialRampToValueAtTime(bgmBusGainFor(bgmOut), t + 0.06);
+    } catch(e){}
+    for(var k in tracks){
+      var s = tracks[k];
+      if(!s || s.routed || !s.el) continue;
+      try { s.el.volume = Math.max(0, Math.min(1, s.mix * bgmOut * volGain('bgm'))); } catch(e){}
+    }
+  }
+  function emitVolume(ch, v){
+    var detail = { channel: ch, value: v, volumes: getVolumes() };
+    try {
+      if(typeof window.dispatchEvent === 'function' && typeof window.CustomEvent === 'function'){
+        window.dispatchEvent(new window.CustomEvent('claw:volume', { detail: detail }));
+      }
+    } catch(e){}
+  }
+  function setVolume(ch, val){
+    if(VOL_CHANNELS.indexOf(ch) < 0) return false;
+    var v = sanitizeVol(val);
+    if(v == null) return volumes[ch];       /* NaN·빈 값은 무시하고 지금 값을 유지 */
+    volumes[ch] = v;
+    saveVolumes();
+    if(ch === 'sfx') applySfxGain();
+    else if(ch === 'bgm'){
+      applyBgmGain();
+      /* #btnBgm 이 꺼져 있어도 배경음악 슬라이더를 0보다 올리면 자동으로 켠다 */
+      if(v > 0 && !bgmOn){ bgmOn = true; if(enabled) startBgm(); }
+    }
+    emitVolume(ch, v);
+    return v;
   }
 
   /* 첫 사용자 제스처에서 오디오를 연다 (모바일 자동재생 정책) */
@@ -727,6 +853,12 @@
     setTension: setTension, motor: motorStart, motorStop: motorStop,
     chime: chime, box: box,
     duck: setDuck,                       /* js/voice.js 대사 재생 동안 BGM 낮추기 */
+    /* SoundVol1 — 사운드 3채널 볼륨 (0 ~ 100, 기본 50) */
+    getVolume: getVolume, getVolumes: getVolumes, setVolume: setVolume,
+    volumeToGain: gainOfVol,
+    /* js/voice.js 가 성우 <audio> 를 연결할 출력 노드 (리미터 → destination) */
+    voiceInput: function(){ var c = ensure(); if(!c) return null; return limiter || c.destination; },
+    get limiter(){ return limiter; },
     get enabled(){ return enabled; },
     get bgmEnabled(){ return bgmOn; },
     get state(){ return ctx ? ctx.state : 'none'; },

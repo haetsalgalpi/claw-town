@@ -67,7 +67,7 @@
 <link rel="stylesheet" href="css/push-machine.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/wish-fountain.css?v=WishV2" />
 <link rel="stylesheet" href="css/town-guide.css?v=20261220Replay1" />
-<link rel="stylesheet" href="css/game-shell.css?v=BagSync1">
+<link rel="stylesheet" href="css/game-shell.css?v=SoundVol1">
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
 <link rel="stylesheet" href="css/dish.css?v=BalPolish1">
 <link rel="stylesheet" href="css/resident-tour.css?v=GuidedPlay2">
@@ -908,6 +908,28 @@
 <button type="button" id="hudGuide" aria-label="마을 안내서"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#guide"/></svg><span>안내서</span></button>
 <button type="button" id="btnCoupon"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#voucher"/></svg><span>쿠폰</span></button>
 <button type="button" data-go="town"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#guide"/></svg><span>마을 소식</span></button></div>
+  <section class="sv-card" aria-labelledby="svTitle">
+    <div class="sv-head">
+      <h3 id="svTitle"><span aria-hidden="true">🔊</span> 사운드 조절</h3>
+      <button type="button" id="svReset" class="sv-reset">기본값 (50)</button>
+    </div>
+    <div class="sv-row">
+      <label class="sv-label" for="volBgm">배경음악</label>
+      <input type="range" id="volBgm" class="sv-range" data-vol="bgm" min="0" max="100" step="5" value="50" aria-label="배경음악 볼륨">
+      <output class="sv-val" id="volBgmVal" for="volBgm">기본 (50)</output>
+    </div>
+    <div class="sv-row">
+      <label class="sv-label" for="volSfx">효과음</label>
+      <input type="range" id="volSfx" class="sv-range" data-vol="sfx" min="0" max="100" step="5" value="50" aria-label="효과음 볼륨">
+      <output class="sv-val" id="volSfxVal" for="volSfx">기본 (50)</output>
+    </div>
+    <div class="sv-row">
+      <label class="sv-label" for="volVoice">성우 목소리</label>
+      <input type="range" id="volVoice" class="sv-range" data-vol="voice" min="0" max="100" step="5" value="50" aria-label="성우 목소리 볼륨">
+      <output class="sv-val" id="volVoiceVal" for="volVoice">기본 (50)</output>
+    </div>
+    <p class="sv-hint">0 끄기 · 50 기본 · 100 더 크게</p>
+  </section>
 </dialog>
 <dialog id="decorSheet" class="game-sheet" aria-labelledby="decorSheetTitle"><header><h2 id="decorSheetTitle">방 꾸미기</h2>
 <button type="button" data-dismiss aria-label="닫기">×</button></header><div class="sheet-grid">
@@ -1010,7 +1032,7 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=VoiceFix1"></script>
+<script src="js/i18n-en.js?v=SoundVol1"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
 <script src="js/data.js?v=P1Glossary1"></script>
@@ -1029,13 +1051,13 @@
 <script src="js/physics.js?v=20261214jitter7"></script>
 <script src="js/hidden-titles.js?v=MineTitles1"></script>
 <script src="js/collections.js?v=A3Antique1"></script>
-<script src="js/audio.js?v=DishSwipe1"></script>
+<script src="js/audio.js?v=SoundVol1"></script>
 <script src="assets/voices/manifest.js?v=Sfx82"></script>
-<script src="js/voice.js?v=VoiceFix1"></script>
+<script src="js/voice.js?v=SoundVol1"></script>
 <script src="js/voice-data.js?v=Sfx1"></script>
 <script src="js/workshop-data.js?v=PresetOreEx1"></script>
 <script src="js/workshop-core.js?v=PresetOreEx1"></script>
-<script src="js/game.js?v=VoiceFix1"></script>
+<script src="js/game.js?v=SoundVol1"></script>
 <script src="js/myroom-data.js?v=A3Antique2"></script>
 <script src="js/furniture-effects.js?v=P1Glossary1"></script>
 <script src="js/partner-dialogues.js?v=MineScoreGuide1"></script>

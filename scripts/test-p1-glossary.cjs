@@ -303,8 +303,12 @@ const sql = read(sqlPath);
     ['"하트를 다 써서 알바 횟수·XP는 쌓이지 않았어요": "Out of hearts — no shift count or XP this time"', 'EN 접시 실패 안내'],
   ];
   need.forEach(([s, m]) => ok(i18n.includes(s), m));
-  /* 캐시버스터 — 2026-12-25 VoiceFix1 로 갱신된 파일 + BalPolish1 · P1Glossary1 유지 파일 */
-  const voiceFix = ['js/i18n-en.js', 'js/game.js', 'js/feature-guides.js', 'js/encounter.js', 'js/voice.js'];
+  /* 캐시버스터 — 2026-12-25 SoundVol1 로 갱신된 파일 + VoiceFix1(변경 없음) · BalPolish1 · P1Glossary1 유지 파일 */
+  const soundVol = ['js/i18n-en.js', 'js/game.js', 'js/voice.js', 'js/audio.js', 'css/game-shell.css'];
+  soundVol.forEach(f => {
+    ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1 ' + f);
+  });
+  const voiceFix = ['js/feature-guides.js', 'js/encounter.js'];
   voiceFix.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=VoiceFix1').test(idx), '캐시버스터 VoiceFix1 ' + f);
   });

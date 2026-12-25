@@ -593,6 +593,59 @@
     if(on) SND.play('tap');
   }
 
+  /* ---------- 사운드 3채널 볼륨 UI (SoundVol1) — 0 끄기 · 50 기본 · 100 더 크게 ---------- */
+  var VOL_ROWS = [['volBgm', 'bgm'], ['volSfx', 'sfx'], ['volVoice', 'voice']];
+  function soundVol(ch){
+    try {
+      if(window.ClawAudio && typeof window.ClawAudio.getVolume === 'function'){
+        var v = window.ClawAudio.getVolume(ch);
+        if(typeof v === 'number' && isFinite(v)) return Math.max(0, Math.min(100, Math.round(v)));
+      }
+    } catch(e){}
+    return 50;
+  }
+  function volText(v){
+    if(v <= 0) return I18n.t('끄기');
+    if(v === 50) return I18n.t('기본 (50)');
+    return String(v);
+  }
+  function renderVolumeUI(){
+    for(var i = 0; i < VOL_ROWS.length; i++){
+      var id = VOL_ROWS[i][0], ch = VOL_ROWS[i][1];
+      var input = $(id), out = $(id + 'Val');
+      var v = soundVol(ch);
+      if(input){
+        if(Number(input.value) !== v) input.value = String(v);
+        input.setAttribute('aria-valuetext', volText(v));
+      }
+      if(out) out.textContent = volText(v);
+    }
+  }
+  function setSoundVolume(ch, val, preview){
+    var wasBgmOff = (ch === 'bgm' && !SND.bgm);
+    var out = Number(val);
+    try {
+      if(window.ClawAudio && typeof window.ClawAudio.setVolume === 'function'){
+        var r = window.ClawAudio.setVolume(ch, val);
+        if(typeof r === 'number') out = r;
+      }
+    } catch(e){}
+    /* #btnBgm 이 꺼져 있는데 배경음악 슬라이더를 0보다 올리면 자동으로 켠다 */
+    if(ch === 'bgm' && out > 0 && wasBgmOff){
+      S.bgm = true;
+      SND.setBgm(true);
+      saveProfile();
+      renderBgmBtn();
+    }
+    renderVolumeUI();
+    /* 효과음 슬라이더에서 손을 뗄 때(change) 가벼운 미리듣기 1회 */
+    if(preview && ch === 'sfx' && out > 0 && SND.enabled) SND.play('tap');
+  }
+  function resetSoundVolumes(){
+    for(var i = 0; i < VOL_ROWS.length; i++) setSoundVolume(VOL_ROWS[i][1], 50, false);
+    renderVolumeUI();
+  }
+
   /* 음식 버프 — 한 판 시작할 때마다 1판씩 소모 */
   function consumeBuff(){
     if(!S.buff || !(S.buff.left > 0)){ S.buff = null; renderBuff(); return; }
@@ -5501,6 +5554,15 @@
     renderSoundBtn();
     if($('btnBgm')) $('btnBgm').addEventListener('click', toggleBgm);
     renderBgmBtn();
+    VOL_ROWS.forEach(function(pair){
+      var input = $(pair[0]), ch = pair[1];
+      if(!input) return;
+      input.addEventListener('input', function(){ setSoundVolume(ch, input.value, false); });
+      input.addEventListener('change', function(){ setSoundVolume(ch, input.value, ch === 'sfx'); });
+    });
+    if($('svReset')) $('svReset').addEventListener('click', resetSoundVolumes);
+    window.addEventListener('claw:volume', renderVolumeUI);
+    renderVolumeUI();
     document.querySelectorAll('.dex-tab').forEach(function(b){
       b.addEventListener('click', function(){ setDexTab(b.getAttribute('data-dex')); });
     });

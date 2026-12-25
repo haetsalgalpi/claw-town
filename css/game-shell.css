@@ -229,3 +229,62 @@ html[data-lang="en"] body { font-family: "Pretendard", "SF Pro Text", system-ui,
 /* 영어 라벨은 한국어보다 길어서 좁은 버튼·메뉴에서 줄바꿈을 허용한다 */
 html[data-lang="en"] .quick-menu button span { white-space: normal; max-width: 88px; font-size: 10px; line-height: 1.15; letter-spacing: -.01em; }
 html[data-lang="en"] .game-dock span { font-size: 10px; letter-spacing: -.02em; }
+
+/* ---------- 사운드 3채널 볼륨 카드 (SoundVol1 · settingsSheet) ---------- */
+#settingsSheet { overflow-y: auto; overscroll-behavior: contain; }
+.sv-card {
+  margin-top: 12px; padding: 11px 12px 9px;
+  border: 1px solid #e3cdbf; border-radius: 16px;
+  background: linear-gradient(180deg, #fffaf2, #fff4e7);
+  box-shadow: 0 2px 0 #efdccc inset;
+}
+.sv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.sv-head h3 { display: flex; align-items: center; gap: 5px; margin: 0; font-size: 14px; font-weight: 900; color: #684c58; letter-spacing: -.02em; }
+.sv-reset {
+  flex: none; min-height: 28px; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid #e7c2b2; background: #fff1e2; color: #a8506d;
+  font-size: 11px; font-weight: 800; cursor: pointer;
+}
+.sv-reset:active { scale: .96; }
+.sv-row { display: grid; grid-template-columns: 70px minmax(0, 1fr) 58px; align-items: center; gap: 8px; min-height: 36px; }
+.sv-label { font-size: 12px; font-weight: 800; color: #7a5561; white-space: nowrap; letter-spacing: -.02em; }
+.sv-val { font-size: 11px; font-weight: 800; color: #b34d73; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.sv-range {
+  -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; height: 32px; margin: 0; padding: 0;
+  background: transparent; accent-color: #f27aa5; cursor: pointer; touch-action: pan-y;
+}
+.sv-range::-webkit-slider-runnable-track {
+  height: 10px; border-radius: 999px; border: 1px solid #efb4c8;
+  background: linear-gradient(90deg, #ffdbe8, #ffb2cd 55%, #ff8bb4);
+}
+.sv-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; box-sizing: border-box;
+  width: 24px; height: 24px; margin-top: -7px; border-radius: 50%;
+  background: #fffdfb; border: 3px solid #f27aa5; box-shadow: 0 2px 4px #b8557a4d;
+}
+.sv-range::-moz-range-track {
+  height: 10px; border-radius: 999px; border: 1px solid #efb4c8;
+  background: linear-gradient(90deg, #ffdbe8, #ffb2cd 55%, #ff8bb4);
+}
+.sv-range::-moz-range-thumb {
+  box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%;
+  background: #fffdfb; border: 3px solid #f27aa5; box-shadow: 0 2px 4px #b8557a4d;
+}
+.sv-range:focus-visible { outline: 2px solid #e7779f; outline-offset: 2px; border-radius: 10px; }
+.sv-hint { margin: 4px 0 0; text-align: center; font-size: 10.5px; font-weight: 700; color: #a0828c; letter-spacing: -.02em; }
+html[data-lang="en"] .sv-label { font-size: 11px; letter-spacing: -.01em; }
+html[data-lang="en"] .sv-val, html[data-lang="en"] .sv-hint { letter-spacing: 0; }
+@media (max-width: 340px) {
+  .game-sheet { padding: 14px; }
+  .sv-card { padding: 10px 10px 8px; }
+  .sv-row { grid-template-columns: 58px minmax(0, 1fr) 50px; gap: 6px; }
+  .sv-label { font-size: 11px; }
+  .sv-val { font-size: 10px; }
+  .sv-hint { font-size: 9.5px; }
+}
+html[data-theme="dark"] .sv-card { background: linear-gradient(180deg, #4c3868, #443162); border-color: #8a63e0; box-shadow: none; }
+html[data-theme="dark"] .sv-head h3 { color: #f7efff; }
+html[data-theme="dark"] .sv-label { color: #e6d8fb; }
+html[data-theme="dark"] .sv-val { color: #ffb6d4; }
+html[data-theme="dark"] .sv-reset { background: #5a3f6e; border-color: #8a63e0; color: #ffe1ee; }
+html[data-theme="dark"] .sv-hint { color: #c8b6e8; }

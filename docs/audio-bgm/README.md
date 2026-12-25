@@ -98,3 +98,29 @@ python3 scripts/verify_mine_bgm.py --base https://haetsalgalpi.github.io/claw-to
 
 2026-12-17 라이브 검수 결과는 커밋 메시지에 남겼고, 검수 스크린샷은 저장소에 넣지 않고
 `scripts/verify_mine_bgm.py` 가 `screenshots/mine_bgm/` 에 남긴다.
+
+## 5. 사운드 3채널 볼륨 (SoundVol1 · 2026-12-25)
+
+게임 메뉴(`settingsSheet`)의 **🔊 사운드 조절** 카드에서 `bgm`(배경음악) · `sfx`(효과음) ·
+`voice`(성우 목소리) 세 채널을 각각 **0 ~ 100**(step 5, 기본 50)으로 조절한다.
+
+- 눈금: `0` 끄기 · `50` 지금 기본 볼륨(1.0×) · `100` 더 크게(2.0× 부스트)
+- 게인 변환: `vol === 0 ? 0 : vol / 50` (선형). 50 에서는 기존 소리와 100% 같다.
+  `BG_ON_LEVEL 0.52` · `BG_DUCK_LEVEL 0.20` · `sfxLevel 0.85` · `masterLevel 0.95` 는 그대로 두고
+  그 위에 채널 배율만 곱한다.
+- BGM: `slot.routed` WebAudio 경로(`bgmBus`)에서 0 ~ 2.0 증폭. 비라우팅 폴백은
+  `element.volume = min(1, mix × bgmOut × 배율)`.
+- 클리핑 방지: 기존 컴프레서(-18/3) 뒤에 소프트 리미터(DynamicsCompressorNode,
+  threshold -6 · knee 12 · ratio 8 · attack 0.005 · release 0.1)를 두고 `ctx.destination` 앞에 연결.
+  성우 `voiceGain` 도 이 리미터로 들어간다.
+- 성우: 재사용 `<audio>`(player)를 `ctx.createMediaElementSource → voiceGain → 리미터` 로 1회만
+  연결(`crossOrigin='anonymous'`). 연결 성공 시 `player.volume = 1.0` 고정하고 `voiceGain` 으로 0 ~ 2.0.
+  실패하면 `routed=false` 폴백(`player.volume = min(1, 배율)`). 볼륨 0 이면 재생·`duck` 모두 건너뛴다.
+- 저장: `localStorage['clawSoundVolumes']` = JSON `{ bgm, sfx, voice }`. 손상 JSON·범위 초과·
+  NaN 은 안전하게 클램핑(0..100, 실패 시 50). 저장소 차단 시 메모리 값만 사용.
+- 공개 API: `ClawAudio.getVolume(ch)` · `setVolume(ch, val)` · `getVolumes()` ·
+  `ClawVoice.getVolume()` · `setVolume(v)`. `setVolume` 은 `claw:volume` 커스텀 이벤트를 발행한다.
+- `#btnBgm` 이 꺼져 있어도 배경음악 슬라이더를 0보다 올리면 자동으로 켜진다.
+  `#btnSound` 전체 음소거는 그대로 전체 0 이고, 해제하면 슬라이더 값으로 돌아온다.
+- 검증: `node scripts/test-sound-volume.cjs` · `scripts/test-voice-coverage.cjs`
+- 변경 파일 캐시버스터: `SoundVol1` (css/game-shell.css · js/i18n-en.js · js/audio.js · js/voice.js · js/game.js)

@@ -7,6 +7,13 @@
      파일 경로: assets/voices/{rina|paco|ethan}/{voiceId}.mp3
    · 파일이 아직 없으면(매니페스트에 없으면) 요청조차 하지 않고
      조용히 넘어가서 대사가 지연·오류 없이 진행된다.
+   · 2026-12-25 SoundVol1 — 성우 목소리 채널 볼륨(0 ~ 100, 기본 50 = 1.0×, 100 = 2.0×):
+     - 재생 중인 <audio>(player) 하나를 ctx.createMediaElementSource → voiceGain →
+       ClawAudio 리미터/destination 으로 1회만 연결한다(crossOrigin='anonymous').
+     - 연결에 성공하면 player.volume = 1.0 고정, voiceGain 으로만 0 ~ 2.0 조절.
+     - 연결이 안 되는 환경(컨텍스트 없음·예외)은 routed=false 로 조용히 폴백하여
+       player.volume = min(1, gain) 으로 동작한다.
+     - 볼륨이 0 이면 재생을 건너뛰고, 대사 동안 배경음악을 낮추는 duck 도 건너뛴다.
    · 2026-12-25 VoiceFix1 — 모바일 자동재생 차단·끊김 안정화:
      - 매번 new Audio() 를 만들지 않고 재사용하는 <audio> 하나(player)만 쓴다.
      - 첫 사용자 제스처(pointerdown·touchstart·click·keydown)에서 무음 WAV로
@@ -40,6 +47,30 @@
   var unlocking = false;
   var lastError = null;
   var unlockBound = false;
+  /* SoundVol1 — 성우 채널 볼륨 라우팅 */
+  var localVol = 50;
+  var routed = false;
+  var routeTried = false;
+  var voiceGain = null;
+
+  function volumeSetting() {
+    try {
+      if (window.ClawAudio && typeof window.ClawAudio.getVolume === 'function') {
+        var v = window.ClawAudio.getVolume('voice');
+        if (typeof v === 'number' && isFinite(v)) return Math.max(0, Math.min(100, Math.round(v)));
+      }
+    } catch (e) {}
+    return localVol;
+  }
+  function gainFor(v) {
+    v = Number(v);
+    if (!isFinite(v)) v = 50;
+    if (v <= 0) return 0;
+    return Math.min(100, v) / 50;
+  }
+  function currentGain() {
+    return gainFor(volumeSetting());
+  }
 
   function normalize(id) {
     if (typeof id !== 'string') return null;
@@ -84,9 +115,67 @@
   function syncDuck() {
     try {
       if (window.ClawAudio && typeof window.ClawAudio.duck === 'function') {
-        window.ClawAudio.duck(!!current);
+        /* 성우 볼륨이 0 이면 소리가 없으므로 BGM 을 낮추지 않는다 */
+        window.ClawAudio.duck(!!current && currentGain() > 0);
       }
     } catch (e) {}
+  }
+
+  /* ---------- 성우 <audio> → WebAudio (0 ~ 2.0 배율) ---------- */
+  function ensureRoute() {
+    if (routed) return true;
+    if (routeTried) return false;
+    var A = window.ClawAudio;
+    if (!A) return false;
+    var c = null;
+    try { c = A.ctx || null; } catch (e) {}
+    if (!c) return false;                    /* 아직 컨텍스트가 없으면 다음 기회에 */
+    routeTried = true;
+    var el = ensurePlayer();
+    if (!el) return false;
+    try {
+      var g = c.createGain();
+      g.gain.value = currentGain();
+      var input = null;
+      if (typeof A.voiceInput === 'function') input = A.voiceInput();
+      if (!input) input = A.limiter || c.destination || null;
+      if (!input) throw new Error('voice-input-missing');
+      var src = c.createMediaElementSource(el);
+      src.connect(g);
+      g.connect(input);
+      voiceGain = g;
+      routed = true;
+      try { el.volume = 1.0; } catch (e) {}
+      return true;
+    } catch (e) {
+      /* 예외 환경(파일 프로토콜·구형 브라우저 등) — 조용히 요소 볼륨 폴백으로 */
+      routed = false;
+      routeTried = true;
+      voiceGain = null;
+      return false;
+    }
+  }
+
+  /* 지금 볼륨을 게인에 바로 반영. 라우팅되면 voiceGain(0 ~ 2.0), 아니면 요소 volume(0 ~ 1). */
+  function applyGain() {
+    var g = currentGain();
+    var el = ensurePlayer();
+    if (!el) return g;
+    if (ensureRoute() && voiceGain) {
+      try { voiceGain.gain.value = g; } catch (e) {}
+      try { el.volume = 1.0; } catch (e) {}
+    } else {
+      try { el.volume = Math.max(0, Math.min(1, g)); } catch (e) {}
+    }
+    return g;
+  }
+
+  function onVolumeEvent(e) {
+    var d = e && e.detail;
+    if (!d || d.channel !== 'voice') return;
+    var g = applyGain();
+    if (g <= 0) haltCurrent();
+    else if (current) syncDuck();
   }
 
   /* ---------- 단일 재사용 <audio> ---------- */
@@ -112,6 +201,7 @@
     try {
       var el = new Audio();
       el.preload = 'auto';
+      try { el.crossOrigin = 'anonymous'; } catch (e) {}
       try { el.playsInline = true; el.setAttribute('playsinline', ''); } catch (e) {}
       if (typeof el.addEventListener === 'function') {
         el.addEventListener('ended', onEnded);
@@ -225,7 +315,7 @@
       stop();
       return false;
     }
-    if (muted() || !available(id)) {
+    if (muted() || currentGain() <= 0 || !available(id)) {
       stop();
       return false;
     }
@@ -239,7 +329,7 @@
       stop();
       return false;
     }
-    if (muted()) {
+    if (muted() || currentGain() <= 0) {
       stop();
       return false;
     }
@@ -264,7 +354,7 @@
       timer = null;
       if (token !== seq || pending !== job) return;
       pending = null;
-      if (muted()) return;
+      if (muted() || currentGain() <= 0) return;
       start(job, token);
     }, DEBOUNCE_MS);
     return true;
@@ -274,8 +364,15 @@
     var src = job.src;
     if (!src) return;
     if (token !== seq) return;
+    if (currentGain() <= 0) return;
     var el = ensurePlayer();
     if (!el) return;
+    applyGain();
+    /* 라우팅된 컨텍스트가 잠들어 있으면 깨워서 재생한다 */
+    try {
+      var A = window.ClawAudio;
+      if (routed && A && A.ctx && A.ctx.state === 'suspended' && typeof A.ctx.resume === 'function') A.ctx.resume();
+    } catch (e) {}
     activeToken = token;
     current = el;
     currentId = job.id;
@@ -322,6 +419,27 @@
   }
 
   bindUnlock();
+  try {
+    if (window.addEventListener) window.addEventListener('claw:volume', onVolumeEvent);
+  } catch (e) {}
+
+  function getVolume() { return volumeSetting(); }
+  function setVolume(v) {
+    var n = Number(v);
+    if (!isFinite(n)) return volumeSetting();
+    n = Math.round(n);
+    if (n < 0) n = 0;
+    if (n > 100) n = 100;
+    localVol = n;
+    var A = window.ClawAudio;
+    if (A && typeof A.setVolume === 'function') {
+      try { A.setVolume('voice', n); } catch (e) {}
+    }
+    var g = applyGain();
+    if (g <= 0) haltCurrent();
+    else if (current) syncDuck();
+    return n;
+  }
 
   window.ClawVoice = {
     DEBOUNCE_MS: DEBOUNCE_MS,
@@ -332,10 +450,15 @@
     isValidId: function (id) { return !!normalize(id); },
     available: function (id) { id = normalize(id); return !!id && available(id); },
     isMuted: muted,
+    getVolume: getVolume,
+    setVolume: setVolume,
     get pending() { return pending ? (pending.id || pending.src) : null; },
     get current() { return currentId; },
     get playing() { return !!current && !!player && player.paused === false; },
     get unlocked() { return unlocked; },
-    get lastError() { return lastError; }
+    get lastError() { return lastError; },
+    /* 검수용 — 라우팅 성공 여부와 voiceGain(0 ~ 2.0) */
+    get routed() { return routed; },
+    get gain() { return currentGain(); }
   };
 })();

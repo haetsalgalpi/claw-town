@@ -371,8 +371,8 @@ ok(/dishDay: '', dishPlays: 0, dishBest: 0, dishShifts: 0/.test(gameSrc), 'S 기
 ok(idx.includes('id="screen-dish"') && /class="screen ds-screen"/.test(idx), 'index.html #screen-dish');
 ok(idx.includes('href="css/dish.css?v=BalPolish1"'), 'css/dish.css 캐시버스터 BalPolish1');
 ok(idx.includes('src="js/dish.js?v=BalPolish1"'), 'js/dish.js 캐시버스터 BalPolish1');
-ok(idx.includes('src="js/game.js?v=VoiceFix1"'), 'js/game.js 캐시버스터 VoiceFix1');
-ok(idx.includes('src="js/i18n-en.js?v=VoiceFix1"'), 'js/i18n-en.js 캐시버스터 VoiceFix1');
+ok(idx.includes('src="js/game.js?v=SoundVol1"'), 'js/game.js 캐시버스터 SoundVol1');
+ok(idx.includes('src="js/i18n-en.js?v=SoundVol1"'), 'js/i18n-en.js 캐시버스터 SoundVol1');
 ok(!idx.includes('dish.js?v=DishIcon3'), 'index.html 옛 dish.js 캐시버스터 제거');
 ok(idx.includes('접시 정리') && !idx.includes('접시 분류 스와이프'), 'index.html 제목 접시 정리 (옛 이름 제거)');
 ['up', 'left', 'right', 'down'].forEach(d => {
@@ -483,6 +483,6 @@ NEED.forEach(k => {
 const htmlKeys = [];
 idx.replace(/data-i18n-html="([^"]+)"/g, (m, v) => { htmlKeys.push(v.replace(/&quot;/g, '"').replace(/&amp;/g, '&')); return m; });
 htmlKeys.filter(k => /접시|하트|스와이프|황금/.test(k)).forEach(k => ok(typeof flat[k] === 'string' && !/[가-힣]/.test(flat[k]), 'EN html 번역 ' + k.slice(0, 24)));
-ok(EN.meta.total === 4114 && EN.meta.filled === 3795, 'i18n meta 카운트 갱신 (VoiceFix1 · 4114/3795)');
+ok(EN.meta.total === 4123 && EN.meta.filled === 3804, 'i18n meta 카운트 갱신 (SoundVol1 · 4123/3804)');
 
 console.log('🍽️ test-dish-swipe: ' + n + ' checks OK');

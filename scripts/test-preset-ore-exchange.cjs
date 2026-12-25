@@ -130,7 +130,7 @@ function freshLink(mine) {
   const idx = read('index.html');
   ok(/js\/myroom\.js\?v=P1Glossary1/.test(idx) && /js\/workshop\.js\?v=P1Glossary1/.test(idx) &&
      /js\/workshop-core\.js\?v=PresetOreEx1/.test(idx) && /js\/workshop-data\.js\?v=PresetOreEx1/.test(idx) &&
-     /js\/mine-link\.js\?v=CitrineMat1/.test(idx) && /js\/i18n-en\.js\?v=VoiceFix1/.test(idx) &&
+     /js\/mine-link\.js\?v=CitrineMat1/.test(idx) && /js\/i18n-en\.js\?v=SoundVol1/.test(idx) &&
      /css\/workshop\.css\?v=P1Glossary1/.test(idx), '캐시버스터 P1Glossary1 (+ workshop-core/data PresetOreEx1 · mine-link CitrineMat1)');
   const en = read('js/i18n-en.js');
   ok(en.includes('가구를 바꾸면 진열장 칸이 좁아져 인형 {0}마리가 진열에서 빠져요.') && en.includes('⛏️ Ore Exchange'), 'EN 번역 추가');

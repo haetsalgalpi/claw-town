@@ -168,7 +168,7 @@ CACHE_BUSTER_CHECK: {
   /* 2026-12-25 VoiceFix1 — i18n-en.js 갱신 · BalPolish1 — mine.js · mine-score.js · mine.css/mine-data/workshop-mine 은 P1Glossary1 유지 */
   ['js/mine.js', 'js/mine-score.js'].forEach(f =>
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f));
-  ok(/js\/i18n-en\.js\?v=VoiceFix1/.test(idx), '캐시버스터 VoiceFix1 js/i18n-en.js');
+  ok(/js\/i18n-en\.js\?v=SoundVol1/.test(idx), '캐시버스터 SoundVol1 js/i18n-en.js');
   ['css/mine.css', 'js/mine-data.js', 'js/workshop-mine.js'].forEach(f =>
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=P1Glossary1').test(idx), '캐시버스터 P1Glossary1 유지 ' + f));
   ok(/js\/mine-link\.js\?v=CitrineMat1/.test(idx), '캐시버스터 mine-link.js CitrineMat1 유지');
