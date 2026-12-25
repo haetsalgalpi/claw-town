@@ -4487,4 +4487,9 @@ window.I18N_EN = {
     "한 판에 1번, 하루 {0}번까지 부활할 수 있어요": "Once per run, up to {0} revives a day",
     "오늘 입장권을 다 썼어요 · 상점에서 입장권을 받아 보세요": "Out of tickets today · Grab more at the shop",
   },
+  /* ---------- mineStagesP3 — 광산 60판 P3 라이브 (2026-12-26): 우편 광산 입장권 · 스테이지 서버 안내 ---------- */
+  "mineStagesP3": {
+    "광산 입장권": "Mine Ticket",
+    "알 수 없는 스테이지예요": "Unknown stage"
+  },
 };

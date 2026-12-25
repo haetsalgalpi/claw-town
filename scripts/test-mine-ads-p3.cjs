@@ -2,7 +2,7 @@
 /* scripts/test-mine-ads-p3.cjs — 📺 보상형 광고 P3 (ClawAds 확장 · 상점 광고 보상 상한 · 광산 부활 · P3 배선) 단위·정적 검증
    사용: node scripts/test-mine-ads-p3.cjs
    1) js/ads.js 를 가짜 세이브에 붙여 한도·기간 리셋·슬롯 상한(하루 총 상한 없음)·광고 제거 훅·지급 경로 검증 (광고 SDK 호출 0)
-   2) ClawMineStages.CONFIG.AD_SLOTS ↔ ClawAds.LIMITS 일치 · MINE_TICKETS_ENFORCED=false · 부활 별 1★ 상한
+   2) ClawMineStages.CONFIG.AD_SLOTS ↔ ClawAds.LIMITS 일치 · MINE_TICKETS_ENFORCED=true (P3 라이브) · 부활 별 1★ 상한
    3) 정적 배선: index.html / myroom.js / mine.js / css / docs (상점 광고 섹션 · 광산 팬 부활 · 보상 2배 없음)
    ※ 시은 님 [#47409] `"광고 걍 슬롯별 상한만 / 마니 봐주면 좋지 뭐"` — 하루 총 12회 상한 삭제, 슬롯별 한도만
 */
@@ -84,7 +84,7 @@ function simReady(ads, extra) {
     eq(ads.SHOP_SLOTS.length, 6, 'shop shows 6 slots (revive is mine-only)');
     ok(!ads.SHOP_SLOTS.some(s => s.kind === 'revive'), 'shop section has NO revive slot');
     eq(ads.SHOP_SLOTS.map(s => s.kind), ['ticket', 'coin', 'item', 'rainbow', 'starlight', 'awaken'], 'shop slot order: ticket first');
-    eq(MS.CONFIG.MINE_TICKETS_ENFORCED, false, 'MINE_TICKETS_ENFORCED stays false');
+    eq(MS.CONFIG.MINE_TICKETS_ENFORCED, true, 'MINE_TICKETS_ENFORCED true (P3 라이브 · 서버 tickets_enforced=true 와 같은 시점)');
     eq(MS.starsForScore('h6_5', 999999, { revived: true }), 1, 'revived run capped at 1★ (h6_5)');
     eq(MS.starsForScore('n1_1', 999999, { revived: false }), 3, 'non-revived run can reach 3★');
   }
@@ -217,7 +217,7 @@ function simReady(ads, extra) {
     const mine = read('js/mine.js');
     const cssM = read('css/mine.css');
     const cssR = read('css/renewal-v2.css');
-    ok(idx.includes('js/ads.js?v=MineP3Ads3'), 'index.html loads js/ads.js');
+    ok(idx.includes('js/ads.js?v=MineP3Live1'), 'index.html loads js/ads.js');
     ok(idx.indexOf('js/ads.js?v=') < idx.indexOf('js/myroom.js?v=') && idx.indexOf('js/ads.js?v=') < idx.indexOf('js/mine.js?v='), 'ads.js loads before myroom.js/mine.js');
     ok(idx.includes('id="mnRevive"'), 'index.html mnRevive button in mine panel');
     ok(my.includes('shop-adgift') && my.includes('renderAdGift') && my.includes('openAdGift'), 'myroom.js shop ad reward section');

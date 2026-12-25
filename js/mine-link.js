@@ -92,7 +92,8 @@
     }
     /* 🗺️ 광산 스테이지 P1 — 입장권 · 스테이지 진행 · 마지막 도전 정규화.
        기존 state.mine 필드(best·bestRunRainbow 등)는 그대로 두고 하위 키만 맞춘다.
-       MINE_TICKETS_ENFORCED=false 인 동안 이 값은 저장만 되고 기존 무한모드 입장을 막지 않는다. */
+       🚀 P3 라이브(2026-12-26)부터 MINE_TICKETS_ENFORCED=true — 로그인 유저는 서버(get_mine_tickets · start_mine_stage_run · start_mine_run)가
+       이 단일 풀을 진본으로 관리하고, 비로그인(게스트)만 이 기기 사본으로 차감한다. */
     var MSt = root.ClawMineStages;
     if(MSt && MSt.normalizeTickets && MSt.normalizeStagesState && MSt.normalizeStageLast){
       m.tickets = MSt.normalizeTickets(m.tickets);
@@ -122,15 +123,35 @@
     return m;
   }
 
+  /* 🎫 P3: 서버 스테이지 제출(submit_mine_stage_run) 응답을 기다리는 동안에는 클라우드 자동 저장을 잠시 멈춘다.
+     (제출이 save_seq 를 올리기 전에 이 기기 상태를 먼저 올리면 충돌 처리에서 광산 원석 델타가 빠질 수 있다)
+     호출부(mine.js)가 응답을 받은 뒤 holdCloudSave(false) + pushSave 로 한 번에 올린다. */
+  var holdCloud = false;
+  function holdCloudSave(on){ holdCloud = !!on; return holdCloud; }
+
   function saveMine(){
     var g = game();
     if(!g) return false;
     try{
       if(g.writeProfile) g.writeProfile();
-      if(cloud() && cloud().saveSoon) cloud().saveSoon();
+      if(!holdCloud && cloud() && cloud().saveSoon) cloud().saveSoon();
     }catch(e){ return false; }
     try{ document.dispatchEvent(new CustomEvent('mine:change')); }catch(e){}
     return true;
+  }
+
+  /* 🎫 P3: 서버가 확정한 단일 입장권 풀 { day, count } 를 기기 사본에 그대로 반영 (상한 없음) */
+  function setTickets(t){
+    var m = mine();
+    if(!m) return null;
+    var d = (t && typeof t === 'object') ? t : {};
+    var MS = root.ClawMineStages;
+    var day = (typeof d.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.day)) ? d.day : (MS && MS.kstDay ? MS.kstDay() : '');
+    var n = Math.floor(Number(d.count));
+    if(!isFinite(n) || n < 0) n = 0;
+    m.tickets = (MS && MS.normalizeTickets) ? MS.normalizeTickets({ day: day, count: n }, null) : { day: day || '', count: n };
+    saveMine();
+    return m.tickets;
   }
 
   /* =========================================================
@@ -538,7 +559,8 @@
   root.MineLink = {
     valid: function(){ return !!(game() && storage()); },
     read: read, write: write, apply: apply,
-    addBonusTickets: addBonusTickets, addTickets: addBonusTickets,
+    addBonusTickets: addBonusTickets, addTickets: addBonusTickets, setTickets: setTickets,
+    holdCloudSave: holdCloudSave,
     mine: mine, shelf: shelf, ownedDolls: ownedDolls, stockOf: stockOf,
     save: saveMine, show: show, describe: describe
   };

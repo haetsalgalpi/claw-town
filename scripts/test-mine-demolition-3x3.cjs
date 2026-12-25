@@ -227,7 +227,7 @@ function rectAll(cx, cy, r, expectVal){
   ok(doc.includes('진짜 3×3(9칸)') && doc.includes('floor = 0') && doc.includes('5×5(25칸) 정사각형'), '사전 — 파괴의 화신 진짜 정사각형');
   ok(doc.includes('균열: 아래 줄 9칸 · 옆 6칸') && doc.includes('땅굴(`10`)·얼음(`11`)'), '사전 — 균열 기존 동작 · 이동 효과 미실행');
   const idx = read('index.html');
-  ok(idx.includes('js/mine.js?v=MineP3Ads3'), '캐시버스터 mine.js MineP3Ads3');
+  ok(idx.includes('js/mine.js?v=MineP3Live1'), '캐시버스터 mine.js MineP3Live1');
 }
 
 console.log('💥 test-mine-demolition-3x3: ' + n + ' checks OK');

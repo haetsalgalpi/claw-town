@@ -163,11 +163,14 @@
     furn:blankFurn(),
     milestonePaid:false, fresh:true, summary:null,
     scoreSession:'',
+    /* 🎫 P3 — 서버 스테이지 세션 토큰(start_mine_stage_run 응답) · 시작 시각(20초 제출 가드용) */
+    stageSession:'', stageStartedAt:0,
     grade:'normal', jumpFree:false, colGemFree:false, backBonus:0,
     pCut:{}, keys:0, web:false, lavaTurn:0
   };
   var U = { party:[], filter:'all', search:'', ready:false,
-    view:null, hubTab:null, hubZones:null, continueTarget:null, sumNext:null, hubTopZone:0, popStage:null };
+    view:null, hubTab:null, hubZones:null, continueTarget:null, sumNext:null, hubTopZone:0, popStage:null,
+    stagePending:false, endlessPending:false };
   var BAG = null;
   function bag(){ if(!BAG) BAG = Link().read(); return BAG; }
   function refreshBag(){ BAG = null; }
@@ -1575,7 +1578,8 @@
         limit:S.limit, lives:S.lives, used:S.used, historyList:S.historyList,
         keys:S.keys, web:!!S.web, lavaTurn:S.lavaTurn || 0,
         waiting:S.waiting, settling:S.settling, pCut:S.pCut, furn:S.furn, scoreSession:S.scoreSession,
-        mode:S.mode, stageId:S.stageId, revived:!!S.revived
+        mode:S.mode, stageId:S.stageId, revived:!!S.revived,
+        stageSession:S.stageSession, stageStartedAt:S.stageStartedAt
       }));
     }catch(e){}
   }
@@ -1620,6 +1624,8 @@
     /* 광산 가구 효과 스냅샷 — 예전 세이브에는 없으니 0으로 */
     S.furn = cleanFurn(data.furn);
     S.scoreSession = (typeof data.scoreSession === 'string') ? data.scoreSession : '';
+    S.stageSession = (stDef && typeof data.stageSession === 'string') ? data.stageSession : '';
+    S.stageStartedAt = (S.stageSession && isFinite(Number(data.stageStartedAt))) ? Number(data.stageStartedAt) : 0;
     S.waiting = stDef ? false : !!data.waiting; S.settling = false; S.armed = false; S.over = false;
     U.party = S.active.slice();
     saveParty();
@@ -1651,6 +1657,10 @@
     var b = Link().read();
     var baseline = b.stock.slice();
     var claimSm = null, claimRb = null;
+    /* 🎫 P3 — 서버가 확정하는 스테이지 판이면: 최초 클리어 보상은 서버 응답으로 받고(로컬 지급 0),
+       제출 응답이 save_seq 를 올리기 전까지 클라우드 자동 저장을 잠시 잠근다(응답 뒤 한 번에 올림). */
+    var serverStage = !!(S.stageDef && S.stageOutcome && S.stageSession && serverAcc());
+    if(serverStage){ try{ if(Link().holdCloudSave) Link().holdCloudSave(true); }catch(e){} }
     if(!S.practice){
       S.milestonePaid = milestoneDue();
       if(S.milestonePaid) b.first25 = true;
@@ -1676,7 +1686,7 @@
           if(!sm.stageClaims || typeof sm.stageClaims !== 'object' || Array.isArray(sm.stageClaims)) sm.stageClaims = {};
           var claimed0 = Math.max(0, Math.min(3, sm.stageClaims[S.stageDef.id] | 0));
           var newStars = sm.stages[S.stageDef.id].stars | 0;
-          if(newStars > claimed0){
+          if(newStars > claimed0 && !serverStage){
             var prevXp = Math.max(0, Math.floor(Number(sm.stageXp) || 0));
             var diff = claimStageReward(S.stageDef, claimed0, newStars, b);
             sm.stageClaims[S.stageDef.id] = newStars;
@@ -1693,6 +1703,7 @@
       claimSm.stageClaims[claimRb.id] = claimRb.prev;
       claimSm.stageXp = claimRb.xp;
     }
+    if(!ok && serverStage) releaseCloudHold(false);
     refreshBag();
     if(!ok){ S.settling = true; return false; }
     try{ localStorage.removeItem(runKey()); }catch(e){}
@@ -1750,8 +1761,13 @@
     S.discount = new Set(); S.discCut = new Map(); S.gate = CAMP_STEP; S.perks = new Array(9).fill(0); S.historyList = [];
     S.grade = 'normal'; S.jumpFree = false; S.colGemFree = false; S.backBonus = 0;
     S.pCut = {};
-    S.scoreSession = '';
-    startScoreSession();                 /* 새 지형(실제 런)만 서버 세션 발급 — 연습은 제외 */
+    /* 🎫 P3 — 서버가 발급한 세션 토큰(스테이지: start_mine_stage_run · 무한: start_mine_run)을 그대로 쓴다.
+       없으면(게스트·오프라인·연습) 예전 경로: 스테이지 세션 없음 · 무한은 startScoreSession 이 비동기 발급. */
+    var preSess = (opts && typeof opts.session === 'string') ? opts.session : '';
+    S.stageSession = stDef ? preSess : '';
+    S.stageStartedAt = (stDef && preSess) ? Date.now() : 0;
+    S.scoreSession = (!stDef && preSess) ? preSess : '';
+    if(!S.scoreSession) startScoreSession();   /* 새 지형(실제 런)만 서버 세션 발급 — 연습은 제외 */
     closeDlg($('mnPanel'));
     sfx('ticket');
     draw('← ↓ → 노란 칸으로 이동해. 위로는 못 돌아가!');
@@ -2169,9 +2185,16 @@
     d.xp = M ? M.mineXp(basePts, accBonusPct(10))
       : (basePts > 0 ? Math.round((basePts / 50) * (1 + accBonusPct(10) / 100) * 100) / 100 : 0);   /* 서버와 같은 공식 — 응답 실패 시에도 이 값을 보여 준다 */
     d.xpPending = true;
-    /* 🗺️ 스테이지 판(탐험·심연)은 무한 랭킹에 넣지 않는다 — 서버 제출 없이 로컬 점수·XP·별·최초 차액만 결과에 담는다 (P3 에서 별도 RPC) */
+    /* 🗺️ 스테이지 판(탐험·심연)은 무한 랭킹(mine_runs)에 넣지 않는다.
+       🎫 P3: 로그인 + 서버 세션(stageSession)이 있으면 submit_mine_stage_run 이 별·최초 보상·XP 를 서버에서 확정한다.
+       게스트·오프라인(세션 없음)은 예전처럼 로컬 정산 결과만 보여 준다. */
     if(d.mode === 'normal' || d.mode === 'abyss'){
+      if(serverAcc() && S.stageSession){
+        submitStageRun(d);
+        return;
+      }
       d.xpPending = false; d.stageLocal = true;
+      releaseCloudHold(true);
       return;
     }
     var c = cloudApi(), acc = cloudAcc(), tok = S.scoreSession || '';
@@ -2196,6 +2219,167 @@
       d.xpPending = false; d.submitFailed = true;
       if(S.summary === d) paintSummary(d);
     });
+  }
+
+  /* ---------------- 🎫 P3: 서버 단일 입장권 풀 · 스테이지/무한 판 RPC -------------
+     · 로그인 유저: 허브에 들어올 때마다 get_mine_tickets 로 서버 입장권 {day, count} 를 맞춘다.
+     · 스테이지 시작: start_mine_stage_run 이 (tickets_enforced=true 이면) 1장을 차감하고 세션 토큰을 발급한다.
+     · 스테이지 정산: submit_mine_stage_run 이 별·최초 클리어 보상·XP 를 서버에서 확정한다 (부활 1★ 상한 포함).
+     · 무한모드 시작: start_mine_run 이 1장 차감 + 세션 토큰 → 정산은 기존 submit_mine_run 그대로.
+     · 비로그인(게스트)·오프라인·RPC 실패는 예전 로컬 경로로 안전하게 내려간다(크래시 0). */
+  function serverAcc(){
+    var c = cloudApi(), acc = cloudAcc();
+    if(!c || !c.rpcRaw || !acc || !acc.id || !acc.token) return null;
+    return acc;
+  }
+  /* 서버가 확정한 입장권 {day, count} → 기기 사본(state.mine.tickets)에 반영 */
+  function applyServerTickets(t){
+    var MS = Stages(), m = mineState();
+    if(!MS || !m || !t || typeof t !== 'object') return null;
+    var n = Math.floor(Number(t.count));
+    if(!isFinite(n) || n < 0) return null;
+    var day = (typeof t.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.day)) ? t.day : (MS.kstDay ? MS.kstDay() : '');
+    var prev = m.tickets || {};
+    m.tickets = MS.normalizeTickets({ day: day, count: n }, null);
+    if(prev.day !== m.tickets.day || prev.count !== m.tickets.count){ try{ Link().save(); }catch(e){} }
+    paintHubTickets();
+    return m.tickets;
+  }
+  var tkSyncAt = 0, tkSyncP = null;
+  function syncTickets(force){
+    var acc = serverAcc(), c = cloudApi();
+    if(!acc) return null;
+    if(!force && Date.now() - tkSyncAt < 8000) return tkSyncP;
+    if(tkSyncP) return tkSyncP;
+    tkSyncP = c.rpcRaw('get_mine_tickets', { p_player_id: acc.id, p_token: acc.token }).then(function(r){
+      tkSyncP = null;
+      if(!r || !r.ok || !r.data || typeof r.data !== 'object') return null;
+      if(!isFinite(Number(r.data.count))) return null;
+      tkSyncAt = Date.now();
+      applyServerTickets(r.data);
+      return r.data;
+    }).catch(function(){ tkSyncP = null; return null; });
+    return tkSyncP;
+  }
+  /* 서버 오류 문구 → 사용자 안내 */
+  function serverErrKind(err){
+    var e = String(err || '');
+    if(/no ticket/i.test(e)) return 'no-ticket';
+    if(/abyss locked/i.test(e)) return 'abyss-locked';
+    if(/stage locked/i.test(e)) return 'stage-locked';
+    if(/unknown stage/i.test(e)) return 'unknown-stage';
+    if(/too short/i.test(e)) return 'too-short';
+    return 'other';
+  }
+  function sayServerErr(kind){
+    if(kind === 'no-ticket'){
+      toast('오늘 입장권을 다 썼어요 · 상점에서 입장권을 받아 보세요');
+      openShopAdRewards();
+    } else if(kind === 'abyss-locked'){
+      toast('탐험 30판을 모두 클리어하면 열려요');
+    } else if(kind === 'stage-locked'){
+      toast('앞 스테이지를 먼저 클리어해 주세요');
+    } else if(kind === 'unknown-stage'){
+      toast('알 수 없는 스테이지예요');
+    }
+  }
+  /* 스테이지 정산 RPC — 응답의 서버 확정값(별·보상·XP·firstClear)을 결과에 반영하고 기기 상태에 미러한다 */
+  function submitStageRun(d){
+    var c = cloudApi(), acc = serverAcc();
+    var tok = S.stageSession || '';
+    if(!c || !acc || !tok){ d.xpPending = false; d.stageLocal = true; releaseCloudHold(); return; }
+    d.xpPending = true; d.stageLocal = false;
+    var attempt = 0, done = false;
+    var safety = setTimeout(function(){ if(!done){ releaseCloudHold(); } }, 15000);
+    function finish(r, data){
+      done = true; clearTimeout(safety);
+      if(data && typeof data === 'object' && data.ok !== false && data.stageId){
+        onStageSubmitted(d, data);
+        return;
+      }
+      var kind = serverErrKind(r && r.error);
+      if(kind === 'too-short' && attempt < 2){
+        attempt++;
+        setTimeout(fire, 4000);
+        return;
+      }
+      d.xpPending = false; d.submitFailed = true;
+      releaseCloudHold(true);
+      if(S.summary === d) paintSummary(d);
+    }
+    function fire(){
+      c.rpcRaw('submit_mine_stage_run', {
+        p_player_id: acc.id, p_token: acc.token, p_session_token: tok,
+        p_depth: Math.max(0, d.deep | 0), p_ore: Math.max(0, d.loot | 0),
+        p_rainbow: Math.max(0, d.rare | 0), p_relic: Math.max(0, d.relic | 0),
+        p_revived: !!d.revived
+      }).then(function(r){
+        finish(r, r && r.ok ? r.data : null);
+      }).catch(function(){ finish(null, null); });
+    }
+    /* 서버 제출 가드(시작 20초 뒤만) — 짧은 판은 잠시 기다렸다 제출한다 */
+    var wait = S.stageStartedAt ? Math.max(0, 21500 - (Date.now() - S.stageStartedAt)) : 0;
+    if(wait > 0) setTimeout(fire, wait); else fire();
+  }
+  function stageDiffFromServer(st, res){
+    var got = Array.isArray(res.firstClear) ? res.firstClear : [];
+    var rw = res.rewards || {};
+    var from = Math.max(0, Math.min(3, res.prevStars | 0)), to = Math.max(0, Math.min(3, res.stars | 0));
+    return {
+      from: from, to: to, gainedStars: got,
+      reward: { coins: Number(rw.coins) || 0, ore: Number(rw.ore) || 0, cloth: Number(rw.cloth) || 0,
+                relic: Number(rw.relic) || 0, rainbow: Number(rw.rainbow) || 0 },
+      xpBonus: Number(res.xpFirst) || 0, isZero: got.length === 0
+    };
+  }
+  function onStageSubmitted(d, res){
+    d.xpPending = false; d.submitted = true;
+    if(isFinite(Number(res.score))) d.score = Math.floor(Number(res.score));
+    if(isFinite(Number(res.stars))) d.stars = Math.max(0, Math.min(3, res.stars | 0));
+    if(isFinite(Number(res.prevStars))) d.prevStars = Math.max(0, Math.min(3, res.prevStars | 0));
+    if(isFinite(Number(res.xp))) d.xp = Number(res.xp);
+    d.xpFirst = Number(res.xpFirst) || 0;
+    d.revived = !!res.revived;
+    d.firstClearDiff = stageDiffFromServer(d.stage || S.stageDef, res);
+    applyStageServerResult(res);
+    if(S.summary === d) paintSummary(d);
+    if(window.ClawLevelUI && window.ClawLevelUI.refresh) window.ClawLevelUI.refresh();
+  }
+  /* 서버가 확정 지급한 최초 클리어 보상·진행·XP 대기 누계를 이 기기 상태에 미러한다.
+     (이 함수가 서버 원장과 기기 사본을 맞춘 뒤 pushSave 로 한 번에 올린다) */
+  function applyStageServerResult(res){
+    var g = game(), MS = Stages(), m = mineState();
+    if(!g || !m) return;
+    var rw = res.rewards || {};
+    var coins = Math.max(0, Number(rw.coins) || 0), ore = Math.max(0, Number(rw.ore) || 0),
+        cloth = Math.max(0, Number(rw.cloth) || 0), relic = Math.max(0, Number(rw.relic) || 0),
+        rainbow = Math.max(0, Number(rw.rainbow) || 0);
+    try{ if(coins || ore || cloth || rainbow) Link().apply([0, 0, cloth, ore, rainbow, coins]); }catch(e){}
+    if(relic) m.relic = Math.max(0, (Number(m.relic) || 0) + relic);
+    if(MS && res.stageId){
+      if(!m.stages || typeof m.stages !== 'object' || Array.isArray(m.stages)) m.stages = {};
+      var rec0 = m.stages[res.stageId] || { stars:0, best:0 };
+      m.stages[res.stageId] = {
+        stars: Math.max(rec0.stars | 0, Math.max(0, Math.min(3, res.newStars | 0))),
+        best: Math.max(rec0.best | 0, Math.max(0, res.best | 0))
+      };
+      m.stageLast = MS.normalizeStageLast ? MS.normalizeStageLast({ mode: res.mode, id: res.stageId }) : { mode: res.mode, id: res.stageId };
+      var c0 = (m.stageClaims && typeof m.stageClaims === 'object' && !Array.isArray(m.stageClaims)) ? (m.stageClaims[res.stageId] | 0) : 0;
+      if(!m.stageClaims || typeof m.stageClaims !== 'object' || Array.isArray(m.stageClaims)) m.stageClaims = {};
+      m.stageClaims[res.stageId] = Math.max(0, Math.min(3, Math.max(c0, res.newStars | 0)));
+      var xf = Math.floor(Number(res.xpFirst) || 0);
+      if(xf > 0) m.stageXp = Math.max(0, Math.floor(Number(m.stageXp) || 0) - xf);
+    }
+    try{ if(g.writeProfile) g.writeProfile(); }catch(e){}
+    if(res.player && window.ClawCloud && window.ClawCloud.applyPlayer) window.ClawCloud.applyPlayer(res.player);
+    releaseCloudHold(true);
+    try{ document.dispatchEvent(new CustomEvent('mine:change')); }catch(e){}
+    refreshBag();
+  }
+  /* 제출을 기다리는 동안 잠가 둔 클라우드 저장을 풀고 한 번에 올린다 */
+  function releaseCloudHold(push){
+    try{ if(Link() && Link().holdCloudSave) Link().holdCloudSave(false); }catch(e){}
+    if(push && window.ClawCloud && window.ClawCloud.pushSave){ try{ window.ClawCloud.pushSave(); }catch(e){} }
   }
 
   /* ---------------- 탐험 정산 팝업 ---------------- */
@@ -2528,9 +2712,9 @@
       if(U.party.length !== 3) return;
       if(S.rescue && !S.settling) return;      /* 부활 제안 중에는 새 지형을 시작하지 않는다 */
       if(!S.over && !window.confirm('지금 탐험을 보상 없이 끝내고 새로 시작할까요?')) return;
-      /* 🗺️ 스테이지 판에서 '새로 시작'은 같은 스테이지를 새 지형으로 다시 시작(무한으로 빠지지 않게) */
-      if(isStageRun()){ if(!spendTicketForRun()) return; begin(true, { mode: S.stageDef.mode, stageId: S.stageDef.id }); }
-      else { if(!spendTicketForRun()) return; begin(true); }
+      /* 🗺️ 스테이지 판에서 '새로 시작'은 같은 스테이지를 새 지형으로 다시 시작(무한으로 빠지지 않게) — P3 서버 RPC 경유 */
+      if(isStageRun()){ startStage(S.stageDef.id); return; }
+      startEndless();   /* 🎫 P3 — 무한모드도 서버 start_mine_run 경유 (입장권 차감·부족 안내) */
     };
     $('mnSame').onclick = function(){
       if(U.party.length !== 3) return;
@@ -3101,6 +3285,20 @@
     host.innerHTML = '';
   }
 
+  /* 🎫 허브 입장권 배지 · 0장이면 하단 도전 버튼이 '상점에서 입장권 받기 →'로 바뀐다 (MINE_TICKETS_ENFORCED=true 일 때만) */
+  function paintHubTickets(tk){
+    var MS = Stages(), m = mineState();
+    if(!tk && MS) tk = MS.getTickets(m ? m.tickets : null);
+    if(!tk) return;
+    if($('mnHubTicketN')) $('mnHubTicketN').textContent = tk.count + '/' + tk.refillTarget;
+    if($('mnHubTicket')) $('mnHubTicket').classList.toggle('zero', tk.count <= 0);
+    var noTk = ticketsEnforced() && tk.count <= 0;
+    var contBtn = $('mnHubContinue'), contLabel = $('mnHubContinueLabel'), contGo = $('mnHubContinueGo');
+    if(contBtn) contBtn.classList.toggle('zero-ticket', !!noTk);
+    if(contLabel) contLabel.textContent = noTk ? tr('상점에서 입장권 받기 →') : tr('바로 이어하기');
+    if(contGo) contGo.textContent = noTk ? '🎫' : tr('도전');
+  }
+
   function renderHub(opts){
     opts = opts || {};
     var MS = Stages();
@@ -3112,15 +3310,8 @@
     var tab = (U.hubTab === 'abyss') ? 'abyss' : (U.hubTab === 'endless' ? 'endless' : 'normal');
     if(tab === 'endless' && unlocked) tab = 'normal';
     U.hubTab = tab;
-    /* 입장권 — 단일 풀 N/5 (자정 충전 기준선 5 · 상한 없음 · 시은 님 [#47296]). 예: 3/5 · 5/5 · 172/5 */
-    if($('mnHubTicketN')) $('mnHubTicketN').textContent = tk.count + '/' + tk.refillTarget;
-    if($('mnHubTicket')) $('mnHubTicket').classList.toggle('zero', tk.count <= 0);
-    /* 🎫 입장권 0장(MINE_TICKETS_ENFORCED=true 일 때만) — 하단 도전 버튼이 '상점에서 입장권 받기 →'로 바뀐다 */
-    var noTk = ticketsEnforced() && tk.count <= 0;
-    var contBtn = $('mnHubContinue'), contLabel = $('mnHubContinueLabel'), contGo = $('mnHubContinueGo');
-    if(contBtn) contBtn.classList.toggle('zero-ticket', !!noTk);
-    if(contLabel) contLabel.textContent = noTk ? tr('상점에서 입장권 받기 →') : tr('바로 이어하기');
-    if(contGo) contGo.textContent = noTk ? '🎫' : tr('도전');
+    /* 입장권 — 단일 풀 N/5 (자정 충전 기준선 5 · 상한 없음). 예: 3/5 · 5/5 · 172/5 */
+    paintHubTickets(tk);
     /* 탭 */
     ['normal', 'abyss', 'endless'].forEach(function(t){
       var b = $('mnTab' + t.charAt(0).toUpperCase() + t.slice(1));
@@ -3212,6 +3403,8 @@
     }
     showHubView();
     renderHub({ focus: opts.focus || null, pop: opts.pop || null, smooth: false });
+    /* 🎫 P3 — 로그인 유저는 허브에 들어올 때마다 서버 단일 입장권 풀 {day, count} 를 맞춘다 (게스트는 no-op) */
+    try{ syncTickets(false); }catch(e){}
   }
   function showHubFor(mode, zone){
     var tab = (mode === 'abyss') ? 'abyss' : 'normal';
@@ -3291,6 +3484,7 @@
     showBoardView();
     S.stageDef = null; S.mode = 'endless'; S.stageId = null; S.stageZone = null;
     S.revived = false; S.stageOutcome = null; S.hudKeep = false;
+    S.stageSession = ''; S.stageStartedAt = 0; S.scoreSession = '';
     S.over = true;
     S.x = 3; S.y = 0; S.deep = 0; S.loot = 0; S.rare = 0; S.relic = 0;
     S.energy = S.cap = START_ENERGY;
@@ -3304,6 +3498,8 @@
     openPanel();
     window.FeatureGuides?.mine();
   }
+  /* 🎫 스테이지 시작 — 로그인 유저는 서버가 1장 차감 + 세션 토큰 발급(start_mine_stage_run, tickets_enforced=true).
+     게스트는 기기 입장권으로 로컬 진행. 서버 오류가 입장권·잠금이면 안내하고, 그 밖(오프라인 등)은 로컬 폴백. */
   function startStage(stageId){
     var MS = Stages(), st = MS && MS.getStage(stageId);
     if(!st) return false;
@@ -3314,13 +3510,65 @@
     if(!U.party.length) restoreParty();
     if(U.party.length !== 3) U.party = autoParty();
     if(U.party.length !== 3){ toast('탐험대를 먼저 골라 주세요'); return false; }
-    if(!spendTicketForRun()) return false;
+    var acc = serverAcc();
+    if(!acc){
+      if(!spendTicketForRun()) return false;
+      enterStage(st, '');
+      return true;
+    }
+    if(U.stagePending) return false;
+    U.stagePending = true;
+    cloudApi().rpcRaw('start_mine_stage_run', { p_player_id: acc.id, p_token: acc.token, p_stage_id: st.id }).then(function(r){
+      U.stagePending = false;
+      if(r && r.ok && typeof r.data === 'string' && r.data.length >= 16){
+        enterStage(st, r.data);
+        syncTickets(true);          /* 서버가 1장 차감한 새 count 로 맞춘다 */
+        return;
+      }
+      var kind = serverErrKind(r && r.error);
+      if(kind === 'no-ticket' || kind === 'abyss-locked' || kind === 'stage-locked' || kind === 'unknown-stage'){
+        sayServerErr(kind);
+        return;
+      }
+      fallbackLocalStage(st);       /* 오프라인 · 예상 밖 오류 — 예전 로컬 경로 */
+    }).catch(function(){ U.stagePending = false; fallbackLocalStage(st); });
+    return true;
+  }
+  function enterStage(st, session){
     closeStagePop();
     closeDlg($('mnSummary')); closeDlg($('mnPanel'));
     if(!U.hubZones) U.hubZones = { normal:null, abyss:null };
     U.hubTab = st.mode; U.hubZones[st.mode] = st.zone;
     showBoardView();
-    begin(true, { mode: st.mode, stageId: st.id });
+    begin(true, { mode: st.mode, stageId: st.id, session: session || '' });
+  }
+  function fallbackLocalStage(st){
+    if(!spendTicketForRun()) return false;
+    enterStage(st, '');
+    return true;
+  }
+  /* 무한모드 새 탐험 — 로그인 유저는 start_mine_run 이 1장 차감 + 세션 토큰 발급. 부족하면 상점으로 안내 */
+  function startEndless(){
+    var acc = serverAcc();
+    if(!acc){
+      if(!spendTicketForRun()) return false;
+      begin(true);
+      return true;
+    }
+    if(U.endlessPending) return false;
+    U.endlessPending = true;
+    cloudApi().rpcRaw('start_mine_run', { p_player_id: acc.id, p_token: acc.token }).then(function(r){
+      U.endlessPending = false;
+      if(r && r.ok && typeof r.data === 'string' && r.data.length >= 16){
+        begin(true, { session: r.data });
+        syncTickets(true);
+        return;
+      }
+      var kind = serverErrKind(r && r.error);
+      if(kind === 'no-ticket'){ sayServerErr(kind); return; }
+      if(!spendTicketForRun()) return;
+      begin(true);
+    }).catch(function(){ U.endlessPending = false; if(!spendTicketForRun()) return; begin(true); });
     return true;
   }
 
@@ -3363,9 +3611,12 @@
         if(r.cloth) parts.push('<span>🧵 +' + fmt(r.cloth) + '</span>');
         if(r.relic) parts.push('<span>🏺 +' + fmt(r.relic) + '</span>');
         if(r.rainbow) parts.push('<span>🌈 +' + fmt(r.rainbow) + '</span>');
-        html += '<p class="mn-sum-first-title"><span>최초 클리어 보상</span><em class="mn-sum-granted">지급 완료</em></p>';
+        /* 🎫 P3 — 서버 제출 판은 응답 전까지 '지급 확인 중…', 실패하면 제출 실패로 정직하게 표기 */
+        var grantTxt = d.submitted ? '지급 완료' : d.submitFailed ? '제출 실패 (미지급)' : d.xpPending ? '지급 확인 중…' : '지급 완료';
+        html += '<p class="mn-sum-first-title"><span>최초 클리어 보상</span><em class="mn-sum-granted">' + esc(grantTxt) + '</em></p>';
         html += '<ul class="mn-sum-first-list">' + parts.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>';
-        if(diff.xpBonus) html += '<p class="mn-sum-first-xp"><span>보너스 XP</span> <b>+' + fmt(diff.xpBonus) + '</b><small>서버 반영 대기</small></p>';
+        if(diff.xpBonus) html += '<p class="mn-sum-first-xp"><span>보너스 XP</span> <b>+' + fmt(diff.xpBonus) + '</b><small>' +
+          esc(d.submitted ? '적립 완료' : d.submitFailed ? '제출 실패 (미지급)' : '서버 반영 대기') + '</small></p>';
       } else if(!(d.stars >= 1)){
         html += '<p class="mn-sum-first-zero">1★ 이상을 달성하면 별 보상을 받아요</p>';
       } else {

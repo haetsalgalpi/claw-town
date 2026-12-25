@@ -166,14 +166,14 @@ ok(idx.includes('id="mnSumAcc"'), 'index.html #mnSumAcc');
 ok(/id="mnAccSum"/.test(idx) === false, '불필요 id 없음');
 CACHE_BUSTER_CHECK: {
   /* 2026-12-25 VoiceFix1 — i18n-en.js 갱신 · BalPolish1 — mine.js · mine-score.js · mine.css/mine-data/workshop-mine 은 P1Glossary1 유지 */
-  /* 2026-12-25 MineP3Ads3 — mine.js · mine-link.js · mine.css · i18n-en.js 갱신 · mine-score BalPolish1 · mine-data/workshop-mine P1Glossary1 유지 */
-  ok(/js\/mine\.js\?v=MineP3Ads3/.test(idx), '캐시버스터 MineP3Ads3 js/mine.js');
+  /* 2026-12-25 MineP3Live1 — mine.js · mine-link.js · mine.css · i18n-en.js 갱신 · mine-score BalPolish1 · mine-data/workshop-mine P1Glossary1 유지 */
+  ok(/js\/mine\.js\?v=MineP3Live1/.test(idx), '캐시버스터 MineP3Live1 js/mine.js');
   ok(/js\/mine-score\.js\?v=BalPolish1/.test(idx), '캐시버스터 BalPolish1 js/mine-score.js');
-  ok(/js\/i18n-en\.js\?v=MineP3Ads3/.test(idx), '캐시버스터 MineP3Ads3 js/i18n-en.js');
-  ok(/css\/mine\.css\?v=MineP3Ads3/.test(idx), '캐시버스터 MineP3Ads3 css/mine.css');
+  ok(/js\/i18n-en\.js\?v=MineP3Live1/.test(idx), '캐시버스터 MineP3Live1 js/i18n-en.js');
+  ok(/css\/mine\.css\?v=MineP3Live1/.test(idx), '캐시버스터 MineP3Live1 css/mine.css');
   ['js/mine-data.js', 'js/workshop-mine.js'].forEach(f =>
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=P1Glossary1').test(idx), '캐시버스터 P1Glossary1 유지 ' + f));
-  ok(/js\/mine-link\.js\?v=MineP3Ads3/.test(idx), '캐시버스터 mine-link.js MineP3Ads3');
+  ok(/js\/mine-link\.js\?v=MineP3Live1/.test(idx), '캐시버스터 mine-link.js MineP3Live1');
 }
 
 /* ── 6) workshop-mine.js · css/mine.css — 원화 슬롯 + 임시 이모지 fallback ── */

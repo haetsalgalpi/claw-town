@@ -8,7 +8,7 @@
     2) 도메인 규칙: 30+30 · 보스 6판(isBoss) 심연 3★ rainbow 1 · 심연 비보스 24판 rainbow 0 · h2_5 3★ = 850
     3) SQL 초안 정적 검증(구문 구조): 새 테이블 RLS enable + revoke · 새 함수 revoke/grant ·
        롤백 파일이 새 테이블·새 함수를 모두 drop/restore · 시드 on conflict 멱등 ·
-       _p0_game_keys 에 'ads' 포함 · submit_mine_run 에 스테이지 세션 가드 · MINE_TICKETS_ENFORCED 기본 false
+       _p0_game_keys 에 'ads' 포함 · submit_mine_run 에 스테이지 세션 가드 · MINE_TICKETS_ENFORCED=true (P3 라이브)
     4)클라이언트 상수 일치: ClawAds LIMITS ↔ ClawMineStages.CONFIG.AD_SLOTS ↔ SQL _ad_reward_spec
    사용: node scripts/verify-mine-stage-seed.cjs   (실패 시 exit 1)
    --------------------------------------------------------- */
@@ -186,7 +186,7 @@ if (ADS) {
   eq(ADS.DAILY_TOTAL_CAP, null, 'ClawAds.DAILY_TOTAL_CAP null (하루 총 상한 없음)');
   eq(MS.CONFIG.DAILY_AD_TOTAL_CAP, null, 'CONFIG.DAILY_AD_TOTAL_CAP null (슬롯별 상한만)');
   ok(!/_ad_reward_daily_cap/.test(sql), 'SQL 에 _ad_reward_daily_cap 없음');
-  eq(MS.CONFIG.MINE_TICKETS_ENFORCED, false, 'client MINE_TICKETS_ENFORCED stays false');
+  eq(MS.CONFIG.MINE_TICKETS_ENFORCED, true, 'client MINE_TICKETS_ENFORCED true (P3 라이브 전환)');
   ok(!/reward2x|doubleReward|rewardDouble|bonusX2/.test(read(p('js', 'ads.js')) + read(p('js', 'mine.js'))) && JSON.stringify(Object.keys(ADS.LIMITS).sort()) === JSON.stringify(['awaken','coin','item','rainbow','revive','starlight','ticket']), 'no reward-x2 ad slot — only the 7 approved kinds');
 }
 

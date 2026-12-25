@@ -817,3 +817,14 @@ end $function$;
 
 revoke all on function public.submit_mine_run(uuid,text,text,integer,integer,integer,integer) from public;
 grant execute on function public.submit_mine_run(uuid,text,text,integer,integer,integer,integer) to anon, authenticated;
+
+-- =====================================================================
+-- 🚀 2026-12-26 라이브 전환 추가분 — 우편 mineTickets 수령 · 부활 1★ 상한
+-- =====================================================================
+-- 위 마이그레이션 적용 뒤 라이브 전환(시은 님 [#47500] `"1 ㄱㄱ"`)에서 운영 DB 에 추가로 적용한 SQL 은
+-- 같은 폴더의 docs/mine/p3-draft/mine_stages_p3_live_20261226.sql 에 그대로 들어 있다.
+--   · mailbox_messages.reward_mine_tickets (신규 컬럼 · 기본 0)
+--   · claim_mail_reward — rewards.mineTickets(+n) 수령: 단일 풀 count 상한 없이 +n · ledger(source='mail') · 응답 mineTickets/tickets
+--   · _mailbox_list — reward_mine_tickets 반환 · has_reward 포함
+--   · submit_mine_stage_run — 부활 1★ 상한: p_revived OR 광고 원장 (아래 정의를 이어 실행하면 이것으로 교체된다)
+-- =====================================================================

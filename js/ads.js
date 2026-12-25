@@ -411,6 +411,36 @@
     return out;
   }
 
+  /* 🎫 P3 — 입장권 광고 보상은 서버 단일 풀(mine_tickets)이 진본이다(2026-12-26 라이브).
+     로그인 상태면 claim_ad_reward(kind='ticket')로 서버에 먼저 적립하고, 응답의 mineTickets 잔액을 기기 사본에 맞춘다
+     (허브의 get_mine_tickets 동기화가 기기 적립만 남은 입장권을 덮어쓰지 않게).
+     서버 한도(하루 3회)는 ClawAds.LIMITS.ticket 과 같은 값 · 서버에 못 닿으면 예전처럼 기기 적립으로 내려간다. */
+  function canServerTicket() {
+    var C = root.ClawCloud, acc = C && C.account;
+    return !SIM && !!(C && C.rpcRaw && acc && acc.id && acc.token);
+  }
+  function ticketAdServer() {
+    var C = root.ClawCloud, acc = C.account;
+    var cid = 'adtk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+    return C.rpcRaw('claim_ad_reward', { p_player_id: acc.id, p_token: acc.token, p_claim_id: cid, p_kind: 'ticket' })
+      .then(function (r) {
+        var d = r && r.ok ? r.data : null;
+        if (d && d.ok === true) {
+          if (d.duplicate !== true) mark('ticket');
+          var bal = Number(d.mineTickets);
+          var ML = MineLink();
+          if (isFinite(bal) && ML && ML.setTickets) {
+            var t = ML.setTickets({ day: (Stages() && Stages().kstDay) ? Stages().kstDay() : undefined, count: bal });
+            return { ok: true, kind: 'ticket', count: d.duplicate === true ? 0 : (d.amount || 1), tickets: t ? t.count : bal };
+          }
+          return { ok: true, kind: 'ticket', count: d.duplicate === true ? 0 : (d.amount || 1), tickets: bal };
+        }
+        if (d && d.ok === false && d.error === 'limit') return { ok: false, kind: 'ticket', reason: 'daily-limit' };
+        return grant('ticket');       /* 서버에 못 닿음 — 기기 적립 폴백 */
+      })
+      .catch(function () { return grant('ticket'); });
+  }
+
   function show(kind) {
     if (!LIMITS[kind]) return Promise.resolve({ ok: false, kind: kind, reason: 'unknown-kind' });
     if (busy) return Promise.resolve({ ok: false, kind: kind, reason: 'busy' });
@@ -430,6 +460,7 @@
       .then(function (earned) {
         busy = false;
         if (!earned) return { ok: false, kind: kind, reason: 'not-earned' };
+        if (kind === 'ticket' && canServerTicket()) return ticketAdServer();
         return grant(kind);
       })
       .catch(function (e) {
