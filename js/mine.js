@@ -2806,7 +2806,10 @@
     var fitTimer = null;
     window.addEventListener('resize', function(){
       clearTimeout(fitTimer);
-      fitTimer = setTimeout(function(){ if($('screen-mine').classList.contains('active')) fitBoard(); }, 120);
+      fitTimer = setTimeout(function(){
+        if($('screen-mine').classList.contains('active')) fitBoard();
+        if($('mnHub') && !$('mnHub').hidden){ syncHubTopInset(); fitHubSignName(); fitHubContinueLabel(); }
+      }, 120);
     });
     document.addEventListener('claw:screen', function(e){
       if(e.detail.name === 'mine'){ open(); return; }
@@ -3134,7 +3137,9 @@
     var aria = (isEn() ? 'Stage ' : '스테이지 ') + st.no
       + (boss ? (isEn() ? ' boss' : ' 보스') : '')
       + (u ? '' : (isEn() ? ', locked' : ', 잠김'));
-    var h = '<button type="button" class="' + cls + '" data-mnstage="' + st.id + '" style="left:' + xy[0] + '%;top:' + xy[1] + '%" aria-label="' + esc(aria) + '"' + (u ? '' : ' aria-disabled="true"') + '>';
+    var h = '<button type="button" class="' + cls + '" data-mnstage="' + st.id + '" style="left:' + xy[0] + '%;top:' + xy[1] + '%"' +
+      ((xy[1] <= 12) ? ' data-top="1"' : '') +
+      ' aria-label="' + esc(aria) + '"' + (u ? '' : ' aria-disabled="true"') + '>';
     if(boss) h += '<span class="mn-node-crown" aria-hidden="true">👑</span>';
     if(isCur && u) h += '<span class="mn-node-ptr" aria-hidden="true">▼</span>';
     h += '<span class="mn-node-stars" aria-hidden="true">' + sh + '</span>';
@@ -3143,20 +3148,24 @@
     h += '</button>';
     return h;
   }
-  function hubMapZoneHTML(mode, r, curId, targetZone, bleed){
+  function hubMapZoneHTML(mode, r, curId, targetZone){
     var MS = Stages();
     var z = r.zone;
     var img = MAP_IMGS[z] || MAP_IMGS[0];
     var pos = MAP_NODE_POS[z] || MAP_NODE_POS[0];
     var eager = Math.abs(z - targetZone) <= 1;   /* 첫 화면 지역 + 인접 지역만 즉시 로드, 나머지는 lazy */
-    /* 🗺️ 맨 위 지역(첫 섹션)은 원화 맨 윗줄을 위로 길게 늘여(블러) 허브 맨 꼭대기까지 맵이 이어지게 한다 — 검정 띠 없음 */
-    /* css/mine.css 안의 background:var(--mn-bleed-img) 는 스타일시트 기준 상대 경로로 풀리므로 '../' 를 붙인다 */
-    var h = '<section class="mn-zone-map" data-mnzone="' + z + '" aria-label="' + r.no + '. ' + esc(r.region) + '"' + (bleed ? ' style="--mn-bleed-img:url(\'../' + img + '\')"' : '') + '>';
-    if(bleed) h += '<span class="mn-zone-bleed" aria-hidden="true"></span>';
+    /* MineHubKit1 — 위쪽 블리드 얼룩 제거. 상단은 .mn-hub-topbg 파치먼트 그라데이션이 맡고,
+       지역 리본은 두루마리 에셋(ribbon_zone.webp) + ① 지역명 ★ N/15 로 그린다 */
+    var starTxt = '★ ' + r.stars + '/' + r.maxStars;
+    var h = '<section class="mn-zone-map" data-mnzone="' + z + '" aria-label="' + r.no + '. ' + esc(r.region) + '">';
     h += '<img class="mn-zone-img" src="' + img + '" alt="" draggable="false" decoding="async" loading="' + (eager ? 'eager' : 'lazy') + '"' + (eager ? ' fetchpriority="high"' : '') + '>';
     h += '<span class="mn-zone-shade" aria-hidden="true"></span>';
-    h += '<span class="mn-zone-ribbon"><span class="mn-ribbon-no">' + r.no + '</span><span class="mn-ribbon-name">' + esc(r.region) + '</span>' +
-      '<span class="mn-ribbon-stars' + (r.stars >= r.maxStars ? ' full' : '') + '">★ ' + r.stars + '/' + r.maxStars + '</span></span>';
+    h += '<span class="mn-zone-ribbon"><span class="mn-ribbon-in">' +
+      '<span class="mn-ribbon-no">' + r.no + '</span>' +
+      '<span class="mn-ribbon-name">' + esc(r.region) + '</span>' +
+      '<span class="mn-ribbon-stars' + (r.stars >= r.maxStars ? ' full' : '') + '" aria-hidden="true"><i class="mn-ribbon-star"></i><b>' + r.stars + '/' + r.maxStars + '</b></span>' +
+      '<span class="mn-ribbon-vh">' + starTxt + '</span>' +
+      '</span></span>';
     r.list.forEach(function(cell, i){
       var st = MS.getStage(cell.id);
       if(!st) return;
@@ -3170,7 +3179,7 @@
     if(!MS) return '';
     var list = MS.regionsSummary(mode, stagesProg());
     var html = '<div class="mn-map-track">';
-    list.forEach(function(r, idx){ html += hubMapZoneHTML(mode, r, curId, targetZone, idx === 0); });
+    list.forEach(function(r){ html += hubMapZoneHTML(mode, r, curId, targetZone); });
     html += '</div>';
     return html;
   }
@@ -3196,6 +3205,7 @@
       if(r){
         if($('mnHubTitle')) $('mnHubTitle').textContent = r.region;
         if($('mnHubSub')) $('mnHubSub').textContent = hubTabLabel(tab) + ' · ' + (z + 1) + ' / 6';
+        fitHubSignName();
       }
     }
     var scr = $('screen-mine');
@@ -3317,8 +3327,58 @@
     var noTk = ticketsEnforced() && tk.count <= 0;
     var contBtn = $('mnHubContinue'), contLabel = $('mnHubContinueLabel'), contGo = $('mnHubContinueGo');
     if(contBtn) contBtn.classList.toggle('zero-ticket', !!noTk);
-    if(contLabel) contLabel.textContent = noTk ? tr('상점에서 입장권 받기 →') : tr('바로 이어하기');
+    if(contLabel) contLabel.textContent = noTk ? tr('상점에서 입장권 받기 →') : (isEn() ? 'Challenge' : '도전하기');
     if(contGo) contGo.textContent = noTk ? '🎫' : tr('도전');
+  }
+
+  /* ---- MineHubKit1: 나무 간판·CTA 글자 자동 축소 + 상단 여백 실측 보정 ----
+     · 간판(#mnHubTitle)은 safe_text_pct(간판 안쪽 78%×62%)을 넘지 않게 폰트 크기를 0.5px 씩 줄인다.
+     · --mn-hub-top 은 레일(.mn-tab-rail) 아래 끝(+잠금 안내 칩)에서 첫 지역 리본이 바로 시작하도록 실측한다.
+     · 테스트 하네스의 가짜 DOM 에서는 clientWidth/getBoundingClientRect 가 없어 그대로 빠져나온다. */
+  function fitHubSignName(){
+    var el = $('mnHubTitle'), host = el && el.parentNode;
+    if(!el || !host || !host.clientWidth || typeof el.scrollWidth !== 'number') return;
+    var max = (window.innerWidth && window.innerWidth <= 340) ? 14.5 : 17;
+    var size = max;
+    if(el.style) el.style.fontSize = size + 'px';
+    var guard = 0;
+    while(size > 9 && el.scrollWidth > host.clientWidth + 0.5 && guard++ < 40){
+      size -= 0.5;
+      if(el.style) el.style.fontSize = size + 'px';
+    }
+  }
+  function fitHubContinueLabel(){
+    var btn = $('mnHubContinue'), lb = $('mnHubContinueLabel'), no = $('mnHubContinueNo');
+    if(!btn || !lb || !btn.clientWidth || typeof lb.scrollWidth !== 'number') return;
+    var size = (window.innerWidth && window.innerWidth <= 340) ? 15 : 17;
+    function tooWide(){
+      var noW = (no && no.textContent) ? (no.offsetWidth || 0) + 5 : 0;
+      return (lb.scrollWidth + noW) > (btn.clientWidth - 84);
+    }
+    if(lb.style) lb.style.fontSize = size + 'px';
+    if(no && no.style) no.style.fontSize = size + 'px';
+    var guard = 0;
+    while(size > 11 && tooWide() && guard++ < 24){
+      size -= 0.5;
+      if(lb.style) lb.style.fontSize = size + 'px';
+      if(no && no.style) no.style.fontSize = size + 'px';
+    }
+  }
+  function syncHubTopInset(){
+    var hub = $('mnHub');
+    if(!hub || !hub.querySelector || typeof hub.getBoundingClientRect !== 'function') return;
+    var rail = hub.querySelector('.mn-tab-rail');
+    if(!rail || typeof rail.getBoundingClientRect !== 'function') return;
+    var hr = hub.getBoundingClientRect(), rr = rail.getBoundingClientRect();
+    if(!hr.height || !rr.height) return;
+    var bottom = rr.bottom;
+    var lock = $('mnHubLock');
+    if(lock && !lock.hidden && typeof lock.getBoundingClientRect === 'function'){
+      var lr = lock.getBoundingClientRect();
+      if(lr.height > 0 && lr.bottom > bottom) bottom = lr.bottom;
+    }
+    var top = Math.max(60, Math.round(bottom - hr.top + 2));
+    if(hub.style && hub.style.setProperty) hub.style.setProperty('--mn-hub-top', top + 'px');
   }
 
   function renderHub(opts){
@@ -3334,6 +3394,7 @@
     U.hubTab = tab;
     /* 입장권 — 단일 풀 N/5 (자정 충전 기준선 5 · 상한 없음). 예: 3/5 · 5/5 · 172/5 */
     paintHubTickets(tk);
+    var contBtn = $('mnHubContinue');
     /* 탭 */
     ['normal', 'abyss', 'endless'].forEach(function(t){
       var b = $('mnTab' + t.charAt(0).toUpperCase() + t.slice(1));
@@ -3364,6 +3425,7 @@
       if(cNo) cNo.textContent = '1-1';
       if(cMeta) cMeta.textContent = '';
     }
+    if(contBtn && contBtn.classList) contBtn.classList.toggle('no-meta', !(cMeta && cMeta.textContent));
     /* 잠금 안내 칩 + 잠금 박스 */
     var cleared = clearedCount('normal');
     var lockedTab = (tab !== 'normal' && !unlocked);
@@ -3385,6 +3447,8 @@
       }
     }
     /* 본문 — 세로 스크롤 스테이지 맵 (무한 잠금 탭은 빈 화면 + 잠금 박스) */
+    /* 잠금 안내 칩 표시 여부까지 반영해 상단 여백을 실측 보정 (리본이 레일 바로 아래에서 시작) */
+    syncHubTopInset();
     var body = $('mnHubBody');
     var focusId = null, focusZone = 0;
     var keepScroll = (opts.scroll === false);
@@ -3406,6 +3470,9 @@
       if($('mnHubSub')) $('mnHubSub').textContent = hubTabLabel('endless');
     }
     applyHubTheme(tab, focusZone);
+    /* 간판·CTA 글자 자동 축소(실브라우저) */
+    fitHubSignName();
+    fitHubContinueLabel();
     if(opts.pop) openStagePop(opts.pop);
   }
   function showHub(opts){
