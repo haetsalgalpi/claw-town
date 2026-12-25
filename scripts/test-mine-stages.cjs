@@ -605,8 +605,8 @@ const progOf = (idList, stars = 2) => {
   ok(idx.includes('id="mnHubTicketN">5/5</b>'), 'index.html 입장권 배지 기본값 5/5');
   ok(read('js/mine.js').includes("tk.count + '/' + tk.refillTarget"), 'mine.js 허브 배지 = count/refillTarget (예: 3/5 · 5/5 · 172/5)');
   ok(!read('js/mine.js').includes('mnHubTicketBonus'), 'mine.js +N 배지 코드 제거');
-  ok(idx.includes('css/mine.css?v=MineUiPolish1'), 'mine.css 캐시버스터 MineUiPolish1');
-  ok(idx.includes('js/mine.js?v=MineUiPolish1') && idx.includes('js/mine-link.js?v=MineP3Live1') && idx.includes('js/i18n-en.js?v=MineRebal1'), 'MineUiPolish1 mine.js · mine-link.js MineP3Live1 · i18n-en.js MineRebal1');
+  ok(idx.includes('css/mine.css?v=MineHubKit1'), 'mine.css 캐시버스터 MineHubKit1');
+  ok(idx.includes('js/mine.js?v=MineHubKit1') && idx.includes('js/mine-link.js?v=MineP3Live1') && idx.includes('js/i18n-en.js?v=MineRebal1'), 'MineHubKit1 mine.js · mine-link.js MineP3Live1 · i18n-en.js MineRebal1');
   ok(idx.includes('js/encounter.js?v=MineRebal1'), 'encounter.js 캐시버스터 MineRebal1 (리나 대사)');
   /* P2-fix 구불구불 스테이지 맵 허브 · HUD · 정산 마크업 */
   ['mnHub', 'mnHubBody', 'mnHubContinue', 'mnHubContinueRegion', 'mnHubContinueNo', 'mnHubContinueMeta', 'mnHubContinueGo',
@@ -630,6 +630,27 @@ const progOf = (idList, stars = 2) => {
   ok(css.includes('.mn-node') && css.includes('.mn-node.done') && css.includes('.mn-node.cleared') && css.includes('.mn-node.open') && css.includes('.mn-node.locked') && css.includes('.mn-node.boss'), '노드 상태 CSS (완료·클리어·도전가능·잠김·보스)');
   ok(css.includes('.mn-node.cur::before') && css.includes('.mn-node-stars') && css.includes('.mn-node-crown') && css.includes('.mn-node-ptr'), '노드 펄스 링 · 별 아치 · 왕관 · ▼ 포인터 CSS');
   ok(css.includes('.mn-zone-ribbon') && css.includes('.mn-ribbon-stars'), '지역 리본 CSS');
+  /* 🎨 MineHubKit1 — 동화풍 투명 UI 에셋 키트 17종 (assets/mine/ui/*.webp) */
+  const KIT17 = ['header_sign', 'btn_back', 'btn_shop', 'icon_ticket', 'tab_explore_active', 'tab_abyss', 'tab_endless', 'ribbon_zone',
+    'node_mint', 'node_pink', 'node_locked', 'node_gold', 'icon_star_on', 'icon_star_off', 'icon_crown', 'icon_lock', 'icon_arrow'];
+  let kitBytes = 0;
+  KIT17.forEach(n => {
+    const f = path.join(ROOT, 'assets', 'mine', 'ui', n + '.webp');
+    const ex = fs.existsSync(f);
+    ok(ex && fs.statSync(f).size > 4000, 'assets/mine/ui/' + n + '.webp 존재');
+    if (ex) kitBytes += fs.statSync(f).size;
+  });
+  ok(KIT17.length === 17 && Math.abs(kitBytes - 289740) <= 2000, 'UI 에셋 키트 17종 총 용량 ≈ 282.9KB (' + kitBytes + ' bytes)');
+  ok(idx.includes('assets/mine/ui/header_sign.webp') && idx.includes('assets/mine/ui/btn_back.webp') && idx.includes('assets/mine/ui/btn_shop.webp') &&
+    idx.includes('assets/mine/ui/icon_ticket.webp') && idx.includes('assets/mine/ui/tab_explore_active.webp') && idx.includes('assets/mine/ui/tab_abyss.webp') &&
+    idx.includes('assets/mine/ui/tab_endless.webp') && idx.includes('assets/mine/ui/icon_lock.webp'), 'index.html 허브 헤더·버튼·탭 에셋');
+  ok(idx.includes('class="mn-tab-rail"') && idx.includes('class="mn-hub-topbg"'), 'index.html 나무 레일 · 상단 그라데이션 레이어');
+  ok(css.includes('assets/mine/ui/node_mint.webp') && css.includes('assets/mine/ui/node_pink.webp') &&
+    css.includes('assets/mine/ui/node_locked.webp') && css.includes('assets/mine/ui/node_gold.webp'), 'CSS 발판 4종 (민트·핑크·잠김·골드)');
+  ok(css.includes('assets/mine/ui/ribbon_zone.webp') && css.includes('assets/mine/ui/icon_star_on.webp') && css.includes('assets/mine/ui/icon_star_off.webp'), 'CSS 두루마리 리본 · 별 아이콘');
+  ok(css.includes('assets/mine/ui/icon_crown.webp') && css.includes('assets/mine/ui/icon_lock.webp') && css.includes('assets/mine/ui/icon_arrow.webp'), 'CSS 왕관 · 자물쇠 · 화살표 아이콘');
+  ok(!css.includes('.mn-zone-bleed') && !read('js/mine.js').includes('mn-zone-bleed'), '상단 블리드 얼룩 제거 (mn-zone-bleed 없음)');
+  ok(read('js/mine.js').includes('mn-ribbon-star') && read('js/mine.js').includes('mn-ribbon-vh') && read('js/mine.js').includes('data-top="1"'), '지역 리본 별 아이콘 마크업 · 맨 위 노드(data-top) 화살표 분기');
   ok(css.includes('.mn-spop-sheet') && css.includes('.mn-spop-rewards') && css.includes('.mn-spop-go') && css.includes('.mn-spop-lock'), '도전 팝업 CSS');
   ok(css.includes('.mn-hub[data-mode="abyss"] .mn-hub-tabs') && css.includes('.mn-hub[data-mode="abyss"] .mn-zone-ribbon') && css.includes('.mn-hub[data-mode="abyss"] .mn-node.done'), '심연 다크 플럼 유리 UI · 보라/마젠타 노드 CSS');
   ok(css.includes('@media (prefers-reduced-motion: reduce)'), 'P2 prefers-reduced-motion 가드');
