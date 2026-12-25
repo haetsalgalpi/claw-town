@@ -3983,7 +3983,7 @@ window.I18N_EN = {
     "히히, 한 테마가 다 모이면 칭호도 받을 수 있대! 조금만 더 힘내!": "Hehe, when you finish a theme you can get a title too! Just a little more!",
     "와, 소원 빌어 줘서 감사합니다! 나도 빌어 줄게!": "Wow, thank you for making a wish for me! I'll make one for you too!",
     "음… 오늘은 어떤 소원을 빌 거야? 나한테는 비밀이야!": "Hmm… what will you wish for today? It's a secret from me!",
-    "으아! 오늘의 운세는 대길이래! 좋은 일 생길 거야!": "Ooh! Today's fortune says great luck! Something good is going to happen!",
+    "으아! 오늘 좋은 일 생길 것 같아! 나 느낌이 와!": "Ooh! I have a feeling something good is going to happen today!",
     "어? 뭐 뽑았어? 나도 보여 줘!": "Huh? What did you get? Show me too!",
     "우와! 성공했다! 새 친구야?": "Wow! You did it! Is it a new friend?",
     "히히, 역시 넌 뽑기 잘한다!": "Hehe, you really are good at pulling!",

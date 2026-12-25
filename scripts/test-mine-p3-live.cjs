@@ -191,7 +191,7 @@ function resetWorld() {
     await tick();
     const sc = lastCall('start_mine_stage_run');
     ok(!!sc, 'start_mine_stage_run 호출');
-    eq([S.mode, S.stageId, S.energy], ['normal', 'n1_1', 10], '서버 세션 발급 뒤 n1_1 시작');
+    eq([S.mode, S.stageId, S.energy], ['normal', 'n1_1', 12], '서버 세션 발급 뒤 n1_1 시작 (에너지 12 · 리밸런싱)');
     eq(S.stageSession, 'sess-' + 'a'.repeat(43), 'S.stageSession = 서버 세션 토큰');
     eq(gameApi.state.mine.tickets.count, 34, '차감 뒤 get_mine_tickets 재동기화 → 34');
     ok(S.stageStartedAt > 0, 'stageStartedAt 기록 (20초 제출 가드용)');
