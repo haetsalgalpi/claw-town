@@ -92,11 +92,26 @@
       m.tickets = MSt.normalizeTickets(m.tickets);
       m.stages = MSt.normalizeStagesState(m.stages);
       m.stageLast = MSt.normalizeStageLast(m.stageLast);
+      /* 🗺️ P2 — 최초 클리어 보상 지급 원장(stageClaims: stageId → 지급한 최대 별 0~3) · 대기 XP 누계(stageXp).
+         기존 state.mine 필드·tickets/stages/stageLast 와 호환을 유지하며 손상 값만 정리한다. */
+      if(!m.stageClaims || typeof m.stageClaims !== 'object' || Array.isArray(m.stageClaims)){
+        m.stageClaims = {};
+      } else {
+        Object.keys(m.stageClaims).forEach(function(id){
+          var v = Math.floor(Number(m.stageClaims[id]));
+          if(!MSt.getStage || !MSt.getStage(id) || !isFinite(v) || v <= 0) delete m.stageClaims[id];
+          else m.stageClaims[id] = Math.min(3, v);
+        });
+      }
+      var sx = Number(m.stageXp);
+      m.stageXp = (isFinite(sx) && sx > 0) ? Math.max(0, Math.floor(sx)) : 0;
     } else {
       /* 모듈이 아직 없을 때의 최소 방어 — 다음 호출에서 정식 정규화된다 */
       if(!m.tickets || typeof m.tickets !== 'object' || Array.isArray(m.tickets)) m.tickets = { day:'', freeUsed:0, bonus:0 };
       if(!m.stages || typeof m.stages !== 'object' || Array.isArray(m.stages)) m.stages = {};
       if(m.stageLast === undefined) m.stageLast = null;
+      if(!m.stageClaims || typeof m.stageClaims !== 'object' || Array.isArray(m.stageClaims)) m.stageClaims = {};
+      if(!Number.isFinite(Number(m.stageXp)) || Number(m.stageXp) < 0) m.stageXp = 0;
     }
     return m;
   }

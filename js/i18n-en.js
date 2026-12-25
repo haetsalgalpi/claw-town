@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 4123, "filled": 3804
+    "total": 4162, "filled": 3843
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      188개 ---------- */
@@ -4400,5 +4400,47 @@ window.I18N_EN = {
     "XP 없음": "No XP",
     "정원 수확량 +{0}% (별빛 단추 제외)": "Garden yield +{0}% (Starlight Buttons excluded)",
     "일반 재료 교환 추가 +{0}%": "Extra regular material trade +{0}%"
+  },
+  /* ---------- mineStagesP2 — 광산 스테이지 Phase 2 허브·HUD·정산 팝업·심연 변주 (38개) ---------- */
+  "mineStagesP2": {
+    "스테이지 선택": "Choose a stage",
+    "광산 모드": "Mine mode",
+    "바로 이어하기": "Continue",
+    "바로 도전": "Play now",
+    "탐험 30판을 모두 클리어하면 열려요 · {0}": "Clear all 30 Explore stages to unlock · {0}",
+    "상점에서 입장권 받기 →": "Get tickets at the shop →",
+    "스테이지 진행": "Stage progress",
+    "다음 별까지 {0}점": "Next star in {0}",
+    "3★ 달성! 🎉": "3★ reached! 🎉",
+    "점": "pts",
+    "계속 캐기": "Keep mining",
+    "클리어 정산": "Clear & settle",
+    "1★ 달성 · 정산": "1★ reached · Settle",
+    "스테이지 정산": "Stage payout",
+    "획득 별": "Stars earned",
+    "부활 사용 · 최대 1★": "Revived · max 1★",
+    "다음 스테이지": "Next stage",
+    "다시 도전": "Retry stage",
+    "광산으로": "Back to mine",
+    "무한 탐험": "Endless Expedition",
+    "지금의 끝없는 광산 탐험과 점수 랭킹은 탐험 30판을 모두 클리어하면 열려요": "The endless mine and score ranking open once you clear all 30 Explore stages",
+    "도전": "Challenge",
+    "잠김": "Locked",
+    "보스": "Boss",
+    "내 최고 {0}점": "Best {0}",
+    "아직 도전 전": "Not played yet",
+    "최초 보상": "First reward",
+    "★ {0}/3 · 목표 {0}점": "★ {0}/3 · Goal {0}",
+    "이미 받은 별 보상": "Star rewards already claimed",
+    "지급 완료": "Granted",
+    "최초 클리어 보상": "First clear reward",
+    "보너스 XP": "Bonus XP",
+    "서버 반영 대기": "Syncs to server later",
+    "서버 지급 예정": "Credited by server later",
+    "상점 광고 입장권은 곧 열려요": "Shop ad tickets are coming soon",
+    "앞 스테이지를 먼저 클리어해 주세요": "Clear the previous stage first",
+    "1★ 이상을 달성하면 별 보상을 받아요": "Reach 1★ or higher to earn the star reward",
+    "탐험 30판을 모두 클리어하면 열려요": "Clear all 30 Explore stages to unlock",
+    "탐험대를 먼저 골라 주세요": "Pick your team first",
   },
 };

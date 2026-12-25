@@ -628,3 +628,22 @@ if(luck && luck.extra && roll(i, j, 91) < luck.extra){ gain += 1; out.luck = tru
 - **캐시버스터** — `index.html`: `cloud.js` · `hidden-titles.js` · `mine-link.js` · `mine.js` · `i18n-en.js` `?v=MineTitles1`,
   `js/cloud.js` `TITLE_ICON_VER = '20261223MineTitles'`.
 - **검수** — `node scripts/test-mine-titles.cjs` (정의·경계 50/200/350m·소급·히든 한 판 10개·저장·SQL·아이콘·EN).
+
+## 광산 60판 — 스테이지 모드 Phase 1–2 (2026-12-25 · `feat/mine-stages-p2`)
+
+`js/mine-stages-data.js`(60판 표: 탐험 30 + 심연 30 · 목표 1★/2★/3★ · 에너지 · 보상 · 해금 · 입장권 · `getContinueTarget` · `starsForScore` · `firstClearDiff` · `regionsSummary`)가
+스테이지 규칙의 단일 원본이다. 설계·실측표는 `work/mine-stages-plan/DESIGN_MINE_STAGES_V1.md`.
+
+| 파일 | P2 변경 |
+| --- | --- |
+| `js/mine-stages-data.js` | 1·2지역(zone 0·1) 에너지 축소(탐험 10~14 · 심연 12~16) + 탐험 1·2지역 3★ 온보딩 완화(`target_rule: t0-onboarding-3star`). 3~6지역 40행 무변경 |
+| `index.html` | `#screen-mine` 안에 허브(`#mnHub`: 바로 이어하기 · 입장권 · 3탭 · 지역/스테이지 카드 · 잠금 안내)와 HUD(`#mnStageHud`) · 정산 스테이지 블록(`#mnSumStage`) · 캐시버스터 `MineStagesP2` |
+| `js/mine.js` | 허브 `showHub/renderHub/hubRegionsHTML/hubStageCardHTML/applyHubTheme/selectHubTab/continueNow/startStage/switchToEndless` · HUD `paintStageHud` · 정산 `paintStageSummary` · 로컬 보상 `claimStageReward` + `state.mine.stageClaims/stageXp` 원장 |
+| `js/mine-link.js` | `mine()` 정규화에 `stageClaims`(stageId→지급한 최대 별 0~3) · `stageXp`(대기 XP 누계) |
+| `css/mine.css` | 허브 · 스테이지 카드 · HUD · 정산 블록 · 심연 CSS 변주(`#screen-mine[data-mode="abyss"][data-zone="0..5"]` · 허브 라벤더 팔레트) |
+| `js/i18n-en.js` | `mineStagesP2` 39키 |
+
+- **입장권은 아직 차감하지 않는다** — `MINE_TICKETS_ENFORCED`는 `false` 유지(허브 입장권 표시는 `N/5 (+bonus)` 정보용). 상점 광고 입장권은 PR #7/P3.
+- **최초 클리어 보상 로컬 지급(Phase 2)** — `settled()`가 별 갱신과 같은 틱에 `firstClearDiff` 차액을 `claimStageReward()`로 지급하고 `state.mine.stageClaims`를 원장으로 남긴다(재클리어·낮은 별·재정산 시 0). XP 보너스는 로컬 XP 경로가 없어 `state.mine.stageXp` 누계로만 적고, P3 `submit_mine_stage_run` RPC가 서버에서 1회 지급한다.
+- **파코 안내**는 허브가 아니라 무한 준비 패널(`openPanel`)·복원된 무한 판에서만 뜬다.
+- **검증** — `node scripts/test-mine-stages.cjs` (2,146 checks) · 스크린샷 `/workspace/screenshots/mine_stages_p2/` · 브라우저 흐름 스크립트 `work/mine-stages-plan/p2_shots.py`.
