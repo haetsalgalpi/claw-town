@@ -3,6 +3,7 @@
 -- =====================================================================
 -- docs/mine/p3-draft/mine_stages_p3_migration.sql 을 적용한 뒤 원복할 때 1회 실행한다.
 --   · 새로 만든 함수·테이블 제거 · mine_sessions 추가 컬럼 2개 제거
+--   · 입장권 테이블(mine_tickets · 단일 풀 count · 상한 없음)도 통째로 drop → 적용 전 상태로 완전 원복
 --   · 바꿔 끼운 두 함수(submit_mine_run · _p0_game_keys)를 적용 전 정의로 되돌림
 --   · 기존 데이터(mine_runs · mine_ranking_config · players.state 의 기존 키)는 건드리지 않는다.
 --   · ⚠️ 새 테이블의 값(스테이지 진행 서버 사본 · 광고 원장)은 사라진다 —

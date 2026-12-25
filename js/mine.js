@@ -2056,6 +2056,9 @@
     $('mnStart').disabled = U.party.length !== 3;
     $('mnSame').disabled = U.party.length !== 3 || !S.seed;
     var rescue = !!(S.rescue && !S.settling);
+    /* 부활 제안이면 편성표(인형 검색·재능 칩·3마리 그리드)를 숨기고 핵심 부활 카드만 작게 (css/mine.css .is-rescue) */
+    var panel = $('mnPanel');
+    if(panel) panel.classList.toggle('is-rescue', rescue);
     /* 부활을 제안하는 창에서는 같은 지형 시작을 숨긴다 — 아직 정산하지 않은 원석을 잃지 않게 */
     $('mnSame').hidden = !S.seed || S.settling || rescue;
     /* 지금 고른 3마리는 바로 위 3칸에 이름이 다 있으니, 여기엔 진행만 짧게 적는다 */
@@ -3110,13 +3113,11 @@
     var tab = (U.hubTab === 'abyss') ? 'abyss' : (U.hubTab === 'endless' ? 'endless' : 'normal');
     if(tab === 'endless' && unlocked) tab = 'normal';
     U.hubTab = tab;
-    /* 입장권 */
-    if($('mnHubTicketN')) $('mnHubTicketN').textContent = tk.free + '/' + tk.dailyFree;
-    var bonusEl = $('mnHubTicketBonus');
-    if(bonusEl){ bonusEl.hidden = !(tk.bonus > 0); bonusEl.textContent = '+' + tk.bonus; }
-    if($('mnHubTicket')) $('mnHubTicket').classList.toggle('zero', tk.total <= 0);
+    /* 입장권 — 단일 풀 N/5 (자정 충전 기준선 5 · 상한 없음 · 시은 님 [#47296]). 예: 3/5 · 5/5 · 172/5 */
+    if($('mnHubTicketN')) $('mnHubTicketN').textContent = tk.count + '/' + tk.refillTarget;
+    if($('mnHubTicket')) $('mnHubTicket').classList.toggle('zero', tk.count <= 0);
     /* 🎫 입장권 0장(MINE_TICKETS_ENFORCED=true 일 때만) — 하단 도전 버튼이 '상점에서 입장권 받기 →'로 바뀐다 */
-    var noTk = ticketsEnforced() && tk.total <= 0;
+    var noTk = ticketsEnforced() && tk.count <= 0;
     var contBtn = $('mnHubContinue'), contLabel = $('mnHubContinueLabel'), contGo = $('mnHubContinueGo');
     if(contBtn) contBtn.classList.toggle('zero-ticket', !!noTk);
     if(contLabel) contLabel.textContent = noTk ? tr('상점에서 입장권 받기 →') : tr('바로 이어하기');
@@ -3247,9 +3248,9 @@
     if(!ticketsEnforced()) return false;
     var MS = Stages(), m = mineState();
     if(!MS || !m) return false;
-    return MS.getTickets(m.tickets).total <= 0;
+    return MS.getTickets(m.tickets).count <= 0;
   }
-  /* 1판 시작 전 입장권 1장 소모 — 무료 먼저 → 보너스. 0장이면 상점 광고 입장권 섹션으로 안내
+  /* 1판 시작 전 입장권 1장 소모 — 단일 풀 count−1. 0장이면 상점 입장권 섹션으로 안내
      (광산 안에서 광고 팝업을 띄우지 않는다 · 확정 [#46722]) */
   function spendTicketForRun(){
     if(!ticketsEnforced()) return true;
@@ -3257,7 +3258,7 @@
     if(!MS || !m) return true;
     var next = MS.spendTicket ? MS.spendTicket(m.tickets) : null;
     if(!next){
-      toast('오늘 입장권을 다 쐈어요 · 상점에서 보너스 입장권을 받아 보세요');
+      toast('오늘 입장권을 다 썼어요 · 상점에서 입장권을 받아 보세요');
       openShopAdRewards();
       return false;
     }

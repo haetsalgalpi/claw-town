@@ -70,14 +70,16 @@
      claim_ad_reward 가 운영 적용되면 false 로 바꾸면 된다 (각성 티켓 = 서버 원장 지급). */
   var PENDING = { awaken: true };
 
-  /* 상점 → 광고 보상 라인업 (표시 순서 · 아이콘 · 이름) */
+  /* 상점 → 광고 보상 라인업 (표시 순서 · 아이콘 · 짧은 이름 — 부제 없음!)
+     · img 가 있으면 실제 게임 아트(WebP/PNG)로 그리고, 없으면 icon 이모지를 쓴다
+     · 이름은 카드 안에 한 줄로 들어가는 짧은 이름만 (시은 님 [#47255] "글씨가 너무 많아 상점에") */
   var SHOP_SLOTS = [
-    { kind: 'ticket',    icon: '🎫', name: '광산 입장권',  sub: '보너스 입장권 +1장 · 하루 3번' },
-    { kind: 'coin',      icon: '🪙', name: '코인 ' + COIN_REWARD + '개', sub: '뽑기·상점 어디에나 · 하루 5번' },
-    { kind: 'item',      icon: '🎁', name: '일반 재화',    sub: '원석 5 · 원단 5 · 초기화 티켓 8장 중 1' },
-    { kind: 'rainbow',   icon: '🌈', name: '무지개 원석',  sub: '+1개 · 하루 1번' },
-    { kind: 'starlight', icon: '✨', name: '별빛 보석',    sub: '+1개 · 하루 1번' },
-    { kind: 'awaken',    icon: '💠', name: '각성 티켓',    sub: '1장 · 주 1번' }
+    { kind: 'ticket',    icon: '🎫', img: '',                            name: '입장권 +1' },
+    { kind: 'coin',      icon: '🪙', img: 'assets/ui/wish_coin.png',     name: '코인 ' + COIN_REWARD },
+    { kind: 'item',      icon: '🎁', img: 'assets/workshop/cloth.webp',  name: '재료 랜덤' },
+    { kind: 'rainbow',   icon: '🌈', img: 'assets/mine/tiles/t09.webp',  name: '무지개 +1' },
+    { kind: 'starlight', icon: '✨', img: 'assets/workshop/gem.webp',    name: '별빛 보석 +1' },
+    { kind: 'awaken',    icon: '💠', img: 'assets/ui/awaken-ticket.png', name: '각성 티켓 +1' }
   ];
 
   /* 기타 재화 — 한 번에 300코인 안팎의 '일반' 재화만 (PR #7 구조 유지 · 일반 원석·원단·초기화 티켓) */
@@ -390,8 +392,8 @@
       if (!ML || !ML.addBonusTickets) return { ok: false, kind: kind, reason: 'unavailable' };
       var res = ML.addBonusTickets(spec.amount || 1);
       out.count = (res && res.added) || 0;
-      out.tickets = res ? res.bonus : 0;
-      out.capped = !!(res && res.capped);
+      out.tickets = res ? res.count : 0;
+      out.capped = false;
     } else if (kind === 'rainbow') {
       var ML2 = MineLink();
       if (!ML2 || !ML2.apply) return { ok: false, kind: kind, reason: 'unavailable' };

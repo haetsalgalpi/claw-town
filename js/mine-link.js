@@ -5,7 +5,8 @@
    · MineAccessories: 진열대 인형이 낀 생활 효과를 가구 효과 계산에 합친다
    저장 위치
      · profile.game.mine = { ore, rainbow, items[], next, sets[3], best, bestRunRainbow, relic, first25, lastRun,
-         tickets:{ day, freeUsed, bonus }, stages:{ 'n1_1':{ stars, best }, … }, stageLast:{ mode, id } | null }
+         tickets:{ day, count }, stages:{ 'n1_1':{ stars, best }, … }, stageLast:{ mode, id } | null }
+       tickets = 단일 입장권 풀 (상한 없음 · KST 자정 count < 5 → 5 · 옛 { day, freeUsed, bonus } 는 normalizeTickets 가 병합 이전)
        bestRunRainbow = 한 판에 얻은 무지개 원석 최고 기록(히든 칭호 '무지개 원석 사냥꾼' 판정 — 한 판 10개)
        tickets/stages/stageLast = 🗺️ 광산 스테이지 P1 (ClawMineStages 정규화 — 기존 필드와 호환)
      · 몽글솜·실타래·자투리 원단 → profile.game.workshop.stock
@@ -112,7 +113,7 @@
       m.stageXp = (isFinite(sx) && sx > 0) ? Math.max(0, Math.floor(sx)) : 0;
     } else {
       /* 모듈이 아직 없을 때의 최소 방어 — 다음 호출에서 정식 정규화된다 */
-      if(!m.tickets || typeof m.tickets !== 'object' || Array.isArray(m.tickets)) m.tickets = { day:'', freeUsed:0, bonus:0 };
+      if(!m.tickets || typeof m.tickets !== 'object' || Array.isArray(m.tickets)) m.tickets = { day:'', count:5 };
       if(!m.stages || typeof m.stages !== 'object' || Array.isArray(m.stages)) m.stages = {};
       if(m.stageLast === undefined) m.stageLast = null;
       if(!m.stageClaims || typeof m.stageClaims !== 'object' || Array.isArray(m.stageClaims)) m.stageClaims = {};
@@ -340,19 +341,20 @@
     return saveMine();
   }
 
-  /* 🎫 보너스 입장권 추가 — 상점 광고 입장권·우편 등. bonusTickets 상한 99 (ClawMineStages.CONFIG.BONUS_TICKET_CAP) */
+  /* 🎫 입장권 추가 — 상점 광고 입장권·우편 등. 단일 풀 count 에 상한 없이 그대로 쌓는다
+     (예: 5장 보유 + 우편 20장 = 25장 · 다음 자정에도 5 이상이라 충전 없음) */
   function addBonusTickets(n){
     var m = mine();
     if(!m) return null;
     var MS = root.ClawMineStages;
     var add = Math.max(0, Math.floor(Number(n) || 0));
-    var before = (m.tickets && m.tickets.bonus) ? m.tickets.bonus : 0;
+    var before = (m.tickets && m.tickets.count) ? m.tickets.count : 0;
     var next = (MS && MS.grantBonusTickets)
       ? MS.grantBonusTickets(m.tickets, add)
-      : Object.assign({}, m.tickets || { day:'', freeUsed:0, bonus:0 }, { bonus: Math.min(99, before + add) });
+      : Object.assign({}, m.tickets || { day:'', count:5 }, { count: before + add });
     m.tickets = next;
     saveMine();
-    return { bonus: next.bonus, added: Math.max(0, next.bonus - before), capped: (next.bonus - before) < add };
+    return { count: next.count, added: Math.max(0, next.count - before), capped: false };
   }
 
   /* =========================================================

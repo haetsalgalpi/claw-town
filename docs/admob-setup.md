@@ -10,7 +10,7 @@
 
 | 슬롯 | 어디서 | 보상 | 한도 | 비고 |
 | --- | --- | --- | ---: | --- |
-| `ticket` | 상점 → 추천 탭 **📺 광고 보상** | 광산 입장권 **+1장** (`bonusTickets`) | 하루 3회 | 확정 `#46722` — 광산 안 팝업 없음, 상점 섹션으로 이동 버튼만 |
+| `ticket` | 상점 → 추천 탭 **📺 광고 보상** | 광산 입장권 **+1장** (단일 풀 `state.mine.tickets.count` · 상한 없음) | 하루 3회 | 확정 `#46722` — 광산 안 팝업 없음, 상점 섹션으로 이동 버튼만 |
 | `coin` | 같은 섹션 | 코인 **300** | 하루 5회 | PR #7 그대로 |
 | `item` | 같은 섹션 | 일반 원석 5 · 자투리 원단 5 · 기계 초기화 티켓 8장 중 1 | 하루 5회 | PR #7 구조 확장 |
 | `rainbow` | 같은 섹션 | 무지개 원석 +1 | 하루 1회 | `id=186` 전환(초안 수량) |
@@ -93,7 +93,7 @@ cd android && ./gradlew bundleRelease
 | `js/myroom.js` | 상점 추천 탭 **📺 광고 보상** 섹션 (`#shopAdGift` · `renderAdGift`, `openAdGift`) |
 | `js/mine.js` | 행동력 소진 창의 부활 버튼 (`S.rescue` · `S.revived` · `reviveByAd`) · 입장권 0장 시 '상점에서 입장권 받기 →' (`openShopAdRewards`) |
 | `js/mine-stages-data.js` | `CONFIG.AD_SLOTS` · `CONFIG.DAILY_AD_TOTAL_CAP` · `CONFIG.MINE_TICKETS_ENFORCED` |
-| `js/mine-link.js` | `MineLink.addBonusTickets(n)` — `state.mine.tickets.bonus` (+ 상한 99) |
+| `js/mine-link.js` | `MineLink.addBonusTickets(n)` — `state.mine.tickets.count` 단일 풀에 상한 없이 적립 (허브 배지 `🎫 N/5` · 자정 `count < 5` → 5) |
 | `js/game.js` | 세이브 기본값 `ads: null` (이 키가 없으면 새로고침 때 횟수가 초기화됨) |
 
 보상 종류를 바꾸려면:

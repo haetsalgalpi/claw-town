@@ -191,8 +191,9 @@ eq(M.ADJUSTED_FROM_TABLE.rule, 'abyss-3star-rainbow-boss-only', '조정 규칙 �
 eq(M.isBossCount === undefined, true, '내부 카운터 없음');
 
 /* 상수 (승인 V2 초안) */
-eq(M.CONFIG.DAILY_FREE_TICKETS, 5, '하루 무료 입장권 5장');
-eq(M.CONFIG.BONUS_TICKET_CAP, 99, 'bonusTickets 상한 99');
+eq(M.CONFIG.DAILY_REFILL_TARGET, 5, '입장권 자정 충전 기준선 5 (단일 풀 · 상한 아님)');
+eq(M.CONFIG.DAILY_FREE_TICKETS, 5, '옛 이름 DAILY_FREE_TICKETS = 5 별칭 유지');
+eq(M.CONFIG.BONUS_TICKET_CAP, null, '입장권 상한 없음 (BONUS_TICKET_CAP null)');
 eq(M.CONFIG.REVIVE_MAX_STARS, 1, '부활 별 상한 1★');
 eq(M.CONFIG.HARD_DEPTH_CAP, null, '50m 제한 없음');
 eq(M.CONFIG.DAILY_AD_TOTAL_CAP, 12, '하루 총 광고 상한 12');
@@ -404,32 +405,43 @@ const progOf = (idList, stars = 2) => {
 
   const nowBefore = Date.UTC(2026, 11, 25, 14, 59, 0);   /* 12-25 23:59 KST */
   const nowAfter = Date.UTC(2026, 11, 25, 15, 0, 0);    /* 12-26 00:00 KST */
-  const old = { day: '2026-12-25', freeUsed: 5, bonus: 7 };
-  eq(M.normalizeTickets(old, nowBefore), { day: '2026-12-25', freeUsed: 5, bonus: 7 }, '같은 날 유지');
-  eq(M.normalizeTickets(old, nowAfter), { day: '2026-12-26', freeUsed: 0, bonus: 7 }, 'KST 00:00 freeUsed→0 · bonus 보존');
-  eq(M.getTickets(old, nowBefore), { day: '2026-12-25', freeUsed: 5, bonus: 7, free: 0, total: 7, dailyFree: 5, bonusCap: 99 }, 'getTickets 같은 날');
-  eq(M.getTickets(old, nowAfter), { day: '2026-12-26', freeUsed: 0, bonus: 7, free: 5, total: 12, dailyFree: 5, bonusCap: 99 }, 'getTickets 리셋 후');
+  /* 🎫 입장권 단일 풀 { day, count } — 상한 없음 · KST 자정 count < 5 → 5 (시은 님 [#47285]) */
+  const old = { day: '2026-12-25', freeUsed: 5, bonus: 7 };   /* 옛 모양: 무료 5장 소진 + 보너스 7 */
+  eq(M.normalizeTickets(old, nowBefore), { day: '2026-12-25', count: 7 }, '옛 모양 병합 (5-used)+bonus = 7 · 같은 날 유지');
+  eq(M.normalizeTickets(old, nowAfter), { day: '2026-12-26', count: 7 }, 'KST 00:00 · 7 >= 5 → 그대로 7 (무료 충전 없음)');
+  eq(M.normalizeTickets({ day: '2026-12-25', freeUsed: 2, bonus: 3 }, nowBefore), { day: '2026-12-25', count: 6 }, '옛 {day, used:2, bonus:3} → count 6');
+  eq(M.normalizeTickets({ day: '2026-12-25', freeUsed: 2, bonus: 3 }, nowAfter), { day: '2026-12-26', count: 6 }, '병합 6 → 자정에도 6 (>=5)');
+  eq(M.getTickets(old, nowBefore), { day: '2026-12-25', count: 7, total: 7, refillTarget: 5, cap: null }, 'getTickets 같은 날');
+  eq(M.getTickets(old, nowAfter), { day: '2026-12-26', count: 7, total: 7, refillTarget: 5, cap: null }, 'getTickets 자정 7 유지');
 
-  /* 무료 → 보너스 순 차감 · 0장 거부 */
-  let t = { day: '2026-12-26', freeUsed: 0, bonus: 2 };
-  for (let i = 1; i <= 5; i++) { t = M.spendTicket(t, nowAfter); eq([t.freeUsed, t.bonus], [i, 2], '무료 ' + i + '장 차감 · bonus 유지'); }
-  t = M.spendTicket(t, nowAfter); eq([t.freeUsed, t.bonus], [5, 1], '무료 소진 후 보너스 1장 차감');
-  t = M.spendTicket(t, nowAfter); eq([t.freeUsed, t.bonus], [5, 0], '보너스 마지막 1장');
+  /* 자정 경계 — count < 5 → 5 · count >= 5 → 그대로 */
+  eq(M.normalizeTickets({ day: '2026-12-25', count: 0 }, nowAfter), { day: '2026-12-26', count: 5 }, 'count 0 → 자정 5');
+  eq(M.normalizeTickets({ day: '2026-12-25', count: 2 }, nowAfter), { day: '2026-12-26', count: 5 }, 'count 2 → 자정 5');
+  eq(M.normalizeTickets({ day: '2026-12-25', count: 4 }, nowAfter), { day: '2026-12-26', count: 5 }, 'count 4 → 자정 5');
+  eq(M.normalizeTickets({ day: '2026-12-25', count: 5 }, nowAfter), { day: '2026-12-26', count: 5 }, 'count 5 → 자정 5');
+  eq(M.normalizeTickets({ day: '2026-12-25', count: 23 }, nowAfter), { day: '2026-12-26', count: 23 }, 'count 23 → 자정 23 (무료 충전 없음)');
+  eq(M.normalizeTickets({ day: '2026-12-25', count: 172 }, nowAfter), { day: '2026-12-26', count: 172 }, 'count 172 → 자정 172');
+  eq(M.normalizeTickets({ day: '2026-12-26', count: 2 }, nowAfter), { day: '2026-12-26', count: 2 }, '같은 날 2장은 채우지 않음');
+
+  /* 단일 풀 차감 · 0장 거부 */
+  let t = { day: '2026-12-26', count: 2 };
+  t = M.spendTicket(t, nowAfter); eq(t, { day: '2026-12-26', count: 1 }, 'count 2 → 1');
+  t = M.spendTicket(t, nowAfter); eq(t, { day: '2026-12-26', count: 0 }, 'count 1 → 0');
   eq(M.spendTicket(t, nowAfter), null, '0장 → null 거부');
-  eq(M.getTickets(t, nowAfter).total, 0, '0장 total 0');
-  eq(t, { day: '2026-12-26', freeUsed: 5, bonus: 0 }, 'spendTicket 입력 불변');
-  /* 다음 날 자동 리셋 후 다시 5장 */
-  eq(M.getTickets(t, Date.UTC(2026, 11, 26, 15, 0, 0)).total, 5, '다음 날 무료 5장 충전');
+  eq(t, { day: '2026-12-26', count: 0 }, 'spendTicket 입력 불변');
+  /* 다음 날 자정 — 0장은 5장으로 충전 */
+  eq(M.getTickets(t, Date.UTC(2026, 11, 26, 15, 0, 0)).count, 5, '다음 날 자정 0 → 5 충전');
   const s2 = M.spendTicket(t, Date.UTC(2026, 11, 26, 15, 0, 0));
-  eq([s2.day, s2.freeUsed, s2.bonus], ['2026-12-27', 1, 0], '다음 날 첫 소모 → freeUsed 1');
+  eq(s2, { day: '2026-12-27', count: 4 }, '자정 5 충전 후 1장 소모 → 4');
 
-  /* grantBonusTickets — 상한 99 · 음수/이상 무시 · 날짜 바뀌어도 bonus 보존 */
-  eq(M.grantBonusTickets({ day: '2026-12-26', freeUsed: 5, bonus: 98 }, 1, nowAfter).bonus, 99, '보너스 98 + 1 = 99');
-  eq(M.grantBonusTickets({ day: '2026-12-26', freeUsed: 0, bonus: 95 }, 10, nowAfter).bonus, 99, '상한 99 초과 안 됨');
-  eq(M.grantBonusTickets({ day: '2026-12-26', freeUsed: 0, bonus: 3 }, -5, nowAfter).bonus, 3, '음수 지급 무시');
-  eq(M.grantBonusTickets({ day: '2026-12-26', freeUsed: 0, bonus: 3 }, 'abc', nowAfter).bonus, 3, '문자 지급 무시');
-  eq(M.grantBonusTickets(old, 3, nowAfter), { day: '2026-12-26', freeUsed: 0, bonus: 10 }, 'grant 후 날짜 리셋 · bonus 7+3');
-  eq(M.grantBonusTickets(null, 20, nowAfter), { day: '2026-12-26', freeUsed: 0, bonus: 20 }, 'grant null → 새 티켓');
+  /* 입장권 추가 — 상한 없음 (우편·광고) · 음수/이상 무시 */
+  eq(M.grantBonusTickets({ day: '2026-12-26', count: 5 }, 100, nowAfter), { day: '2026-12-26', count: 105 }, 'add 100 → 105 (상한 없음)');
+  eq(M.grantBonusTickets({ day: '2026-12-26', count: 23 }, 100, nowAfter), { day: '2026-12-26', count: 123 }, 'add 100 → 123 (상한 없음)');
+  eq(M.grantBonusTickets({ day: '2026-12-26', count: 3 }, -5, nowAfter).count, 3, '음수 지급 무시');
+  eq(M.grantBonusTickets({ day: '2026-12-26', count: 3 }, 'abc', nowAfter).count, 3, '문자 지급 무시');
+  eq(M.grantBonusTickets({ day: '2026-12-25', count: 4 }, 20, nowAfter), { day: '2026-12-26', count: 25 }, '자정 4→5 충전 뒤 +20 = 25');
+  eq(M.grantBonusTickets(null, 20, nowAfter), { day: '2026-12-26', count: 25 }, 'grant null → 새 티켓 5 + 20 = 25');
+  eq(M.grantTickets, M.grantBonusTickets, 'grantTickets 별칭 = grantBonusTickets');
 }
 
 /* =========================================================
@@ -437,18 +449,25 @@ const progOf = (idList, stars = 2) => {
    ========================================================= */
 {
   const today = M.kstDay(Date.now());
-  eq(M.normalizeTickets(null), { day: today, freeUsed: 0, bonus: 0 }, 'tickets null');
-  eq(M.normalizeTickets(undefined), { day: today, freeUsed: 0, bonus: 0 }, 'tickets undefined');
-  eq(M.normalizeTickets('broken'), { day: today, freeUsed: 0, bonus: 0 }, 'tickets 문자열');
-  eq(M.normalizeTickets([1, 2]), { day: today, freeUsed: 0, bonus: 0 }, 'tickets 배열');
-  eq(M.normalizeTickets({}), { day: today, freeUsed: 0, bonus: 0 }, 'tickets 빈 객체 (day 없음 → 리셋)');
-  eq(M.normalizeTickets({ day: today, freeUsed: -3, bonus: -7 }), { day: today, freeUsed: 0, bonus: 0 }, 'tickets 음수 → 0');
-  eq(M.normalizeTickets({ day: today, freeUsed: 999, bonus: 999 }), { day: today, freeUsed: 5, bonus: 99 }, 'tickets 999 → 상한 5/99');
-  eq(M.normalizeTickets({ day: today, freeUsed: '3', bonus: '12' }), { day: today, freeUsed: 3, bonus: 12 }, 'tickets 숫자 문자열 허용');
-  eq(M.normalizeTickets({ day: today, freeUsed: 'abc', bonus: 'xyz' }), { day: today, freeUsed: 0, bonus: 0 }, 'tickets 비숫자 문자열 → 0');
-  eq(M.normalizeTickets({ day: today, freeUsed: 2.9, bonus: 3.7 }), { day: today, freeUsed: 2, bonus: 3 }, 'tickets 소수 → 내림');
-  eq(M.normalizeTickets({ day: 'not-a-date', freeUsed: 4, bonus: 6 }), { day: today, freeUsed: 0, bonus: 6 }, 'tickets 손상 날짜 → 오늘 · freeUsed 리셋 · bonus 보존');
-  eq(M.normalizeTickets({ day: today, freeUsed: null, bonus: null }), { day: today, freeUsed: 0, bonus: 0 }, 'tickets null 값');
+  eq(M.normalizeTickets(null), { day: today, count: 5 }, 'tickets null → 새 입장권 5');
+  eq(M.normalizeTickets(undefined), { day: today, count: 5 }, 'tickets undefined → 5');
+  eq(M.normalizeTickets('broken'), { day: today, count: 5 }, 'tickets 문자열 → 5');
+  eq(M.normalizeTickets([1, 2]), { day: today, count: 5 }, 'tickets 배열 → 5');
+  eq(M.normalizeTickets({}), { day: today, count: 5 }, 'tickets 빈 객체 → 5');
+  eq(M.normalizeTickets({ day: today, freeUsed: -3, bonus: -7 }), { day: today, count: 5 }, '옛 음수 → 0 으로 다듬고 5');
+  eq(M.normalizeTickets({ day: today, freeUsed: 999, bonus: 999 }), { day: today, count: 999 }, '옛 999 → 상한 없음 (0 + bonus 999)');
+  eq(M.normalizeTickets({ day: today, freeUsed: '3', bonus: '12' }), { day: today, count: 14 }, '옛 숫자 문자열 허용 (2+12=14)');
+  eq(M.normalizeTickets({ day: today, freeUsed: 'abc', bonus: 'xyz' }), { day: today, count: 5 }, '옛 비숫자 문자열 → 5');
+  eq(M.normalizeTickets({ day: today, freeUsed: 2.9, bonus: 3.7 }), { day: today, count: 6 }, '옛 소수 → 내림 (3+3=6)');
+  eq(M.normalizeTickets({ day: 'not-a-date', freeUsed: 4, bonus: 6 }), { day: today, count: 7 }, '손상 날짜 → 오늘 · 병합 7 유지');
+  eq(M.normalizeTickets({ day: today, freeUsed: null, bonus: null }), { day: today, count: 5 }, '옛 null 값 → 5');
+  eq(M.normalizeTickets({ day: today, count: 2 }), { day: today, count: 2 }, 'count 2 같은 날 유지');
+  eq(M.normalizeTickets({ day: today, count: '12' }), { day: today, count: 12 }, 'count 숫자 문자열 허용');
+  eq(M.normalizeTickets({ day: today, count: 'abc' }), { day: today, count: 5 }, 'count 비숫자 → 5');
+  eq(M.normalizeTickets({ day: today, count: -4 }), { day: today, count: 0 }, 'count 음수 → 0');
+  eq(M.normalizeTickets({ day: today, count: 2.9 }), { day: today, count: 2 }, 'count 소수 → 내림');
+  eq(M.normalizeTickets({ day: '2000-01-01', count: 2 }), { day: today, count: 5 }, '오래된 날짜 · 2 → 자정 5');
+  eq(M.normalizeTickets({ day: '2000-01-01', count: 23 }), { day: today, count: 23 }, '오래된 날짜 · 23 → 23 유지');
 
   eq(M.normalizeStagesState(null), {}, 'stages null');
   eq(M.normalizeStagesState('x'), {}, 'stages 문자열');
@@ -510,7 +529,7 @@ const progOf = (idList, stars = 2) => {
     stageLast: { mode: 'normal', no: '2-3' }
   };
   const m = L.mine();
-  eq(m.tickets, { day: M.kstDay(Date.now()), freeUsed: 0, bonus: 99 }, 'mine-link tickets 정규화 (날짜 리셋·상한 99)');
+  eq(m.tickets, { day: M.kstDay(Date.now()), count: 999 }, 'mine-link tickets 정규화 (옛 모양 병합 · 날짜 지나도 999 유지 · 상한 없음)');
   eq(m.stages, { n1_1: { stars: 3, best: 0 }, h1_1: { stars: 2, best: 350 } }, 'mine-link stages 정규화');
   eq(m.stageLast, { mode: 'normal', id: 'n2_3' }, 'mine-link stageLast 정규화');
   eq([m.ore, m.rainbow, m.relic, m.best, m.bestRunRainbow, m.first25], [5, 2, 1, 180, 3, true], '기존 state.mine 필드 무변경 보존');
@@ -520,12 +539,24 @@ const progOf = (idList, stars = 2) => {
   eq(L.mine().stages, m.stages, 'mine() 멱등 stages');
   g.state.mine.tickets = null; g.state.mine.stages = 'oops'; g.state.mine.stageLast = 42;
   const m2 = L.mine();
-  eq(m2.tickets, { day: M.kstDay(Date.now()), freeUsed: 0, bonus: 0 }, 'null tickets → 기본값');
+  eq(m2.tickets, { day: M.kstDay(Date.now()), count: 5 }, 'null tickets → 기본값 5');
   eq(m2.stages, {}, '문자열 stages → {}');
   eq(m2.stageLast, null, '숫자 stageLast → null');
   g.state.mine = null;
   const m3 = L.mine();
-  ok(m3.tickets && m3.tickets.freeUsed === 0 && typeof m3.stages === 'object' && m3.stageLast === null, 'mine null → 기본 하위 키 생성');
+  ok(m3.tickets && m3.tickets.count === 5 && typeof m3.stages === 'object' && m3.stageLast === null, 'mine null → 기본 하위 키 생성 (count 5)');
+  /* 🎫 단일 풀 추가 — 상한 없이 count 에 누적 (우편 20 → 25 · 100 더 → 130) */
+  g.state.mine.tickets = { day: M.kstDay(Date.now()), count: 5 };
+  const a1 = L.addBonusTickets(20);
+  eq([a1.count, a1.added, a1.capped], [25, 20, false], 'addBonusTickets(20): 5 → 25 · 상한 없음');
+  eq(g.state.mine.tickets, { day: M.kstDay(Date.now()), count: 25 }, 'state.mine.tickets.count 25 저장');
+  eq(L.addBonusTickets(5).count, 30, 'add 5 → 30');
+  eq(L.addTickets(100).count, 130, 'addTickets 100 → 130 (상한 없음)');
+  eq(L.addBonusTickets(0).count, 130, 'add 0 → 그대로');
+  /* 옛 모양 { day, used:2, bonus:3 } → count 6 병합 */
+  g.state.mine.tickets = { day: '2000-01-01', freeUsed: 2, bonus: 3 };
+  eq(L.mine().tickets, { day: M.kstDay(Date.now()), count: 6 }, '옛 {day, used:2, bonus:3} → count 6 손실 없이 병합');
+  eq(L.addBonusTickets(20).count, 26, '병합 6 + 우편 20 = 26');
 }
 
 /* =========================================================
@@ -533,18 +564,23 @@ const progOf = (idList, stars = 2) => {
    ========================================================= */
 {
   const idx = read('index.html');
-  const posStages = idx.indexOf('js/mine-stages-data.js?v=MineMapV1');
+  const posStages = idx.indexOf('js/mine-stages-data.js?v=MineP3Ads2');
   const posData = idx.indexOf('js/mine-data.js?v=');
   const posLink = idx.indexOf('js/mine-link.js?v=');
   const posMine = idx.indexOf('js/mine.js?v=');
-  ok(posStages > 0, 'index.html 에 mine-stages-data.js?v=MineMapV1 포함');
+  ok(posStages > 0, 'index.html 에 mine-stages-data.js?v=MineP3Ads2 포함');
   ok(posData < posStages && posStages < posLink && posStages < posMine, 'mine-stages-data.js 는 mine-data 뒤 · mine-link/mine.js 앞');
-  ok(idx.includes('js/mine-stages-data.js?v=MineMapV1"></script>'), 'script 태그 형식');
-  ok(idx.includes('css/mine.css?v=MineP3Ads1'), 'mine.css 캐시버스터 P3');
-  ok(idx.includes('js/mine.js?v=MineP3Ads1') && idx.includes('js/mine-link.js?v=MineP3Ads1') && idx.includes('js/i18n-en.js?v=MineP3Ads1'), 'P3 캐시버스터 (mine.js · mine-link.js · i18n-en.js)');
+  ok(idx.includes('js/mine-stages-data.js?v=MineP3Ads2"></script>'), 'script 태그 형식');
+  /* 🎫 입장권 단일 풀 — 허브 배지 N/5 단일 숫자 (별도 +N 배지 제거) */
+  ok(!idx.includes('mnHubTicketBonus'), 'index.html 에 옛 +N 입장권 배지(mnHubTicketBonus) 없음');
+  ok(idx.includes('id="mnHubTicketN">5/5</b>'), 'index.html 입장권 배지 기본값 5/5');
+  ok(read('js/mine.js').includes("tk.count + '/' + tk.refillTarget"), 'mine.js 허브 배지 = count/refillTarget (예: 3/5 · 5/5 · 172/5)');
+  ok(!read('js/mine.js').includes('mnHubTicketBonus'), 'mine.js +N 배지 코드 제거');
+  ok(idx.includes('css/mine.css?v=MineP3Ads2'), 'mine.css 캐시버스터 P3');
+  ok(idx.includes('js/mine.js?v=MineP3Ads2') && idx.includes('js/mine-link.js?v=MineP3Ads2') && idx.includes('js/i18n-en.js?v=MineP3Ads2'), 'P3 캐시버스터 (mine.js · mine-link.js · i18n-en.js)');
   /* P2-fix 구불구불 스테이지 맵 허브 · HUD · 정산 마크업 */
   ['mnHub', 'mnHubBody', 'mnHubContinue', 'mnHubContinueRegion', 'mnHubContinueNo', 'mnHubContinueMeta', 'mnHubContinueGo',
-    'mnHubTabs', 'data-mntab="normal"', 'data-mntab="abyss"', 'data-mntab="endless"', 'mnHubTicketN', 'mnHubTicketBonus',
+    'mnHubTabs', 'data-mntab="normal"', 'data-mntab="abyss"', 'data-mntab="endless"', 'mnHubTicketN',
     'mnHubLockTxt', 'mnHubLockedBox', 'mnHubShop', 'mnHubTitle', 'mnHubSub', 'mnStagePop',
     'mnStageHud', 'mnStageScore', 'mnStageStars', 'mnStageNext', 'mnStageTrack', 'mnStageCele', 'mnHudKeep', 'mnHudSettle',
     'mnSumStage', 'mnSumStageNo', 'mnSumStarBig', 'mnSumStarsBig', 'mnSumRevive', 'mnSumFirst', 'mnSumRetry', 'mnSumMine', 'id="mnFrame"'].forEach(id => {
@@ -630,8 +666,8 @@ const progOf = (idList, stars = 2) => {
   /* 탭 이름은 MODE_LABELS(탐험 Explore · 심연 Abyss · 무한 Endless)로 코드가 직접 그린다 */
   eq([M.MODE_LABELS.normal.en, M.MODE_LABELS.abyss.en, M.MODE_LABELS.endless.en], ['Explore', 'Abyss', 'Endless'], 'P2 3탭 EN 이름');
   eq([M.MODE_LABELS.normal.ko, M.MODE_LABELS.abyss.ko, M.MODE_LABELS.endless.ko], ['탐험', '심연', '무한'], 'P2 3탭 KO 이름');
-  eq(global.I18N_EN.meta.total, 4212, 'i18n meta total 4212 (MineP3Ads1 + mineP3Ads 42)');
-  eq(global.I18N_EN.meta.filled, 3893, 'i18n meta filled 3893');
+  eq(global.I18N_EN.meta.total, 4202, 'i18n meta total 4202 (MineP3Ads2 · 상점 광고 카드 다이어트 후)');
+  eq(global.I18N_EN.meta.filled, 3883, 'i18n meta filled 3883');
   const guide = Object.keys(flat).find(k => k.indexOf('원석 블록을 캘 때 깊이에 따라') === 0);
   ok(!!guide && guide.includes('별빛 은하굴 30%') && flat[guide].includes('Starlit Galaxy Cave 30%'), 'i18n-en 안내 문구 교체 일치');
   /* P2-fix 신규 문구 KO→EN */
@@ -938,7 +974,7 @@ const progOf = (idList, stars = 2) => {
     eq(m1.stages.n1_1, { stars: 3, best: 620 }, 'state.mine.stages.n1_1 저장');
     eq(m1.stageLast, { mode: 'normal', id: 'n1_1' }, 'state.mine.stageLast 저장');
     eq(m1.tickets.day, MS.kstDay(Date.now()), 'tickets day 오늘로 정규화');
-    eq(m1.tickets.freeUsed, 0, 'P1 은 입장권을 소모하지 않음 (MINE_TICKETS_ENFORCED=false)');
+    eq(m1.tickets.count, 5, 'P1 은 입장권을 소모하지 않음 (MINE_TICKETS_ENFORCED=false · count 5 유지)');
     /* 🎁 P2 로컬 보상 지급 — 같은 settle 틱에 정확히 1회 */
     const n11 = MS.getStage('n1_1');
     eq(m1.stageClaims.n1_1, 3, 'P2 stageClaims.n1_1 = 3 (지급 원장)');

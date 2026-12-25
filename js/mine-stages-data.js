@@ -26,14 +26,15 @@
 
   /* ---------- 설계 상수 (DESIGN_MINE_STAGES_V1 V2 · 시은 님 [#46818] 승인) ---------- */
   var CONFIG = {
-    DAILY_FREE_TICKETS: 5,        /* 하루 무료 입장권 5장 — KST 00:00 에 freeUsed 만 0 으로 리셋 */
-    BONUS_TICKET_CAP: 99,         /* bonusTickets 만료 없음 · 누적 상한 99 */
+    DAILY_REFILL_TARGET: 5,       /* 입장권 단일 풀 — KST 00:00 에 count < 5 이면 5로만 채운다 (5 이상이면 그대로 · 상한 없음) — 시은 님 [#47285] */
+    DAILY_FREE_TICKETS: 5,        /* 옛 이름 별칭 = DAILY_REFILL_TARGET (기존 코드 호환) */
+    BONUS_TICKET_CAP: null,       /* 상한 없음 — 우편·광고로 받은 입장권을 그대로 쌓는다 (옛 99 상한 제거) */
     REVIVE_MAX_STARS: 1,          /* 부활 클리어 판의 별 상한 = 1★ (revived && stars > 1 → 1) */
     HARD_DEPTH_CAP: null,         /* 한 판 종료 조건: 50m 제한 없음 (에너지<6·막힘 or 수동 정산) */
     DAILY_AD_TOTAL_CAP: 12,       /* 하루 총 광고 시청 상한(초안 10~12 → 12) */
     MINE_TICKETS_ENFORCED: false, /* P1/P2: 입장권 소모 강제 OFF — 라이브 무한모드 입장 회귀 방지(P3에서 서버와 함께 ON) */
     /* 상점 광고 보상 라인업 + 광산 인게임 부활 (KST 00:00 · period day / week)
-       · ticket    : 광산 입장권 +1장 × 하루 3회 (상점 라인업 · bonusTickets 적립) — 확정 [#46722]
+       · ticket    : 광산 입장권 +1장 × 하루 3회 (상점 라인업 · 단일 입장권 풀 count 에 상한 없이 적립) — 확정 [#46722]
        · rainbow   : 무지개 원석 +1 × 1회/일 (초안 — id=186 전 재화 광고 선오픈)
        · starlight : 별빛 보석 +1 × 1회/일 (초안 1~2 중 기본 1 · 확정 대기)
        · awaken    : 각성 티켓 1장 × 1회/주 (초안 · 확정 대기)
@@ -311,38 +312,49 @@
     var d = new Date(t + KST_OFFSET_MS);
     return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
   }
-  /* 입장권 정규화 — KST 날짜가 바뀌면 freeUsed 만 0 으로 리셋하고 bonus 는 보존 */
+  /* 입장권 정규화 — 단일 풀 { day, count } (상한 없음 · 시은 님 [#47285])
+     · 옛 모양 { day, freeUsed, bonus } 는 count = max(0, 5 - freeUsed) + bonus 로 손실 없이 병합 마이그레이션
+     · KST 날짜가 바뀌면: count < 5 이면 5로 충전 · count >= 5 이면 그대로 유지 (무료 충전 없음) */
   function normalizeTickets(raw, nowMs){
     var today = kstDay(nowMs);
+    var target = CONFIG.DAILY_REFILL_TARGET;
     var r = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
-    var freeUsed = toInt(r.freeUsed, 0);
-    if(freeUsed < 0) freeUsed = 0;
-    if(freeUsed > CONFIG.DAILY_FREE_TICKETS) freeUsed = CONFIG.DAILY_FREE_TICKETS;
-    var bonus = toInt(r.bonus, 0);
-    if(bonus < 0) bonus = 0;
-    if(bonus > CONFIG.BONUS_TICKET_CAP) bonus = CONFIG.BONUS_TICKET_CAP;
+    var count;
+    if(r.count != null || (r.freeUsed == null && r.bonus == null)){
+      count = toInt(r.count, target);
+    } else {
+      var used = toInt(r.freeUsed, 0);
+      if(used < 0) used = 0;
+      if(used > target) used = target;
+      var bonus = toInt(r.bonus, 0);
+      if(bonus < 0) bonus = 0;
+      count = Math.max(0, target - used) + bonus;
+    }
+    if(count < 0) count = 0;
     var day = (typeof r.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.day)) ? r.day : '';
-    if(day !== today){ day = today; freeUsed = 0; }   /* 다른 날·손상 날짜 → 무료만 리셋 · bonus 보존 */
-    return { day: day, freeUsed: freeUsed, bonus: bonus };
+    if(day !== today){
+      day = today;
+      if(count < target) count = target;   /* 5 미만일 때만 5로 충전 · 5 이상은 그대로 */
+    }
+    return { day: day, count: count };
   }
   function getTickets(raw, nowMs){
     var t = normalizeTickets(raw, nowMs);
-    var free = CONFIG.DAILY_FREE_TICKETS - t.freeUsed;
-    return { day: t.day, freeUsed: t.freeUsed, bonus: t.bonus, free: free, total: free + t.bonus,
-      dailyFree: CONFIG.DAILY_FREE_TICKETS, bonusCap: CONFIG.BONUS_TICKET_CAP };
+    return { day: t.day, count: t.count, total: t.count,
+      refillTarget: CONFIG.DAILY_REFILL_TARGET, cap: null };
   }
-  /* 입장권 1장 소모 — 무료 먼저 → 보너스. 0장이면 null 로 거부. */
+  /* 입장권 1장 소모 — 단일 풀 count−1. 0장이면 null 로 거부. */
   function spendTicket(raw, nowMs){
     var t = normalizeTickets(raw, nowMs);
-    if(t.freeUsed < CONFIG.DAILY_FREE_TICKETS) t.freeUsed++;
-    else if(t.bonus > 0) t.bonus--;
-    else return null;
+    if(t.count <= 0) return null;
+    t.count -= 1;
     return t;
   }
+  /* 입장권 n장 추가 — 상한 없음 (우편 20장 → 5 + 20 = 25 · 광고 +1 → 26 그대로 적립) */
   function grantBonusTickets(raw, amount, nowMs){
     var t = normalizeTickets(raw, nowMs);
     var n = toInt(amount, 0);
-    if(n > 0) t.bonus = Math.min(CONFIG.BONUS_TICKET_CAP, t.bonus + n);
+    if(n > 0) t.count += n;
     return t;
   }
 
@@ -391,7 +403,7 @@
     isUnlocked: isUnlocked, isAbyssAndEndlessUnlocked: isAbyssAndEndlessUnlocked,
     regionsSummary: regionsSummary, getContinueTarget: getContinueTarget,
     kstDay: kstDay, normalizeTickets: normalizeTickets, getTickets: getTickets,
-    spendTicket: spendTicket, grantBonusTickets: grantBonusTickets,
+    spendTicket: spendTicket, grantBonusTickets: grantBonusTickets, grantTickets: grantBonusTickets,
     normalizeStagesState: normalizeStagesState, normalizeStageLast: normalizeStageLast
   };
   if(typeof module !== 'undefined' && module.exports) module.exports = api;

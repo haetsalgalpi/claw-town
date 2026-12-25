@@ -1059,31 +1059,31 @@
   /* =========================================================
      📺 광고 보상 — 보상형 광고 (js/ads.js · Phase 3 확장)
      · 시은 님 확정(id=186 · #46722 · #46733): 유료 BM 전 전 재화를 광고로 선오픈
-       · 광산 입장권 +1장 × 하루 3회 (bonusTickets · 광산 안 팝업 없음 — 이 섹션으로 이동)
+       · 광산 입장권 +1장 × 하루 3회 (단일 입장권 풀 count 에 상한 없이 적립 · 광산 안 팝업 없음 — 이 섹션으로 이동)
        · 코인 300 × 5회 · 일반 재화(원석·원단·초기화 티켓) × 5회
        · 무지개 원석 +1 × 1/일 · 별빛 보석 +1 × 1/일 · 각성 티켓 1장 × 1/주(서버 RPC 배포 후)
        · 하루 총 12회 · '광고 제거' 패스(adFree) 훅
      · 횟수는 KST 00:00 에 새로 시작하고, 세이브의 ads 필드에 남긴다
      · 웹 브라우저·ID 미설정 빌드에서는 광고를 부르지 않고 안내만 적는다
      ========================================================= */
-  function adGiftCard(ads, kind, icon, title, sub, now){
+  /* 광고 보상 카드 — 큰 아이콘(실제 게임 아트 · 없으면 이모지) + 짧은 이름 + 우상단 카운트 + 짧은 버튼.
+     부제·설명 줄은 넣지 않는다(시은 님 [#47255] "글씨가 너무 많아 상점에 / 다 설명할 필요는 없어"). */
+  function adGiftCard(ads, slot, now){
+    var kind = slot.kind, title = slot.name;
     var why = ads.blockReason(kind, now);
     var on = !why;
     var lim = ads.limit(kind);
     var used = Math.min(lim, lim - ads.remaining(kind, now));
-    var act;
-    if(on) act = '📺 광고 보고 받기';
-    else if(why === 'pending') act = '준비 중';
-    else if(why === 'ad-free') act = '광고 제거 사용 중';
-    else if(why === 'daily-limit') act = ads.PERIODS[kind] === 'week' ? '이번 주 완료' : '오늘 완료';
-    else if(why === 'total-limit') act = '오늘 마감';
-    else if(why === 'web') act = '앱에서만';
-    else if(why === 'no-config') act = '광고 준비 중';
-    else act = '잠시 후 다시';
+    var act = on ? '📺 받기' : (why === 'daily-limit' || why === 'total-limit') ? '완료' : '준비 중';
+    var nameEn = title;
+    try { if(window.I18n && window.I18n.t) nameEn = window.I18n.t(title); } catch(e){}
+    var ico = slot.img
+      ? '<img src="' + esc(slot.img) + '" alt="" draggable="false" decoding="async">'
+      : '<span class="adgift-emoji" aria-hidden="true">' + slot.icon + '</span>';
     return '<button type="button" class="adgift' + (on ? '' : ' is-off') + '" data-mr="ad-gift" data-v="' + kind + '"' +
-      (on ? '' : ' disabled aria-disabled="true"') + ' aria-label="' + esc(title + ' · ' + used + '/' + lim) + '" title="' + esc(title + ' — ' + sub) + '">' +
-      '<span class="adgift-ico" aria-hidden="true">' + icon + '</span>' +
-      '<span class="adgift-txt"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span>' +
+      (on ? '' : ' disabled aria-disabled="true"') + ' aria-label="' + esc(nameEn + ' · ' + used + '/' + lim) + '">' +
+      '<span class="adgift-ico" aria-hidden="true">' + ico + '</span>' +
+      '<span class="adgift-txt"><b>' + esc(title) + '</b></span>' +
       '<span class="adgift-count" data-ad-count="' + kind + '">' + used + '/' + lim + '</span>' +
       '<span class="adgift-act">' + esc(act) + '</span></button>';
   }
@@ -1098,14 +1098,13 @@
       return;
     }
     var st = ads.status();
-    var cards = ads.SHOP_SLOTS.map(function(s){ return adGiftCard(ads, s.kind, s.icon, s.name, s.sub, now); }).join('');
+    var cards = ads.SHOP_SLOTS.map(function(s){ return adGiftCard(ads, s, now); }).join('');
     var tleft = ads.totalRemaining(now);
     var note = '';
     if(!st.ready) note = '<p class="adgift-note">' + esc(ads.notice('coin', now)) + '</p>';
     else if(tleft <= 0) note = '<p class="adgift-note">' + esc(ads.notice('coin', now)) + '</p>';
     host.innerHTML = '<div class="adgift-head"><b>📺 광고 보상</b>' +
-        '<span class="adgift-total" id="adGiftTotal">오늘 ' + ads.totalUsed(now) + '/' + ads.totalLimit() + '</span>' +
-        '<small>광고를 끝까지 보면 바로 받아요 · 매일 00:00 KST 새로 충전</small></div>' +
+        '<span class="adgift-total" id="adGiftTotal">오늘 ' + ads.totalUsed(now) + '/' + ads.totalLimit() + '</span></div>' +
       '<div class="adgift-grid">' + cards + '</div>' + note;
   }
 
@@ -1135,7 +1134,7 @@
         toast('🪙 광고 보상 · 코인 ' + fmt(ads.COIN_REWARD) + '개를 받았어요');
       } else if(r.kind === 'ticket'){
         g.sfx && g.sfx('gotRare');
-        toast('🎫 광고 보상 · 보너스 광산 입장권 +' + (r.count || 1) + '장을 받았어요');
+        toast('🎫 광고 보상 · 광산 입장권 +' + (r.count || 1) + '장을 받았어요');
       } else if(r.kind === 'item'){
         g.sfx && g.sfx('gotCommon');
         toast((r.icon || '🎁') + ' 광고 보상 · ' + (r.itemName || '선물') + ' 받았어요');

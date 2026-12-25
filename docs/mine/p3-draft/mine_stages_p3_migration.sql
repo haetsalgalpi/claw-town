@@ -22,6 +22,11 @@
 --     (= 클라이언트 MINE_TICKETS_ENFORCED=false 와 같은 상태 · 기존 유저 회귀 0).
 --   · 운영 DB 적용 + 클라 P3 배포 + 전환 보너스 우편 확정 뒤에만 true 로 바꾼다.
 --
+-- 🎫 입장권 단일 풀 (시은 님 [#47285] · 2026-12-26)
+--   · mine_tickets.count 하나만 둔다 (상한 없음). 옛 free_used + bonus 분리 구조 제거.
+--   · KST 자정: if count < refill_target(5) then count := 5 · 5 이상이면 그대로 (무료 충전 없음).
+--   · 우편·광고로 받은 입장권은 count 에 그대로 누적 (예: 5 + 우편 20 = 25 → 다음 자정에도 25).
+--
 -- 적용 순서(승인 후):
 --   1) 이 파일을 Supabase SQL editor / Management API 로 1회 실행
 --   2) select tickets_enforced from public.mine_ticket_config where id = 1;  → false 확인
@@ -36,8 +41,7 @@
 create table if not exists public.mine_ticket_config (
   id               int primary key check (id = 1),
   tickets_enforced boolean not null default false,   -- MINE_TICKETS_ENFORCED 서버 플래그
-  daily_free       int not null default 5 check (daily_free between 0 and 20),
-  bonus_cap        int not null default 99 check (bonus_cap between 0 and 999),
+  refill_target    int not null default 5 check (refill_target between 0 and 20),   -- KST 자정 count < 5 → 5로 채우는 기준선 (상한 아님)
   updated_at       timestamptz not null default now()
 );
 insert into public.mine_ticket_config(id, tickets_enforced) values (1, false)
@@ -76,13 +80,12 @@ as $$ select 12 $$;
 revoke all on function public._ad_reward_daily_cap() from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------
--- 1) 입장권 장부 (진본) · 보너스 입장권 원장
+-- 1) 입장권 장부 (진본 · 단일 풀 count · 상한 없음) · 입장권 원장
 -- ---------------------------------------------------------------------
 create table if not exists public.mine_tickets (
   player_id  uuid primary key references public.players(id) on delete cascade,
   day        date not null,                                   -- KST 날짜
-  free_used  int not null default 0 check (free_used between 0 and 20),
-  bonus      int not null default 0 check (bonus between 0 and 999),
+  count      int not null default 5 check (count >= 0),       -- 단일 입장권 풀 · 상한 없음 (우편·광고로 그대로 누적)
   updated_at timestamptz not null default now()
 );
 alter table public.mine_tickets enable row level security;
@@ -289,21 +292,20 @@ set search_path = public
 as $$
 declare v_day date := (now() at time zone 'Asia/Seoul')::date;
         v_row public.mine_tickets%rowtype;
-        v_free int := coalesce((select daily_free from public.mine_ticket_config where id = 1), 5);
-        v_cap  int := coalesce((select bonus_cap  from public.mine_ticket_config where id = 1), 99);
+        v_target int := coalesce((select refill_target from public.mine_ticket_config where id = 1), 5);
         v_enforced boolean := coalesce((select tickets_enforced from public.mine_ticket_config where id = 1), false);
 begin
   perform public._auth(p_player_id, p_token);
-  insert into public.mine_tickets(player_id, day) values (p_player_id, v_day)
+  insert into public.mine_tickets(player_id, day, count) values (p_player_id, v_day, v_target)
     on conflict (player_id) do nothing;
   select * into v_row from public.mine_tickets where player_id = p_player_id for update;
   if v_row.day <> v_day then
-    update public.mine_tickets set day = v_day, free_used = 0, updated_at = now() where player_id = p_player_id;
-    v_row.day := v_day; v_row.free_used := 0;
+    /* KST 자정 — count < 5 이면 5로만 채우고, 5 이상이면 그대로 둔다 (무료 충전 없음) */
+    update public.mine_tickets set day = v_day, count = greatest(count, v_target), updated_at = now() where player_id = p_player_id;
+    v_row.day := v_day; v_row.count := greatest(v_row.count, v_target);
   end if;
-  return jsonb_build_object('day', v_row.day, 'freeLeft', greatest(0, v_free - v_row.free_used), 'freeMax', v_free,
-                            'bonus', v_row.bonus, 'bonusCap', v_cap,
-                            'total', greatest(0, v_free - v_row.free_used) + v_row.bonus, 'enforced', v_enforced);
+  return jsonb_build_object('day', v_row.day, 'count', v_row.count,
+                            'refillTarget', v_target, 'cap', null, 'enforced', v_enforced);
 end $$;
 revoke all on function public.get_mine_tickets(uuid, text) from public;
 grant execute on function public.get_mine_tickets(uuid, text) to anon, authenticated;
@@ -311,7 +313,8 @@ grant execute on function public.get_mine_tickets(uuid, text) to anon, authentic
 -- ---------------------------------------------------------------------
 -- 6) 스테이지 시작 — 해금·입장권 검증(tickets_enforced=true 일 때) → 세션 토큰 발급
 --    · tickets_enforced=false 동안: 정의 확인만 → 세션 발급 (입장권·해금 미검증 · 클라 P2 흐름과 동일)
---    · true: 탐험 = 이전 스테이지(seq-1) 클리어 필요 · 심연 = 탐험 30판 클리어 필요 · 입장권 1장 소모(무료 → 보너스)
+--    · true: 탐험 = 이전 스테이지(seq-1) 클리어 필요 · 심연 = 탐험 30판 클리어 필요 · 입장권 1장 소모(단일 풀 count−1)
+--    · KST 자정: count < 5 이면 5로 채우고 5 이상은 그대로 (무료 충전 없음 · 상한 없음)
 -- ---------------------------------------------------------------------
 create or replace function public.start_mine_stage_run(p_player_id uuid, p_token text, p_stage_id text)
 returns text
@@ -325,8 +328,7 @@ declare
   v_day date := (now() at time zone 'Asia/Seoul')::date;
   v_t public.mine_tickets%rowtype;
   v_enforced boolean := coalesce((select tickets_enforced from public.mine_ticket_config where id = 1), false);
-  v_free int := coalesce((select daily_free from public.mine_ticket_config where id = 1), 5);
-  v_bonus_cap int := coalesce((select bonus_cap from public.mine_ticket_config where id = 1), 99);
+  v_target int := coalesce((select refill_target from public.mine_ticket_config where id = 1), 5);
   v_clear int; v_prev int;
 begin
   perform public._auth(p_player_id, p_token);
@@ -347,20 +349,15 @@ begin
       if coalesce(v_prev, 0) < 1 then raise exception 'stage locked'; end if;
     end if;
 
-    insert into public.mine_tickets(player_id, day) values (p_player_id, v_day)
+    insert into public.mine_tickets(player_id, day, count) values (p_player_id, v_day, v_target)
       on conflict (player_id) do nothing;
     select * into v_t from public.mine_tickets where player_id = p_player_id for update;
     if v_t.day <> v_day then
-      update public.mine_tickets set day = v_day, free_used = 0, updated_at = now() where player_id = p_player_id;
-      v_t.day := v_day; v_t.free_used := 0;
+      update public.mine_tickets set day = v_day, count = greatest(count, v_target), updated_at = now() where player_id = p_player_id;
+      v_t.day := v_day; v_t.count := greatest(v_t.count, v_target);
     end if;
-    if v_t.free_used < v_free then
-      update public.mine_tickets set free_used = free_used + 1, updated_at = now() where player_id = p_player_id;
-    elsif v_t.bonus > 0 then
-      update public.mine_tickets set bonus = bonus - 1, updated_at = now() where player_id = p_player_id;
-    else
-      raise exception 'no ticket';
-    end if;
+    if v_t.count <= 0 then raise exception 'no ticket'; end if;
+    update public.mine_tickets set count = count - 1, updated_at = now() where player_id = p_player_id;
   end if;
 
   select state into v_state from public.players where id = p_player_id;
@@ -597,8 +594,10 @@ declare
   v_used int; v_today int;
   v_row public.ad_reward_ledger%rowtype;
   v_rowp public.players%rowtype;
+  v_rowt public.mine_tickets%rowtype;
   v_state jsonb; v_game jsonb;
   v_bal int;
+  v_target int := coalesce((select refill_target from public.mine_ticket_config where id = 1), 5);
 begin
   perform public._auth(p_player_id, p_token);
   select * into v_spec from public._ad_reward_spec(p_kind);
@@ -657,6 +656,28 @@ begin
     end if;
     return jsonb_build_object('ok', true, 'duplicate', false, 'kind', p_kind, 'amount', v_spec.amount,
                               'granted', 'server', 'awakenTicket', v_bal, 'day', v_day, 'weekStart', v_week,
+                              'used', v_used + 1, 'max', v_spec.max_count,
+                              'totalUsedToday', v_today + 1, 'totalCap', v_cap);
+  end if;
+
+  /* 🎫 광고 입장권 — 단일 입장권 풀 count 에 상한 없이 적립 (KST 자정 count < 5 → 5 먼저 적용) */
+  if p_kind = 'ticket' then
+    insert into public.mine_tickets(player_id, day, count) values (p_player_id, v_day, v_target)
+      on conflict (player_id) do nothing;
+    select * into v_rowt from public.mine_tickets where player_id = p_player_id for update;
+    if v_rowt.day <> v_day then
+      update public.mine_tickets set day = v_day, count = greatest(count, v_target), updated_at = now()
+       where player_id = p_player_id;
+      v_rowt.count := greatest(v_rowt.count, v_target);
+    end if;
+    update public.mine_tickets set count = count + v_spec.amount, updated_at = now()
+     where player_id = p_player_id;
+    insert into public.mine_ticket_ledger(player_id, source, ref, delta)
+    values (p_player_id, 'ad', p_claim_id, v_spec.amount)
+    on conflict (player_id, source, ref) do nothing;
+    v_bal := v_rowt.count + v_spec.amount;
+    return jsonb_build_object('ok', true, 'duplicate', false, 'kind', p_kind, 'amount', v_spec.amount,
+                              'granted', 'server', 'mineTickets', v_bal, 'day', v_day, 'weekStart', v_week,
                               'used', v_used + 1, 'max', v_spec.max_count,
                               'totalUsedToday', v_today + 1, 'totalCap', v_cap);
   end if;
