@@ -165,6 +165,7 @@
     mailTitles: {}, /* 우편으로 받은 칭호 — 항상 객체(비어 있어도) */
     garden: null,   /* 마법의 정원 — 밭·물뿌리개·도감 (js/garden.js) */
     mine: null,     /* ⛏️ 새싹 광산 — 원석·장신구·프리셋 (js/mine-link.js) */
+    ads: null,      /* 📺 보상형 광고 — 오늘·이번 주 받은 횟수 (js/ads.js, KST 날짜로 초기화) */
     awakening: null,/* ✨ 인형 각성 — { 인형id: 단계 } (js/mine-link.js DollAwaken) */
     encounter: null,/* 🎙️ 우연한 만남 — KST 날짜별 상한·본 대사 (js/encounter.js) */
     mute: false, bgm: true, lastCoin: 0, version: 1

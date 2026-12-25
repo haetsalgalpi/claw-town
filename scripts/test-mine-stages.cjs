@@ -540,8 +540,8 @@ const progOf = (idList, stars = 2) => {
   ok(posStages > 0, 'index.html 에 mine-stages-data.js?v=MineMapV1 포함');
   ok(posData < posStages && posStages < posLink && posStages < posMine, 'mine-stages-data.js 는 mine-data 뒤 · mine-link/mine.js 앞');
   ok(idx.includes('js/mine-stages-data.js?v=MineMapV1"></script>'), 'script 태그 형식');
-  ok(idx.includes('css/mine.css?v=MineMapV1'), 'mine.css 캐시버스터 P2');
-  ok(idx.includes('js/mine.js?v=MineMapV1') && idx.includes('js/mine-link.js?v=MineMapV1') && idx.includes('js/i18n-en.js?v=MineMapV1'), 'P2 캐시버스터 (mine.js · mine-link.js · i18n-en.js)');
+  ok(idx.includes('css/mine.css?v=MineP3Ads1'), 'mine.css 캐시버스터 P3');
+  ok(idx.includes('js/mine.js?v=MineP3Ads1') && idx.includes('js/mine-link.js?v=MineP3Ads1') && idx.includes('js/i18n-en.js?v=MineP3Ads1'), 'P3 캐시버스터 (mine.js · mine-link.js · i18n-en.js)');
   /* P2-fix 구불구불 스테이지 맵 허브 · HUD · 정산 마크업 */
   ['mnHub', 'mnHubBody', 'mnHubContinue', 'mnHubContinueRegion', 'mnHubContinueNo', 'mnHubContinueMeta', 'mnHubContinueGo',
     'mnHubTabs', 'data-mntab="normal"', 'data-mntab="abyss"', 'data-mntab="endless"', 'mnHubTicketN', 'mnHubTicketBonus',
@@ -574,8 +574,9 @@ const progOf = (idList, stars = 2) => {
   ok(!read('js/mine.js').includes('hubStageCardHTML') && !read('js/mine.js').includes('mn-reg-head'), 'mine.js 카드 리스트형 허브 제거');
 
   const mineSrc = read('js/mine.js');
-  ok(!mineSrc.includes('spendTicket'), 'mine.js 는 입장권 차감을 강제하지 않는다 (MINE_TICKETS_ENFORCED=false)');
-  ok(mineSrc.includes('MINE_TICKETS_ENFORCED') === false && M.CONFIG.MINE_TICKETS_ENFORCED === false, '입장권 강제 OFF 플래그');
+  /* P3: 입장권 차감 코드는 있으나 MINE_TICKETS_ENFORCED=true 일 때만 동작 — 기본은 false 유지 */
+  ok(M.CONFIG.MINE_TICKETS_ENFORCED === false, '입장권 강제 OFF 플래그 유지 (MINE_TICKETS_ENFORCED=false)');
+  ok(mineSrc.includes('function ticketsEnforced()') && mineSrc.includes('MINE_TICKETS_ENFORCED === true') && mineSrc.includes('if(!ticketsEnforced()) return true'), 'mine.js 입장권 차감은 MINE_TICKETS_ENFORCED=true 일 때만 (P3 게이트)');
   ok(mineSrc.includes('function isStageRun()') && mineSrc.includes('stageZone'), '스테이지 모드 분기 존재');
   ok(mineSrc.includes('revived:S.revived') === false && mineSrc.includes('revived: !!S.revived'), 'revived 결과 포함');
   ok(mineSrc.includes('firstClearDiff') && mineSrc.includes('starsForScore'), '별 판정 헬퍼 호출');
@@ -586,7 +587,8 @@ const progOf = (idList, stars = 2) => {
   ok(mineSrc.includes('if(!isStageRun() && S.deep >= S.gate)'), '스테이지 쉼터 비활성');
   ok(mineSrc.includes('if(isStageRun()) return;               /* 스테이지 판은 쉼터 없음 */'), 'camp 스테이지 가드');
   ok(mineSrc.includes('stageClaims') && mineSrc.includes('claimStageReward(S.stageDef'), 'settled 안에서 claimStageReward 호출');
-  ok(mineSrc.includes("toast('상점 광고 입장권은 곧 열려요')"), '입장권 상점 링크 P2 토스트');
+  ok(mineSrc.includes('function openShopAdRewards()') && mineSrc.includes("e.target.closest('#mnHubShop')") && mineSrc.includes('openShopAdRewards(); return;'), 'P3 입장권 상점 링크 — 상점 광고 보상 섹션으로 이동');
+  ok(mineSrc.includes('function spendTicketForRun()') && mineSrc.includes('function reviveByAd()') && mineSrc.includes('function reviveReady()'), 'P3 입장권 차감 게이트 · 광고 부활');
 
   const dataSrc = read('js/mine-data.js');
   ok(dataSrc.includes("{ name:'별빛 은하굴', bg:'assets/mine/bg_5.webp'"), 'mine-data REGIONS[5] 별빛 은하굴');
@@ -628,8 +630,8 @@ const progOf = (idList, stars = 2) => {
   /* 탭 이름은 MODE_LABELS(탐험 Explore · 심연 Abyss · 무한 Endless)로 코드가 직접 그린다 */
   eq([M.MODE_LABELS.normal.en, M.MODE_LABELS.abyss.en, M.MODE_LABELS.endless.en], ['Explore', 'Abyss', 'Endless'], 'P2 3탭 EN 이름');
   eq([M.MODE_LABELS.normal.ko, M.MODE_LABELS.abyss.ko, M.MODE_LABELS.endless.ko], ['탐험', '심연', '무한'], 'P2 3탭 KO 이름');
-  eq(global.I18N_EN.meta.total, 4170, 'i18n meta total 4170 (MineMapV1 + mineMapV1 8)');
-  eq(global.I18N_EN.meta.filled, 3851, 'i18n meta filled 3851');
+  eq(global.I18N_EN.meta.total, 4212, 'i18n meta total 4212 (MineP3Ads1 + mineP3Ads 42)');
+  eq(global.I18N_EN.meta.filled, 3893, 'i18n meta filled 3893');
   const guide = Object.keys(flat).find(k => k.indexOf('원석 블록을 캘 때 깊이에 따라') === 0);
   ok(!!guide && guide.includes('별빛 은하굴 30%') && flat[guide].includes('Starlit Galaxy Cave 30%'), 'i18n-en 안내 문구 교체 일치');
   /* P2-fix 신규 문구 KO→EN */

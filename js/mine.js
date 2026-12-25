@@ -154,7 +154,7 @@
   /* ---------------- 상태 ---------------- */
   var S = {
     /* 🗺️ 모드 — 'endless'(기본·기존 무한모드) · 'normal'(탐험) · 'abyss'(심연). stage* 는 스테이지 판일 때만 채워진다. */
-    mode:'endless', stageId:null, stageZone:null, stageDef:null, revived:false, stageOutcome:null,
+    mode:'endless', stageId:null, stageZone:null, stageDef:null, revived:false, rescue:false, stageOutcome:null,
     seed:0, x:3, y:0, energy: START_ENERGY, cap: START_ENERGY, deep:0, loot:0, steps:0,
     grid:new Map(), trail:{}, discount:new Set(), discCut:new Map(), perks:new Array(9).fill(0), gate:CAMP_STEP, limit:18,
     charge:new Array(12).fill(0), rare:0, relic:0, shield:0, lives:0, used:false, armed:false,
@@ -1466,7 +1466,7 @@
     var diff = MS.firstClearDiff(S.stageDef, prevStars, stars);
     return { score: score, stars: stars, prevStars: prevStars, diff: diff };
   }
-  function finish(msg){
+  function finish(msg, manual){
     if(!S.over && S.energy < 6 && stuck()){
       if(S.team.indexOf(3) >= 0 && !S.used){
         /* 기적의 주인공 — 각성 단계마다 부활 에너지가 오른다 */
@@ -1481,26 +1481,87 @@
       }
     }
     if(S.over){
-      var prevBest = bag().best || 0;
-      S.over = false; S.settling = true; checkpoint();
-      U.party = S.active.slice();
-      saveParty();
-      S.stageOutcome = judgeStageRun();      /* settled() 가 저장 별을 갱신하기 전에 이번 판 별·차액을 계산 */
-      if(settled()){
-        S.over = true; S.settling = false;
-        sfx(S.relic ? 'gotSecret' : 'gotRare');
-        paintPanel();
-        var sum = summaryOf(prevBest);
-        submitScoreRun(sum);                /* 실제 런이면 서버에 점수·XP 제출(연습 런 제외 — 스테이지 판은 P1 에서 로컬만) */
-        openSummary(sum);
-        return sum;
-      } else {
+      /* 📺 행동력이 다 떨어져 끝났고, 이번 판 부활을 아직 안 썼으면 광고 부활을 먼저 제안한다.
+         ('정산하고 귀환'처럼 직접 끝낸 판(manual) · P2 테스트 흐름에는 제안하지 않는다)
+         · 웹·광고 ID 미설정·하루 5회 소진·adFree 이면 reviveReady()=false → 바로 정산으로 간다. */
+      if(!manual && !S.revived && reviveReady()){
+        S.over = true; S.settling = false; S.rescue = true;
+        U.party = S.active.slice();
+        saveParty();
         paintPanel();
         openPanel();
+        return null;
       }
+      S.rescue = false;
+      return settleAndOpen();
     } else {
       draw(msg);
     }
+  }
+
+  /* 정산하고 결과(스테이지는 정산 팝업 · 그 밖은 탐험대 편성 창)를 연다 */
+  function settleAndOpen(){
+    var prevBest = bag().best || 0;
+    S.over = false; S.settling = true; checkpoint();
+    U.party = S.active.slice();
+    saveParty();
+    S.stageOutcome = judgeStageRun();      /* settled() 가 저장 별을 갱신하기 전에 이번 판 별·차액을 계산 */
+    if(settled()){
+      S.over = true; S.settling = false;
+      sfx(S.relic ? 'gotSecret' : 'gotRare');
+      paintPanel();
+      var sum = summaryOf(prevBest);
+      submitScoreRun(sum);                /* 실제 런이면 서버에 점수·XP 제출(연습 런 제외 — 스테이지 판은 P1 에서 로컬만) */
+      openSummary(sum);
+      return sum;
+    } else {
+      paintPanel();
+      openPanel();
+      return null;
+    }
+  }
+
+  /* ---------------- 📺 광고 부활 (보상형 광고 · 광산 인게임 광고는 부활만 [#46733]) ----------------
+     · 한 판에 1번만, 하루 5번까지 (js/ads.js 의 revive 기록)
+     · 웹 브라우저·광고 ID 미설정 빌드에서는 제안하지 않는다
+     · 부활한 판은 별 최대 1★ (ClawMineStages.starsForScore · REVIVE_MAX_STARS) */
+  function reviveReady(){
+    var ads = window.ClawAds;
+    if(!ads) return false;
+    if(S.revived) return false;
+    try{ return ads.can('revive'); }catch(e){ return false; }
+  }
+  function reviveRun(){
+    S.revived = true;
+    S.rescue = false;
+    S.over = false; S.settling = false;
+    S.energy = Math.min(S.cap, Math.max(0, S.energy) + 20);
+    checkpoint();
+    closeDlg($('mnPanel'));
+    sfx('gotRare');
+    draw('📺 광고 보고 부활했어요 · ⚡ +20');
+  }
+  function reviveByAd(){
+    var ads = window.ClawAds;
+    if(!S.rescue || !reviveReady()) return;
+    var btn = $('mnRevive');
+    if(btn && btn.disabled) return;
+    if(btn){ btn.disabled = true; btn.textContent = '광고를 불러오는 중…'; }
+    ads.show('revive').then(function(r){
+      if(!r.ok){
+        toast(r.reason === 'daily-limit' ? '오늘 부활은 다 썼어요 · 내일 00:00 KST'
+          : r.reason === 'total-limit' ? '오늘 광고는 여기까지예요 · 내일 00:00 KST'
+          : r.reason === 'ad-free' ? '광고 제거 패스 사용 중이에요'
+          : r.reason === 'not-earned' ? '광고를 끝까지 봐야 부활할 수 있어요'
+          : '광고를 불러오지 못했어요 · 잠시 뒤 다시 시도해 주세요');
+        paintPanel();
+        return;
+      }
+      reviveRun();
+    }).catch(function(){
+      toast('광고를 불러오지 못했어요 · 잠시 뒤 다시 시도해 주세요');
+      paintPanel();
+    });
   }
 
   /* ---------------- 저장 · 정산 ---------------- */
@@ -1537,7 +1598,7 @@
     var stDef = ((data.mode === 'normal' || data.mode === 'abyss') && typeof data.stageId === 'string' && Stages()) ? Stages().getStage(data.stageId) : null;
     S.stageDef = stDef; S.mode = stDef ? stDef.mode : 'endless';
     S.stageId = stDef ? stDef.id : null; S.stageZone = stDef ? stDef.zone : null;
-    S.revived = !!data.revived; S.stageOutcome = null;
+    S.revived = !!data.revived; S.rescue = false; S.stageOutcome = null;
     S.energy = data.energy; S.cap = data.cap || (stDef ? stDef.energy : START_ENERGY); S.deep = data.deep; S.loot = data.loot;
     S.steps = data.steps || 0; S.grid = rows; S.trail = data.trail || {};
     S.rare = data.rare; S.relic = data.relic; S.shield = data.shield || 0;
@@ -1661,7 +1722,7 @@
     var stDef = resolveStageDef(opts);
     S.stageDef = stDef; S.mode = stDef ? stDef.mode : 'endless';
     S.stageId = stDef ? stDef.id : null; S.stageZone = stDef ? stDef.zone : null;
-    S.revived = false; S.stageOutcome = null; S.hudKeep = false; S.hud = null;
+    S.revived = false; S.rescue = false; S.stageOutcome = null; S.hudKeep = false; S.hud = null;
     S.currentRun = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     S.waiting = false; S.milestonePaid = false;
     if(fresh) S.seed = 1 + Math.floor(Math.random() * 2147483646);
@@ -1994,7 +2055,9 @@
 
     $('mnStart').disabled = U.party.length !== 3;
     $('mnSame').disabled = U.party.length !== 3 || !S.seed;
-    $('mnSame').hidden = !S.seed || S.settling;
+    var rescue = !!(S.rescue && !S.settling);
+    /* 부활을 제안하는 창에서는 같은 지형 시작을 숨긴다 — 아직 정산하지 않은 원석을 잃지 않게 */
+    $('mnSame').hidden = !S.seed || S.settling || rescue;
     /* 지금 고른 3마리는 바로 위 3칸에 이름이 다 있으니, 여기엔 진행만 짧게 적는다 */
     $('mnInfo').textContent = U.party.length
       ? '(' + U.party.length + '/3) · 같은 재능은 교체'
@@ -2004,6 +2067,8 @@
     var result = '';
     if(S.settling){
       result = '<span>정산을 저장하지 못했어요. 다시 시도하거나 광산을 다시 열어 주세요.</span>';
+    } else if(rescue){
+      result = '<span>광고를 보면 이 자리에서 이어서 캘 수 있어요</span>';
     } else if(S.seed){
       var tail = S.deep + ' m · 💎 ' + S.loot + ' · 🌈 ' + S.rare + (S.relic ? ' · 🏺 ' + S.relic : '');
       if(S.practice) tail += ' · 연습 지형 (보상 없음)';
@@ -2012,17 +2077,29 @@
       result = '<span>첫 25m 도달 후 정산하면 무지개 원석 1개를 더 받아요!</span>';
     }
     $('mnResult').innerHTML = result;
-    $('mnPanelTitle').textContent = (S.over && S.seed) ? '새 탐험 준비' : '탐험대 편성';
+    $('mnPanelTitle').textContent = rescue ? '⚡ 행동력 소진'
+      : ((S.over && S.seed) ? '새 탐험 준비' : '탐험대 편성');
     $('mnStart').textContent = S.seed ? (S.over ? '새 지형' : '새로 시작') : '탐험 시작';
 
-    $('mnSettle').hidden = S.over;
+    $('mnSettle').hidden = S.over && !rescue;
     /* 🗺️ 스테이지 판 HUD 별 강조 — 1★ '1★ 달성 · 정산' 은은한 강조 · 3★ '클리어 정산' 뚜렷한 강조 */
     var settleEmph = (!S.over && !S.settling) ? stageSettleEmphasis() : null;
     $('mnSettle').className = 'mn-btn ghost' + (settleEmph ? ' ' + settleEmph.cls : '');
     $('mnSettle').textContent = S.settling ? '정산 다시 시도' : (settleEmph ? settleEmph.text : '정산하고 귀환');
     $('mnResume').hidden = S.over || S.settling;
-    $('mnStart').hidden = S.settling;
+    $('mnStart').hidden = S.settling || rescue;
     $('mnForge').hidden = S.settling;
+    /* 📺 광고 부활 버튼 — 부활 제안 중에만 보인다 */
+    var rv = $('mnRevive');
+    if(rv){
+      var ads = window.ClawAds;
+      var left = ads ? ads.remaining('revive') : 0;
+      var cap = ads ? ads.limit('revive') : 5;
+      rv.hidden = !rescue;
+      rv.disabled = !(ads && ads.can('revive'));
+      rv.textContent = '📺 광고 보고 부활 · ⚡ +20 (오늘 ' + left + '/' + cap + ')';
+      rv.title = '한 판에 1번, 하루 ' + cap + '번까지 부활할 수 있어요';
+    }
   }
 
   function openPanel(){
@@ -2317,7 +2394,7 @@
       }
       if(e.target.closest('#mnSpopX') || e.target.closest('[data-spop-close]')){ sfx('tap'); closeStagePop(); return; }
       var hubShop = e.target.closest('#mnHubShop');
-      if(hubShop){ sfx('tap'); toast('상점 광고 입장권은 곧 열려요'); return; }
+      if(hubShop){ sfx('tap'); openShopAdRewards(); return; }
       var hudKeep = e.target.closest('#mnHudKeep');
       if(hudKeep){ S.hudKeep = true; sfx('tap'); paintStageHud(); return; }
       var hudSettle = e.target.closest('#mnHudSettle');
@@ -2447,25 +2524,29 @@
     };
     $('mnStart').onclick = function(){
       if(U.party.length !== 3) return;
+      if(S.rescue && !S.settling) return;      /* 부활 제안 중에는 새 지형을 시작하지 않는다 */
       if(!S.over && !window.confirm('지금 탐험을 보상 없이 끝내고 새로 시작할까요?')) return;
       /* 🗺️ 스테이지 판에서 '새로 시작'은 같은 스테이지를 새 지형으로 다시 시작(무한으로 빠지지 않게) */
-      if(isStageRun()) begin(true, { mode: S.stageDef.mode, stageId: S.stageDef.id });
-      else begin(true);
+      if(isStageRun()){ if(!spendTicketForRun()) return; begin(true, { mode: S.stageDef.mode, stageId: S.stageDef.id }); }
+      else { if(!spendTicketForRun()) return; begin(true); }
     };
     $('mnSame').onclick = function(){
       if(U.party.length !== 3) return;
+      if(S.rescue && !S.settling) return;      /* 부활 제안 중에는 새 지형을 시작하지 않는다 */
       if(!S.over && !window.confirm('지금 탐험을 보상 없이 끝내고 같은 지형으로 다시 시작할까요?')) return;
       if(isStageRun()) begin(false, { mode: S.stageDef.mode, stageId: S.stageDef.id });
       else begin(false);
     };
     $('mnResume').onclick = function(){ closeDlg($('mnPanel')); };
     $('mnSettle').onclick = function(){
-      if(S.over || S.settling) return;
+      if((S.over && !S.rescue) || S.settling) return;
       if(!window.confirm('지금까지 캔 원석을 정산하고 귀환할까요?')) return;
       closeDlg($('mnPanel'));
+      S.rescue = false;
       S.over = true;
-      finish('탐험 완료');
+      finish('탐험 완료', true);
     };
+    if($('mnRevive')) $('mnRevive').onclick = reviveByAd;
     $('mnExit').onclick = function(){ closeDlg($('mnPanel')); game().showScreen('myroom'); };
     $('mnForge').onclick = function(){
       closeDlg($('mnPanel'));
@@ -3034,6 +3115,12 @@
     var bonusEl = $('mnHubTicketBonus');
     if(bonusEl){ bonusEl.hidden = !(tk.bonus > 0); bonusEl.textContent = '+' + tk.bonus; }
     if($('mnHubTicket')) $('mnHubTicket').classList.toggle('zero', tk.total <= 0);
+    /* 🎫 입장권 0장(MINE_TICKETS_ENFORCED=true 일 때만) — 하단 도전 버튼이 '상점에서 입장권 받기 →'로 바뀐다 */
+    var noTk = ticketsEnforced() && tk.total <= 0;
+    var contBtn = $('mnHubContinue'), contLabel = $('mnHubContinueLabel'), contGo = $('mnHubContinueGo');
+    if(contBtn) contBtn.classList.toggle('zero-ticket', !!noTk);
+    if(contLabel) contLabel.textContent = noTk ? tr('상점에서 입장권 받기 →') : tr('바로 이어하기');
+    if(contGo) contGo.textContent = noTk ? '🎫' : tr('도전');
     /* 탭 */
     ['normal', 'abyss', 'endless'].forEach(function(t){
       var b = $('mnTab' + t.charAt(0).toUpperCase() + t.slice(1));
@@ -3147,8 +3234,55 @@
   function continueNow(){
     var t = U.continueTarget;
     if(!t) return;
+    if(hubTicketBlocked()){ openShopAdRewards(); return; }
     if(t.mode === 'endless') switchToEndless();
     else if(t.stageId) startStage(t.stageId);
+  }
+  /* 🎫 입장권 소모 강제 플래그(MS.CONFIG.MINE_TICKETS_ENFORCED) — P3 전환 전에는 false 라 항상 통과 */
+  function ticketsEnforced(){
+    var MS = Stages();
+    return !!(MS && MS.CONFIG && MS.CONFIG.MINE_TICKETS_ENFORCED === true);
+  }
+  function hubTicketBlocked(){
+    if(!ticketsEnforced()) return false;
+    var MS = Stages(), m = mineState();
+    if(!MS || !m) return false;
+    return MS.getTickets(m.tickets).total <= 0;
+  }
+  /* 1판 시작 전 입장권 1장 소모 — 무료 먼저 → 보너스. 0장이면 상점 광고 입장권 섹션으로 안내
+     (광산 안에서 광고 팝업을 띄우지 않는다 · 확정 [#46722]) */
+  function spendTicketForRun(){
+    if(!ticketsEnforced()) return true;
+    var MS = Stages(), m = mineState();
+    if(!MS || !m) return true;
+    var next = MS.spendTicket ? MS.spendTicket(m.tickets) : null;
+    if(!next){
+      toast('오늘 입장권을 다 쐈어요 · 상점에서 보너스 입장권을 받아 보세요');
+      openShopAdRewards();
+      return false;
+    }
+    m.tickets = next;
+    try{ Link().save(); }catch(e){}
+    return true;
+  }
+  /* 상점 → 추천 탭의 광고 보상 섹션(#shopAdGift)으로 이동·스크롤 */
+  function openShopAdRewards(){
+    try{
+      closeStagePop();
+      closeDlg($('mnPanel')); closeDlg($('mnSummary'));
+      var MR = window.MyRoom;
+      if(MR && MR.ui){ MR.ui.shopCat = 'general'; MR.ui.shopPage = 0; MR.ui.fromMap = false; }
+      var g = window.ClawTown && window.ClawTown.game;
+      if(g && g.showScreen) g.showScreen('myroom-interior');
+      setTimeout(function(){
+        var el = document.getElementById('shopAdGift');
+        if(el && el.scrollIntoView){
+          try{ el.scrollIntoView({ block:'start', behavior:'smooth' }); }catch(e){ el.scrollIntoView(); }
+        }
+        setTimeout(function(){ if(el && el.scrollIntoView) el.scrollIntoView({ block:'start' }); }, 260);
+      }, 80);
+      return true;
+    }catch(e){ return false; }
   }
   function switchToEndless(){
     var MS = Stages();
@@ -3180,6 +3314,7 @@
     if(!U.party.length) restoreParty();
     if(U.party.length !== 3) U.party = autoParty();
     if(U.party.length !== 3){ toast('탐험대를 먼저 골라 주세요'); return false; }
+    if(!spendTicketForRun()) return false;
     closeStagePop();
     closeDlg($('mnSummary')); closeDlg($('mnPanel'));
     if(!U.hubZones) U.hubZones = { normal:null, abyss:null };

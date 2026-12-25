@@ -27,6 +27,11 @@
     var w = g.state.workshop;
     if(!w.stock || typeof w.stock !== 'object') w.stock = {};
     if(!Number.isSafeInteger(w.revision)) w.revision = 0;
+    /* 공방 화면(workshop.js)이 그대로 읽는 칸 — 광산만 다녀온 세이브에도 빠지지 않게 채워 둔다 (PR #7 곁들여 고침) */
+    ['plans', 'locked', 'crafted'].forEach(function(k){
+      if(!w[k] || typeof w[k] !== 'object') w[k] = {};
+    });
+    if(!Number.isSafeInteger(w.gift)) w.gift = -1;
     return w;
   }
 
@@ -335,6 +340,21 @@
     return saveMine();
   }
 
+  /* 🎫 보너스 입장권 추가 — 상점 광고 입장권·우편 등. bonusTickets 상한 99 (ClawMineStages.CONFIG.BONUS_TICKET_CAP) */
+  function addBonusTickets(n){
+    var m = mine();
+    if(!m) return null;
+    var MS = root.ClawMineStages;
+    var add = Math.max(0, Math.floor(Number(n) || 0));
+    var before = (m.tickets && m.tickets.bonus) ? m.tickets.bonus : 0;
+    var next = (MS && MS.grantBonusTickets)
+      ? MS.grantBonusTickets(m.tickets, add)
+      : Object.assign({}, m.tickets || { day:'', freeUsed:0, bonus:0 }, { bonus: Math.min(99, before + add) });
+    m.tickets = next;
+    saveMine();
+    return { bonus: next.bonus, added: Math.max(0, next.bonus - before), capped: (next.bonus - before) < add };
+  }
+
   /* =========================================================
      MineGear — 장신구 소유·제작·강화·장착
      ========================================================= */
@@ -516,6 +536,7 @@
   root.MineLink = {
     valid: function(){ return !!(game() && storage()); },
     read: read, write: write, apply: apply,
+    addBonusTickets: addBonusTickets, addTickets: addBonusTickets,
     mine: mine, shelf: shelf, ownedDolls: ownedDolls, stockOf: stockOf,
     save: saveMine, show: show, describe: describe
   };

@@ -304,8 +304,9 @@ const sql = read(sqlPath);
   ];
   need.forEach(([s, m]) => ok(i18n.includes(s), m));
   /* 캐시버스터 — 2026-12-25 SoundVol1 로 갱신된 파일 + VoiceFix1(변경 없음) · BalPolish1 · P1Glossary1 유지 파일 */
-  const soundVol = ['js/game.js', 'js/voice.js', 'js/audio.js'];
-  ok(/js\/i18n-en\.js\?v=MineMapV1/.test(idx), '캐시버스터 MineMapV1 js/i18n-en.js');
+  const soundVol = ['js/voice.js', 'js/audio.js'];
+  ok(/js\/game\.js\?v=MineP3Ads1/.test(idx), '캐시버스터 MineP3Ads1 js/game.js');
+  ok(/js\/i18n-en\.js\?v=MineP3Ads1/.test(idx), '캐시버스터 MineP3Ads1 js/i18n-en.js');
   soundVol.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1 ' + f);
   });
@@ -315,20 +316,22 @@ const sql = read(sqlPath);
   voiceFix.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=VoiceFix1').test(idx), '캐시버스터 VoiceFix1 ' + f);
   });
-  const balPolish = ['css/dish.css', 'css/renewal-v2.css',
+  const balPolish = ['css/dish.css',
     'js/dish.js', 'js/level-data.js', 'js/mine-score.js'];
-  ok(/js\/mine\.js\?v=MineMapV1/.test(idx), '캐시버스터 MineMapV1 js/mine.js');
+  ok(/css\/renewal-v2\.css\?v=MineP3Ads1/.test(idx), '캐시버스터 MineP3Ads1 css/renewal-v2.css');
+  ok(/js\/mine\.js\?v=MineP3Ads1/.test(idx), '캐시버스터 MineP3Ads1 js/mine.js');
   balPolish.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f);
   });
-  ok(/css\/mine\.css\?v=MineMapV1/.test(idx), '캐시버스터 MineMapV1 css/mine.css');
+  ok(/css\/mine\.css\?v=MineP3Ads1/.test(idx), '캐시버스터 MineP3Ads1 css/mine.css');
   const keepP1 = ['css/workshop.css', 'js/data.js', 'js/furniture-effects.js',
-    'js/myroom.js', 'js/mine-data.js', 'js/cloud.js', 'js/workshop.js', 'js/workshop-mine.js',
+    'js/mine-data.js', 'js/cloud.js', 'js/workshop.js', 'js/workshop-mine.js',
     'js/garden.js'];
+  ok(/js\/myroom\.js\?v=MineP3Ads1/.test(idx), '캐시버스터 MineP3Ads1 js/myroom.js');
   keepP1.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=P1Glossary1').test(idx), '캐시버스터 P1Glossary1 유지 ' + f);
   });
-  ok(/js\/mine-link\.js\?v=MineMapV1/.test(idx) && /js\/workshop-core\.js\?v=PresetOreEx1/.test(idx), 'mine-link MineMapV1 · 무변경 workshop-core PresetOreEx1 유지');
+  ok(/js\/mine-link\.js\?v=MineP3Ads1/.test(idx) && /js\/workshop-core\.js\?v=PresetOreEx1/.test(idx), 'mine-link MineP3Ads1 · 무변경 workshop-core PresetOreEx1 유지');
   ok(!/css\/mine\.css\?v=CitrineMat1/.test(idx) && !/js\/dish\.js\?v=DishPrd1/.test(idx) && !/js\/cloud\.js\?v=MoonlightFix1/.test(idx), '옛 캐시버스터 잔존 없음');
 }
 

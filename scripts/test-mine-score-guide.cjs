@@ -34,15 +34,15 @@ ok(idx.indexOf('id="mnSumCalc"') > idx.indexOf('id="mnSumScoreRow"') && idx.inde
    '#mnSumCalc — 이번 판 점수(row) 아래 · 장신구 보너스(acc) 위');
 /* 2026-12-24 CitrineMat1 — 황수정 귀걸이 재료 판매 보너스·용어 통일로 mine.css · mine-data.js · mine.js · workshop-mine.js · mine-link.js · i18n-en.js 갱신 */
 const BUSTERS = {
-  'css/mine.css': 'MineMapV1', 'css/cloud.css': 'MineScoreGuide1', 'js/cloud.js': 'P1Glossary1',
-  'js/i18n-en.js': 'MineMapV1', 'js/mine-data.js': 'P1Glossary1', 'js/mine.js': 'MineMapV1',
+  'css/mine.css': 'MineP3Ads1', 'css/cloud.css': 'MineScoreGuide1', 'js/cloud.js': 'P1Glossary1',
+  'js/i18n-en.js': 'MineP3Ads1', 'js/mine-data.js': 'P1Glossary1', 'js/mine.js': 'MineP3Ads1',
   'js/partner-dialogues.js': 'MineScoreGuide1'
 };
 Object.keys(BUSTERS).forEach(f => {
   ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=' + BUSTERS[f]).test(idx), '캐시버스터 MineScoreGuide1 ' + f);
 });
-ok(/js\/mine-score\.js\?v=BalPolish1/.test(idx) && /js\/workshop-mine\.js\?v=P1Glossary1/.test(idx) && /js\/mine-link\.js\?v=MineMapV1/.test(idx),
-   '변경 파일 BalPolish1/mine-link MineMapV1 · 변경 없는 workshop-mine 기존 캐시버스터 유지');
+ok(/js\/mine-score\.js\?v=BalPolish1/.test(idx) && /js\/workshop-mine\.js\?v=P1Glossary1/.test(idx) && /js\/mine-link\.js\?v=MineP3Ads1/.test(idx),
+   '변경 파일 BalPolish1/mine-link MineP3Ads1 · 변경 없는 workshop-mine 기존 캐시버스터 유지');
 ok(!/css\/mine\.css\?v=MineAcc12/.test(idx) && !/js\/mine\.js\?v=MineAcc12/.test(idx) && !/js\/cloud\.js\?v=BagSync1/.test(idx) && !/js\/i18n-en\.js\?v=MineAcc12/.test(idx) && !/js\/cloud\.js\?v=MineScoreGuide1/.test(idx) && !/js\/i18n-en\.js\?v=PresetOreEx1/.test(idx),
    '캐시버스터 후퇴 없음');
 

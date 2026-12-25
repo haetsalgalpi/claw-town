@@ -1022,7 +1022,7 @@
     UI.shopPage = Math.min(UI.shopPage || 0, pages - 1);
     var now = Date.now();
     host.dataset.period = String(WorkshopCore.period(now));
-    host.innerHTML = (category === 'general' ? '<div class="shop-featured"></div><div class="shop-deals"></div>' : '') +
+    host.innerHTML = (category === 'general' ? '<div class="shop-adgift" id="shopAdGift"></div><div class="shop-featured"></div><div class="shop-deals"></div>' : '') +
       (category === 'furniture' ? '<div class="shop-pages"><label>테마 <select id="shopTheme"><option value="">전체</option>' +
         (hasSingle ? '<option value="' + SHOP_SINGLE + '"' + (UI.shopTheme === SHOP_SINGLE ? ' selected' : '') + '>단품 소품</option>' : '') +
         D.ROOM_THEMES.filter(function(theme){
@@ -1049,10 +1049,105 @@
       UI.shopPage = 0;
       renderInterior();
     });
+    renderAdGift(host.querySelector('.shop-adgift'), now);
     renderFeatured(host.querySelector('.shop-featured'), now);
     renderDeals(host.querySelector('.shop-deals'), now);
     shopRestock();
     syncCoins();
+  }
+
+  /* =========================================================
+     📺 광고 보상 — 보상형 광고 (js/ads.js · Phase 3 확장)
+     · 시은 님 확정(id=186 · #46722 · #46733): 유료 BM 전 전 재화를 광고로 선오픈
+       · 광산 입장권 +1장 × 하루 3회 (bonusTickets · 광산 안 팝업 없음 — 이 섹션으로 이동)
+       · 코인 300 × 5회 · 일반 재화(원석·원단·초기화 티켓) × 5회
+       · 무지개 원석 +1 × 1/일 · 별빛 보석 +1 × 1/일 · 각성 티켓 1장 × 1/주(서버 RPC 배포 후)
+       · 하루 총 12회 · '광고 제거' 패스(adFree) 훅
+     · 횟수는 KST 00:00 에 새로 시작하고, 세이브의 ads 필드에 남긴다
+     · 웹 브라우저·ID 미설정 빌드에서는 광고를 부르지 않고 안내만 적는다
+     ========================================================= */
+  function adGiftCard(ads, kind, icon, title, sub, now){
+    var why = ads.blockReason(kind, now);
+    var on = !why;
+    var lim = ads.limit(kind);
+    var used = Math.min(lim, lim - ads.remaining(kind, now));
+    var act;
+    if(on) act = '📺 광고 보고 받기';
+    else if(why === 'pending') act = '준비 중';
+    else if(why === 'ad-free') act = '광고 제거 사용 중';
+    else if(why === 'daily-limit') act = ads.PERIODS[kind] === 'week' ? '이번 주 완료' : '오늘 완료';
+    else if(why === 'total-limit') act = '오늘 마감';
+    else if(why === 'web') act = '앱에서만';
+    else if(why === 'no-config') act = '광고 준비 중';
+    else act = '잠시 후 다시';
+    return '<button type="button" class="adgift' + (on ? '' : ' is-off') + '" data-mr="ad-gift" data-v="' + kind + '"' +
+      (on ? '' : ' disabled aria-disabled="true"') + ' aria-label="' + esc(title + ' · ' + used + '/' + lim) + '" title="' + esc(title + ' — ' + sub) + '">' +
+      '<span class="adgift-ico" aria-hidden="true">' + icon + '</span>' +
+      '<span class="adgift-txt"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span>' +
+      '<span class="adgift-count" data-ad-count="' + kind + '">' + used + '/' + lim + '</span>' +
+      '<span class="adgift-act">' + esc(act) + '</span></button>';
+  }
+  function renderAdGift(host, now){
+    if(!host) return;
+    var ads = window.ClawAds;
+    if(!ads){ host.hidden = true; host.innerHTML = ''; return; }
+    host.hidden = false;
+    if(ads.adFree()){
+      host.innerHTML = '<div class="adgift-head"><b>📺 광고 보상</b></div>' +
+        '<p class="adgift-note">' + esc(ads.notice('coin', now)) + '</p>';
+      return;
+    }
+    var st = ads.status();
+    var cards = ads.SHOP_SLOTS.map(function(s){ return adGiftCard(ads, s.kind, s.icon, s.name, s.sub, now); }).join('');
+    var tleft = ads.totalRemaining(now);
+    var note = '';
+    if(!st.ready) note = '<p class="adgift-note">' + esc(ads.notice('coin', now)) + '</p>';
+    else if(tleft <= 0) note = '<p class="adgift-note">' + esc(ads.notice('coin', now)) + '</p>';
+    host.innerHTML = '<div class="adgift-head"><b>📺 광고 보상</b>' +
+        '<span class="adgift-total" id="adGiftTotal">오늘 ' + ads.totalUsed(now) + '/' + ads.totalLimit() + '</span>' +
+        '<small>광고를 끝까지 보면 바로 받아요 · 매일 00:00 KST 새로 충전</small></div>' +
+      '<div class="adgift-grid">' + cards + '</div>' + note;
+  }
+
+  /* 광고를 재생하고 보상을 받는다 — 결과는 토스트로 알리고 화면을 다시 그린다 */
+  function openAdGift(kind){
+    var ads = window.ClawAds, g = game();
+    if(!ads) return;
+    var why = ads.blockReason(kind);
+    if(why){ toast(ads.notice(kind)); return; }
+    var host = document.querySelector('#shopProducts .shop-adgift');
+    if(host && host.classList.contains('busy')) return;
+    if(host) host.classList.add('busy');
+    ads.show(kind).then(function(r){
+      if(host) host.classList.remove('busy');
+      if(!r.ok){
+        toast(r.reason === 'daily-limit' ? '오늘 몫은 다 받았어요 · 내일 00:00 KST'
+          : r.reason === 'total-limit' ? '오늘 광고는 여기까지예요 · 내일 00:00 KST'
+          : r.reason === 'not-earned' ? '광고를 끝까지 봐야 받을 수 있어요'
+          : r.reason === 'busy' ? '광고를 준비하고 있어요 · 잠시 뒤 다시 눌러 주세요'
+          : r.reason === 'pending' ? '서버 준비 중이에요'
+          : ads.notice(kind));
+        renderInterior();
+        return;
+      }
+      if(r.kind === 'coin'){
+        g.sfx && g.sfx('gotRare');
+        toast('🪙 광고 보상 · 코인 ' + fmt(ads.COIN_REWARD) + '개를 받았어요');
+      } else if(r.kind === 'ticket'){
+        g.sfx && g.sfx('gotRare');
+        toast('🎫 광고 보상 · 보너스 광산 입장권 +' + (r.count || 1) + '장을 받았어요');
+      } else if(r.kind === 'item'){
+        g.sfx && g.sfx('gotCommon');
+        toast((r.icon || '🎁') + ' 광고 보상 · ' + (r.itemName || '선물') + ' 받았어요');
+      } else {
+        g.sfx && g.sfx('gotRare');
+        toast('✨ 광고 보상 받았어요');
+      }
+      renderInterior();
+    }).catch(function(){
+      if(host) host.classList.remove('busy');
+      toast('광고를 불러오지 못했어요 · 잠시 뒤 다시 시도해 주세요');
+    });
   }
 
   /* =========================================================
@@ -2748,6 +2843,7 @@
       }
       if(act === 'shop-detail'){ openShopDetail(t.getAttribute('data-v')); return; }
       if(act === 'shop-deal'){ openDealDetail(t.getAttribute('data-v')); return; }
+      if(act === 'ad-gift'){ openAdGift(t.getAttribute('data-v')); return; }
       if(act === 'shop-page'){ UI.shopPage += Number(t.getAttribute('data-v')); renderInterior(); return; }
       if(act === 'buy-good'){
         var goods = shopProducts().filter(function(p){ return p.id === t.getAttribute('data-v'); });

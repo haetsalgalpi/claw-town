@@ -503,6 +503,9 @@
 }
 .mn-btn.primary{ background:linear-gradient(#3f9a7b,#2f7a63); color:#fff; box-shadow:0 3px 0 #235c4a; }
 .mn-btn.primary:disabled{ background:#cbd9d2; color:#fff; box-shadow:0 3px 0 #b0c3ba; }
+/* 📺 광고 부활 — 행동력이 다 떨어졌을 때 한 번 (광산 인게임 광고는 부활만 [#46733]) */
+.mn-btn.ad{ grid-column:1 / -1; background:linear-gradient(#79b8e8,#4a8fc9); color:#fff; box-shadow:0 3px 0 #356f9f; }
+.mn-btn.ad:disabled{ background:#cbd9e2; color:#fff; box-shadow:0 3px 0 #b0c0cb; }
 .mn-btn.ghost{ background:#fff; border:1.5px solid #f0dcc0; }
 .mn-btn.link{ background:none; color:#7d9a8c; font-weight:800; text-decoration:underline; }
 .mn-btn[hidden]{ display:none !important; }
@@ -1772,6 +1775,8 @@ html[data-theme="dark"] .mn-g-next{ color:#d8c6e6; }
   position:absolute; width:var(--pad,46px); height:var(--pad,46px); margin:0; padding:0; border:0; background:none;
   transform:translate(-50%,-50%); -webkit-tap-highlight-color:transparent; touch-action:manipulation;
   cursor:pointer; z-index:2; font:inherit; color:inherit;
+  /* 🪧 노드 숫자 가독성 (P3) — 상태별 잉크·외곽선·그림자 색을 여기서만 바꾼다 */
+  --mn-no-ink:#fff; --mn-no-line:rgba(44,16,24,.9); --mn-no-glow:rgba(0,0,0,.42);
 }
 .mn-node.boss{ --pad:56px; z-index:3; }
 .mn-node.cur{ --pad:54px; z-index:4; }
@@ -1780,42 +1785,50 @@ html[data-theme="dark"] .mn-g-next{ color:#d8c6e6; }
   transition:transform .12s ease;
 }
 .mn-node:active .mn-node-pad{ transform:translateY(2px) scale(.96); }
+/* 숫자 — 8방향 1px 외곽선 + 아래 그림자 + 굵은 웨이트(900)로 밝은 배지 위에서도 또렷하게 */
 .mn-node-no{
-  position:relative; z-index:1; font:900 13px/1 system-ui; color:#fff; letter-spacing:-.02em;
-  text-shadow:0 1px 2px rgba(0,0,0,.55);
+  position:relative; z-index:1; font:900 13.5px/1 system-ui; color:var(--mn-no-ink);
+  letter-spacing:-.01em; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums;
+  text-shadow:
+    0 1px 0 var(--mn-no-line), 1px 0 0 var(--mn-no-line), -1px 0 0 var(--mn-no-line), 0 -1px 0 var(--mn-no-line),
+    1px 1px 0 var(--mn-no-line), -1px 1px 0 var(--mn-no-line), 1px -1px 0 var(--mn-no-line), -1px -1px 0 var(--mn-no-line),
+    0 2px 3px var(--mn-no-glow);
 }
-/* 3★ 완료 — 골드 배지 */
+/* 3★ 완료 — 골드 배지 (짙은 갈색 잉크 + 밝은 림 하이라이트 = 메달 각인 느낌) */
+.mn-node.done{ --mn-no-ink:#4a2505; --mn-no-line:rgba(255,249,224,.82); --mn-no-glow:rgba(101,58,6,.38); }
 .mn-node.done .mn-node-pad{
-  background:radial-gradient(circle at 34% 26%, #fff4c8 0%, #ffd36b 38%, #e9a432 74%, #a96a17 100%);
+  background:radial-gradient(circle at 34% 26%, #fff2bf 0%, #ffcc5c 34%, #dd9526 70%, #96590f 100%);
   box-shadow:
     0 0 0 2.5px #fffaf0, 0 0 0 4.5px #e19a2b, 0 5px 0 0 #6f430c,
     0 8px 14px rgba(10,8,24,.48), 0 0 16px rgba(255,196,84,.5),
-    inset 0 3px 4px rgba(255,255,255,.72), inset 0 -5px 8px rgba(0,0,0,.25);
+    inset 0 3px 4px rgba(255,255,255,.7), inset 0 -5px 8px rgba(0,0,0,.28), inset 0 0 0 2px rgba(124,72,10,.12);
 }
-.mn-node.done .mn-node-no{ color:#5a330a; text-shadow:0 1px 0 rgba(255,255,255,.55); }
-/* 클리어(1~2★) — 에메랄드 배지 */
+/* 클리어(1~2★) — 에메랄드 배지 (흰 잉크 + 짙은 초록 외곽선) */
+.mn-node.cleared{ --mn-no-ink:#ffffff; --mn-no-line:rgba(8,40,32,.95); --mn-no-glow:rgba(2,20,15,.5); }
 .mn-node.cleared .mn-node-pad{
-  background:radial-gradient(circle at 34% 26%, #c9f6e0 0%, #68c4a1 40%, #2f8068 76%, #1d5647 100%);
+  background:radial-gradient(circle at 34% 26%, #cdf7e4 0%, #57b895 30%, #237059 68%, #113f33 100%);
   box-shadow:
     0 0 0 2.5px #fffaf0, 0 0 0 4.5px #2f7c62, 0 5px 0 0 #11382c,
-    0 8px 14px rgba(10,8,24,.48), inset 0 3px 4px rgba(255,255,255,.55), inset 0 -5px 8px rgba(0,0,0,.28);
+    0 8px 14px rgba(10,8,24,.48), inset 0 3px 4px rgba(255,255,255,.55), inset 0 -5px 8px rgba(0,0,0,.3);
 }
-/* 현재 도전 가능(다음) — 핑크/골드 발광 + 펄스 링 */
+/* 현재 도전 가능(다음) — 핑크/골드 발광 + 펄스 링 (흰 잉크 + 짙은 자주 외곽선) */
+.mn-node.open{ --mn-no-ink:#ffffff; --mn-no-line:rgba(96,18,46,.95); --mn-no-glow:rgba(58,6,26,.55); }
 .mn-node.open .mn-node-pad{
-  background:radial-gradient(circle at 34% 26%, #fff0f4 0%, #ffb3c7 36%, #e46b8c 72%, #b03f63 100%);
+  background:radial-gradient(circle at 34% 26%, #ffe6ee 0%, #ff9db8 30%, #d7577f 66%, #93284e 100%);
   box-shadow:
     0 0 0 2.5px #fffaf0, 0 0 0 4.5px #f0b84a, 0 5px 0 0 #7d2a46,
     0 8px 18px rgba(10,8,24,.48), 0 0 20px rgba(255,170,120,.55),
-    inset 0 3px 4px rgba(255,255,255,.6), inset 0 -5px 8px rgba(0,0,0,.25);
+    inset 0 3px 4px rgba(255,255,255,.58), inset 0 -5px 8px rgba(0,0,0,.28);
 }
-/* 잠김 — 돌 회색 배지 */
+/* 잠김 — 돌 회색 배지 (흐린 느낌은 유지하되 숫자는 뭉개지지 않게: 짙은 외곽선 + 불투명 흰 잉크) */
+.mn-node.locked{ --mn-no-ink:#ffffff; --mn-no-line:rgba(38,32,48,.95); --mn-no-glow:rgba(0,0,0,.45); }
 .mn-node.locked .mn-node-pad{
-  background:radial-gradient(circle at 34% 26%, #e6e0ea 0%, #b9b1c0 40%, #8a8294 74%, #5f5869 100%);
+  background:radial-gradient(circle at 34% 26%, #d5cfe0 0%, #9d95ab 34%, #716a80 70%, #4a4456 100%);
   box-shadow:
     0 0 0 2.5px rgba(255,255,255,.7), 0 0 0 4.5px #7d7587, 0 4px 0 0 #3e3847,
-    0 6px 10px rgba(10,8,24,.42), inset 0 3px 4px rgba(255,255,255,.4), inset 0 -4px 6px rgba(0,0,0,.25);
+    0 6px 10px rgba(10,8,24,.42), inset 0 3px 4px rgba(255,255,255,.4), inset 0 -4px 6px rgba(0,0,0,.28);
 }
-.mn-node.locked .mn-node-no{ color:#f1edf6; opacity:.72; text-shadow:0 1px 1px rgba(0,0,0,.4); }
+.mn-node.locked .mn-node-no{ opacity:1; }
 .mn-node-ico{
   position:absolute; right:-3px; bottom:-3px; width:18px; height:18px; display:grid; place-items:center;
   border-radius:50%; background:#3f3949; color:#fff; font-size:10px; line-height:1;
@@ -2146,33 +2159,37 @@ html[data-theme="dark"] .mn-g-next{ color:#d8c6e6; }
 }
 .mn-hub[data-mode="abyss"] .mn-ribbon-no{ background:linear-gradient(#c79bff,#7a4fd0); color:#fff; box-shadow:0 1px 0 #3b1f7a, 0 0 0 1.5px rgba(255,255,255,.25) inset; }
 .mn-hub[data-mode="abyss"] .mn-ribbon-stars{ color:#ffd76a; border-left-color:rgba(180,150,240,.4); }
+/* 심연 — 다크 플럼 배지에서도 숫자가 단번에 읽히도록 잉크·외곽선을 상태별로 재정의 */
+.mn-hub[data-mode="abyss"] .mn-node.done{ --mn-no-ink:#40072e; --mn-no-line:rgba(255,231,248,.8); --mn-no-glow:rgba(48,3,36,.4); }
+.mn-hub[data-mode="abyss"] .mn-node.cleared{ --mn-no-ink:#ffffff; --mn-no-line:rgba(30,8,68,.96); --mn-no-glow:rgba(4,1,18,.55); }
+.mn-hub[data-mode="abyss"] .mn-node.open{ --mn-no-ink:#ffffff; --mn-no-line:rgba(74,6,74,.96); --mn-no-glow:rgba(16,0,18,.55); }
+.mn-hub[data-mode="abyss"] .mn-node.locked{ --mn-no-ink:#f5efff; --mn-no-line:rgba(12,7,28,.96); --mn-no-glow:rgba(0,0,0,.55); }
 .mn-hub[data-mode="abyss"] .mn-node.done .mn-node-pad{
-  background:radial-gradient(circle at 34% 26%, #ffe6f4 0%, #ff8fc4 38%, #d64a98 74%, #8a1c6a 100%);
+  background:radial-gradient(circle at 34% 26%, #ffe1f2 0%, #ff82be 30%, #cc3f8f 66%, #7a1660 100%);
   box-shadow:0 0 0 2.5px #fff0fa, 0 0 0 4.5px #ff9bd0, 0 5px 0 0 #5e1247,
     0 8px 16px rgba(5,2,14,.55), 0 0 20px rgba(255,110,210,.6),
-    inset 0 3px 4px rgba(255,255,255,.65), inset 0 -5px 8px rgba(0,0,0,.3);
+    inset 0 3px 4px rgba(255,255,255,.62), inset 0 -5px 8px rgba(0,0,0,.32);
 }
-.mn-hub[data-mode="abyss"] .mn-node.done .mn-node-no{ color:#4d0f3a; text-shadow:0 1px 0 rgba(255,255,255,.45); }
 .mn-hub[data-mode="abyss"] .mn-node.cleared .mn-node-pad{
-  background:radial-gradient(circle at 34% 26%, #f0d4ff 0%, #b678ea 40%, #7b45c9 76%, #44217f 100%);
+  background:radial-gradient(circle at 34% 26%, #ecd0ff 0%, #a968e3 32%, #6a36b8 68%, #37186c 100%);
   box-shadow:0 0 0 2.5px #f6ecff, 0 0 0 4.5px #9a62e0, 0 5px 0 0 #2a1258,
     0 8px 16px rgba(5,2,14,.55), 0 0 16px rgba(160,100,255,.5),
-    inset 0 3px 4px rgba(255,255,255,.5), inset 0 -5px 8px rgba(0,0,0,.3);
+    inset 0 3px 4px rgba(255,255,255,.5), inset 0 -5px 8px rgba(0,0,0,.32);
 }
 .mn-hub[data-mode="abyss"] .mn-node.open .mn-node-pad{
-  background:radial-gradient(circle at 34% 26%, #ffe9fb 0%, #ff9ae0 36%, #d050c8 72%, #8a2790 100%);
+  background:radial-gradient(circle at 34% 26%, #ffe2f9 0%, #ff86d6 30%, #c03eb8 66%, #761d7e 100%);
   box-shadow:0 0 0 2.5px #fff0ff, 0 0 0 4.5px #ff8fe0, 0 5px 0 0 #5c145c,
     0 8px 18px rgba(5,2,14,.55), 0 0 22px rgba(255,120,240,.65),
-    inset 0 3px 4px rgba(255,255,255,.55), inset 0 -5px 8px rgba(0,0,0,.28);
+    inset 0 3px 4px rgba(255,255,255,.55), inset 0 -5px 8px rgba(0,0,0,.3);
 }
 .mn-hub[data-mode="abyss"] .mn-node.cur::before{ border-color:rgba(255,150,230,.95); box-shadow:0 0 14px rgba(255,110,230,.9); }
 .mn-hub[data-mode="abyss"] .mn-node-ptr{ color:#ffd0f4; text-shadow:0 2px 0 #7a1f78, 0 0 10px rgba(255,120,240,.95); }
 .mn-hub[data-mode="abyss"] .mn-node.locked .mn-node-pad{
-  background:radial-gradient(circle at 34% 26%, #6f678c 0%, #514a6c 42%, #3a3452 76%, #241f38 100%);
+  background:radial-gradient(circle at 34% 26%, #625b80 0%, #463f60 38%, #2f2a45 74%, #1c1830 100%);
   box-shadow:0 0 0 2.5px rgba(210,190,255,.55), 0 0 0 4.5px #5c5380, 0 4px 0 0 #161226,
-    0 6px 10px rgba(0,0,0,.5), inset 0 3px 4px rgba(255,255,255,.22), inset 0 -4px 6px rgba(0,0,0,.3);
+    0 6px 10px rgba(0,0,0,.5), inset 0 3px 4px rgba(255,255,255,.22), inset 0 -4px 6px rgba(0,0,0,.32);
 }
-.mn-hub[data-mode="abyss"] .mn-node.locked .mn-node-no{ color:#cfc4ea; opacity:.8; }
+.mn-hub[data-mode="abyss"] .mn-node.locked .mn-node-no{ opacity:1; }
 .mn-hub[data-mode="abyss"] .mn-node-ico{ background:#2a2048; }
 
 @media (prefers-reduced-motion: reduce){
@@ -2192,5 +2209,6 @@ html[data-theme="dark"] .mn-g-next{ color:#d8c6e6; }
   .mn-node{ --pad:42px; }
   .mn-node.boss{ --pad:50px; }
   .mn-node.cur{ --pad:48px; }
+  .mn-node-no{ font-size:12.5px; letter-spacing:-.02em; }
   .mn-ribbon-name{ max-width:110px; font-size:11.5px; }
 }

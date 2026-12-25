@@ -244,3 +244,46 @@
 @media (min-width: 640px) {
   .shop-sell-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---------- 상점 · 📺 광고 보상 (보상형 광고 · js/ads.js · Phase 3 확장) ---------- */
+.shop-adgift {
+  display: grid; gap: 6px; padding: 9px 8px 8px; border-radius: 14px;
+  background: linear-gradient(160deg, #e3f0ff, #f8fcff); border: 1px solid #9cc2e6;
+  scroll-margin-top: 8px;
+}
+[data-theme="dark"] .shop-adgift { background: linear-gradient(160deg, #23303f, #1b242f); border-color: #4b688a; }
+.shop-adgift.busy { opacity: .7; pointer-events: none; }
+.adgift-head { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.adgift-head b { font-size: .86rem; }
+.adgift-total {
+  margin-left: auto; padding: 1px 7px; border-radius: 999px; background: #ffffffcc; color: #2f6fa8;
+  font-size: .62rem; font-weight: 900; font-variant-numeric: tabular-nums;
+}
+[data-theme="dark"] .adgift-total { background: #1b242fcc; color: #9fc8ee; }
+.adgift-head small { flex: 1 0 100%; color: var(--renewal-muted); font-size: .66rem; }
+.adgift-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.adgift {
+  position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 6px;
+  padding: 7px 7px 6px; min-width: 0; border-radius: 10px; font-size: .68rem; line-height: 1.2;
+  border: 1px solid var(--renewal-border); background: var(--renewal-card); color: var(--renewal-ink);
+  text-align: left; cursor: pointer;
+}
+.adgift[data-v="ticket"] { border-color: #f0b84a; box-shadow: 0 0 0 1.5px #f0b84a55 inset; }
+.adgift-ico { font-size: 1.3rem; line-height: 1; }
+.adgift-txt { display: grid; gap: 1px; min-width: 0; }
+.adgift-txt b { font-size: .74rem; letter-spacing: -.02em; }
+.adgift-txt small { color: var(--renewal-muted); font-size: .58rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adgift-count {
+  position: absolute; top: 4px; right: 6px; padding: 0 5px; border-radius: 999px;
+  background: #ffffffcc; color: #2f6fa8; font-size: .58rem; font-weight: 900; font-variant-numeric: tabular-nums;
+}
+[data-theme="dark"] .adgift-count { background: #1b242fcc; color: #9fc8ee; }
+.adgift-act {
+  grid-column: 1 / -1; display: block; padding: 4px; border-radius: 8px; text-align: center;
+  background: linear-gradient(#5aa9e6, #2f7fc1); color: #fff; font-weight: 900; font-size: .66rem;
+}
+.adgift[data-v="ticket"] .adgift-act { background: linear-gradient(#ffb85c, #e2862a); }
+.adgift.is-off { opacity: .74; cursor: default; }
+.adgift.is-off .adgift-act { background: #e6ebf0; color: #6d7a88; }
+[data-theme="dark"] .adgift.is-off .adgift-act { background: #33414f; color: #a8b6c4; }
+.adgift-note { margin: 0; text-align: center; color: var(--renewal-muted); font-size: .64rem; }
