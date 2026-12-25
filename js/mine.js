@@ -19,6 +19,8 @@
   function game(){ return window.ClawTown && window.ClawTown.game; }
   function Link(){ return window.MineLink; }
   function Gear(){ return window.MineGear; }
+  /* 🗺️ 광산 스테이지 데이터 · 규칙 모듈 (js/mine-stages-data.js). 없으면 기존 무한모드만 동작한다. */
+  function Stages(){ return window.ClawMineStages || null; }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
     return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]; }); }
   function sfx(n){ try{ if(game() && game().sfx) game().sfx(n); }catch(e){} }
@@ -151,6 +153,8 @@
 
   /* ---------------- 상태 ---------------- */
   var S = {
+    /* 🗺️ 모드 — 'endless'(기본·기존 무한모드) · 'normal'(탐험) · 'abyss'(심연). stage* 는 스테이지 판일 때만 채워진다. */
+    mode:'endless', stageId:null, stageZone:null, stageDef:null, revived:false, rescue:false, stageOutcome:null,
     seed:0, x:3, y:0, energy: START_ENERGY, cap: START_ENERGY, deep:0, loot:0, steps:0,
     grid:new Map(), trail:{}, discount:new Set(), discCut:new Map(), perks:new Array(9).fill(0), gate:CAMP_STEP, limit:18,
     charge:new Array(12).fill(0), rare:0, relic:0, shield:0, lives:0, used:false, armed:false,
@@ -159,10 +163,14 @@
     furn:blankFurn(),
     milestonePaid:false, fresh:true, summary:null,
     scoreSession:'',
+    /* 🎫 P3 — 서버 스테이지 세션 토큰(start_mine_stage_run 응답) · 시작 시각(20초 제출 가드용) */
+    stageSession:'', stageStartedAt:0,
     grade:'normal', jumpFree:false, colGemFree:false, backBonus:0,
     pCut:{}, keys:0, web:false, lavaTurn:0
   };
-  var U = { party:[], filter:'all', search:'', ready:false };
+  var U = { party:[], filter:'all', search:'', ready:false,
+    view:null, hubTab:null, hubZones:null, continueTarget:null, sumNext:null, hubTopZone:0, popStage:null,
+    stagePending:false, endlessPending:false };
   var BAG = null;
   function bag(){ if(!BAG) BAG = Link().read(); return BAG; }
   function refreshBag(){ BAG = null; }
@@ -690,7 +698,11 @@
   }
 
   /* ---------------- 지형 생성 (시드 고정) ---------------- */
-  function zone(j){ return Math.min(5, Math.floor(j / 50)); }
+  /* 🗺️ 스테이지 판(탐험·심연)은 지역을 S.stageZone 으로 고정한다 — 50m 를 넘어도 같은 지역의
+     기믹·원석 곡선·특수 타일 풀을 그대로 쓴다. 무한모드(기본)는 기존처럼 50m마다 다음 지역. */
+  function isStageRun(){ return !!(S.stageDef && S.stageZone != null); }
+  function isAbyssRun(){ return !!(S.stageDef && S.stageDef.mode === 'abyss'); }
+  function zone(j){ return isStageRun() ? S.stageZone : Math.min(5, Math.floor(j / 50)); }
   function roll(i, j, salt){
     salt = salt || 0;
     var n = S.seed ^ Math.imul(i + 11, 73856093) ^ Math.imul(j + 37, 19349663) ^ Math.imul(salt + 17, 83492791);
@@ -700,8 +712,8 @@
   }
   /* 150m부터 100m마다 +1 — 상한 없이 계속 올라간다(깊이 도전의 벽) */
   function depthCost(j){ return Math.max(0, Math.floor((j - 50) / 100)); }
-  /* 지역별 특수 타일 풀 — 심층(200m+)은 용암·암석 위주, 별빛 심연은 황금 버섯·땅굴 없이 용암이 많다.
-     마그마 동굴(4)·별빛 심연(5)에는 얼음(11) 1칸을 넣어 흐르는 용암(t18)의 얼음 상호작용이 실제 플레이에서도 나오게 했다. */
+  /* 지역별 특수 타일 풀 — 심층(200m+)은 용암·암석 위주, 별빛 은하굴은 황금 버섯·땅굴 없이 용암이 많다.
+     마그마 동굴(4)·별빛 은하굴(5)에는 얼음(11) 1칸을 넣어 흐르는 용암(t18)의 얼음 상호작용이 실제 플레이에서도 나오게 했다. */
   var POOLS = [
     [8, 7, 10, 13, 14, 15, 16],
     [4, 8, 8, 10, 13, 16],
@@ -748,9 +760,10 @@
     }
     return true;
   }
-  /* 같은 50m 구간 안에서 열쇠(t19)는 위쪽 줄, 잠긴 보물상자(t20)는 그보다 아래 줄 (2쌍) */
-  function keyChestPlan(b){
-    var z = Math.min(5, b);
+  /* 같은 50m 구간 안에서 열쇠(t19)는 위쪽 줄, 잠긴 보물상자(t20)는 그보다 아래 줄 (2쌍)
+     · b = 그 50m 구간 번호(기존 그대로) · z = 지역 판정(스테이지 판에서는 S.stageZone 고정) */
+  function keyChestPlan(b, zOverride){
+    var z = (zOverride != null) ? zOverride : Math.min(5, b);
     if(z !== 2 && z !== 3 && z !== 5) return null;
     var base = b * 50;
     var k1 = base + 6 + Math.floor(roll(0, b, 30) * 5);
@@ -759,14 +772,25 @@
     var c2 = k2 + 8 + Math.floor(roll(3, b, 33) * 6);
     return { keys:[k1, k2], chests:[c1, c2] };
   }
-  /* 기본 지형 위에 지역 기믹을 시드 고정으로 얹는다 — 새싹 광산(zone 0)은 손대지 않는다 */
+  /* 심연(하드) 기믹 확률표 (§4.5) — 탐험 GIMMICK 과 별도 표. 없으면 같은 수치로 폴백. */
+  var ABYSS_GM = (function(){
+    var M = Stages();
+    return (M && M.ABYSS_GIMMICK) ? M.ABYSS_GIMMICK : {
+      rockByZone:[0.03, 0.05, 0.085, 0.085, 0.10, 0.11],
+      webByZone:[0.10, 0.18, 0, 0, 0, 0.21],
+      lavaByZone:[0, 0, 0, 0, 0.15, 0.20]
+    };
+  })();
+  /* 기본 지형 위에 지역 기믹을 시드 고정으로 얹는다 — 탐험 새싹 광산(zone 0)은 손대지 않는다.
+     심연은 같은 자리에서 확률만 강화(×1.5 + 새싹 광산에도 바위·거미줄)된다. */
   function applyGimmicks(a, j){
     var z = zone(j), b = Math.floor(j / 50);
-    if(z === 0) return a;
+    var abyss = isAbyssRun();
+    if(z === 0 && !abyss) return a;
     var first = (j % 50 === 0);            /* 지역 첫 줄(50m 경계)은 기믹 없음 */
     var i, k;
     /* 1) 열쇠 · 잠긴 보물상자 */
-    var plan = keyChestPlan(b);
+    var plan = keyChestPlan(b, z);
     if(plan && !first){
       var isKey = plan.keys.indexOf(j) >= 0;
       var isChest = plan.chests.indexOf(j) >= 0;
@@ -785,7 +809,8 @@
       }
     }
     /* 2) 못 부수는 바위(t17) — 한 줄 최대 2칸 · 3연속 금지 · 열쇠/상자 칸 금지 · 경로 보장 */
-    var rp = (GI_ROCK.probByZone && GI_ROCK.probByZone[z]) || 0;
+    var rp = abyss ? ((ABYSS_GM.rockByZone && ABYSS_GM.rockByZone[z]) || 0)
+                   : ((GI_ROCK.probByZone && GI_ROCK.probByZone[z]) || 0);
     if(rp > 0 && !first){
       var placed = 0, cap = GI_ROCK.maxPerRow || 2;
       for(i = 0; i < 7 && placed < cap; i++){
@@ -807,7 +832,8 @@
       }
     }
     /* 3) 끈적 거미줄(t21) — 한 줄 최대 1칸 */
-    var wp = (GI_WEB.rowChanceByZone && GI_WEB.rowChanceByZone[z]) || 0;
+    var wp = abyss ? ((ABYSS_GM.webByZone && ABYSS_GM.webByZone[z]) || 0)
+                   : ((GI_WEB.rowChanceByZone && GI_WEB.rowChanceByZone[z]) || 0);
     if(wp > 0 && !first && roll(0, j, 21) < wp){
       for(k = 0; k < 7; k++){
         var wi = Math.floor(roll(k + 1, j, 22) * 7) % 7;
@@ -816,7 +842,8 @@
       }
     }
     /* 4) 흐르는 용암(t18) — 흙·돌·암석 위에만, 한 줄 위험 칸(용암+바위) 4칸 미만 */
-    var lp = (GI_LAVA.rowChanceByZone && GI_LAVA.rowChanceByZone[z]) || 0;
+    var lp = abyss ? ((ABYSS_GM.lavaByZone && ABYSS_GM.lavaByZone[z]) || 0)
+                   : ((GI_LAVA.rowChanceByZone && GI_LAVA.rowChanceByZone[z]) || 0);
     if(lp > 0 && !first && roll(0, j, 23) < lp){
       for(k = 0; k < 7; k++){
         var li = Math.floor(roll(k + 1, j, 24) * 7) % 7;
@@ -849,7 +876,8 @@
   }
   function spreadLava(){
     var b = Math.floor(S.y / 50);
-    if(b < 4) return false;                 /* 마그마 동굴(200~249m) · 별빛 심연(250m~) 전용 */
+    if(isStageRun()){ if(zone(S.y) < 4) return false; }   /* 스테이지: 고정 지역이 마그마(4)·별빛 은하굴(5)일 때만 확산 */
+    else if(b < 4) return false;            /* 마그마 동굴(200~249m) · 별빛 은하굴(250m~) 전용 */
     var start = b * 50, end = start + 49;
     var changed = false, sources = [];
     /* 이번 50m 구간을 모두 펼쳐 활성 용암 상한(12칸)을 정확히 센다.
@@ -1031,30 +1059,61 @@
     var photo = 'url("../' + reg.bg + '")';
     var scr = $('screen-mine');
     scr.style.setProperty('--mn-photo', photo);
-    /* 내려갈수록 짙어지는 어둠(0~240m 에서 0→1)·바위 톤 구간 */
-    var deep = Math.min(1, S.y / 240);
+    /* 내려갈수록 짙어지는 어둠(0~240m 에서 0→1) · 심연은 +0.22 더 어둡게 — 바위 톤 구간 */
+    var deep = Math.min(1, S.y / 240 + (isAbyssRun() ? 0.22 : 0));
     scr.style.setProperty('--mn-deep', deep.toFixed(3));
+    /* 🗺️ 심연 시각 변주용 속성 — 스테이지 판일 때만 모드·지역을 붙이고 무한이면 뗀다 */
+    if(isStageRun()){
+      scr.dataset.mode = S.stageDef.mode;
+      scr.dataset.zone = String(S.stageZone);
+    } else {
+      delete scr.dataset.mode; delete scr.dataset.zone;
+    }
     /* 깊이감은 돌 그림이 아니라 판 홈·테두리·바깥 배경 쪽에서 만든다 */
     scr.style.setProperty('--mn-board', mixHex(reg.shade, '#120f1d', .52 * deep));
     scr.style.setProperty('--mn-board-line', mixHex('#654539', '#2a2438', .58 * deep));
     scr.style.setProperty('--mn-board-edge', mixHex('#3a2a24', '#100d18', .62 * deep));
     scr.dataset.band = String(depthBand(S.y));
+    paintStageHud();
     $('mnZone').textContent = reg.name;
-    $('mnZoneSub').textContent = z === 5 ? '지하 최심부'
-      : '지하 ' + (z + 1) + '지역 · ' + z * 50 + '~' + (z * 50 + 49) + 'm';
+    /* 🗺️ 스테이지 판(normal/abyss)은 무한모드 문구(지하 N지역·최고 Nm·쉼터 Nm) 대신 스테이지 안내로 바꾼다.
+       무한 모드 HUD 는 기존 그대로. */
+    if(isStageRun()){
+      $('mnZoneSub').textContent = hubTabLabel(S.stageDef.mode) + ' ' + S.stageDef.no;
+    } else {
+      $('mnZoneSub').textContent = z === 5 ? '지하 최심부'
+        : '지하 ' + (z + 1) + '지역 · ' + z * 50 + '~' + (z * 50 + 49) + 'm';
+    }
     $('mnDepth').textContent = S.y + ' m';
     $('mnPower').textContent = S.energy + ' / ' + S.cap;
     $('mnLoot').textContent = S.loot;
     $('mnRare').textContent = S.rare;
     if($('mnKeys')){ $('mnKeys').hidden = !(S.keys > 0); if(S.keys > 0) $('mnKeysN').textContent = S.keys; }
     if($('mnWeb')) $('mnWeb').hidden = !S.web;
-    $('mnBest').textContent = '최고 ' + S.record + ' m';
+    if(isStageRun()){
+      var bestRec = 0, pr = stagesProg()[S.stageDef.id];
+      if(pr && typeof pr === 'object') bestRec = Math.max(0, Math.floor(Number(pr.best) || 0));
+      $('mnBest').textContent = bestRec > 0
+        ? (isEn() ? 'Best ' + fmt(bestRec) : '최고 ' + fmt(bestRec) + '점')
+        : (isEn() ? 'Goal ' + fmt(S.stageDef.targets[0]) : '목표 ' + fmt(S.stageDef.targets[0]) + '점');
+      if($('mnBest').classList) $('mnBest').classList.toggle('stage', true);
+    } else {
+      $('mnBest').textContent = '최고 ' + S.record + ' m';
+      if($('mnBest').classList) $('mnBest').classList.toggle('stage', false);
+    }
     var bar = $('mnBar');
     bar.max = S.cap; bar.value = Math.max(0, S.energy);
-    $('mnNext').textContent = '쉼터 ' + S.gate + 'm · ' +
-      (z < 5 ? '다음 지역 ' + ((z + 1) * 50 - S.y) + 'm' : '최심부') +
-      (depthCost(S.y) ? ' · 비용 +' + depthCost(S.y) : '') +
-      (S.shield ? ' · 🛡️' + S.shield : '');
+    if(isStageRun()){
+      var stNext = S.stageDef;
+      $('mnNext').textContent = stNext.no + ' · ' + (isEn() ? 'No shelter' : '쉼터 없음') + ' · ' +
+        (isEn() ? '3★ goal ' + fmt(stNext.targets[2]) : '3★ 목표 ' + fmt(stNext.targets[2]) + '점') +
+        (S.shield ? ' · 🛡️' + S.shield : '');
+    } else {
+      $('mnNext').textContent = '쉼터 ' + S.gate + 'm · ' +
+        (z < 5 ? '다음 지역 ' + ((z + 1) * 50 - S.y) + 'm' : '최심부') +
+        (depthCost(S.y) ? ' · 비용 +' + depthCost(S.y) : '') +
+        (S.shield ? ' · 🛡️' + S.shield : '');
+    }
   }
 
   function paintBoard(){
@@ -1369,7 +1428,7 @@
     var info = { t:t, i:a, j:b, blast:mode === true, cost:cost,
       gain:Math.max(0, S.energy - old + cost), loot:S.loot - before,
       rare:S.rare - beforeRare, relic:S.relic - beforeRelic };
-    if(S.deep >= S.gate){ draw(msg); hitFx(info); camp(); passiveFx(out, brave); return; }
+    if(!isStageRun() && S.deep >= S.gate){ draw(msg); hitFx(info); camp(); passiveFx(out, brave); return; }   /* 스테이지 판은 쉼터 없음(CAMP_STEP 무시) */
     finish(msg);
     info.silent = S.over || !!S.settling;
     hitFx(info);
@@ -1385,7 +1444,32 @@
     if(brave) passiveCut(6);             /* 불굴의 용사 — 저에너지 할인 */
   }
 
-  function finish(msg){
+  /* 이번 판 점수(로컬 계산) — submitScoreRun 과 같은 식. 토파즈 브로치 점수 보너스% 반영 */
+  function localScoreOf(d){
+    var M = window.ClawMineScore;
+    var base = M ? M.fromMineSummary(d) : { depth:d.deep, ore:d.loot, rainbow:d.rare, relic:d.relic };
+    var basePts = M ? M.baseScore(base)
+      : Math.max(0, ((base.depth|0)*2 + (base.ore|0)*2 + (base.rainbow|0)*20 + (base.relic|0)*30));
+    return M ? M.finalScore(base, accBonusPct(11))
+      : Math.floor(basePts * (1 + accBonusPct(11) / 100));
+  }
+  /* 🗺️ 별 판정 — 저장된 이전 별(prevStars)을 기준으로 이번 판 결과(별·최초 클리어 차액)를 계산한다.
+     · 부활한 판(S.revived)은 starsForScore 가 1★ 상한으로 자른다.
+     · settled()가 저장 별을 갱신하기 전에(prevStars) 호출해야 한다 — 그래야 차액이 중복되지 않는다.
+     · P1 에서는 계산값만 결과 객체에 담는다(보상·XP 실제 지급은 P2/P3 — firstClearDiff 가 지급할 차액). */
+  function judgeStageRun(){
+    if(!S.stageDef || S.practice) return null;
+    var MS = Stages();
+    if(!MS) return null;
+    var score = localScoreOf({ deep:S.deep, loot:S.loot, rare:S.rare, relic:S.relic });
+    /* 🗺️ P2: 이전 별은 '이미 보상을 받은 최대 별'(stageClaims) 기준 — 지급과 같은 원장이라 어긋나지 않는다.
+       (P1 세이브처럼 stageClaims 가 없는 기록은 0 에서 시작해 다음 정산에 미지급 별 보상을 차액으로 정산한다) */
+    var prevStars = claimedStarsOf(S.stageDef.id);
+    var stars = MS.starsForScore(S.stageDef, score, { revived: !!S.revived });
+    var diff = MS.firstClearDiff(S.stageDef, prevStars, stars);
+    return { score: score, stars: stars, prevStars: prevStars, diff: diff };
+  }
+  function finish(msg, manual){
     if(!S.over && S.energy < 6 && stuck()){
       if(S.team.indexOf(3) >= 0 && !S.used){
         /* 기적의 주인공 — 각성 단계마다 부활 에너지가 오른다 */
@@ -1400,24 +1484,86 @@
       }
     }
     if(S.over){
-      var prevBest = bag().best || 0;
-      S.over = false; S.settling = true; checkpoint();
-      U.party = S.active.slice();
-      saveParty();
-      if(settled()){
-        S.over = true; S.settling = false;
-        sfx(S.relic ? 'gotSecret' : 'gotRare');
-        paintPanel();
-        var sum = summaryOf(prevBest);
-        submitScoreRun(sum);                /* 실제 런이면 서버에 점수·XP 제출(연습 런 제외) */
-        openSummary(sum);
-      } else {
+      /* 📺 행동력이 다 떨어져 끝났고, 이번 판 부활을 아직 안 썼으면 광고 부활을 먼저 제안한다.
+         ('정산하고 귀환'처럼 직접 끝낸 판(manual) · P2 테스트 흐름에는 제안하지 않는다)
+         · 웹·광고 ID 미설정·하루 5회 소진·adFree 이면 reviveReady()=false → 바로 정산으로 간다. */
+      if(!manual && !S.revived && reviveReady()){
+        S.over = true; S.settling = false; S.rescue = true;
+        U.party = S.active.slice();
+        saveParty();
         paintPanel();
         openPanel();
+        return null;
       }
+      S.rescue = false;
+      return settleAndOpen();
     } else {
       draw(msg);
     }
+  }
+
+  /* 정산하고 결과(스테이지는 정산 팝업 · 그 밖은 탐험대 편성 창)를 연다 */
+  function settleAndOpen(){
+    var prevBest = bag().best || 0;
+    S.over = false; S.settling = true; checkpoint();
+    U.party = S.active.slice();
+    saveParty();
+    S.stageOutcome = judgeStageRun();      /* settled() 가 저장 별을 갱신하기 전에 이번 판 별·차액을 계산 */
+    if(settled()){
+      S.over = true; S.settling = false;
+      sfx(S.relic ? 'gotSecret' : 'gotRare');
+      paintPanel();
+      var sum = summaryOf(prevBest);
+      submitScoreRun(sum);                /* 실제 런이면 서버에 점수·XP 제출(연습 런 제외 — 스테이지 판은 P1 에서 로컬만) */
+      openSummary(sum);
+      return sum;
+    } else {
+      paintPanel();
+      openPanel();
+      return null;
+    }
+  }
+
+  /* ---------------- 📺 광고 부활 (보상형 광고 · 광산 인게임 광고는 부활만 [#46733]) ----------------
+     · 한 판에 1번만, 하루 5번까지 (js/ads.js 의 revive 기록)
+     · 웹 브라우저·광고 ID 미설정 빌드에서는 제안하지 않는다
+     · 부활한 판은 별 최대 1★ (ClawMineStages.starsForScore · REVIVE_MAX_STARS) */
+  function reviveReady(){
+    var ads = window.ClawAds;
+    if(!ads) return false;
+    if(S.revived) return false;
+    try{ return ads.can('revive'); }catch(e){ return false; }
+  }
+  function reviveRun(){
+    S.revived = true;
+    S.rescue = false;
+    S.over = false; S.settling = false;
+    S.energy = Math.min(S.cap, Math.max(0, S.energy) + 20);
+    checkpoint();
+    closeDlg($('mnPanel'));
+    sfx('gotRare');
+    draw('📺 광고 보고 부활했어요 · ⚡ +20');
+  }
+  function reviveByAd(){
+    var ads = window.ClawAds;
+    if(!S.rescue || !reviveReady()) return;
+    var btn = $('mnRevive');
+    if(btn && btn.disabled) return;
+    if(btn){ btn.disabled = true; btn.textContent = '광고를 불러오는 중…'; }
+    ads.show('revive').then(function(r){
+      if(!r.ok){
+        toast(r.reason === 'daily-limit' ? '오늘 부활은 다 썼어요 · 내일 00:00 KST'
+          : r.reason === 'ad-free' ? '광고 제거 패스 사용 중이에요'
+          : r.reason === 'not-earned' ? '광고를 끝까지 봐야 부활할 수 있어요'
+          : '광고를 불러오지 못했어요 · 잠시 뒤 다시 시도해 주세요');
+        paintPanel();
+        return;
+      }
+      reviveRun();
+    }).catch(function(){
+      toast('광고를 불러오지 못했어요 · 잠시 뒤 다시 시도해 주세요');
+      paintPanel();
+    });
   }
 
   /* ---------------- 저장 · 정산 ---------------- */
@@ -1431,7 +1577,9 @@
         shield:S.shield, discount:Array.from(S.discount), discCut:Array.from(S.discCut || []), perks:S.perks, gate:S.gate, gateStep:CAMP_STEP,
         limit:S.limit, lives:S.lives, used:S.used, historyList:S.historyList,
         keys:S.keys, web:!!S.web, lavaTurn:S.lavaTurn || 0,
-        waiting:S.waiting, settling:S.settling, pCut:S.pCut, furn:S.furn, scoreSession:S.scoreSession
+        waiting:S.waiting, settling:S.settling, pCut:S.pCut, furn:S.furn, scoreSession:S.scoreSession,
+        mode:S.mode, stageId:S.stageId, revived:!!S.revived,
+        stageSession:S.stageSession, stageStartedAt:S.stageStartedAt
       }));
     }catch(e){}
   }
@@ -1449,7 +1597,12 @@
     if(bad) return false;
     S.currentRun = data.currentRun; S.active = data.active; S.team = data.team; S.bonus = data.bonus || [];
     S.practice = !!data.practice; S.seed = data.seed; S.x = data.x; S.y = data.y;
-    S.energy = data.energy; S.cap = data.cap || START_ENERGY; S.deep = data.deep; S.loot = data.loot;
+    /* 🗺️ 모드 복원 — 예전 세이브에는 없으니 무한모드(endless)로 폴백 */
+    var stDef = ((data.mode === 'normal' || data.mode === 'abyss') && typeof data.stageId === 'string' && Stages()) ? Stages().getStage(data.stageId) : null;
+    S.stageDef = stDef; S.mode = stDef ? stDef.mode : 'endless';
+    S.stageId = stDef ? stDef.id : null; S.stageZone = stDef ? stDef.zone : null;
+    S.revived = !!data.revived; S.rescue = false; S.stageOutcome = null;
+    S.energy = data.energy; S.cap = data.cap || (stDef ? stDef.energy : START_ENERGY); S.deep = data.deep; S.loot = data.loot;
     S.steps = data.steps || 0; S.grid = rows; S.trail = data.trail || {};
     S.rare = data.rare; S.relic = data.relic; S.shield = data.shield || 0;
     /* 지역 기믹 상태 — 예전 세이브에 없으면 기본값으로 복원 */
@@ -1471,16 +1624,43 @@
     /* 광산 가구 효과 스냅샷 — 예전 세이브에는 없으니 0으로 */
     S.furn = cleanFurn(data.furn);
     S.scoreSession = (typeof data.scoreSession === 'string') ? data.scoreSession : '';
-    S.waiting = !!data.waiting; S.settling = false; S.armed = false; S.over = false;
+    S.stageSession = (stDef && typeof data.stageSession === 'string') ? data.stageSession : '';
+    S.stageStartedAt = (S.stageSession && isFinite(Number(data.stageStartedAt))) ? Number(data.stageStartedAt) : 0;
+    S.waiting = stDef ? false : !!data.waiting; S.settling = false; S.armed = false; S.over = false;
     U.party = S.active.slice();
     saveParty();
     return true;
   }
   function milestoneDue(){ return !S.practice && S.deep >= 25 && !bag().first25; }
+  /* 🎁 스테이지 최초 클리어 보상 — 로컬 지급 단일 창구 (Phase 2)
+     · ClawMineStages.firstClearDiff(stage, 이전 별, 이번 별) 의 차액을 bagOut(정산 스냅샷)에 얹는다.
+       코인(bagOut.stock[5])·원석([3])·무지개([4])·원단([2])·유물(bagOut.relic) 은 기존 MineLink.write → apply() 경로가 그대로 반영한다.
+     · XP 보너스(diff.xpBonus)는 로컬 XP 경로가 없다(레벨 XP 정본 = 서버 player_progress / xp_ledger) →
+       settled() 가 state.mine.stageXp 누계에만 적어 두고, P3 submit_mine_stage_run RPC 가 stageClaims 와 함께 1회 지급한다.
+     · 멱등: state.mine.stageClaims[stageId] = 지급한 최대 별(0~3). 같은 별·낮은 별이면 diff.isZero 로 0 지급.
+     · P3 전환점: 이 함수 하나만 서버 RPC(응답 reward·xpBonus)로 바꾸면 된다. */
+  function claimStageReward(stage, fromStars, toStars, bagOut){
+    var MS = Stages();
+    if(!MS || !stage || !bagOut || !Array.isArray(bagOut.stock)) return null;
+    var diff = MS.firstClearDiff(stage, fromStars, toStars);
+    if(!diff || diff.isZero) return diff;
+    var r = diff.reward || {};
+    bagOut.stock[2] += (r.cloth | 0);
+    bagOut.stock[3] += (r.ore | 0);
+    bagOut.stock[4] += (r.rainbow | 0);
+    bagOut.stock[5] += (r.coins | 0);
+    bagOut.relic = (Number(bagOut.relic) || 0) + (r.relic | 0);
+    return diff;
+  }
   function settled(){
     if(bag().lastRun === S.currentRun) return true;
     var b = Link().read();
     var baseline = b.stock.slice();
+    var claimSm = null, claimRb = null;
+    /* 🎫 P3 — 서버가 확정하는 스테이지 판이면: 최초 클리어 보상은 서버 응답으로 받고(로컬 지급 0),
+       제출 응답이 save_seq 를 올리기 전까지 클라우드 자동 저장을 잠시 잠근다(응답 뒤 한 번에 올림). */
+    var serverStage = !!(S.stageDef && S.stageOutcome && S.stageSession && serverAcc());
+    if(serverStage){ try{ if(Link().holdCloudSave) Link().holdCloudSave(true); }catch(e){} }
     if(!S.practice){
       S.milestonePaid = milestoneDue();
       if(S.milestonePaid) b.first25 = true;
@@ -1490,9 +1670,40 @@
       b.stock[3] += S.loot;
       b.stock[4] += S.rare + (S.milestonePaid ? 1 : 0);
       b.relic = (b.relic || 0) + S.relic;
+      /* 🗺️ 스테이지 판 진행 저장 — 별(최고)·최고 점수·마지막 도전 + 🎁 최초 클리어 보상(차액) 지급을
+         같은 틱 · 같은 저장(Link().write)에 묶는다. stageClaims 가 지급 원장이라 재클리어·새로고침 중복 지급 0. */
+      if(S.stageDef && S.stageOutcome){
+        var sm = Link().mine ? Link().mine() : null;
+        if(sm && sm.stages){
+          var rec0 = sm.stages[S.stageDef.id] || { stars:0, best:0 };
+          sm.stages[S.stageDef.id] = {
+            stars: Math.max(rec0.stars | 0, S.stageOutcome.stars | 0),
+            best: Math.max(rec0.best | 0, Math.max(0, Math.floor(S.stageOutcome.score || 0)))
+          };
+          sm.stageLast = (Stages() && Stages().normalizeStageLast)
+            ? Stages().normalizeStageLast({ mode:S.stageDef.mode, id:S.stageDef.id })
+            : { mode:S.stageDef.mode, id:S.stageDef.id };
+          if(!sm.stageClaims || typeof sm.stageClaims !== 'object' || Array.isArray(sm.stageClaims)) sm.stageClaims = {};
+          var claimed0 = Math.max(0, Math.min(3, sm.stageClaims[S.stageDef.id] | 0));
+          var newStars = sm.stages[S.stageDef.id].stars | 0;
+          if(newStars > claimed0 && !serverStage){
+            var prevXp = Math.max(0, Math.floor(Number(sm.stageXp) || 0));
+            var diff = claimStageReward(S.stageDef, claimed0, newStars, b);
+            sm.stageClaims[S.stageDef.id] = newStars;
+            sm.stageXp = prevXp + (diff ? (diff.xpBonus | 0) : 0);
+            claimSm = sm; claimRb = { id: S.stageDef.id, prev: claimed0, xp: prevXp };
+          }
+        }
+      }
     }
     b.lastRun = S.currentRun;
     var ok = Link().write(b, baseline);
+    if(!ok && claimSm && claimRb){
+      /* 저장 실패 → 지급 원장 되돌림(다시 정산할 때 같은 차액을 다시 계산해 넣는다) */
+      claimSm.stageClaims[claimRb.id] = claimRb.prev;
+      claimSm.stageXp = claimRb.xp;
+    }
+    if(!ok && serverStage) releaseCloudHold(false);
     refreshBag();
     if(!ok){ S.settling = true; return false; }
     try{ localStorage.removeItem(runKey()); }catch(e){}
@@ -1500,8 +1711,28 @@
   }
 
   /* ---------------- 시작 · 쉼터 ---------------- */
-  function begin(fresh){
+  /* 스테이지 시작 옵션 { mode:'normal'|'abyss', stageId } → 스테이지 정의. 없거나 무효면 null(무한모드). */
+  function resolveStageDef(opts){
+    if(!opts || opts.mode === 'endless' || opts.mode === '무한') return null;
+    var MS = Stages();
+    if(!MS) return null;
+    var id = opts.stageId || opts.id || null;
+    if(id){
+      var st = MS.getStage(id);
+      if(!st) return null;                        /* 없는 stageId → 무한모드로 안전 폴백 */
+      if(opts.mode && opts.mode !== st.mode) return null;
+      return st;
+    }
+    if(opts.mode === 'normal' || opts.mode === 'abyss') return MS.listByMode(opts.mode)[0] || null;
+    return null;
+  }
+  function begin(fresh, opts){
     if(S.settling) return;
+    /* 🗺️ 스테이지 판(탐험·심연) — 옵션이 없으면 기존 그대로 무한모드(100% 호환) */
+    var stDef = resolveStageDef(opts);
+    S.stageDef = stDef; S.mode = stDef ? stDef.mode : 'endless';
+    S.stageId = stDef ? stDef.id : null; S.stageZone = stDef ? stDef.zone : null;
+    S.revived = false; S.rescue = false; S.stageOutcome = null; S.hudKeep = false; S.hud = null;
     S.currentRun = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     S.waiting = false; S.milestonePaid = false;
     if(fresh) S.seed = 1 + Math.floor(Math.random() * 2147483646);
@@ -1518,7 +1749,9 @@
     S.grid = new Map(); S.x = 3; S.y = 0; S.deep = 0; S.loot = 0; S.steps = 0;
     /* ✨ 가구 효과(광산) — 이 판에 쓸 합산값을 시작할 때 한 번 읽는다 */
     S.furn = furnFx();
-    S.energy = S.cap = START_ENERGY + (S.bonus[6] || 0) + S.furn.start;
+    /* 스테이지는 시작 에너지 고정(스테이지별) · 무한은 기존 30 + 사파이어·가구 31 */
+    var baseEnergy = stDef ? stDef.energy : START_ENERGY;
+    S.energy = S.cap = baseEnergy + (S.bonus[6] || 0) + S.furn.start;
     S.used = false; S.armed = false; S.over = false; S.settling = false;
     S.trail = {}; S.limit = 18;
     /* 탐험 시작은 풀충전이 아니라 50% 충전 상태에서 출발한다 */
@@ -1528,8 +1761,13 @@
     S.discount = new Set(); S.discCut = new Map(); S.gate = CAMP_STEP; S.perks = new Array(9).fill(0); S.historyList = [];
     S.grade = 'normal'; S.jumpFree = false; S.colGemFree = false; S.backBonus = 0;
     S.pCut = {};
-    S.scoreSession = '';
-    startScoreSession();                 /* 새 지형(실제 런)만 서버 세션 발급 — 연습은 제외 */
+    /* 🎫 P3 — 서버가 발급한 세션 토큰(스테이지: start_mine_stage_run · 무한: start_mine_run)을 그대로 쓴다.
+       없으면(게스트·오프라인·연습) 예전 경로: 스테이지 세션 없음 · 무한은 startScoreSession 이 비동기 발급. */
+    var preSess = (opts && typeof opts.session === 'string') ? opts.session : '';
+    S.stageSession = stDef ? preSess : '';
+    S.stageStartedAt = (stDef && preSess) ? Date.now() : 0;
+    S.scoreSession = (!stDef && preSess) ? preSess : '';
+    if(!S.scoreSession) startScoreSession();   /* 새 지형(실제 런)만 서버 세션 발급 — 연습은 제외 */
     closeDlg($('mnPanel'));
     sfx('ticket');
     draw('← ↓ → 노란 칸으로 이동해. 위로는 못 돌아가!');
@@ -1612,6 +1850,7 @@
   }
 
   function camp(resuming){
+    if(isStageRun()) return;               /* 스테이지 판은 쉼터 없음 */
     var dlg = $('mnRest');
     var stops = resuming ? (legacyCampStops || (S.gate - CAMP_STEP) || S.deep) : S.gate;
     legacyCampStops = 0;
@@ -1831,7 +2070,12 @@
 
     $('mnStart').disabled = U.party.length !== 3;
     $('mnSame').disabled = U.party.length !== 3 || !S.seed;
-    $('mnSame').hidden = !S.seed || S.settling;
+    var rescue = !!(S.rescue && !S.settling);
+    /* 부활 제안이면 편성표(인형 검색·재능 칩·3마리 그리드)를 숨기고 핵심 부활 카드만 작게 (css/mine.css .is-rescue) */
+    var panel = $('mnPanel');
+    if(panel) panel.classList.toggle('is-rescue', rescue);
+    /* 부활을 제안하는 창에서는 같은 지형 시작을 숨긴다 — 아직 정산하지 않은 원석을 잃지 않게 */
+    $('mnSame').hidden = !S.seed || S.settling || rescue;
     /* 지금 고른 3마리는 바로 위 3칸에 이름이 다 있으니, 여기엔 진행만 짧게 적는다 */
     $('mnInfo').textContent = U.party.length
       ? '(' + U.party.length + '/3) · 같은 재능은 교체'
@@ -1841,6 +2085,8 @@
     var result = '';
     if(S.settling){
       result = '<span>정산을 저장하지 못했어요. 다시 시도하거나 광산을 다시 열어 주세요.</span>';
+    } else if(rescue){
+      result = '<span>광고를 보면 이 자리에서 이어서 캘 수 있어요</span>';
     } else if(S.seed){
       var tail = S.deep + ' m · 💎 ' + S.loot + ' · 🌈 ' + S.rare + (S.relic ? ' · 🏺 ' + S.relic : '');
       if(S.practice) tail += ' · 연습 지형 (보상 없음)';
@@ -1849,14 +2095,29 @@
       result = '<span>첫 25m 도달 후 정산하면 무지개 원석 1개를 더 받아요!</span>';
     }
     $('mnResult').innerHTML = result;
-    $('mnPanelTitle').textContent = (S.over && S.seed) ? '새 탐험 준비' : '탐험대 편성';
+    $('mnPanelTitle').textContent = rescue ? '⚡ 행동력 소진'
+      : ((S.over && S.seed) ? '새 탐험 준비' : '탐험대 편성');
     $('mnStart').textContent = S.seed ? (S.over ? '새 지형' : '새로 시작') : '탐험 시작';
 
-    $('mnSettle').hidden = S.over;
-    $('mnSettle').textContent = S.settling ? '정산 다시 시도' : '정산하고 귀환';
+    $('mnSettle').hidden = S.over && !rescue;
+    /* 🗺️ 스테이지 판 HUD 별 강조 — 1★ '1★ 달성 · 정산' 은은한 강조 · 3★ '클리어 정산' 뚜렷한 강조 */
+    var settleEmph = (!S.over && !S.settling) ? stageSettleEmphasis() : null;
+    $('mnSettle').className = 'mn-btn ghost' + (settleEmph ? ' ' + settleEmph.cls : '');
+    $('mnSettle').textContent = S.settling ? '정산 다시 시도' : (settleEmph ? settleEmph.text : '정산하고 귀환');
     $('mnResume').hidden = S.over || S.settling;
-    $('mnStart').hidden = S.settling;
+    $('mnStart').hidden = S.settling || rescue;
     $('mnForge').hidden = S.settling;
+    /* 📺 광고 부활 버튼 — 부활 제안 중에만 보인다 */
+    var rv = $('mnRevive');
+    if(rv){
+      var ads = window.ClawAds;
+      var left = ads ? ads.remaining('revive') : 0;
+      var cap = ads ? ads.limit('revive') : 5;
+      rv.hidden = !rescue;
+      rv.disabled = !(ads && ads.can('revive'));
+      rv.textContent = '📺 광고 보고 부활 · ⚡ +20 (오늘 ' + left + '/' + cap + ')';
+      rv.title = '한 판에 1번, 하루 ' + cap + '번까지 부활할 수 있어요';
+    }
   }
 
   function openPanel(){
@@ -1901,6 +2162,7 @@
   function startScoreSession(){
     S.scoreSession = '';
     if(S.practice) return;
+    if(S.stageDef) return;                 /* 🗺️ 스테이지 판은 무한 랭킹(mine_runs) 세션을 받지 않는다 — P3 에서 submit_mine_stage_run 로 제출 */
     var c = cloudApi(), acc = cloudAcc();
     if(!acc || !c || !c.rpcRaw) return;
     var run = S.currentRun;
@@ -1923,6 +2185,18 @@
     d.xp = M ? M.mineXp(basePts, accBonusPct(10))
       : (basePts > 0 ? Math.round((basePts / 50) * (1 + accBonusPct(10) / 100) * 100) / 100 : 0);   /* 서버와 같은 공식 — 응답 실패 시에도 이 값을 보여 준다 */
     d.xpPending = true;
+    /* 🗺️ 스테이지 판(탐험·심연)은 무한 랭킹(mine_runs)에 넣지 않는다.
+       🎫 P3: 로그인 + 서버 세션(stageSession)이 있으면 submit_mine_stage_run 이 별·최초 보상·XP 를 서버에서 확정한다.
+       게스트·오프라인(세션 없음)은 예전처럼 로컬 정산 결과만 보여 준다. */
+    if(d.mode === 'normal' || d.mode === 'abyss'){
+      if(serverAcc() && S.stageSession){
+        submitStageRun(d);
+        return;
+      }
+      d.xpPending = false; d.stageLocal = true;
+      releaseCloudHold(true);
+      return;
+    }
     var c = cloudApi(), acc = cloudAcc(), tok = S.scoreSession || '';
     S.scoreSession = '';
     if(!acc || !c || !c.rpcRaw || !tok){
@@ -1947,16 +2221,188 @@
     });
   }
 
+  /* ---------------- 🎫 P3: 서버 단일 입장권 풀 · 스테이지/무한 판 RPC -------------
+     · 로그인 유저: 허브에 들어올 때마다 get_mine_tickets 로 서버 입장권 {day, count} 를 맞춘다.
+     · 스테이지 시작: start_mine_stage_run 이 (tickets_enforced=true 이면) 1장을 차감하고 세션 토큰을 발급한다.
+     · 스테이지 정산: submit_mine_stage_run 이 별·최초 클리어 보상·XP 를 서버에서 확정한다 (부활 1★ 상한 포함).
+     · 무한모드 시작: start_mine_run 이 1장 차감 + 세션 토큰 → 정산은 기존 submit_mine_run 그대로.
+     · 비로그인(게스트)·오프라인·RPC 실패는 예전 로컬 경로로 안전하게 내려간다(크래시 0). */
+  function serverAcc(){
+    var c = cloudApi(), acc = cloudAcc();
+    if(!c || !c.rpcRaw || !acc || !acc.id || !acc.token) return null;
+    return acc;
+  }
+  /* 서버가 확정한 입장권 {day, count} → 기기 사본(state.mine.tickets)에 반영 */
+  function applyServerTickets(t){
+    var MS = Stages(), m = mineState();
+    if(!MS || !m || !t || typeof t !== 'object') return null;
+    var n = Math.floor(Number(t.count));
+    if(!isFinite(n) || n < 0) return null;
+    var day = (typeof t.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.day)) ? t.day : (MS.kstDay ? MS.kstDay() : '');
+    var prev = m.tickets || {};
+    m.tickets = MS.normalizeTickets({ day: day, count: n }, null);
+    if(prev.day !== m.tickets.day || prev.count !== m.tickets.count){ try{ Link().save(); }catch(e){} }
+    paintHubTickets();
+    return m.tickets;
+  }
+  var tkSyncAt = 0, tkSyncP = null;
+  function syncTickets(force){
+    var acc = serverAcc(), c = cloudApi();
+    if(!acc) return null;
+    if(!force && Date.now() - tkSyncAt < 8000) return tkSyncP;
+    if(tkSyncP) return tkSyncP;
+    tkSyncP = c.rpcRaw('get_mine_tickets', { p_player_id: acc.id, p_token: acc.token }).then(function(r){
+      tkSyncP = null;
+      if(!r || !r.ok || !r.data || typeof r.data !== 'object') return null;
+      if(!isFinite(Number(r.data.count))) return null;
+      tkSyncAt = Date.now();
+      applyServerTickets(r.data);
+      return r.data;
+    }).catch(function(){ tkSyncP = null; return null; });
+    return tkSyncP;
+  }
+  /* 서버 오류 문구 → 사용자 안내 */
+  function serverErrKind(err){
+    var e = String(err || '');
+    if(/no ticket/i.test(e)) return 'no-ticket';
+    if(/abyss locked/i.test(e)) return 'abyss-locked';
+    if(/stage locked/i.test(e)) return 'stage-locked';
+    if(/unknown stage/i.test(e)) return 'unknown-stage';
+    if(/too short/i.test(e)) return 'too-short';
+    return 'other';
+  }
+  function sayServerErr(kind){
+    if(kind === 'no-ticket'){
+      toast('오늘 입장권을 다 썼어요 · 상점에서 입장권을 받아 보세요');
+      openShopAdRewards();
+    } else if(kind === 'abyss-locked'){
+      toast('탐험 30판을 모두 클리어하면 열려요');
+    } else if(kind === 'stage-locked'){
+      toast('앞 스테이지를 먼저 클리어해 주세요');
+    } else if(kind === 'unknown-stage'){
+      toast('알 수 없는 스테이지예요');
+    }
+  }
+  /* 스테이지 정산 RPC — 응답의 서버 확정값(별·보상·XP·firstClear)을 결과에 반영하고 기기 상태에 미러한다 */
+  function submitStageRun(d){
+    var c = cloudApi(), acc = serverAcc();
+    var tok = S.stageSession || '';
+    if(!c || !acc || !tok){ d.xpPending = false; d.stageLocal = true; releaseCloudHold(); return; }
+    d.xpPending = true; d.stageLocal = false;
+    var attempt = 0, done = false;
+    var safety = setTimeout(function(){ if(!done){ releaseCloudHold(); } }, 15000);
+    function finish(r, data){
+      done = true; clearTimeout(safety);
+      if(data && typeof data === 'object' && data.ok !== false && data.stageId){
+        onStageSubmitted(d, data);
+        return;
+      }
+      var kind = serverErrKind(r && r.error);
+      if(kind === 'too-short' && attempt < 2){
+        attempt++;
+        setTimeout(fire, 4000);
+        return;
+      }
+      d.xpPending = false; d.submitFailed = true;
+      releaseCloudHold(true);
+      if(S.summary === d) paintSummary(d);
+    }
+    function fire(){
+      c.rpcRaw('submit_mine_stage_run', {
+        p_player_id: acc.id, p_token: acc.token, p_session_token: tok,
+        p_depth: Math.max(0, d.deep | 0), p_ore: Math.max(0, d.loot | 0),
+        p_rainbow: Math.max(0, d.rare | 0), p_relic: Math.max(0, d.relic | 0),
+        p_revived: !!d.revived
+      }).then(function(r){
+        finish(r, r && r.ok ? r.data : null);
+      }).catch(function(){ finish(null, null); });
+    }
+    /* 서버 제출 가드(시작 20초 뒤만) — 짧은 판은 잠시 기다렸다 제출한다 */
+    var wait = S.stageStartedAt ? Math.max(0, 21500 - (Date.now() - S.stageStartedAt)) : 0;
+    if(wait > 0) setTimeout(fire, wait); else fire();
+  }
+  function stageDiffFromServer(st, res){
+    var got = Array.isArray(res.firstClear) ? res.firstClear : [];
+    var rw = res.rewards || {};
+    var from = Math.max(0, Math.min(3, res.prevStars | 0)), to = Math.max(0, Math.min(3, res.stars | 0));
+    return {
+      from: from, to: to, gainedStars: got,
+      reward: { coins: Number(rw.coins) || 0, ore: Number(rw.ore) || 0, cloth: Number(rw.cloth) || 0,
+                relic: Number(rw.relic) || 0, rainbow: Number(rw.rainbow) || 0 },
+      xpBonus: Number(res.xpFirst) || 0, isZero: got.length === 0
+    };
+  }
+  function onStageSubmitted(d, res){
+    d.xpPending = false; d.submitted = true;
+    if(isFinite(Number(res.score))) d.score = Math.floor(Number(res.score));
+    if(isFinite(Number(res.stars))) d.stars = Math.max(0, Math.min(3, res.stars | 0));
+    if(isFinite(Number(res.prevStars))) d.prevStars = Math.max(0, Math.min(3, res.prevStars | 0));
+    if(isFinite(Number(res.xp))) d.xp = Number(res.xp);
+    d.xpFirst = Number(res.xpFirst) || 0;
+    d.revived = !!res.revived;
+    d.firstClearDiff = stageDiffFromServer(d.stage || S.stageDef, res);
+    applyStageServerResult(res);
+    if(S.summary === d) paintSummary(d);
+    if(window.ClawLevelUI && window.ClawLevelUI.refresh) window.ClawLevelUI.refresh();
+  }
+  /* 서버가 확정 지급한 최초 클리어 보상·진행·XP 대기 누계를 이 기기 상태에 미러한다.
+     (이 함수가 서버 원장과 기기 사본을 맞춘 뒤 pushSave 로 한 번에 올린다) */
+  function applyStageServerResult(res){
+    var g = game(), MS = Stages(), m = mineState();
+    if(!g || !m) return;
+    var rw = res.rewards || {};
+    var coins = Math.max(0, Number(rw.coins) || 0), ore = Math.max(0, Number(rw.ore) || 0),
+        cloth = Math.max(0, Number(rw.cloth) || 0), relic = Math.max(0, Number(rw.relic) || 0),
+        rainbow = Math.max(0, Number(rw.rainbow) || 0);
+    try{ if(coins || ore || cloth || rainbow) Link().apply([0, 0, cloth, ore, rainbow, coins]); }catch(e){}
+    if(relic) m.relic = Math.max(0, (Number(m.relic) || 0) + relic);
+    if(MS && res.stageId){
+      if(!m.stages || typeof m.stages !== 'object' || Array.isArray(m.stages)) m.stages = {};
+      var rec0 = m.stages[res.stageId] || { stars:0, best:0 };
+      m.stages[res.stageId] = {
+        stars: Math.max(rec0.stars | 0, Math.max(0, Math.min(3, res.newStars | 0))),
+        best: Math.max(rec0.best | 0, Math.max(0, res.best | 0))
+      };
+      m.stageLast = MS.normalizeStageLast ? MS.normalizeStageLast({ mode: res.mode, id: res.stageId }) : { mode: res.mode, id: res.stageId };
+      var c0 = (m.stageClaims && typeof m.stageClaims === 'object' && !Array.isArray(m.stageClaims)) ? (m.stageClaims[res.stageId] | 0) : 0;
+      if(!m.stageClaims || typeof m.stageClaims !== 'object' || Array.isArray(m.stageClaims)) m.stageClaims = {};
+      m.stageClaims[res.stageId] = Math.max(0, Math.min(3, Math.max(c0, res.newStars | 0)));
+      var xf = Math.floor(Number(res.xpFirst) || 0);
+      if(xf > 0) m.stageXp = Math.max(0, Math.floor(Number(m.stageXp) || 0) - xf);
+    }
+    try{ if(g.writeProfile) g.writeProfile(); }catch(e){}
+    if(res.player && window.ClawCloud && window.ClawCloud.applyPlayer) window.ClawCloud.applyPlayer(res.player);
+    releaseCloudHold(true);
+    try{ document.dispatchEvent(new CustomEvent('mine:change')); }catch(e){}
+    refreshBag();
+  }
+  /* 제출을 기다리는 동안 잠가 둔 클라우드 저장을 풀고 한 번에 올린다 */
+  function releaseCloudHold(push){
+    try{ if(Link() && Link().holdCloudSave) Link().holdCloudSave(false); }catch(e){}
+    if(push && window.ClawCloud && window.ClawCloud.pushSave){ try{ window.ClawCloud.pushSave(); }catch(e){} }
+  }
+
   /* ---------------- 탐험 정산 팝업 ---------------- */
   function summaryOf(prevBest){
     var best = prevBest || 0;
+    var st = S.stageDef || null;
+    var out = S.stageOutcome || null;
     return {
       deep:S.deep, best:best, steps:S.steps,
       loot:S.loot, rare:S.rare, relic:S.relic,
       bonus:!!S.milestonePaid, practice:!!S.practice,
       record:!S.practice && S.deep > best,
       zone:D.REGIONS[zone(S.y)],
-      team:S.active.slice()
+      team:S.active.slice(),
+      /* 🗺️ 스테이지 결과 정보 (P1: 내부 로직·반환값만 — 팝업 UI 는 P2) */
+      mode: st ? st.mode : 'endless',
+      stageId: st ? st.id : null,
+      stageNo: st ? st.no : null,
+      stage: st,
+      stars: out ? out.stars : 0,
+      prevStars: out ? out.prevStars : 0,
+      revived: !!S.revived,
+      firstClearDiff: out ? out.diff : null
     };
   }
   function countUp(el, to){
@@ -2001,11 +2447,14 @@
   function paintSummary(d){
     var dlg = $('mnSummary');
     if(!dlg || !d) return;
+    paintStageSummary(d);
     $('mnSumZone').textContent = d.zone ? d.zone.name : '';
     countUp($('mnSumDepth'), d.deep);
-    $('mnSumNew').hidden = !d.record;
+    /* 스테이지 판은 깊이 최고 기록(NEW!·이전 최고)보다 별·점수가 주인공 — 기록 줄은 숨긴다 */
+    var stageSum = !!(d.stage && (d.mode === 'normal' || d.mode === 'abyss') && !d.practice);
+    $('mnSumNew').hidden = stageSum ? true : !d.record;
     var best = $('mnSumBest');
-    if(d.practice){
+    if(d.practice || stageSum){
       best.innerHTML = '';
     } else if(d.record){
       best.innerHTML = d.best
@@ -2052,6 +2501,7 @@
           else if(d.xpPending){ xtxt = '지급 확인 중…'; }
           else if(d.submitted){ xtxt = '적립 완료'; xcls = 'ok'; }
           else if(d.submitFailed){ xtxt = '제출 실패 (미지급)'; xcls = 'fail'; }
+          else if(d.stageLocal){ xtxt = '서버 지급 예정'; xcls = 'off'; }
           else if(d.offline){ xtxt = '로그인 시 지급'; xcls = 'off'; }
           xst.textContent = xtxt;
           xst.className = 'mn-sum-xp-state' + (xcls ? ' ' + xcls : '');
@@ -2112,6 +2562,39 @@
     bindRestPointers();
 
     screen.addEventListener('click', function(e){
+      /* 🗺️ 허브 · HUD (Phase 2) */
+      var hubTabBtn = e.target.closest('#mnHubTabs [data-mntab]');
+      if(hubTabBtn){ selectHubTab(hubTabBtn.getAttribute('data-mntab')); sfx('tap'); return; }
+      var hubCont = e.target.closest('#mnHubContinue');
+      if(hubCont){ sfx('tap'); continueNow(); return; }
+      /* 🗺️ 스테이지 맵 노드 탭 → 작은 도전 팝업 */
+      var nodeBtn = e.target.closest('.mn-node[data-mnstage]');
+      if(nodeBtn){ sfx('tap'); openStagePop(nodeBtn.getAttribute('data-mnstage')); return; }
+      var spopGo = e.target.closest('[data-spop-go]');
+      if(spopGo){
+        var spopId = spopGo.getAttribute('data-spop-go');
+        if(spopGo.disabled) return;
+        sfx('tap');
+        if(startStage(spopId)) closeStagePop();
+        return;
+      }
+      if(e.target.closest('#mnSpopX') || e.target.closest('[data-spop-close]')){ sfx('tap'); closeStagePop(); return; }
+      var hubShop = e.target.closest('#mnHubShop');
+      if(hubShop){ sfx('tap'); openShopAdRewards(); return; }
+      var hudKeep = e.target.closest('#mnHudKeep');
+      if(hudKeep){ S.hudKeep = true; sfx('tap'); paintStageHud(); return; }
+      var hudSettle = e.target.closest('#mnHudSettle');
+      if(hudSettle){
+        if(isStageRun() && S.currentRun && !S.over && !S.settling){
+          sfx('tap'); S.over = true; finish('스테이지 클리어');
+        }
+        return;
+      }
+      /* 준비 화면(판 진행 중 아님)의 뒤로가기 → 마이룸 대신 광산 허브로 */
+      var backBtn = e.target.closest('#screen-mine .mn-back');
+      if(backBtn && U.view === 'board' && !(S.currentRun && !S.over)){
+        e.preventDefault(); e.stopPropagation(); showHub(); return;
+      }
       var restGo = e.target.closest('#mnRestGo');
       if(restGo){ openRestPick(e); return; }
       var cell = e.target.closest('.mn-cell');
@@ -2227,22 +2710,29 @@
     };
     $('mnStart').onclick = function(){
       if(U.party.length !== 3) return;
+      if(S.rescue && !S.settling) return;      /* 부활 제안 중에는 새 지형을 시작하지 않는다 */
       if(!S.over && !window.confirm('지금 탐험을 보상 없이 끝내고 새로 시작할까요?')) return;
-      begin(true);
+      /* 🗺️ 스테이지 판에서 '새로 시작'은 같은 스테이지를 새 지형으로 다시 시작(무한으로 빠지지 않게) — P3 서버 RPC 경유 */
+      if(isStageRun()){ startStage(S.stageDef.id); return; }
+      startEndless();   /* 🎫 P3 — 무한모드도 서버 start_mine_run 경유 (입장권 차감·부족 안내) */
     };
     $('mnSame').onclick = function(){
       if(U.party.length !== 3) return;
+      if(S.rescue && !S.settling) return;      /* 부활 제안 중에는 새 지형을 시작하지 않는다 */
       if(!S.over && !window.confirm('지금 탐험을 보상 없이 끝내고 같은 지형으로 다시 시작할까요?')) return;
-      begin(false);
+      if(isStageRun()) begin(false, { mode: S.stageDef.mode, stageId: S.stageDef.id });
+      else begin(false);
     };
     $('mnResume').onclick = function(){ closeDlg($('mnPanel')); };
     $('mnSettle').onclick = function(){
-      if(S.over || S.settling) return;
+      if((S.over && !S.rescue) || S.settling) return;
       if(!window.confirm('지금까지 캔 원석을 정산하고 귀환할까요?')) return;
       closeDlg($('mnPanel'));
+      S.rescue = false;
       S.over = true;
-      finish('탐험 완료');
+      finish('탐험 완료', true);
     };
+    if($('mnRevive')) $('mnRevive').onclick = reviveByAd;
     $('mnExit').onclick = function(){ closeDlg($('mnPanel')); game().showScreen('myroom'); };
     $('mnForge').onclick = function(){
       closeDlg($('mnPanel'));
@@ -2255,8 +2745,30 @@
       if(window.WorkshopAwaken && window.WorkshopAwaken.open) window.WorkshopAwaken.open(who);
       else game().showScreen('workshop');
     };
-    /* 정산 팝업 → 새 탐험 준비(#mnPanel)로 이어 준다 */
-    $('mnSumNext').onclick = function(){ closeDlg($('mnSummary')); openPanel(); };
+    /* 정산 팝업 → 스테이지면 다음 스테이지/광산으로, 무한이면 새 탐험 준비(#mnPanel)로 이어 준다 */
+    $('mnSumNext').onclick = function(){
+      var d = S.summary;
+      if(d && d.stage && (d.mode === 'normal' || d.mode === 'abyss') && !d.practice){
+        var nid = U.sumNext;
+        closeDlg($('mnSummary'));
+        if(nid) startStage(nid); else showHubFor(d.mode, d.stage.zone);
+        return;
+      }
+      closeDlg($('mnSummary')); openPanel();
+    };
+    $('mnSumRetry').onclick = function(){
+      var d = S.summary;
+      if(!d || !d.stageId) return;
+      var id = d.stageId;
+      closeDlg($('mnSummary'));
+      startStage(id);
+    };
+    $('mnSumMine').onclick = function(){
+      var d = S.summary;
+      closeDlg($('mnSummary'));
+      if(d && d.stage && (d.mode === 'normal' || d.mode === 'abyss')) showHubFor(d.mode, d.stage.zone);
+      else showHub();
+    };
     $('mnSumForge').onclick = function(){
       closeDlg($('mnSummary'));
       if(window.WorkshopMine && window.WorkshopMine.open) window.WorkshopMine.open();
@@ -2264,8 +2776,8 @@
     };
     $('mnSumTown').onclick = function(){ closeDlg($('mnSummary')); game().showScreen('town'); };
     $('mnSummary').addEventListener('cancel', function(e){
-      /* ESC 로도 빠져나갈 수 있게 — 선택 화면으로 */
-      e.preventDefault(); closeDlg($('mnSummary')); openPanel();
+      /* ESC 로도 빠져나갈 수 있게 — 무한은 선택 화면으로 · 스테이지는 광산 허브로 */
+      e.preventDefault(); closeSummaryTo();
     });
     $('mnPanelClose').onclick = function(){
       /* 새 탐험 준비 화면에서는 나가기(#mnExit), 탐험 중 편성으로 열었으면 보드로 복귀 */
@@ -2278,7 +2790,7 @@
       sfx('tap');
       draw('계속 탐험해요');
     };
-    $('mnSumClose').onclick = function(){ closeDlg($('mnSummary')); openPanel(); };
+    $('mnSumClose').onclick = function(){ closeSummaryTo(); };
     $('mnHelp').onclick = function(){
       $('mnBook').innerHTML = guideHTML();
       var dlg = $('mnGuide');
@@ -2300,6 +2812,7 @@
       /* 다른 화면으로 나가면 광산 대화상자를 모두 닫는다(모달이 남아 화면을 가리지 않게) */
       cutinDrop();
       restReset();
+      closeStagePop();
       closeDlg($('mnPanel')); closeDlg($('mnRest')); closeDlg($('mnGuide')); closeDlg($('mnSummary'));
     });
     document.addEventListener('mine:change', function(){ refreshBag(); });
@@ -2309,6 +2822,8 @@
         var dlg = $('mnSummary');
         if(dlg && dlg.open && S.summary) paintSummary(S.summary);
         if($('mnPanel').open) paintPanel();
+        if(U.view === 'hub') renderHub({ scroll: false, pop: U.popStage });
+        if(isStageRun()) paintStageHud();
         var book = $('mnBook');
         if($('mnGuide').open && book) book.innerHTML = guideHTML();
       });
@@ -2393,7 +2908,7 @@
       '<p><span>4m부터 일반 원석이 무지개 원석으로 바뀌어요</span> · ' + rainGuideHTML(team) + '</p>' +
       '<p>🌈 ' + S.rare + '　🏺 ' + S.relic + '　🛡️ ' + S.shield + '　🥪 ' + S.lives + '</p>' +
       '<h3>깊이별 추가 원석</h3>' +
-      '<p>원석 블록을 캘 때 깊이에 따라 원석 1개를 더 얻을 수 있어요 — 새싹 광산 0% · 반딧불 동굴 5% · 수정 광산 10% · 잊혀진 유적 15% · 마그마 동굴 22% · 별빛 심연 30%. 다이아몬드 반지·행운의 손 효과와 각각 따로 판정되어, 모두 함께 성공하면 한 블록에서 최대 4개까지 나와요.</p>' +
+      '<p>원석 블록을 캘 때 깊이에 따라 원석 1개를 더 얻을 수 있어요 — 새싹 광산 0% · 반딧불 동굴 5% · 수정 광산 10% · 잊혀진 유적 15% · 마그마 동굴 22% · 별빛 은하굴 30%. 다이아몬드 반지·행운의 손 효과와 각각 따로 판정되어, 모두 함께 성공하면 한 블록에서 최대 4개까지 나와요.</p>' +
       '<h3>지역 기믹</h3>' +
       '<p>지역마다 기믹이 나와요 — 못 부수는 바위는 못 캐고, 흐르는 용암은 2턴마다 번지며, 잠긴 보물상자는 열쇠가 필요하고, 거미줄은 다음 유료 채굴을 +1 해요.</p>' +
       '<h3>점수 계산</h3>' +
@@ -2406,10 +2921,731 @@
       '<p>칸 아래 숫자는 그 칸을 캘 때 드는 에너지예요. 노란 테두리는 지금 갈 수 있는 칸!</p>';
   }
 
+  /* =========================================================
+     🗺️ 광산 스테이지 Phase 2 — 허브(3탭) · HUD · 정산 팝업(스테이지) · 심연 변주
+     ========================================================= */
+  function mineState(){
+    try{ return (Link() && Link().mine) ? Link().mine() : null; }catch(e){ return null; }
+  }
+  function stagesProg(){
+    var m = mineState();
+    return (m && m.stages && typeof m.stages === 'object') ? m.stages : {};
+  }
+  function starsOfId(prog, id){
+    var r = prog ? prog[id] : null;
+    var v = (r && typeof r === 'object') ? r.stars : r;
+    v = Math.floor(Number(v) || 0);
+    return Math.max(0, Math.min(3, v));
+  }
+  function stageClaimsMap(){
+    var m = mineState();
+    if(!m) return {};
+    if(!m.stageClaims || typeof m.stageClaims !== 'object' || Array.isArray(m.stageClaims)) m.stageClaims = {};
+    return m.stageClaims;
+  }
+  function claimedStarsOf(id){
+    var c = stageClaimsMap();
+    var v = c[id];
+    v = (typeof v === 'number' && isFinite(v)) ? Math.floor(v) : 0;
+    return Math.max(0, Math.min(3, v));
+  }
+  function clearedCount(mode){
+    var MS = Stages(); if(!MS) return 0;
+    var n = 0;
+    MS.regionsSummary(mode || 'normal', stagesProg()).forEach(function(r){ n += (r.cleared || 0); });
+    return n;
+  }
+  function hubTabLabel(tab){
+    var MS = Stages();
+    var L = MS && MS.MODE_LABELS && MS.MODE_LABELS[tab];
+    if(!L) return tab;
+    return isEn() ? L.en : L.ko;
+  }
+  function starStripHTML(stars, total){
+    var h = '';
+    for(var i = 1; i <= (total || 3); i++) h += '<i class="' + (i <= stars ? 'on' : '') + '">★</i>';
+    return h;
+  }
+
+  /* ---------- HUD (스테이지 모드 normal / abyss 에서만 표시 · 무한 모드는 숨김) ---------- */
+  function stageHudInfo(){
+    if(!isStageRun() || !Stages()) return null;
+    var st = S.stageDef;
+    var score = localScoreOf({ deep:S.deep, loot:S.loot, rare:S.rare, relic:S.relic });
+    var stars = Stages().starsForScore(st, score, { revived: !!S.revived });
+    var t = st.targets || [0, 0, 0];
+    var next = stars < 3 ? t[stars] : null;
+    return { score:score, stars:stars, next:next, need:(next == null ? 0 : Math.max(0, next - score)), targets:t, stage:st };
+  }
+  function stageSettleEmphasis(){
+    if(!isStageRun()) return null;
+    var info = stageHudInfo();
+    if(!info || info.stars < 1) return null;
+    if(info.stars >= 3) return { text:'클리어 정산', cls:'star3' };
+    return { text:'1★ 달성 · 정산', cls:'star1' };
+  }
+  function paintStageHud(){
+    var hud = $('mnStageHud');
+    if(!hud) return;
+    if(!isStageRun()){ hud.hidden = true; S.hud = null; return; }
+    var info = stageHudInfo();
+    if(!info){ hud.hidden = true; S.hud = null; return; }
+    S.hud = info;
+    hud.hidden = false;
+    hud.classList.toggle('abyss', S.mode === 'abyss');
+    var t = info.targets;
+    $('mnStageNo').textContent = S.stageDef.no;
+    $('mnStageScore').textContent = fmt(info.score);
+    if($('mnStageScoreUnit')) $('mnStageScoreUnit').textContent = isEn() ? 'pts' : '점';
+    var starsEl = $('mnStageStars');
+    if(starsEl){
+      var cells = starsEl.querySelectorAll('i');
+      for(var i = 0; i < cells.length; i++) cells[i].classList.toggle('on', (i + 1) <= info.stars);
+    }
+    var full = info.stars >= 3;
+    var nextEl = $('mnStageNext');
+    if(nextEl){
+      nextEl.textContent = full ? '3★ 달성! 🎉' : ('다음 별까지 ' + fmt(info.need) + '점');
+      nextEl.classList.toggle('done', full);
+    }
+    var top = Math.max(1, t[2] || 1);
+    if($('mnStageFill')) $('mnStageFill').style.width = Math.max(0, Math.min(100, info.score / top * 100)).toFixed(1) + '%';
+    if($('mnStageTick1')) $('mnStageTick1').style.left = Math.min(100, t[0] / top * 100).toFixed(1) + '%';
+    if($('mnStageTick2')) $('mnStageTick2').style.left = Math.min(100, t[1] / top * 100).toFixed(1) + '%';
+    hud.classList.toggle('three', full);
+    hud.classList.toggle('star1', info.stars >= 1 && !full);
+    if($('mnStageCele')) $('mnStageCele').hidden = !(full && !S.hudKeep);
+    /* 편성 패널이 열려 있으면 정산 버튼 라벨도 같이 맞춘다 */
+    if($('mnPanel') && $('mnPanel').open && !S.over) paintPanel();
+  }
+
+  /* ---------- 허브 — 🗺️ 세로 스크롤 일러스트 스테이지 맵 (탐험 | 심연 | 무한 3탭) ---------- */
+  /* 지역 원화 map_0..5.webp(720×1280 · 9:16) 위 5개 노드 좌표 [x%, y%] — 격자 오버레이로 실측해 S자 길 위에 맞췄다 */
+  var MAP_NODE_POS = [
+    [[47,10],[65,24],[33,41],[64,59],[42,76]],   /* 1 새싹 광산 */
+    [[34,17],[68,29],[21,47],[68,63],[37,82]],   /* 2 반딧불 동굴 */
+    [[45,16],[23,33],[70,51],[72,74],[50,88]],   /* 3 수정 광산 */
+    [[48,22],[78,33],[22,49],[79,62],[22,78]],   /* 4 잊혀진 유적 */
+    [[47,14],[21,32],[79,46],[19,58],[46,82]],   /* 5 마그마 동굴 */
+    [[33,17],[70,30],[18,46],[75,62],[50,86]]    /* 6 별빛 은하굴 */
+  ];
+  var MAP_IMGS = ['assets/mine/map_0.webp','assets/mine/map_1.webp','assets/mine/map_2.webp',
+                  'assets/mine/map_3.webp','assets/mine/map_4.webp','assets/mine/map_5.webp'];
+
+  function showHubView(){
+    U.view = 'hub';
+    closeDlg($('mnPanel'));
+    closeStagePop();
+    if($('mnHub')) $('mnHub').hidden = false;
+    if($('mnFrame')) $('mnFrame').hidden = true;
+  }
+  function showBoardView(){
+    U.view = 'board';
+    closeStagePop();
+    if($('mnHub')) $('mnHub').hidden = true;
+    if($('mnFrame')) $('mnFrame').hidden = false;
+  }
+  function hubDefaultZone(mode, cont){
+    if(cont && cont.stage && cont.mode === mode) return cont.stage.zone;
+    var MS = Stages();
+    if(!MS) return 0;
+    var list = MS.regionsSummary(mode, stagesProg());
+    for(var i = 0; i < list.length; i++) if(list[i].unlocked && !list[i].complete) return list[i].zone;
+    return 0;
+  }
+  function hubOpenZone(mode){
+    if(U.hubZones && U.hubZones[mode] != null && U.hubZones[mode] >= 0) return U.hubZones[mode];
+    return hubDefaultZone(mode, U.continueTarget);
+  }
+  function hubTabOf(tab){ return tab === 'abyss' ? 'abyss' : (tab === 'endless' ? 'endless' : 'normal'); }
+  function hubFocusStage(tab){
+    var MS = Stages();
+    if(!MS) return null;
+    var m = mineState();
+    var cont = U.continueTarget;
+    var last = MS.normalizeStageLast ? MS.normalizeStageLast(m ? m.stageLast : null) : null;
+    if(cont && cont.stage && cont.stage.mode === tab) return cont.stage.id;
+    if(last && last.mode === tab && last.id) return last.id;
+    var zone = hubOpenZone(tab);
+    var list = MS.listByMode(tab);
+    for(var i = 0; i < list.length; i++) if(list[i].zone === zone) return list[i].id;
+    return list.length ? list[0].id : null;
+  }
+  function hubFocusZone(tab, focusId){
+    var MS = Stages();
+    var st = (MS && focusId) ? MS.getStage(focusId) : null;
+    if(st && st.mode === tab) return st.zone;
+    var z = hubOpenZone(tab);
+    return (z >= 0 && z <= 5) ? z : 0;
+  }
+  function applyHubTheme(tab, zone){
+    var scr = $('screen-mine');
+    var hub = $('mnHub');
+    if(!scr) return;
+    var t = hubTabOf(tab);
+    var z = (zone != null) ? zone : hubFocusZone(t === 'abyss' ? 'abyss' : 'normal', null);
+    z = (z >= 0 && z <= 5) ? z : 0;
+    scr.dataset.mode = (t === 'abyss') ? 'abyss' : 'normal';
+    scr.dataset.zone = String(z);
+    if(hub) hub.dataset.mode = (t === 'abyss') ? 'abyss' : (t === 'endless' ? 'endless' : 'normal');
+    var reg = D.REGIONS[z] || D.REGIONS[0];
+    scr.style.setProperty('--mn-photo', 'url("../' + reg.bg + '")');
+    scr.style.setProperty('--mn-deep', '0');
+    scr.dataset.band = '0';
+  }
+
+  /* ---- 노드·맵 마크업 ---- */
+  function bestOfId(prog, id){
+    var r = prog ? prog[id] : null;
+    var v = (r && typeof r === 'object') ? r.best : 0;
+    v = Math.floor(Number(v) || 0);
+    return Math.max(0, v);
+  }
+  function mapNodeHTML(st, cell, xy, isCur){
+    var stars = cell.stars | 0, u = !!cell.unlocked, boss = !!st.isBoss;
+    var cls = 'mn-node';
+    if(!u) cls += ' locked';
+    else if(stars >= 3) cls += ' done';
+    else if(stars >= 1) cls += ' cleared';
+    else cls += ' open';
+    if(boss) cls += ' boss';
+    if(isCur && u) cls += ' cur';
+    var sh = '';
+    for(var i = 1; i <= 3; i++) sh += '<i class="' + (i <= stars ? 'on' : '') + '">★</i>';
+    var aria = (isEn() ? 'Stage ' : '스테이지 ') + st.no
+      + (boss ? (isEn() ? ' boss' : ' 보스') : '')
+      + (u ? '' : (isEn() ? ', locked' : ', 잠김'));
+    var h = '<button type="button" class="' + cls + '" data-mnstage="' + st.id + '" style="left:' + xy[0] + '%;top:' + xy[1] + '%" aria-label="' + esc(aria) + '"' + (u ? '' : ' aria-disabled="true"') + '>';
+    if(boss) h += '<span class="mn-node-crown" aria-hidden="true">👑</span>';
+    if(isCur && u) h += '<span class="mn-node-ptr" aria-hidden="true">▼</span>';
+    h += '<span class="mn-node-stars" aria-hidden="true">' + sh + '</span>';
+    h += '<span class="mn-node-pad"><span class="mn-node-no">' + esc(st.no) + '</span>' +
+      (u ? '' : '<span class="mn-node-ico" aria-hidden="true">🔒</span>') + '</span>';
+    h += '</button>';
+    return h;
+  }
+  function hubMapZoneHTML(mode, r, curId, targetZone){
+    var MS = Stages();
+    var z = r.zone;
+    var img = MAP_IMGS[z] || MAP_IMGS[0];
+    var pos = MAP_NODE_POS[z] || MAP_NODE_POS[0];
+    var eager = Math.abs(z - targetZone) <= 1;   /* 첫 화면 지역 + 인접 지역만 즉시 로드, 나머지는 lazy */
+    var h = '<section class="mn-zone-map" data-mnzone="' + z + '" aria-label="' + r.no + '. ' + esc(r.region) + '">';
+    h += '<img class="mn-zone-img" src="' + img + '" alt="" draggable="false" decoding="async" loading="' + (eager ? 'eager' : 'lazy') + '"' + (eager ? ' fetchpriority="high"' : '') + '>';
+    h += '<span class="mn-zone-shade" aria-hidden="true"></span>';
+    h += '<span class="mn-zone-ribbon"><span class="mn-ribbon-no">' + r.no + '</span><span class="mn-ribbon-name">' + esc(r.region) + '</span>' +
+      '<span class="mn-ribbon-stars' + (r.stars >= r.maxStars ? ' full' : '') + '">★ ' + r.stars + '/' + r.maxStars + '</span></span>';
+    r.list.forEach(function(cell, i){
+      var st = MS.getStage(cell.id);
+      if(!st) return;
+      h += mapNodeHTML(st, cell, pos[i] || [50, 50], cell.id === curId);
+    });
+    h += '</section>';
+    return h;
+  }
+  function hubMapHTML(mode, curId, targetZone){
+    var MS = Stages();
+    if(!MS) return '';
+    var list = MS.regionsSummary(mode, stagesProg());
+    var html = '<div class="mn-map-track">';
+    list.forEach(function(r){ html += hubMapZoneHTML(mode, r, curId, targetZone); });
+    html += '</div>';
+    return html;
+  }
+
+  /* ---- 자동 스크롤 · 헤더 동기화 ---- */
+  function scrollHubToNode(id, smooth){
+    var body = $('mnHubBody');
+    if(!body || !id || !body.querySelector || !body.getBoundingClientRect) return;
+    var node = body.querySelector('.mn-node[data-mnstage="' + id + '"]');
+    if(!node || !node.getBoundingClientRect) return;
+    var br = body.getBoundingClientRect(), nr = node.getBoundingClientRect();
+    var target = body.scrollTop + (nr.top + nr.height / 2) - (br.top + br.height / 2) - 18;
+    if(target < 0) target = 0;
+    if(body.scrollTo) body.scrollTo({ top: target, behavior: smooth ? 'smooth' : 'auto' });
+    else body.scrollTop = target;
+  }
+  function hubApplyZoneHeader(z){
+    var MS = Stages();
+    var tab = U.hubTab;
+    U.hubTopZone = z;
+    if(MS && (tab === 'normal' || tab === 'abyss')){
+      var r = MS.regionsSummary(tab, stagesProg())[z];
+      if(r){
+        if($('mnHubTitle')) $('mnHubTitle').textContent = r.region;
+        if($('mnHubSub')) $('mnHubSub').textContent = hubTabLabel(tab) + ' · ' + (z + 1) + ' / 6';
+      }
+    }
+    var scr = $('screen-mine');
+    if(scr && (tab === 'normal' || tab === 'abyss')){
+      scr.dataset.zone = String(z);
+      var reg = D.REGIONS[z] || D.REGIONS[0];
+      scr.style.setProperty('--mn-photo', 'url("../' + reg.bg + '")');
+    }
+  }
+  function hubSyncTop(){
+    var body = $('mnHubBody');
+    if(!body || !body.querySelectorAll || !body.getBoundingClientRect || !body.clientHeight) return;
+    var zones = body.querySelectorAll('.mn-zone-map');
+    if(!zones || !zones.length) return;
+    var br = body.getBoundingClientRect();
+    var mid = body.scrollTop + body.clientHeight * 0.44;
+    var best = 0, bestD = 1e12;
+    for(var i = 0; i < zones.length; i++){
+      var zr = zones[i].getBoundingClientRect();
+      var c = body.scrollTop + (zr.top + zr.height / 2 - br.top);
+      var d = Math.abs(c - mid);
+      if(d < bestD){ bestD = d; best = i; }
+    }
+    hubApplyZoneHeader(best);
+  }
+  function bindHubScroll(){
+    var body = $('mnHubBody');
+    if(!body || !body.addEventListener || body.dataset.hubScroll) return;
+    body.dataset.hubScroll = '1';
+    var raf = 0;
+    body.addEventListener('scroll', function(){
+      if(raf) return;
+      var fn = function(){ raf = 0; hubSyncTop(); };
+      if(window.requestAnimationFrame) raf = window.requestAnimationFrame(fn);
+      else fn();
+    }, { passive: true });
+  }
+
+  /* ---- 스테이지 도전 팝업 (#mnStagePop) ---- */
+  function stageRewardChips(r){
+    var parts = [];
+    if(!r) return '';
+    if(r.coins) parts.push('<span>🪙 ' + fmt(r.coins) + '</span>');
+    if(r.ore) parts.push('<span>💎 ' + fmt(r.ore) + '</span>');
+    if(r.cloth) parts.push('<span>🧵 ' + fmt(r.cloth) + '</span>');
+    if(r.relic) parts.push('<span>🏺 ' + fmt(r.relic) + '</span>');
+    if(r.rainbow) parts.push('<span>🌈 ' + fmt(r.rainbow) + '</span>');
+    return parts.join('');
+  }
+  function stagePopHTML(st, cell){
+    var MS = Stages();
+    var stars = cell ? (cell.stars | 0) : 0;
+    var best = cell ? (cell.best | 0) : 0;
+    var u = cell ? !!cell.unlocked : !!(MS && MS.isUnlocked(st.id, stagesProg()));
+    var claimed = claimedStarsOf(st.id);
+    var t = st.targets || [0, 0, 0];
+    var xp = st.xpBonus || [0, 0, 0];
+    var sh = '';
+    for(var i = 1; i <= 3; i++) sh += '<i class="' + (i <= stars ? 'on' : '') + '">★</i>';
+    var h = '<div class="mn-spop-veil" data-spop-close></div>';
+    h += '<div class="mn-spop-sheet" role="dialog" aria-modal="true" aria-labelledby="mnSpopTitle">';
+    h += '<button type="button" class="mn-spop-x" id="mnSpopX" aria-label="닫기">×</button>';
+    h += '<header class="mn-spop-head">';
+    h += '<span class="mn-spop-no' + (st.isBoss ? ' boss' : '') + '">' + esc(st.no) + '</span>';
+    h += '<div class="mn-spop-titles"><small class="mn-spop-mode">' + esc(hubTabLabel(st.mode)) + '</small><h3 id="mnSpopTitle">' + esc(st.region) + '</h3></div>';
+    if(st.isBoss) h += '<span class="mn-spop-boss">👑 ' + (isEn() ? 'Boss' : '보스') + '</span>';
+    h += '</header>';
+    h += '<div class="mn-spop-starrow"><span class="mn-spop-stars" aria-hidden="true">' + sh + '</span>' +
+      '<span class="mn-spop-best' + (best > 0 ? '' : ' none') + '">' +
+      (best > 0 ? (isEn() ? 'Best ' + fmt(best) : '내 최고 ' + fmt(best) + '점') : (isEn() ? 'Not played yet' : '아직 도전 전')) + '</span></div>';
+    h += '<ul class="mn-spop-stats">';
+    h += '<li><small>' + (isEn() ? 'Energy' : '시작 에너지') + '</small><b>⚡ ' + st.energy + '</b></li>';
+    h += '<li class="mn-spop-targets"><span><b>1★</b>' + fmt(t[0]) + '</span><span><b>2★</b>' + fmt(t[1]) + '</span><span><b>3★</b>' + fmt(t[2]) + '</span></li>';
+    h += '</ul>';
+    h += '<p class="mn-spop-label">' + (isEn() ? 'First clear rewards' : '최초 클리어 보상') + '</p>';
+    h += '<ul class="mn-spop-rewards">';
+    for(var k = 1; k <= 3; k++){
+      var r = (st.reward && st.reward[k]) || null;
+      var got = claimed >= k;
+      h += '<li class="' + (got ? 'claimed' : '') + '"><span class="mn-spop-rk">★' + k + (got ? ' ✓' : '') + '</span>' +
+        '<span class="mn-spop-rv">' + stageRewardChips(r) + '</span><small>+' + fmt(xp[k - 1] || 0) + ' XP</small></li>';
+    }
+    h += '</ul>';
+    if(!u) h += '<p class="mn-spop-lock">🔒 ' + (isEn() ? 'Clear the previous stage first' : '이전 스테이지를 먼저 클리어해 주세요') + '</p>';
+    h += '<button type="button" class="mn-btn primary mn-spop-go" id="mnSpopGo" data-spop-go="' + st.id + '"' + (u ? '' : ' disabled aria-disabled="true"') + '>' +
+      (isEn() ? 'Challenge' : '도전') + '</button>';
+    h += '</div>';
+    return h;
+  }
+  function openStagePop(stageId){
+    var MS = Stages(), st = MS && MS.getStage(stageId);
+    var host = $('mnStagePop');
+    if(!st || !host) return false;
+    var prog = stagesProg();
+    var cell = { stars: starsOfId(prog, st.id), best: bestOfId(prog, st.id), unlocked: MS.isUnlocked(st.id, prog) };
+    U.popStage = st.id;
+    host.innerHTML = stagePopHTML(st, cell);
+    host.hidden = false;
+    if(host.classList) host.classList.add('open');
+    if(host.setAttribute) host.setAttribute('data-mode', st.mode);
+    return true;
+  }
+  function closeStagePop(){
+    var host = $('mnStagePop');
+    U.popStage = null;
+    if(!host) return;
+    host.hidden = true;
+    if(host.classList) host.classList.remove('open');
+    host.innerHTML = '';
+  }
+
+  /* 🎫 허브 입장권 배지 · 0장이면 하단 도전 버튼이 '상점에서 입장권 받기 →'로 바뀐다 (MINE_TICKETS_ENFORCED=true 일 때만) */
+  function paintHubTickets(tk){
+    var MS = Stages(), m = mineState();
+    if(!tk && MS) tk = MS.getTickets(m ? m.tickets : null);
+    if(!tk) return;
+    if($('mnHubTicketN')) $('mnHubTicketN').textContent = tk.count + '/' + tk.refillTarget;
+    if($('mnHubTicket')) $('mnHubTicket').classList.toggle('zero', tk.count <= 0);
+    var noTk = ticketsEnforced() && tk.count <= 0;
+    var contBtn = $('mnHubContinue'), contLabel = $('mnHubContinueLabel'), contGo = $('mnHubContinueGo');
+    if(contBtn) contBtn.classList.toggle('zero-ticket', !!noTk);
+    if(contLabel) contLabel.textContent = noTk ? tr('상점에서 입장권 받기 →') : tr('바로 이어하기');
+    if(contGo) contGo.textContent = noTk ? '🎫' : tr('도전');
+  }
+
+  function renderHub(opts){
+    opts = opts || {};
+    var MS = Stages();
+    if(!MS) return;
+    var m = mineState();
+    var prog = stagesProg();
+    var tk = MS.getTickets(m ? m.tickets : null);
+    var unlocked = MS.isAbyssAndEndlessUnlocked(prog);
+    var tab = (U.hubTab === 'abyss') ? 'abyss' : (U.hubTab === 'endless' ? 'endless' : 'normal');
+    if(tab === 'endless' && unlocked) tab = 'normal';
+    U.hubTab = tab;
+    /* 입장권 — 단일 풀 N/5 (자정 충전 기준선 5 · 상한 없음). 예: 3/5 · 5/5 · 172/5 */
+    paintHubTickets(tk);
+    /* 탭 */
+    ['normal', 'abyss', 'endless'].forEach(function(t){
+      var b = $('mnTab' + t.charAt(0).toUpperCase() + t.slice(1));
+      if(!b) return;
+      var span = b.querySelector ? b.querySelector('.mn-tab-t') : null;
+      if(span) span.textContent = hubTabLabel(t);
+      b.classList.toggle('on', t === tab);
+      b.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+      b.classList.toggle('locked', t !== 'normal' && !unlocked);
+    });
+    if($('mnTabAbyssLock')) $('mnTabAbyssLock').hidden = unlocked;
+    if($('mnTabEndlessLock')) $('mnTabEndlessLock').hidden = unlocked;
+    /* 바로 이어하기 */
+    var cont = MS.getContinueTarget(prog, m ? m.stageLast : null);
+    U.continueTarget = cont;
+    var cReg = $('mnHubContinueRegion'), cNo = $('mnHubContinueNo'), cMeta = $('mnHubContinueMeta');
+    if(cont && cont.mode === 'endless'){
+      if(cReg) cReg.textContent = '무한 탐험';
+      if(cNo) cNo.textContent = '';
+      if(cMeta) cMeta.textContent = '';
+    } else if(cont && cont.stage){
+      if(cReg) cReg.textContent = cont.stage.region;
+      if(cNo) cNo.textContent = cont.stage.no;
+      if(cMeta) cMeta.textContent = '★ ' + starsOfId(prog, cont.stage.id) + '/3 · ' +
+        (isEn() ? 'Goal ' + fmt(cont.stage.targets[0]) : '목표 ' + fmt(cont.stage.targets[0]) + '점');
+    } else {
+      if(cReg) cReg.textContent = '새싹 광산';
+      if(cNo) cNo.textContent = '1-1';
+      if(cMeta) cMeta.textContent = '';
+    }
+    /* 잠금 안내 칩 + 잠금 박스 */
+    var cleared = clearedCount('normal');
+    var lockedTab = (tab !== 'normal' && !unlocked);
+    if($('mnHub') && $('mnHub').classList) $('mnHub').classList.toggle('locked-tab', lockedTab);
+    if($('mnHubLock')) $('mnHubLock').hidden = !lockedTab;
+    if($('mnHubLockTxt')) $('mnHubLockTxt').textContent = isEn()
+      ? 'Unlocks after clearing all 30 Explore · ' + cleared + '/30'
+      : '탐험 30판 클리어 시 해금 · ' + cleared + '/30';
+    var lbox = $('mnHubLockedBox');
+    if(lbox){
+      lbox.hidden = !lockedTab;
+      if(lockedTab){
+        lbox.innerHTML = '<b>🔒 ' + (tab === 'endless' ? (isEn() ? 'Endless Expedition' : '무한 탐험') : (isEn() ? 'Abyss' : '심연')) + '</b>' +
+          '<p>' + (isEn() ? 'Clear all 30 Explore stages to unlock' : '탐험 30판을 모두 클리어하면 열려요') + '</p>' +
+          (tab === 'endless' ? '<p class="mn-hub-locked-sub">' + (isEn() ? 'The endless mine and score ranking open after all 30 Explore stages' : '지금의 끝없는 광산 탐험과 점수 랭킹은 탐험 30판을 모두 클리어하면 열려요') + '</p>' : '') +
+          '<p class="mn-hub-locked-n">' + cleared + '/30</p>';
+      } else {
+        lbox.innerHTML = '';
+      }
+    }
+    /* 본문 — 세로 스크롤 스테이지 맵 (무한 잠금 탭은 빈 화면 + 잠금 박스) */
+    var body = $('mnHubBody');
+    var focusId = null, focusZone = 0;
+    var keepScroll = (opts.scroll === false);
+    if(tab === 'normal' || tab === 'abyss'){
+      focusId = opts.focus || hubFocusStage(tab);
+      focusZone = hubFocusZone(tab, focusId);
+      if(body){
+        body.innerHTML = hubMapHTML(tab, focusId, focusZone);
+        if(!keepScroll) body.scrollTop = 0;
+      }
+      bindHubScroll();
+      hubApplyZoneHeader(focusZone);
+      if(!keepScroll) scrollHubToNode(focusId, !!opts.smooth);
+      else hubSyncTop();
+    } else {
+      if(body) body.innerHTML = '';
+      U.hubTopZone = 0;
+      if($('mnHubTitle')) $('mnHubTitle').textContent = isEn() ? 'Endless' : '무한';
+      if($('mnHubSub')) $('mnHubSub').textContent = hubTabLabel('endless');
+    }
+    applyHubTheme(tab, focusZone);
+    if(opts.pop) openStagePop(opts.pop);
+  }
+  function showHub(opts){
+    opts = opts || {};
+    var MS = Stages();
+    if(!MS) return;
+    var m = mineState();
+    var prog = stagesProg();
+    var unlocked = MS.isAbyssAndEndlessUnlocked(prog);
+    var cont = MS.getContinueTarget(prog, m ? m.stageLast : null);
+    U.continueTarget = cont;
+    if(opts.tab) U.hubTab = opts.tab;
+    if(!U.hubTab) U.hubTab = (cont && cont.mode === 'abyss' && unlocked) ? 'abyss' : 'normal';
+    if(opts.zone != null && (U.hubTab === 'normal' || U.hubTab === 'abyss')){
+      if(!U.hubZones) U.hubZones = { normal:null, abyss:null };
+      U.hubZones[U.hubTab] = opts.zone;
+    }
+    showHubView();
+    renderHub({ focus: opts.focus || null, pop: opts.pop || null, smooth: false });
+    /* 🎫 P3 — 로그인 유저는 허브에 들어올 때마다 서버 단일 입장권 풀 {day, count} 를 맞춘다 (게스트는 no-op) */
+    try{ syncTickets(false); }catch(e){}
+  }
+  function showHubFor(mode, zone){
+    var tab = (mode === 'abyss') ? 'abyss' : 'normal';
+    U.hubTab = tab;
+    if(zone != null){
+      if(!U.hubZones) U.hubZones = { normal:null, abyss:null };
+      U.hubZones[tab] = zone;
+    }
+    showHub();
+  }
+  function selectHubTab(tab){
+    var MS = Stages();
+    if(!MS) return;
+    var unlocked = MS.isAbyssAndEndlessUnlocked(stagesProg());
+    if(tab === 'endless' && unlocked){ U.hubTab = 'endless'; switchToEndless(); return; }
+    var changed = (U.hubTab !== tab);
+    U.hubTab = tab;
+    renderHub({ smooth: changed });
+  }
+  function continueNow(){
+    var t = U.continueTarget;
+    if(!t) return;
+    if(hubTicketBlocked()){ openShopAdRewards(); return; }
+    if(t.mode === 'endless') switchToEndless();
+    else if(t.stageId) startStage(t.stageId);
+  }
+  /* 🎫 입장권 소모 강제 플래그(MS.CONFIG.MINE_TICKETS_ENFORCED) — P3 전환 전에는 false 라 항상 통과 */
+  function ticketsEnforced(){
+    var MS = Stages();
+    return !!(MS && MS.CONFIG && MS.CONFIG.MINE_TICKETS_ENFORCED === true);
+  }
+  function hubTicketBlocked(){
+    if(!ticketsEnforced()) return false;
+    var MS = Stages(), m = mineState();
+    if(!MS || !m) return false;
+    return MS.getTickets(m.tickets).count <= 0;
+  }
+  /* 1판 시작 전 입장권 1장 소모 — 단일 풀 count−1. 0장이면 상점 입장권 섹션으로 안내
+     (광산 안에서 광고 팝업을 띄우지 않는다 · 확정 [#46722]) */
+  function spendTicketForRun(){
+    if(!ticketsEnforced()) return true;
+    var MS = Stages(), m = mineState();
+    if(!MS || !m) return true;
+    var next = MS.spendTicket ? MS.spendTicket(m.tickets) : null;
+    if(!next){
+      toast('오늘 입장권을 다 썼어요 · 상점에서 입장권을 받아 보세요');
+      openShopAdRewards();
+      return false;
+    }
+    m.tickets = next;
+    try{ Link().save(); }catch(e){}
+    return true;
+  }
+  /* 상점 → 추천 탭의 광고 보상 섹션(#shopAdGift)으로 이동·스크롤 */
+  function openShopAdRewards(){
+    try{
+      closeStagePop();
+      closeDlg($('mnPanel')); closeDlg($('mnSummary'));
+      var MR = window.MyRoom;
+      if(MR && MR.ui){ MR.ui.shopCat = 'general'; MR.ui.shopPage = 0; MR.ui.fromMap = false; }
+      var g = window.ClawTown && window.ClawTown.game;
+      if(g && g.showScreen) g.showScreen('myroom-interior');
+      setTimeout(function(){
+        var el = document.getElementById('shopAdGift');
+        if(el && el.scrollIntoView){
+          try{ el.scrollIntoView({ block:'start', behavior:'smooth' }); }catch(e){ el.scrollIntoView(); }
+        }
+        setTimeout(function(){ if(el && el.scrollIntoView) el.scrollIntoView({ block:'start' }); }, 260);
+      }, 80);
+      return true;
+    }catch(e){ return false; }
+  }
+  function switchToEndless(){
+    var MS = Stages();
+    if(!MS) return;
+    if(!MS.isAbyssAndEndlessUnlocked(stagesProg())){ toast('탐험 30판을 모두 클리어하면 열려요'); return; }
+    showBoardView();
+    S.stageDef = null; S.mode = 'endless'; S.stageId = null; S.stageZone = null;
+    S.revived = false; S.stageOutcome = null; S.hudKeep = false;
+    S.stageSession = ''; S.stageStartedAt = 0; S.scoreSession = '';
+    S.over = true;
+    S.x = 3; S.y = 0; S.deep = 0; S.loot = 0; S.rare = 0; S.relic = 0;
+    S.energy = S.cap = START_ENERGY;
+    if(!U.party.length) restoreParty();
+    if(!U.party.length) U.party = autoParty();
+    S.active = U.party.slice(); S.team = S.active.map(talentOf); S.bonus = sum(S.active);
+    var scr = $('screen-mine');
+    if(scr){ delete scr.dataset.mode; delete scr.dataset.zone; scr.style.setProperty('--mn-deep', '0'); }
+    paintChrome(); paintBoard(); paintTeam(); fitBoard();
+    $('mnNote').textContent = '탐험대를 정하고 광산에 들어가 보자!';
+    openPanel();
+    window.FeatureGuides?.mine();
+  }
+  /* 🎫 스테이지 시작 — 로그인 유저는 서버가 1장 차감 + 세션 토큰 발급(start_mine_stage_run, tickets_enforced=true).
+     게스트는 기기 입장권으로 로컬 진행. 서버 오류가 입장권·잠금이면 안내하고, 그 밖(오프라인 등)은 로컬 폴백. */
+  function startStage(stageId){
+    var MS = Stages(), st = MS && MS.getStage(stageId);
+    if(!st) return false;
+    if(!MS.isUnlocked(st.id, stagesProg())){
+      toast('앞 스테이지를 먼저 클리어해 주세요');
+      return false;
+    }
+    if(!U.party.length) restoreParty();
+    if(U.party.length !== 3) U.party = autoParty();
+    if(U.party.length !== 3){ toast('탐험대를 먼저 골라 주세요'); return false; }
+    var acc = serverAcc();
+    if(!acc){
+      if(!spendTicketForRun()) return false;
+      enterStage(st, '');
+      return true;
+    }
+    if(U.stagePending) return false;
+    U.stagePending = true;
+    cloudApi().rpcRaw('start_mine_stage_run', { p_player_id: acc.id, p_token: acc.token, p_stage_id: st.id }).then(function(r){
+      U.stagePending = false;
+      if(r && r.ok && typeof r.data === 'string' && r.data.length >= 16){
+        enterStage(st, r.data);
+        syncTickets(true);          /* 서버가 1장 차감한 새 count 로 맞춘다 */
+        return;
+      }
+      var kind = serverErrKind(r && r.error);
+      if(kind === 'no-ticket' || kind === 'abyss-locked' || kind === 'stage-locked' || kind === 'unknown-stage'){
+        sayServerErr(kind);
+        return;
+      }
+      fallbackLocalStage(st);       /* 오프라인 · 예상 밖 오류 — 예전 로컬 경로 */
+    }).catch(function(){ U.stagePending = false; fallbackLocalStage(st); });
+    return true;
+  }
+  function enterStage(st, session){
+    closeStagePop();
+    closeDlg($('mnSummary')); closeDlg($('mnPanel'));
+    if(!U.hubZones) U.hubZones = { normal:null, abyss:null };
+    U.hubTab = st.mode; U.hubZones[st.mode] = st.zone;
+    showBoardView();
+    begin(true, { mode: st.mode, stageId: st.id, session: session || '' });
+  }
+  function fallbackLocalStage(st){
+    if(!spendTicketForRun()) return false;
+    enterStage(st, '');
+    return true;
+  }
+  /* 무한모드 새 탐험 — 로그인 유저는 start_mine_run 이 1장 차감 + 세션 토큰 발급. 부족하면 상점으로 안내 */
+  function startEndless(){
+    var acc = serverAcc();
+    if(!acc){
+      if(!spendTicketForRun()) return false;
+      begin(true);
+      return true;
+    }
+    if(U.endlessPending) return false;
+    U.endlessPending = true;
+    cloudApi().rpcRaw('start_mine_run', { p_player_id: acc.id, p_token: acc.token }).then(function(r){
+      U.endlessPending = false;
+      if(r && r.ok && typeof r.data === 'string' && r.data.length >= 16){
+        begin(true, { session: r.data });
+        syncTickets(true);
+        return;
+      }
+      var kind = serverErrKind(r && r.error);
+      if(kind === 'no-ticket'){ sayServerErr(kind); return; }
+      if(!spendTicketForRun()) return;
+      begin(true);
+    }).catch(function(){ U.endlessPending = false; if(!spendTicketForRun()) return; begin(true); });
+    return true;
+  }
+
+  function closeSummaryTo(){
+    var d = S.summary;
+    closeDlg($('mnSummary'));
+    if(d && d.stage && (d.mode === 'normal' || d.mode === 'abyss') && !d.practice) showHubFor(d.mode, d.stage.zone);
+    else openPanel();
+  }
+
+  /* ---------- 정산 팝업 — 스테이지 모드 블록 (별 · 최초 보상 · 다음 스테이지/다시 도전/광산으로) ---------- */
+  function paintStageSummary(d){
+    var host = $('mnSumStage');
+    var stageMode = !!(d && d.stage && (d.mode === 'normal' || d.mode === 'abyss') && !d.practice);
+    if(host) host.hidden = !stageMode;
+    U.sumNext = null;
+    if(!stageMode){
+      if($('mnSummaryTitle')) $('mnSummaryTitle').textContent = '탐험 정산';
+      if($('mnSumNext')){ $('mnSumNext').hidden = false; $('mnSumNext').textContent = '인형·지형 고르기'; $('mnSumNext').className = 'mn-btn primary'; }
+      if($('mnSumRetry')) $('mnSumRetry').hidden = true;
+      if($('mnSumMine')) $('mnSumMine').hidden = true;
+      if($('mnSumTown')) $('mnSumTown').hidden = false;
+      return false;
+    }
+    var MS = Stages(), st = d.stage;
+    if($('mnSummaryTitle')) $('mnSummaryTitle').textContent = '스테이지 정산';
+    if($('mnSumStageNo')) $('mnSumStageNo').textContent = st.no;
+    if($('mnSumStageName')) $('mnSumStageName').textContent = st.region;
+    if($('mnSumStarsBig')) $('mnSumStarsBig').innerHTML = starStripHTML(d.stars, 3);
+    if($('mnSumRevive')) $('mnSumRevive').hidden = !d.revived;
+    var first = $('mnSumFirst');
+    if(first){
+      var diff = d.firstClearDiff;
+      var html = '';
+      if(diff && !diff.isZero){
+        var r = diff.reward || {};
+        var parts = [];
+        if(r.coins) parts.push('<span>🪙 +' + fmt(r.coins) + '</span>');
+        if(r.ore) parts.push('<span>💎 +' + fmt(r.ore) + '</span>');
+        if(r.cloth) parts.push('<span>🧵 +' + fmt(r.cloth) + '</span>');
+        if(r.relic) parts.push('<span>🏺 +' + fmt(r.relic) + '</span>');
+        if(r.rainbow) parts.push('<span>🌈 +' + fmt(r.rainbow) + '</span>');
+        /* 🎫 P3 — 서버 제출 판은 응답 전까지 '지급 확인 중…', 실패하면 제출 실패로 정직하게 표기 */
+        var grantTxt = d.submitted ? '지급 완료' : d.submitFailed ? '제출 실패 (미지급)' : d.xpPending ? '지급 확인 중…' : '지급 완료';
+        html += '<p class="mn-sum-first-title"><span>최초 클리어 보상</span><em class="mn-sum-granted">' + esc(grantTxt) + '</em></p>';
+        html += '<ul class="mn-sum-first-list">' + parts.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>';
+        if(diff.xpBonus) html += '<p class="mn-sum-first-xp"><span>보너스 XP</span> <b>+' + fmt(diff.xpBonus) + '</b><small>' +
+          esc(d.submitted ? '적립 완료' : d.submitFailed ? '제출 실패 (미지급)' : '서버 반영 대기') + '</small></p>';
+      } else if(!(d.stars >= 1)){
+        html += '<p class="mn-sum-first-zero">1★ 이상을 달성하면 별 보상을 받아요</p>';
+      } else {
+        html += '<p class="mn-sum-first-zero">이미 받은 별 보상</p>';
+      }
+      first.innerHTML = html;
+    }
+    var next = null;
+    if(MS){
+      var nx = MS.nextStage(st.id);
+      if(nx && d.stars >= 1 && MS.isUnlocked(nx.id, stagesProg())){ next = nx; U.sumNext = nx.id; }
+    }
+    var nbtn = $('mnSumNext'), rbtn = $('mnSumRetry'), mbtn = $('mnSumMine');
+    if(nbtn){
+      if(next){ nbtn.hidden = false; nbtn.textContent = '다음 스테이지'; nbtn.className = 'mn-btn primary'; }
+      else { nbtn.hidden = true; nbtn.textContent = ''; }
+    }
+    if(rbtn){ rbtn.hidden = false; rbtn.textContent = '다시 도전'; rbtn.className = 'mn-btn' + (next ? '' : ' primary'); }
+    if(mbtn){ mbtn.hidden = false; mbtn.textContent = '광산으로'; mbtn.className = 'mn-btn ghost'; }
+    if($('mnSumTown')) $('mnSumTown').hidden = true;
+    return true;
+  }
+
   /* ---------------- 화면 열기 ---------------- */
   function open(){
     enterMine();
-    window.FeatureGuides?.mine();
+    /* 파코의 광산 안내는 탐험대 편성 패널·보드 흐름에 맞춰진 대사라 무한 모드 준비 화면/복원된 무한 판에서만 띄운다
+       (허브에서는 대사가 가리킬 대상이 없고 탭을 막아 버린다) */
+    if(U.view === 'board' && !isStageRun()) window.FeatureGuides?.mine();
   }
 
   function enterMine(){
@@ -2422,25 +3658,22 @@
       U.ready = true;
       var restored = restore();
       if(restored){
+        showBoardView();
         if(S.waiting) camp(true);
         else draw('저장한 탐험을 이어가요');
         return;
       }
     }
     if(S.currentRun && !S.over){
+      showBoardView();
       if(S.waiting){ camp(true); return; }   /* 쉼터 선택 중에 화면을 나갔다 돌아오면 보호 단계부터 다시 */
       draw($('mnNote').textContent);
       return;
     }
     if(!U.party.length) restoreParty();
     if(!U.party.length) U.party = autoParty();
-    S.over = true;
-    paintChrome();
-    paintBoard();
-    paintTeam();
-    fitBoard();
-    $('mnNote').textContent = '탐험대를 정하고 광산에 들어가 보자!';
-    openPanel();
+    /* 🗺️ 진행 중인 판이 없으면 스테이지 허브(3탭) ― 무한 탭은 기존 진입 화면을 그대로 연다 */
+    showHub();
   }
 
   /* 모듈을 읽자마자 화면 전환을 지켜본다 — 첫 진입 이벤트를 놓치지 않게 */

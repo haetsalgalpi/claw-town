@@ -1022,7 +1022,7 @@
     UI.shopPage = Math.min(UI.shopPage || 0, pages - 1);
     var now = Date.now();
     host.dataset.period = String(WorkshopCore.period(now));
-    host.innerHTML = (category === 'general' ? '<div class="shop-featured"></div><div class="shop-deals"></div>' : '') +
+    host.innerHTML = (category === 'general' ? '<div class="shop-adgift" id="shopAdGift"></div><div class="shop-featured"></div><div class="shop-deals"></div>' : '') +
       (category === 'furniture' ? '<div class="shop-pages"><label>테마 <select id="shopTheme"><option value="">전체</option>' +
         (hasSingle ? '<option value="' + SHOP_SINGLE + '"' + (UI.shopTheme === SHOP_SINGLE ? ' selected' : '') + '>단품 소품</option>' : '') +
         D.ROOM_THEMES.filter(function(theme){
@@ -1049,10 +1049,100 @@
       UI.shopPage = 0;
       renderInterior();
     });
+    renderAdGift(host.querySelector('.shop-adgift'), now);
     renderFeatured(host.querySelector('.shop-featured'), now);
     renderDeals(host.querySelector('.shop-deals'), now);
     shopRestock();
     syncCoins();
+  }
+
+  /* =========================================================
+     📺 광고 보상 — 보상형 광고 (js/ads.js · Phase 3 확장)
+     · 시은 님 확정(id=186 · #46722 · #46733): 유료 BM 전 전 재화를 광고로 선오픈
+       · 광산 입장권 +1장 × 하루 3회 (단일 입장권 풀 count 에 상한 없이 적립 · 광산 안 팝업 없음 — 이 섹션으로 이동)
+       · 코인 300 × 5회 · 일반 재화(원석·원단·초기화 티켓) × 5회
+       · 무지개 원석 +1 × 1/일 · 별빛 보석 +1 × 1/일 · 각성 티켓 1장 × 1/주(서버 RPC 배포 후)
+       · 슬롯별 한도만 — 하루 총 상한 없음(시은 님 [#47409]) · '광고 제거' 패스(adFree) 훅
+     · 횟수는 KST 00:00 에 새로 시작하고, 세이브의 ads 필드에 남긴다
+     · 웹 브라우저·ID 미설정 빌드에서는 광고를 부르지 않고 안내만 적는다
+     ========================================================= */
+  /* 광고 보상 카드 — 큰 아이콘(실제 게임 아트 · 없으면 이모지) + 짧은 이름 + 우상단 카운트 + 짧은 버튼.
+     부제·설명 줄은 넣지 않는다(시은 님 [#47255] "글씨가 너무 많아 상점에 / 다 설명할 필요는 없어"). */
+  function adGiftCard(ads, slot, now){
+    var kind = slot.kind, title = slot.name;
+    var why = ads.blockReason(kind, now);
+    var on = !why;
+    var lim = ads.limit(kind);
+    var used = Math.min(lim, lim - ads.remaining(kind, now));
+    var act = on ? '📺 받기' : why === 'daily-limit' ? '완료' : '준비 중';
+    var nameEn = title;
+    try { if(window.I18n && window.I18n.t) nameEn = window.I18n.t(title); } catch(e){}
+    var ico = slot.img
+      ? '<img src="' + esc(slot.img) + '" alt="" draggable="false" decoding="async">'
+      : '<span class="adgift-emoji" aria-hidden="true">' + slot.icon + '</span>';
+    return '<button type="button" class="adgift' + (on ? '' : ' is-off') + '" data-mr="ad-gift" data-v="' + kind + '"' +
+      (on ? '' : ' disabled aria-disabled="true"') + ' aria-label="' + esc(nameEn + ' · ' + used + '/' + lim) + '">' +
+      '<span class="adgift-ico" aria-hidden="true">' + ico + '</span>' +
+      '<span class="adgift-txt"><b>' + esc(title) + '</b></span>' +
+      '<span class="adgift-count" data-ad-count="' + kind + '">' + used + '/' + lim + '</span>' +
+      '<span class="adgift-act">' + esc(act) + '</span></button>';
+  }
+  function renderAdGift(host, now){
+    if(!host) return;
+    var ads = window.ClawAds;
+    if(!ads){ host.hidden = true; host.innerHTML = ''; return; }
+    host.hidden = false;
+    if(ads.adFree()){
+      host.innerHTML = '<div class="adgift-head"><b>📺 광고 보상</b></div>' +
+        '<p class="adgift-note">' + esc(ads.notice('coin', now)) + '</p>';
+      return;
+    }
+    var st = ads.status();
+    var cards = ads.SHOP_SLOTS.map(function(s){ return adGiftCard(ads, s, now); }).join('');
+    var note = '';
+    if(!st.ready) note = '<p class="adgift-note">' + esc(ads.notice('coin', now)) + '</p>';
+    host.innerHTML = '<div class="adgift-head"><b>📺 광고 보상</b></div>' +
+      '<div class="adgift-grid">' + cards + '</div>' + note;
+  }
+
+  /* 광고를 재생하고 보상을 받는다 — 결과는 토스트로 알리고 화면을 다시 그린다 */
+  function openAdGift(kind){
+    var ads = window.ClawAds, g = game();
+    if(!ads) return;
+    var why = ads.blockReason(kind);
+    if(why){ toast(ads.notice(kind)); return; }
+    var host = document.querySelector('#shopProducts .shop-adgift');
+    if(host && host.classList.contains('busy')) return;
+    if(host) host.classList.add('busy');
+    ads.show(kind).then(function(r){
+      if(host) host.classList.remove('busy');
+      if(!r.ok){
+        toast(r.reason === 'daily-limit' ? '오늘 몫은 다 받았어요 · 내일 00:00 KST'
+          : r.reason === 'not-earned' ? '광고를 끝까지 봐야 받을 수 있어요'
+          : r.reason === 'busy' ? '광고를 준비하고 있어요 · 잠시 뒤 다시 눌러 주세요'
+          : r.reason === 'pending' ? '서버 준비 중이에요'
+          : ads.notice(kind));
+        renderInterior();
+        return;
+      }
+      if(r.kind === 'coin'){
+        g.sfx && g.sfx('gotRare');
+        toast('🪙 광고 보상 · 코인 ' + fmt(ads.COIN_REWARD) + '개를 받았어요');
+      } else if(r.kind === 'ticket'){
+        g.sfx && g.sfx('gotRare');
+        toast('🎫 광고 보상 · 광산 입장권 +' + (r.count || 1) + '장을 받았어요');
+      } else if(r.kind === 'item'){
+        g.sfx && g.sfx('gotCommon');
+        toast((r.icon || '🎁') + ' 광고 보상 · ' + (r.itemName || '선물') + ' 받았어요');
+      } else {
+        g.sfx && g.sfx('gotRare');
+        toast('✨ 광고 보상 받았어요');
+      }
+      renderInterior();
+    }).catch(function(){
+      if(host) host.classList.remove('busy');
+      toast('광고를 불러오지 못했어요 · 잠시 뒤 다시 시도해 주세요');
+    });
   }
 
   /* =========================================================
@@ -2748,6 +2838,7 @@
       }
       if(act === 'shop-detail'){ openShopDetail(t.getAttribute('data-v')); return; }
       if(act === 'shop-deal'){ openDealDetail(t.getAttribute('data-v')); return; }
+      if(act === 'ad-gift'){ openAdGift(t.getAttribute('data-v')); return; }
       if(act === 'shop-page'){ UI.shopPage += Number(t.getAttribute('data-v')); renderInterior(); return; }
       if(act === 'buy-good'){
         var goods = shopProducts().filter(function(p){ return p.id === t.getAttribute('data-v'); });

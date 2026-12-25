@@ -291,7 +291,7 @@ profile.game.awakening { 인형id: 단계 }   ← ✨ 인형 각성 (0~3각, 표
 | 강화가 3종 미만 / 0종 | 카드가 0장이면 막힘 | **따뜻한 보양식**(`data-boost="-1"`, 에너지 +5) 카드를 함께 내줌 |
 | 깊이 비용 (`depthCost`) | `+1`/100m, 최대 +4 (450m+) | **상한 없음** — 150m +1 · 250m +2 · 550m +5 · 650m +6 |
 | 4지역(마그마 동굴) 풀 | 용암3·무지개·모래시계·자석 | 용암3·암석·무지개·자석 |
-| 5지역(별빛 심연) 풀 | 무지개2·황금버섯·알·자석·땅굴 | **용암4·암석·무지개** (황금 버섯·땅굴 없음) |
+| 5지역(별빛 은하굴) 풀 | 무지개2·황금버섯·알·자석·땅굴 | **용암4·암석·무지개** (황금 버섯·땅굴 없음) |
 | 150m+ 추가 밀도 | 없음 | 깊어질수록 용암(200m+ 0→30%)과 암석(4%→38%)이 늘어남 |
 | 파괴의 화신 폭파 | 반경 9·25칸 모두 회복 전액 | **밟은 중심 칸만 전액, 함께 캐인 칸은 절반** (버섯·에너지 결정·황금 버섯 에너지) |
 
@@ -414,7 +414,7 @@ profile.game.awakening { 인형id: 단계 }   ← ✨ 인형 각성 (0~3각, 표
 1px erode + blur 로 테두리 흰 테를 없앱니다.
 
 지역 배경 순서: `bg_0` 새싹 광산 · `bg_1` 반딧불 동굴 · `bg_2` 수정 광산 · `bg_3` 잊혀진 유적 ·
-`bg_4` 마그마 동굴 · `bg_5` 별빛 심연.
+`bg_4` 마그마 동굴 · `bg_5` 별빛 은하굴.
 
 
 ## 광산 지역 기믹 4종 (2026-12-20)
@@ -435,7 +435,7 @@ profile.game.awakening { 인형id: 단계 }   ← ✨ 인형 각성 (0~3각, 표
 
 - `t12` 고정 용암(비용 6)은 그대로다. `t17` 은 `price()` 가 `Infinity` 를 돌려주고 `target()`·`stuck()` 에서 통과 불가 벽으로 계산한다.
 - `collect()` 의 폭발·범위 수집(파괴의 화신 3×3/5×5 · 균열 t5 · 자석 t16 · 연금술사 t10)과 얼음(t11) 활주·땅굴(t10) 착지는 `t17` 을 깨지 않고 앞 칸에서 멈춘다. `신출귀몰`(4)은 `t17` 에 착지할 수 없지만 이동 거리 안에서 건너뛸 수 있다.
-- 흐르는 용암 확산은 `Math.random` 없이 시드·`S.lavaTurn` 기반으로 결정적이다. 확산 제외 칸은 플레이어 칸 · 지나온 위쪽 줄(`j < S.y`) · 열쇠(t19) · 잠긴 보물상자(t20) · 못 부수는 바위(t17)이고 대상은 빈칸(6)·흙(0)뿐이다. 상하좌우에 얼음(t11)이 인접한 `t18` 은 번지지 않고 `돌(t01)` 로 굳는다. (상호작용이 실제 플레이에서도 나오게 마그마 동굴·별빛 심연 특수 풀 `POOLS[4]`·`POOLS[5]` 에 얼음 11을 1칸씩 넣었다.)
+- 흐르는 용암 확산은 `Math.random` 없이 시드·`S.lavaTurn` 기반으로 결정적이다. 확산 제외 칸은 플레이어 칸 · 지나온 위쪽 줄(`j < S.y`) · 열쇠(t19) · 잠긴 보물상자(t20) · 못 부수는 바위(t17)이고 대상은 빈칸(6)·흙(0)뿐이다. 상하좌우에 얼음(t11)이 인접한 `t18` 은 번지지 않고 `돌(t01)` 로 굳는다. (상호작용이 실제 플레이에서도 나오게 마그마 동굴·별빛 은하굴 특수 풀 `POOLS[4]`·`POOLS[5]` 에 얼음 11을 1칸씩 넣었다.)
 - 생성 안전장치: 한 줄 최대 2칸·3연속 금지, 윗줄의 모든 통과 구간에 아래줄로 내려갈 칸이 하나 이상 있게(`segmentsHaveExit`) 막고, 열쇠는 같은 50m 구간에서 잠긴 보물상자보다 위쪽(작은 `j`) 줄에 2쌍으로 둔다. 시드 고정(`roll`/`row`)이라 같은 시드 = 같은 지형이다.
 - `잊혀진 유적(3)` 에서는 `REGIONS[3].rockName` 으로 `t17` 표시 이름만 `유적 석벽`(영문 `Ruin Wall`)이다.
 - `t20` 은 열쇠 없이 밟으면 에너지·턴 소모 없이 `🔒 열쇠가 필요해`만 안내한다. 폭발·범위 수집에서도 열쇠가 없으면 상자를 남긴다.
@@ -449,7 +449,7 @@ profile.game.awakening { 인형id: 단계 }   ← ✨ 인형 각성 (0~3각, 표
 | `수정 광산` (2) | 100~149m | 🪨 못 부수는 바위 + 🔑 열쇠 & 🔒 잠긴 보물상자 |
 | `잊혀진 유적` (3) | 150~199m | 🪨 못 부수는 유적 석벽 + 🔑 열쇠 & 🔒 잠긴 보물상자 |
 | `마그마 동굴` (4) | 200~249m | 🌋 흐르는 용암 + 🪨 못 부수는 바위 |
-| `별빛 심연` (5) | 250m~ | **4종 모두**(고난도 믹스) |
+| `별빛 은하굴` (5) | 250m~ | **4종 모두**(고난도 믹스) |
 
 ### 상태 · 세이브 · 화면
 
@@ -470,7 +470,7 @@ profile.game.awakening { 인형id: 단계 }   ← ✨ 인형 각성 (0~3각, 표
 | `수정 광산` (2) | 100~149m | **8.5%** | **7%** | +4.5%p |
 | `잊혀진 유적` (3) | 150~199m | **10.5%** | **9%** | +2.5%p |
 | `마그마 동굴` (4) | 200~249m | **12%** | **11%** | +1%p |
-| `별빛 심연` (5) | 250m~ | **13%** | **12%** | 0 (예전과 같음) |
+| `별빛 은하굴` (5) | 250m~ | **13%** | **12%** | 0 (예전과 같음) |
 
 - `row(j)` 기본 분포는 예전에 `q < 0.84`까지 13% 고정이던 보석(`t3`) 구간을 `[0.84 − oreP, 0.84)`로 줄이고, 줄어든 폭 `0.13 − oreP` 을 흙(`t0`)·돌(`t1`)에 예전 비율(38:20)대로 나눠 넣는다.
   보석·버섯(0.84~0.87)·균열(0.87~0.90)·빈칸(0.90~1) 경계와 바위(`t2`) 폭(13%)은 그대로다.
@@ -495,7 +495,7 @@ profile.game.awakening { 인형id: 단계 }   ← ✨ 인형 각성 (0~3각, 표
 | `수정 광산` (2) | 100~149m | **10%** | +1 | 0.10 |
 | `잊혀진 유적` (3) | 150~199m | **15%** | +1 | 0.15 |
 | `마그마 동굴` (4) | 200~249m | **22%** | +1 | 0.22 |
-| `별빛 심연` (5) | 250m~ | **30%** | +1 | 0.30 |
+| `별빛 은하굴` (5) | 250m~ | **30%** | +1 | 0.30 |
 
 ### 판정 · 다이아몬드 반지 독립 중첩 규칙
 
@@ -628,3 +628,39 @@ if(luck && luck.extra && roll(i, j, 91) < luck.extra){ gain += 1; out.luck = tru
 - **캐시버스터** — `index.html`: `cloud.js` · `hidden-titles.js` · `mine-link.js` · `mine.js` · `i18n-en.js` `?v=MineTitles1`,
   `js/cloud.js` `TITLE_ICON_VER = '20261223MineTitles'`.
 - **검수** — `node scripts/test-mine-titles.cjs` (정의·경계 50/200/350m·소급·히든 한 판 10개·저장·SQL·아이콘·EN).
+
+## 광산 60판 — 스테이지 모드 Phase 1–2 (2026-12-25 · `feat/mine-stages-p2`)
+
+`js/mine-stages-data.js`(60판 표: 탐험 30 + 심연 30 · 목표 1★/2★/3★ · 에너지 · 보상 · 해금 · 입장권 · `getContinueTarget` · `starsForScore` · `firstClearDiff` · `regionsSummary`)가
+스테이지 규칙의 단일 원본이다. 설계·실측표는 `work/mine-stages-plan/DESIGN_MINE_STAGES_V1.md`.
+
+| 파일 | P2 변경 |
+| --- | --- |
+| `js/mine-stages-data.js` | 1·2지역(zone 0·1) 에너지 축소(탐험 10~14 · 심연 12~16) + 탐험 1·2지역 3★ 온보딩 완화(`target_rule: t0-onboarding-3star`). 3~6지역 40행 무변경 |
+| `index.html` | `#screen-mine` 안에 허브(`#mnHub`: 바로 이어하기 · 입장권 · 3탭 · 지역/스테이지 카드 · 잠금 안내)와 HUD(`#mnStageHud`) · 정산 스테이지 블록(`#mnSumStage`) · 캐시버스터 `MineStagesP2` |
+| `js/mine.js` | 허브 `showHub/renderHub/hubRegionsHTML/hubStageCardHTML/applyHubTheme/selectHubTab/continueNow/startStage/switchToEndless` · HUD `paintStageHud` · 정산 `paintStageSummary` · 로컬 보상 `claimStageReward` + `state.mine.stageClaims/stageXp` 원장 |
+| `js/mine-link.js` | `mine()` 정규화에 `stageClaims`(stageId→지급한 최대 별 0~3) · `stageXp`(대기 XP 누계) |
+| `css/mine.css` | 허브 · 스테이지 카드 · HUD · 정산 블록 · 심연 CSS 변주(`#screen-mine[data-mode="abyss"][data-zone="0..5"]` · 허브 라벤더 팔레트) |
+| `js/i18n-en.js` | `mineStagesP2` 39키 |
+
+- **입장권은 아직 차감하지 않는다** — `MINE_TICKETS_ENFORCED`는 `false` 유지(허브 입장권 표시는 `N/5 (+bonus)` 정보용). 상점 광고 입장권은 PR #7/P3.
+- **최초 클리어 보상 로컬 지급(Phase 2)** — `settled()`가 별 갱신과 같은 틱에 `firstClearDiff` 차액을 `claimStageReward()`로 지급하고 `state.mine.stageClaims`를 원장으로 남긴다(재클리어·낮은 별·재정산 시 0). XP 보너스는 로컬 XP 경로가 없어 `state.mine.stageXp` 누계로만 적고, P3 `submit_mine_stage_run` RPC가 서버에서 1회 지급한다.
+- **파코 안내**는 허브가 아니라 무한 준비 패널(`openPanel`)·복원된 무한 판에서만 뜬다.
+- **검증** — `node scripts/test-mine-stages.cjs` (2,146 checks) · 스크린샷 `/workspace/screenshots/mine_stages_p2/` · 브라우저 흐름 스크립트 `work/mine-stages-plan/p2_shots.py`.
+
+## 광산 스테이지 맵 — 구불구불 일러스트 스테이지 맵 (P2-fix · 2026-12-26 · `feat/mine-stages-p2`)
+
+카드 리스트형 허브를 6지역 세로 스크롤 원화 맵으로 전면 교체했다. (시은 님 `[#47031]`)
+
+| 파일 | 변경 |
+| --- | --- |
+| `assets/mine/map_0..5.webp` | 지역 원화 6장(720×1280 WebP q84, 합계 1,356 KiB) — 1지역은 승인 샘플(`downloads/mine-map-z1-sprout-sample.png`), 2~6지역 신규 생성. text·UI·별·캐릭터 없는 탑다운 S자 길 |
+| `index.html` | `#mnHub` 안에 `#mnHubBody`(스크롤 맵 뷰포트) · 플로팅 상단 바(뒤로·지역명·🎫 N/5·상점 🎫) · 3탭(탐험\|심연\|무한) · 잠금 칩 `#mnHubLock` · 중앙 잠금 박스 `#mnHubLockedBox` · 하단 원탭 CTA · 작은 도전 팝업 `#mnStagePop` · 캐시버스터 `MineMapV1` |
+| `js/mine.js` | `MAP_NODE_POS`(6지역×5 = 30 노드 실측 좌표 `%`) · `hubMapHTML/hubMapZoneHTML/mapNodeHTML` · `scrollHubToNode`(현재 도전 노드 중앙 자동 스크롤) · `hubSyncTop/hubApplyZoneHeader`(스크롤에 따라 상단 지역명·data-zone 동기화) · `openStagePop/closeStagePop/stagePopHTML` · 스테이지 HUD 문구(`mnZoneSub`=탐험 1-1 · `mnBest`=최고 N점/목표 N점 · `mnNext`=1-1 · 쉼터 없음 · 3★ 목표 N점) · 무한 HUD 무변경 |
+| `css/mine.css` | 세로 맵 뷰포트(`.mn-map-view`) · 지역 리본 · 원형 입체 발판(완료=골드 · 클리어=에메랄드 · 도전가능=핑크+펄스 링+▼ · 잠김=돌 회색+🔒 · 보스=왕관) · 아치형 별 3개 · 다크 플럼 심연 유리 UI + 보라/마젠타 노드 림 + 지역별 밤 필터 · 도전 팝업 시트 |
+| `js/i18n-en.js` | `mineMapV1` 8키 (meta 4170 / 3851) · `탐험→Mine` 충돌 회피는 `MODE_LABELS` 렌더 유지 |
+| `js/mine-stages-data.js` | 심연 보스 `h2_5` 3★ 목표 880 → 850 (T2 고급 3★ 통과율 5% → 16% · `stage_table.json` `meta.h2_5_relax`) |
+
+- **노드 좌표 실측** — `map_0..5.webp` 에 5% 격자 오버레이를 그려 눈으로 읽고, 후보 좌표에 마커를 그려 6지역×5 = 30개 전부 S자 길/발판 위에 있는지 2차 검증했다. `MAP_NODE_POS` 가 단일 원본.
+- **로딩** — 6장 모두 `decoding="async"`, 첫 화면 지역과 인접 지역(±1)만 `loading="eager"`(첫 지역 `fetchpriority="high"`), 나머지는 `loading="lazy"`.
+- **검증** — `node scripts/test-mine-stages.cjs` (2,262 checks) · 스크린샷 `/workspace/screenshots/mine_stages_map_v1/` (11장) · 흐름 스크립트 `work/mine-stages-plan/mapv1/flow.py`.

@@ -74,10 +74,10 @@
 <link rel="stylesheet" href="css/encounter.css?v=VoiceEnc1">
 <link rel="stylesheet" href="css/workshop.css?v=P1Glossary1">
 <link rel="stylesheet" href="css/atelier.css?v=Atelier1">
-<link rel="stylesheet" href="css/renewal-v2.css?v=BalPolish1">
+<link rel="stylesheet" href="css/renewal-v2.css?v=MineP3Live1">
 <link rel="stylesheet" href="css/garden.css?v=CitrineMat1">
 <link rel="stylesheet" href="css/bag.css?v=BagSync1">
-<link rel="stylesheet" href="css/mine.css?v=P1Glossary1">
+<link rel="stylesheet" href="css/mine.css?v=MineP3Live1">
 <link rel="stylesheet" href="css/arcade-lobby.css?v=ArcadeLobby2">
 <link rel="stylesheet" href="css/typography.css?v=TownType1">
 <script src="js/seasons.js?v=Seasons1"></script>
@@ -758,7 +758,40 @@
 
   <!-- ================= ⛏️ 새싹 광산 ================= -->
   <section id="screen-mine" class="screen mn-screen" aria-label="새싹 광산">
-    <div class="mn-frame">
+    <!-- 🗺️ 광산 허브 (Phase 2) — 3탭 · 바로 이어하기 · 입장권 · 지역/스테이지 카드 -->
+    <div class="mn-hub" id="mnHub" hidden>
+      <!-- 🗺️ 세로 스크롤 일러스트 스테이지 맵 (6지역 원화 map_0..5.webp + S자 길 위 노드 30개) — js/mine.js renderHub 가 그린다 -->
+      <div class="mn-map-view" id="mnHubBody"></div>
+      <div class="mn-hub-frame">
+        <header class="mn-hub-head">
+          <button type="button" class="mn-back" data-go="myroom" aria-label="마이룸으로">‹</button>
+          <div class="mn-zone"><small id="mnHubSub">스테이지 선택</small><h2 id="mnHubTitle">새싹 광산</h2></div>
+          <span class="mn-hub-ticket" id="mnHubTicket" aria-live="polite">🎫 <b id="mnHubTicketN">5/5</b></span>
+          <button type="button" class="mn-hub-shop" id="mnHubShop" aria-label="상점에서 입장권 받기">상점 🎫</button>
+        </header>
+        <div class="mn-hub-tabs" id="mnHubTabs" role="tablist" aria-label="광산 모드">
+          <button type="button" class="mn-hub-tab on" role="tab" data-mntab="normal" id="mnTabNormal" aria-selected="true" data-i18n-skip><span class="mn-tab-t">탐험</span></button>
+          <button type="button" class="mn-hub-tab" role="tab" data-mntab="abyss" id="mnTabAbyss" aria-selected="false" data-i18n-skip><span class="mn-tab-t">심연</span><i class="mn-tab-lock" id="mnTabAbyssLock" aria-hidden="true" hidden>🔒</i></button>
+          <button type="button" class="mn-hub-tab" role="tab" data-mntab="endless" id="mnTabEndless" aria-selected="false" data-i18n-skip><span class="mn-tab-t">무한</span><i class="mn-tab-lock" id="mnTabEndlessLock" aria-hidden="true" hidden>🔒</i></button>
+        </div>
+        <p class="mn-hub-lock" id="mnHubLock" hidden><span id="mnHubLockTxt">탐험 30판 클리어 시 해금 · 0/30</span></p>
+        <div class="mn-hub-locked" id="mnHubLockedBox" hidden></div>
+        <div class="mn-hub-fill" aria-hidden="true"></div>
+        <footer class="mn-hub-foot">
+          <button type="button" class="mn-hub-continue" id="mnHubContinue">
+            <span class="mn-hub-continue-ico" aria-hidden="true">▶</span>
+            <span class="mn-hub-continue-txt">
+              <span class="mn-hub-continue-line"><b id="mnHubContinueLabel">바로 이어하기</b><i aria-hidden="true">·</i><span class="mn-hub-continue-where"><span id="mnHubContinueRegion">새싹 광산</span> <b id="mnHubContinueNo">1-1</b></span></span>
+              <em id="mnHubContinueMeta"></em>
+            </span>
+            <span class="mn-hub-continue-go" id="mnHubContinueGo">도전</span>
+          </button>
+        </footer>
+      </div>
+      <!-- 노드 탭 → 작은 스테이지 도전 팝업 -->
+      <div class="mn-stage-pop" id="mnStagePop" hidden></div>
+    </div>
+    <div class="mn-frame" id="mnFrame">
       <div class="mn-scene" aria-hidden="true"><span class="mn-bg"></span><span class="mn-veil"></span><span class="mn-cave"></span></div>
       <header class="mn-head">
         <button type="button" class="mn-back" data-go="myroom" aria-label="마이룸으로">‹</button>
@@ -774,6 +807,20 @@
         <span class="mn-chip mn-keys" id="mnKeys" hidden>🔑 <b id="mnKeysN">0</b></span>
         <span class="mn-best" id="mnBest">최고 0 m</span>
       </div>
+      <section class="mn-stage-hud" id="mnStageHud" hidden aria-label="스테이지 진행">
+        <div class="mn-stage-hud-row">
+          <span class="mn-stage-no" id="mnStageNo">1-1</span>
+          <span class="mn-stage-score"><b><span id="mnStageScore">0</span><i id="mnStageScoreUnit">점</i></b></span>
+          <span class="mn-stage-stars" id="mnStageStars" aria-hidden="true"><i data-s="1">★</i><i data-s="2">★</i><i data-s="3">★</i></span>
+          <span class="mn-stage-next" id="mnStageNext">다음 별까지 0점</span>
+        </div>
+        <div class="mn-stage-track" id="mnStageTrack" aria-hidden="true"><i id="mnStageFill"></i><span class="mn-stage-tick" id="mnStageTick1"></span><span class="mn-stage-tick" id="mnStageTick2"></span></div>
+        <div class="mn-stage-cele" id="mnStageCele" hidden>
+          <span class="mn-stage-cele-txt" aria-hidden="true">🎉</span>
+          <button type="button" class="mn-hud-btn ghost" id="mnHudKeep">계속 캐기</button>
+          <button type="button" class="mn-hud-btn go" id="mnHudSettle">클리어 정산</button>
+        </div>
+      </section>
       <div class="mn-gauge"><progress id="mnBar" value="30" max="30"></progress><span class="mn-web" id="mnWeb" hidden>🕸️ 다음 채굴 +1</span></div>
       <p class="mn-note" id="mnNote" aria-live="polite"></p>
       <div class="mn-board-wrap"><span class="mn-lantern" aria-hidden="true"></span><div class="mn-board" id="mnBoard" role="grid" aria-label="광산 지형"></div><div class="mn-fx" id="mnFx" aria-hidden="true"></div></div>
@@ -796,6 +843,7 @@
       <div class="mn-pick" id="mnPick" aria-label="인형 목록"></div>
       <p class="mn-info" id="mnInfo"></p>
       <div class="mn-acts">
+        <button type="button" class="mn-btn ad" id="mnRevive" hidden>📺 광고 보고 부활 · ⚡ +20</button>
         <button type="button" class="mn-btn" id="mnSame">같은 지형 (보상 없음)</button>
         <button type="button" class="mn-btn primary" id="mnStart">탐험 시작</button>
         <button type="button" class="mn-btn ghost" id="mnSettle">정산하고 귀환</button>
@@ -820,6 +868,15 @@
         <p class="mn-sum-num"><b id="mnSumDepth">0</b><i>m</i><span class="mn-sum-new" id="mnSumNew" hidden>NEW!</span></p>
         <p class="mn-sum-best" id="mnSumBest"></p>
       </div>
+      <div class="mn-sum-stage" id="mnSumStage" hidden>
+        <div class="mn-sum-stage-top">
+          <span class="mn-sum-stage-no" id="mnSumStageNo">1-1</span>
+          <span class="mn-sum-stage-name" id="mnSumStageName">새싹 광산</span>
+          <span class="mn-sum-stars-big" id="mnSumStarsBig" aria-label="획득 별"><i>★</i><i>★</i><i>★</i></span>
+        </div>
+        <p class="mn-sum-revive" id="mnSumRevive" hidden>부활 사용 · 최대 1★</p>
+        <div class="mn-sum-first" id="mnSumFirst"></div>
+      </div>
       <div class="mn-sum-score" id="mnSumScoreRow">
         <span class="mn-sum-score-cell"><span class="mn-sum-score-ico" id="mnSumTrophy"></span><span class="mn-sum-score-txt"><small>이번 판 점수</small><b><span id="mnSumScore">0</span><i id="mnSumScoreUnit">점</i></b></span></span>
         <span class="mn-sum-score-cell" id="mnSumXpCell"><span class="mn-sum-score-ico" id="mnSumXpIco"></span><span class="mn-sum-score-txt"><small>획득 경험치</small><b><span id="mnSumXp">+0</span><i>XP</i></b><small class="mn-sum-xp-state" id="mnSumXpState"></small></span></span>
@@ -833,6 +890,8 @@
       <p class="mn-sum-note" id="mnSumNote"></p>
       <div class="mn-sum-acts">
         <button type="button" class="mn-btn primary" id="mnSumNext">인형·지형 고르기</button>
+        <button type="button" class="mn-btn" id="mnSumRetry" hidden>다시 도전</button>
+        <button type="button" class="mn-btn ghost" id="mnSumMine" hidden>광산으로</button>
       </div>
       <div class="mn-acts-links">
         <button type="button" class="mn-btn link" id="mnSumForge">공방 · 장신구</button>
@@ -1033,9 +1092,10 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=SoundVol1"></script>
+<script src="js/i18n-en.js?v=MineP3Live1"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
+<script src="js/ads.js?v=MineP3Live1"></script>
 <script src="js/data.js?v=P1Glossary1"></script>
 <script src="js/paint-world.js?v=20261212Dock1"></script>
 <script src="js/bubbly-bathhouse.js?v=20261212Pr2224"></script>
@@ -1058,16 +1118,17 @@
 <script src="js/voice-data.js?v=Sfx1"></script>
 <script src="js/workshop-data.js?v=PresetOreEx1"></script>
 <script src="js/workshop-core.js?v=PresetOreEx1"></script>
-<script src="js/game.js?v=SoundVol1"></script>
+<script src="js/game.js?v=MineP3Live1"></script>
 <script src="js/myroom-data.js?v=A3Antique2"></script>
 <script src="js/furniture-effects.js?v=P1Glossary1"></script>
 <script src="js/partner-dialogues.js?v=MineScoreGuide1"></script>
-<script src="js/myroom.js?v=P1Glossary1"></script>
+<script src="js/myroom.js?v=MineP3Live1"></script>
 <script src="js/level-data.js?v=BalPolish1"></script>
 <script src="js/art-slots.js?v=LevelMineArt1"></script>
 <script src="js/mine-score.js?v=BalPolish1"></script>
 <script src="js/mine-data.js?v=P1Glossary1"></script>
-<script src="js/mine-link.js?v=CitrineMat1"></script>
+<script src="js/mine-stages-data.js?v=MineP3Live1"></script>
+<script src="js/mine-link.js?v=MineP3Live1"></script>
 <script src="js/sandwich.js?v=LevelMineScore1"></script>
 <script src="js/dish.js?v=BalPolish1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1075,7 +1136,7 @@
 <script src="js/cloud.js?v=P1Glossary1"></script>
 <script src="js/level-ui.js?v=BagSync1"></script>
 <script src="js/myroom-share.js?v=A3Antique1"></script>
-<script src="js/mailbox.js?v=Keepsake1"></script>
+<script src="js/mailbox.js?v=MineP3Live1"></script>
 <script src="js/wish-fountain.js?v=SyncFix1"></script>
 <script src="js/push-screen.js?v=Paco1"></script>
 <script src="js/town-guide.js?v=Replay1"></script>
@@ -1089,7 +1150,7 @@
 <script src="js/workshop-awaken.js?v=BagSync1"></script>
 <script src="js/feature-guides.js?v=VoiceFix1"></script>
 <script src="js/encounter.js?v=VoiceFix1"></script>
-<script src="js/mine.js?v=BalPolish1"></script>
+<script src="js/mine.js?v=MineP3Live1"></script>
 <script src="js/garden-data.js?v=SeedPrice2"></script>
 <script src="js/garden.js?v=P1Glossary1"></script>
 <script src="js/bag.js?v=BagSync1"></script>

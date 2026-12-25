@@ -128,10 +128,10 @@ function freshLink(mine) {
   ok(/function planSet\(/.test(my) && /function cutMessage\(/.test(my) && /function applyGearFromSet\(/.test(my), '프리셋 계획·경고·장신구 검증 함수');
   ok(/function ownsPresetItem\(/.test(my) && /presetDollCount\(/.test(my), '보유 검증 함수');
   const idx = read('index.html');
-  ok(/js\/myroom\.js\?v=P1Glossary1/.test(idx) && /js\/workshop\.js\?v=P1Glossary1/.test(idx) &&
+  ok(/js\/myroom\.js\?v=MineP3Live1/.test(idx) && /js\/workshop\.js\?v=P1Glossary1/.test(idx) &&
      /js\/workshop-core\.js\?v=PresetOreEx1/.test(idx) && /js\/workshop-data\.js\?v=PresetOreEx1/.test(idx) &&
-     /js\/mine-link\.js\?v=CitrineMat1/.test(idx) && /js\/i18n-en\.js\?v=SoundVol1/.test(idx) &&
-     /css\/workshop\.css\?v=P1Glossary1/.test(idx), '캐시버스터 P1Glossary1 (+ workshop-core/data PresetOreEx1 · mine-link CitrineMat1)');
+     /js\/mine-link\.js\?v=MineP3Live1/.test(idx) && /js\/i18n-en\.js\?v=MineP3Live1/.test(idx) &&
+     /css\/workshop\.css\?v=P1Glossary1/.test(idx), '캐시버스터 P1Glossary1 (+ workshop-core/data PresetOreEx1 · mine-link/i18n-en MineP3Live1)');
   const en = read('js/i18n-en.js');
   ok(en.includes('가구를 바꾸면 진열장 칸이 좁아져 인형 {0}마리가 진열에서 빠져요.') && en.includes('⛏️ Ore Exchange'), 'EN 번역 추가');
 }

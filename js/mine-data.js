@@ -64,7 +64,7 @@
     { name:'수정 광산',   bg:'assets/mine/bg_2.webp', shade:'#393863', tint:'#eee6fb', gimmicks:['rock','key'] },
     { name:'잊혀진 유적', bg:'assets/mine/bg_3.webp', shade:'#714526', tint:'#f8ecd8', gimmicks:['rock','key'], rockName:'유적 석벽' },
     { name:'마그마 동굴', bg:'assets/mine/bg_4.webp', shade:'#772a29', tint:'#fbe6da', gimmicks:['lava','rock'] },
-    { name:'별빛 심연',   bg:'assets/mine/bg_5.webp', shade:'#251941', tint:'#e6e2fb', gimmicks:['rock','lava','key','web'] }
+    { name:'별빛 은하굴', bg:'assets/mine/bg_5.webp', shade:'#251941', tint:'#e6e2fb', gimmicks:['rock','lava','key','web'] }
   ];
 
   /* ---------- 지역 기믹 4종 (t17~t21) 수치 — 여기만 고치면 된다 ----------
@@ -88,7 +88,7 @@
                    기존 비율(38:20)대로 배분한다.
      · rainByZone: 일반 원석을 캘 때 무지개 원석(t9)으로 바뀔 확률.
                    재능 11(별을 읽는 자) 보유 시 Math.max(zoneRainP, TP(11).rainbow) 로 재능 보너스가 손해 보지 않게 한다.
-     · zone 5(별빛 심연)는 예전 고정값(13% · 12%)과 같아 가장 깊은 지역의 체감은 그대로다. */
+     · zone 5(별빛 은하굴)는 예전 고정값(13% · 12%)과 같아 가장 깊은 지역의 체감은 그대로다. */
   var ORE_CURVE = {
     oreByZone:  [0.04, 0.06, 0.085, 0.105, 0.12, 0.13],
     rainByZone: [0.02, 0.04, 0.07, 0.09, 0.11, 0.12]

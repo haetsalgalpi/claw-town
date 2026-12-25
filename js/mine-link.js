@@ -4,8 +4,11 @@
    · MineGear      : 장신구 소유·제작·강화·장착·분해 (광산·공방 공용)
    · MineAccessories: 진열대 인형이 낀 생활 효과를 가구 효과 계산에 합친다
    저장 위치
-     · profile.game.mine = { ore, rainbow, items[], next, sets[3], best, bestRunRainbow, relic, first25, lastRun }
+     · profile.game.mine = { ore, rainbow, items[], next, sets[3], best, bestRunRainbow, relic, first25, lastRun,
+         tickets:{ day, count }, stages:{ 'n1_1':{ stars, best }, … }, stageLast:{ mode, id } | null }
+       tickets = 단일 입장권 풀 (상한 없음 · KST 자정 count < 5 → 5 · 옛 { day, freeUsed, bonus } 는 normalizeTickets 가 병합 이전)
        bestRunRainbow = 한 판에 얻은 무지개 원석 최고 기록(히든 칭호 '무지개 원석 사냥꾼' 판정 — 한 판 10개)
+       tickets/stages/stageLast = 🗺️ 광산 스테이지 P1 (ClawMineStages 정규화 — 기존 필드와 호환)
      · 몽글솜·실타래·자투리 원단 → profile.game.workshop.stock
      · 코인 → profile.game.coins
    ========================================================= */
@@ -25,6 +28,11 @@
     var w = g.state.workshop;
     if(!w.stock || typeof w.stock !== 'object') w.stock = {};
     if(!Number.isSafeInteger(w.revision)) w.revision = 0;
+    /* 공방 화면(workshop.js)이 그대로 읽는 칸 — 광산만 다녀온 세이브에도 빠지지 않게 채워 둔다 (PR #7 곁들여 고침) */
+    ['plans', 'locked', 'crafted'].forEach(function(k){
+      if(!w[k] || typeof w[k] !== 'object') w[k] = {};
+    });
+    if(!Number.isSafeInteger(w.gift)) w.gift = -1;
     return w;
   }
 
@@ -82,18 +90,68 @@
     if(cleanParty.length !== m.party.length || cleanParty.some(function(id, i){ return id !== m.party[i]; })){
       m.party = cleanParty;
     }
+    /* 🗺️ 광산 스테이지 P1 — 입장권 · 스테이지 진행 · 마지막 도전 정규화.
+       기존 state.mine 필드(best·bestRunRainbow 등)는 그대로 두고 하위 키만 맞춘다.
+       🚀 P3 라이브(2026-12-26)부터 MINE_TICKETS_ENFORCED=true — 로그인 유저는 서버(get_mine_tickets · start_mine_stage_run · start_mine_run)가
+       이 단일 풀을 진본으로 관리하고, 비로그인(게스트)만 이 기기 사본으로 차감한다. */
+    var MSt = root.ClawMineStages;
+    if(MSt && MSt.normalizeTickets && MSt.normalizeStagesState && MSt.normalizeStageLast){
+      m.tickets = MSt.normalizeTickets(m.tickets);
+      m.stages = MSt.normalizeStagesState(m.stages);
+      m.stageLast = MSt.normalizeStageLast(m.stageLast);
+      /* 🗺️ P2 — 최초 클리어 보상 지급 원장(stageClaims: stageId → 지급한 최대 별 0~3) · 대기 XP 누계(stageXp).
+         기존 state.mine 필드·tickets/stages/stageLast 와 호환을 유지하며 손상 값만 정리한다. */
+      if(!m.stageClaims || typeof m.stageClaims !== 'object' || Array.isArray(m.stageClaims)){
+        m.stageClaims = {};
+      } else {
+        Object.keys(m.stageClaims).forEach(function(id){
+          var v = Math.floor(Number(m.stageClaims[id]));
+          if(!MSt.getStage || !MSt.getStage(id) || !isFinite(v) || v <= 0) delete m.stageClaims[id];
+          else m.stageClaims[id] = Math.min(3, v);
+        });
+      }
+      var sx = Number(m.stageXp);
+      m.stageXp = (isFinite(sx) && sx > 0) ? Math.max(0, Math.floor(sx)) : 0;
+    } else {
+      /* 모듈이 아직 없을 때의 최소 방어 — 다음 호출에서 정식 정규화된다 */
+      if(!m.tickets || typeof m.tickets !== 'object' || Array.isArray(m.tickets)) m.tickets = { day:'', count:5 };
+      if(!m.stages || typeof m.stages !== 'object' || Array.isArray(m.stages)) m.stages = {};
+      if(m.stageLast === undefined) m.stageLast = null;
+      if(!m.stageClaims || typeof m.stageClaims !== 'object' || Array.isArray(m.stageClaims)) m.stageClaims = {};
+      if(!Number.isFinite(Number(m.stageXp)) || Number(m.stageXp) < 0) m.stageXp = 0;
+    }
     return m;
   }
+
+  /* 🎫 P3: 서버 스테이지 제출(submit_mine_stage_run) 응답을 기다리는 동안에는 클라우드 자동 저장을 잠시 멈춘다.
+     (제출이 save_seq 를 올리기 전에 이 기기 상태를 먼저 올리면 충돌 처리에서 광산 원석 델타가 빠질 수 있다)
+     호출부(mine.js)가 응답을 받은 뒤 holdCloudSave(false) + pushSave 로 한 번에 올린다. */
+  var holdCloud = false;
+  function holdCloudSave(on){ holdCloud = !!on; return holdCloud; }
 
   function saveMine(){
     var g = game();
     if(!g) return false;
     try{
       if(g.writeProfile) g.writeProfile();
-      if(cloud() && cloud().saveSoon) cloud().saveSoon();
+      if(!holdCloud && cloud() && cloud().saveSoon) cloud().saveSoon();
     }catch(e){ return false; }
     try{ document.dispatchEvent(new CustomEvent('mine:change')); }catch(e){}
     return true;
+  }
+
+  /* 🎫 P3: 서버가 확정한 단일 입장권 풀 { day, count } 를 기기 사본에 그대로 반영 (상한 없음) */
+  function setTickets(t){
+    var m = mine();
+    if(!m) return null;
+    var d = (t && typeof t === 'object') ? t : {};
+    var MS = root.ClawMineStages;
+    var day = (typeof d.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.day)) ? d.day : (MS && MS.kstDay ? MS.kstDay() : '');
+    var n = Math.floor(Number(d.count));
+    if(!isFinite(n) || n < 0) n = 0;
+    m.tickets = (MS && MS.normalizeTickets) ? MS.normalizeTickets({ day: day, count: n }, null) : { day: day || '', count: n };
+    saveMine();
+    return m.tickets;
   }
 
   /* =========================================================
@@ -304,6 +362,22 @@
     return saveMine();
   }
 
+  /* 🎫 입장권 추가 — 상점 광고 입장권·우편 등. 단일 풀 count 에 상한 없이 그대로 쌓는다
+     (예: 5장 보유 + 우편 20장 = 25장 · 다음 자정에도 5 이상이라 충전 없음) */
+  function addBonusTickets(n){
+    var m = mine();
+    if(!m) return null;
+    var MS = root.ClawMineStages;
+    var add = Math.max(0, Math.floor(Number(n) || 0));
+    var before = (m.tickets && m.tickets.count) ? m.tickets.count : 0;
+    var next = (MS && MS.grantBonusTickets)
+      ? MS.grantBonusTickets(m.tickets, add)
+      : Object.assign({}, m.tickets || { day:'', count:5 }, { count: before + add });
+    m.tickets = next;
+    saveMine();
+    return { count: next.count, added: Math.max(0, next.count - before), capped: false };
+  }
+
   /* =========================================================
      MineGear — 장신구 소유·제작·강화·장착
      ========================================================= */
@@ -485,6 +559,8 @@
   root.MineLink = {
     valid: function(){ return !!(game() && storage()); },
     read: read, write: write, apply: apply,
+    addBonusTickets: addBonusTickets, addTickets: addBonusTickets, setTickets: setTickets,
+    holdCloudSave: holdCloudSave,
     mine: mine, shelf: shelf, ownedDolls: ownedDolls, stockOf: stockOf,
     save: saveMine, show: show, describe: describe
   };

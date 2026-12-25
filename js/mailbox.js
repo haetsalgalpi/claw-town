@@ -246,6 +246,10 @@
   function chipTicket(n){
     return '<span class="mc mc-ticket"><i class="mc-ico" aria-hidden="true">🎟️</i><span>티켓</span><b>+' + num(n) + '</b></span>';
   }
+  /* 🎫 광산 입장권 보상(reward_mine_tickets) — 단일 입장권 풀(state.mine.tickets)에 상한 없이 합산된다 */
+  function chipMineTicket(n){
+    return '<span class="mc mc-ticket"><i class="mc-ico" aria-hidden="true">🎫</i><span>광산 입장권</span><b>+' + num(n) + '</b></span>';
+  }
   function chipFurniture(id){
     var it = furnitureOf(id);
     var name = it ? it.name : id;
@@ -278,6 +282,7 @@
     var out = [];
     if (m.reward_coins > 0) out.push('<span class="mi-rw coin">🪙 ' + num(m.reward_coins) + '</span>');
     if (m.reward_tickets > 0) out.push('<span class="mi-rw ticket">🎟️ ' + num(m.reward_tickets) + '</span>');
+    if (m.reward_mine_tickets > 0) out.push('<span class="mi-rw ticket">🎫 ' + num(m.reward_mine_tickets) + '</span>');
     (m.reward_furniture || []).forEach(function(id){
       var it = furnitureOf(id);
       out.push('<span class="mi-rw furni">🛋️ ' + esc(it ? it.name : '가구') + '</span>');
@@ -311,6 +316,7 @@
     var out = '';
     if (mail.reward_coins > 0) out += chipCoin(mail.reward_coins);
     if (mail.reward_tickets > 0) out += chipTicket(mail.reward_tickets);
+    if (mail.reward_mine_tickets > 0) out += chipMineTicket(mail.reward_mine_tickets);
     (mail.reward_furniture || []).forEach(function(id){ out += chipFurniture(id); });
     if (mail.reward_title) out += chipTitle(mail.reward_title);
     (mail.reward_dolls || []).forEach(function(id){ out += chipDoll(id); });
@@ -894,6 +900,23 @@
     var c = Number(rewards.coins) || 0, t = Number(rewards.tickets) || 0;
     if (c || t) g.addCurrency(c, t, 'mail');
     else if (g.refreshWallet) g.refreshWallet();
+    /* 🎫 광산 입장권(mineTickets) — 단일 입장권 풀 state.mine.tickets 에 상한 없이 합산.
+       서버 응답의 tickets {day, count} 가 정본이라 함께 오면 그 값으로 맞추고,
+       없을 때만 rewards.mineTickets 만큼 더한다. */
+    var mt = Number(rewards.mineTickets) || 0;
+    var sv = r.tickets;
+    try {
+      var ML = window.MineLink;
+      if (sv && typeof sv === 'object' && typeof sv.day === 'string' && isFinite(Number(sv.count)) && ML && ML.setTickets) {
+        ML.setTickets(sv);
+      } else if (mt > 0 && ML && ML.addBonusTickets) {
+        ML.addBonusTickets(mt);
+      } else if (mt > 0) {
+        if (!st.mine || typeof st.mine !== 'object') st.mine = {};
+        var tk0 = (st.mine.tickets && typeof st.mine.tickets === 'object') ? st.mine.tickets : { day: '', count: 5 };
+        st.mine.tickets = Object.assign({}, tk0, { count: (Number(tk0.count) || 0) + mt });
+      }
+    } catch (e) {}
     if (r.player && window.ClawCloud.applyPlayer) window.ClawCloud.applyPlayer(r.player);
     if (window.ClawCloud && window.ClawCloud.pushSave) window.ClawCloud.pushSave();
   }
@@ -901,6 +924,7 @@
     var bits = [];
     if (rewards.coins > 0) bits.push('+' + num(rewards.coins) + ' 코인');
     if (rewards.tickets > 0) bits.push('+' + num(rewards.tickets) + ' 티켓');
+    if (rewards.mineTickets > 0) bits.push('광산 입장권 +' + num(rewards.mineTickets));
     if ((rewards.furniture || []).length) bits.push('가구 ' + rewards.furniture.length + '개');
     if ((rewards.dolls || []).length) {
       bits.push(rewards.dolls.map(function(id){
@@ -993,6 +1017,7 @@
         toast('🎁 우편 ' + got.length + '통의 보상을 받았어요' +
           (rw.coins ? ' · +' + num(rw.coins) + ' 코인' : '') +
           (rw.tickets ? ' · +' + num(rw.tickets) + ' 티켓' : '') +
+          (rw.mineTickets ? ' · 광산 입장권 +' + num(rw.mineTickets) : '') +
           (kinds ? ' · 재화 ' + kinds + '종' : ''));
       }
       render();
