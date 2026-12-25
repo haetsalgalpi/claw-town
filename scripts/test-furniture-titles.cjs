@@ -61,8 +61,8 @@ expect.forEach(t => {
   ok(buf.length > 20000 && buf.length < 400000, t.icon + ' 크기 적정 (' + buf.length + 'B)');
 });
 ok(/TITLE_ICON_VER = '20261224MoonCloudFix'/.test(srcCloud), 'TITLE_ICON_VER 갱신');
-/* 2026-12-24 CitrineMat1 — i18n-en.js 가 황수정 귀걸이 재료 판매 보너스·용어 통일로 더 새 버스터로 갱신됨 */
-const BUSTER = { 'cloud.js': 'P1Glossary1', 'i18n-en.js': 'BalPolish1', 'myroom-data.js': 'A3Antique2' };
+/* 2026-12-25 VoiceFix1 — i18n-en.js 가 성우 더빙·인카운터 대사 확장으로 더 새 버스터로 갱신됨 */
+const BUSTER = { 'cloud.js': 'P1Glossary1', 'i18n-en.js': 'VoiceFix1', 'myroom-data.js': 'A3Antique2' };
 Object.keys(BUSTER).forEach(f => {
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=' + BUSTER[f]).test(srcIndex), 'index.html 캐시버스터 ' + f);
 });

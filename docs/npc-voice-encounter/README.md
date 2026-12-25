@@ -1,16 +1,27 @@
 # NPC 음성 · 우연한 만남 (npc-voice-encounter)
 
-NPC 3인(리나 · 파코 · 에단)의 음성을 한 채널로 재생하고, 한국 날짜 기준 하루 1~2회
-NPC가 먼저 말을 거는 "우연한 만남"을 담당한다.
+NPC 3인(리나 · 파코 · 에단)의 음성을 한 채널로 재생하고, 한국 날짜 기준 하루 2~3회(최소 15분 간격)
+NPC가 먼저 말을 거는 "우연한 만남"과 뽑기 성공 반응을 담당한다.
+
+> **2026-12-25 VoiceFix1** — 이 문서 아래의 2026-12-21 표(51종)는 당시 기준 기록이다.
+> 현재 `js/encounter.js` 는 일반 대사 **90종**(리나·파코·에단 각 30종, 상점 `myroom-interior` · 도감 `dex` ·
+> 이벤트 `events` 추가) + 뽑기 성공 반응 **12종**(리나 8 · 파코 2 · 에단 2)이며, `manifest.js` 82개 음성이
+> 전부(82/82) 어딘가에 연결돼 있다. 음성·대사 확인은 `node scripts/test-voice-coverage.cjs` 가 기준이다.
+> - `CHANCE` 0.50 → 0.30 · 하루 상한 2~3회(`MAX_CAP=3`) · `profile.encounter.lastAt` 15분 쿨다운
+> - 뽑기 성공 반응(`claw:doll-won`): 확률 25% / 신규·3·4성 40% · 5분 쿨다운 · 30초 겹침 가드 · 하루 4회
+> - `js/voice.js`: 단일 재사용 `<audio>` · 첫 제스처 무음 WAV unlock · 제스처 안 즉시 재생 · stop 시 src 유지
+> - `js/feature-guides.js`: `events` 첫 줄 `rina_09`, `diner` 첫 줄 `rina_06`(3줄, index 2 = 알바 포커스),
+>   `mine` 은 복원·다시 보기에서도 첫 줄 문구와 `paco_10` 유지
 
 | 파일 | 역할 |
 | --- | --- |
 | `js/voice.js` | 공용 단일 음성 재생기 `window.ClawVoice` |
 | `js/voice-data.js` | 장면 대사 큐 → 음성 ID 연결표 `window.ClawVoiceCues` |
-| `js/encounter.js` | 우연한 만남 21종 · 하루 상한 · 중복 방지 `window.ClawEncounter` |
+| `js/encounter.js` | 우연한 만남 90종 · 뽑기 성공 반응 12종 · 하루 상한 · 15분 쿨다운 `window.ClawEncounter` |
 | `css/encounter.css` | 인카운터 패널 색 · 배지 · 감자꽃 글꼴 |
 | `assets/voices/manifest.js` | 실제로 있는 음성 파일 목록(빌드가 다시 씀) |
 | `scripts/test-encounter.cjs` | Playwright 검증(무음 진행 · 모의 재생 · EN · 상한) |
+| `scripts/test-voice-coverage.cjs` | Node 검증(82/82 연결 · 가이드 3곳 · ClawVoice 안정화 · 인카운터 90종/페이싱/번역) |
 
 ## 1. 음성 파일 규칙
 
@@ -40,9 +51,14 @@ ClawVoice.stop()                     // 재생 + 예약 취소
 ClawVoice.playing / pending / current / isMuted / available(id)
 ```
 
-- **단일 채널**: 새 재생 요청이 오면 재생 중인 오디오를 즉시 멈추고(`pause` + `src` 해제),
-  대기 중인 타이머도 지운다. 리나 · 파코 · 에단이 재생기를 하나만 쓰므로 서로 겹치지 않는다.
-- **150ms 디바운스**: 연타가 끝난 뒤 150ms 후 마지막 줄만 재생한다.
+- **단일 채널 · 단일 요소(VoiceFix1)**: 모듈 안에 `<audio>` 하나(`player`, `playsinline`, `preload='auto'`)를
+  한 번 만들고 재사용한다. 새 재생 요청이 오면 재생 중인 오디오를 `pause`+`currentTime=0` 으로 멈추고
+  대기 중인 타이머도 지운다(잠금 해제 상태를 잃지 않도록 `src` 는 지우지 않는다).
+- **첫 제스처 잠금 해제**: `pointerdown`·`touchstart`·`click`·`keydown`(capture·passive)에서 1샘플 무음 WAV로
+  한 번 unlock한다. 재생 중인 음성은 건드리지 않고, 실패하면 다음 제스처에서 조용히 다시 시도한다.
+- **150ms 디바운스**: 유저 제스처 밖에서는 연타가 끝난 뒤 150ms 후 마지막 줄만 재생한다.
+  `navigator.userActivation.isActive` 인 제스처 안에서는 기다리지 않고 같은 제스처 안에서 바로 재생한다.
+- **오류 기록**: `NotAllowedError` 등 재생 거부는 콘솔·토스트 없이 `ClawVoice.lastError` 에만 남긴다.
 - **토큰 무시**: 요청마다 시퀀스 번호를 붙여, 늦게 로드된 이전 줄의 `play()` 는 즉시 멈춘다.
 - **취소 지점**: 대사 전환(`present`), 패널 닫기(`closeGuest`), 튜토리얼 화면 정리(`clear`),
   게임 음소거(`S.mute`)에서 모두 `stop()` 한다.
@@ -133,16 +149,17 @@ ClawVoice.playing / pending / current / isMuted / available(id)
   - 비로그인 신규 방문자: 환영 로그인 창을 아직 닫지 않았고(`sessionStorage.clawWelcomeLoginClosed`)
     뽑기·알바 등 첫 플레이 기록도 없으면(`onboarding`) 건너뛴다. 로그인하지 않고 먼저 해 보기를 고르거나
     첫 플레이를 시작하면 통과한다.
-- 하루 상한: 한국 날짜(`Asia/Seoul`)마다 **한 번만** 1 또는 2를 뽑아 `profile.encounter` 에 저장
-  - `{ day, cap, roll, shown, seen: [] }`
-  - 실제로 패널이 떴을 때만 `shown` 을 올리고 `seen` 에 대사 id 를 넣는다.
-  - 저장에 실패하면 두 값을 되돌린다.
+- 하루 상한(VoiceFix1): 한국 날짜(`Asia/Seoul`)마다 **한 번만** 2 또는 3을 뽑아 `profile.encounter` 에 저장
+  - `{ day, cap, roll, shown, seen: [], lastAt, lastAnyAt, wonDay, wonShown, wonSeen: [], wonLastAt }`
+  - 실제로 패널이 떴을 때만 `shown` 을 올리고 `seen` 에 대사 id 를 넣는다. 저장에 실패하면 되돌린다.
+  - `lastAt` 으로 직전 일반 인카운터부터 **15분** 이 지나지 않으면 띄우지 않는다(날짜가 바뀌어도 유지).
+  - `claw:doll-won` 뽑기 성공 반응은 별도 풀·별도 상한(하루 4회) · 5분 쿨다운 · `lastAnyAt` 30초 겹침 가드.
 - 같은 날 같은 대사는 다시 나오지 않는다. 날짜가 바뀌면 상한·본 대사를 새로 뽑는다.
 - 건너뛰는 상황 요약: 마을 안내(`ResidentTour.active()`/미완료), 기능 안내·NPC 대화(`NpcDialogue.busy`),
   에단 정원 안내, 공방 연습, 다른 창(`.modal`, `dialog[open]`, 오버레이), 마을 안내서 미확인,
   신규 게스트 온보딩, 뽑기 진행 중, 방 구경 화면, 탭 숨김.
-- 대사 51종 = 리나 17 · 파코 17 · 에단 17 (2026-12-21에 21종에서 +30종). 셋 다 지도·뽑기방·식당·정원·공방에 고루 등장하고,
-  각자 내 마이룸에 한 번씩 놀러 온다(노크 소리 포함). 51종 모두 음성 ID가 연결돼 있다.
+- 대사 90종 = 리나 30 · 파코 30 · 에단 30 (2026-12-25 VoiceFix1에 51종에서 +39종). 상점·도감·이벤트에도 등장한다.
+  아래 51종 표는 2026-12-21 기준이며, 현재 목록은 `js/encounter.js` `ENTRIES`·`WON_ENTRIES` 가 기준이다.
   - 화면별: 식당 11 · 뽑기방 8 · 마을 지도 7 · 공방 11 · 정원 11 · 마이룸 3
   - 배우별 화면: 리나(식당 6·뽑기방 4·지도 3·공방 2·정원 1·마이룸 1) ·
     파코(공방 7·식당 3·뽑기방 2·지도 2·정원 2·마이룸 1) · 에단(정원 8·식당 2·뽑기방 2·지도 2·공방 2·마이룸 1)
@@ -267,7 +284,8 @@ ClawVoice.playing / pending / current / isMuted / available(id)
 ## 5. 검증
 
 ```
-CHROME_BIN=<chrome-headless-shell> node scripts/test-encounter.cjs
+node scripts/test-voice-coverage.cjs      # 82/82 · 가이드 3곳 · ClawVoice · 인카운터 페이싱 (Node)
+CHROME_BIN=<chrome-headless-shell> node scripts/test-encounter.cjs   # 로컬 Playwright
 ```
 
 확인하는 것

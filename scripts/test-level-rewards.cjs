@@ -205,9 +205,9 @@ const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=BagSync1').test(idx), 'cache buster ' + f);
 });
 ok(new RegExp('js/level-data\\.js\\?v=BalPolish1').test(idx), 'cache buster level-data.js (BalPolish1 — MINE_BASE_XP 주석 정리)');
-/* 2026-12-25 P1Glossary1 — P1 표기·용어 수정으로 cloud.js 유지, BalPolish1 — i18n-en.js 갱신 (mine-link.js: CitrineMat1 유지) */
+/* 2026-12-25 VoiceFix1 — i18n-en.js 가 성우 더빙·인카운터 대사 확장으로 갱신 (cloud.js: P1Glossary1 유지 · mine-link.js: CitrineMat1 유지) */
 ok(new RegExp('js/cloud\\.js\\?v=P1Glossary1').test(idx), 'cache buster cloud.js (P1Glossary1)');
-ok(new RegExp('js/i18n-en\\.js\\?v=BalPolish1').test(idx), 'cache buster i18n-en.js (BalPolish1)');
+ok(new RegExp('js/i18n-en\\.js\\?v=VoiceFix1').test(idx), 'cache buster i18n-en.js (VoiceFix1)');
 ok(new RegExp('js/mine-link\\.js\\?v=CitrineMat1').test(idx), 'cache buster mine-link.js (CitrineMat1)');
 ok(/css\/cloud\.css\?v=MineScoreGuide1/.test(idx), 'cache buster cloud.css');
 ok(/js\/bag\.js\?v=BagSync1/.test(idx) && /css\/app\.css\?v=BagSync1/.test(idx) && /css\/game-shell\.css\?v=BagSync1/.test(idx), 'cache buster bag.js/app.css/game-shell.css');

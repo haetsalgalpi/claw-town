@@ -303,15 +303,19 @@ const sql = read(sqlPath);
     ['"하트를 다 써서 알바 횟수·XP는 쌓이지 않았어요": "Out of hearts — no shift count or XP this time"', 'EN 접시 실패 안내'],
   ];
   need.forEach(([s, m]) => ok(i18n.includes(s), m));
-  /* 캐시버스터 — 2026-12-25 BalPolish1 로 갱신된 8개 + P1Glossary1 유지 파일 */
-  const balPolish = ['css/dish.css', 'css/renewal-v2.css', 'js/i18n-en.js', 'js/game.js',
+  /* 캐시버스터 — 2026-12-25 VoiceFix1 로 갱신된 파일 + BalPolish1 · P1Glossary1 유지 파일 */
+  const voiceFix = ['js/i18n-en.js', 'js/game.js', 'js/feature-guides.js', 'js/encounter.js', 'js/voice.js'];
+  voiceFix.forEach(f => {
+    ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=VoiceFix1').test(idx), '캐시버스터 VoiceFix1 ' + f);
+  });
+  const balPolish = ['css/dish.css', 'css/renewal-v2.css',
     'js/dish.js', 'js/level-data.js', 'js/mine-score.js', 'js/mine.js'];
   balPolish.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f);
   });
   const keepP1 = ['css/workshop.css', 'css/mine.css', 'js/data.js', 'js/furniture-effects.js',
     'js/myroom.js', 'js/mine-data.js', 'js/cloud.js', 'js/workshop.js', 'js/workshop-mine.js',
-    'js/feature-guides.js', 'js/garden.js'];
+    'js/garden.js'];
   keepP1.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=P1Glossary1').test(idx), '캐시버스터 P1Glossary1 유지 ' + f);
   });

@@ -231,10 +231,15 @@ async function installMockAudio(page, ids) {
 
       /* 하루 상한·중복 방지 */
       const today = await page.evaluate(() => window.ClawEncounter.today());
-      assert(today.cap === 1 || today.cap === 2, '상한은 1 또는 2: ' + today.cap);
+      assert(today.cap === 2 || today.cap === 3, '상한은 2 또는 3: ' + today.cap);
       let shown = 1;
       for (let i = 0; i < 6; i++) {
-        const r = await page.evaluate(() => window.ClawEncounter.attempt('diner', { force: true }));
+        /* force 는 확률만 건너뛴다 — 15분 쿨다운은 지키므로 검증에서는 lastAt 을 비워 가며 상한까지 채운다 */
+        const r = await page.evaluate(() => {
+          const g = window.ClawTown.game;
+          if (g.state.encounter) g.state.encounter.lastAt = 0;
+          return window.ClawEncounter.attempt('diner', { force: true });
+        });
         if (!r) {
           const st = await page.evaluate(() => window.ClawEncounter.today());
           if (st.shown < st.cap)
@@ -283,56 +288,73 @@ async function installMockAudio(page, ids) {
     console.log('\n[2] 모의 오디오 — 디바운스/단일 채널/닫기/음소거');
     {
       const { page, errors } = await boot(browser);
-      await dismissBanner(page);
+      /* VoiceFix1 — 첫 클릭(공지 닫기)이 <audio> 잠금 해제(unlock)를 하므로 모의 Audio 를 먼저 끼운다 */
       await installMockAudio(page, ['rina_02', 'rina_03', 'paco_01', 'ethan_04', 'rina_06']);
+      await dismissBanner(page);
       const wait = (ms) => page.waitForTimeout(ms);
+      await wait(300);
+      /* headless-shell 은 제스처가 없어도 userActivation.isActive 가 true 로 남아 있다.
+         연타 디바운스 검증 구간에서는 제스처 밖 상태를 재현한다. */
+      await page.evaluate(() => {
+        Object.defineProperty(Navigator.prototype, 'userActivation', { configurable: true, get: () => ({ isActive: false }) });
+      });
 
       /* 2-1) 150ms 디바운스 — 연타 뒤 마지막 줄만 */
       await page.evaluate(() => { window.ClawVoice.play('rina_02'); window.ClawVoice.play('rina_03'); });
       await wait(60);
-      assert.strictEqual(await page.evaluate(() => window.__audios.length), 0, '60ms 시점엔 아직 재생 없음');
+      assert.strictEqual(await page.evaluate(() => window.__audioLog.filter((l) => l[0] === 'play' && /\/voices\//.test(l[2] || '')).length), 0, '60ms 시점엔 아직 음성 재생 없음');
       await wait(260);
-      const deb = await page.evaluate(() => ({
-        n: window.__audios.length,
-        src: window.__audios[0] && window.__audios[0].src,
-        plays: window.__audios.reduce((a, b) => a + b.playCalls, 0),
-      }));
-      assert.strictEqual(deb.n, 1);
+      const deb = await page.evaluate(() => {
+        const voices = window.__audios.filter((a) => /\/voices\//.test(a.src || ''));
+        return {
+          n: voices.length,
+          src: voices[0] && voices[0].src,
+          voicePlays: window.__audioLog.filter((l) => l[0] === 'play' && /\/voices\//.test(l[2] || '')).map((l) => l[2]),
+        };
+      });
+      assert.strictEqual(deb.n, 1, '음성용 <audio> 1개만 생성·재사용');
       assert(/rina_03\.mp3$/.test(deb.src), deb.src);
-      assert.strictEqual(deb.plays, 1);
-      ok('150ms 디바운스 — 마지막 줄 1개만 재생', deb.src);
+      assert.strictEqual(deb.voicePlays.length, 1);
+      ok('150ms 디바운스 — 마지막 줄 1개만 재생 (단일 <audio> 재사용)', deb.src);
 
       /* 2-2) 새 줄 요청 즉시 이전 재생 중단(단일 채널) */
       await page.evaluate(() => window.ClawVoice.play('paco_01'));
-      const immediate = await page.evaluate(() => ({
-        paused: window.__audios[0].paused,
-        pauseCalls: window.__audios[0].pauseCalls,
-        pending: window.ClawVoice.pending,
-      }));
+      const immediate = await page.evaluate(() => {
+        const a = window.__audios.find((x) => /\/voices\//.test(x.src || ''));
+        return { paused: a.paused, pauseCalls: a.pauseCalls, pending: window.ClawVoice.pending };
+      });
       assert.strictEqual(immediate.paused, true);
       assert(immediate.pauseCalls >= 1);
       assert.strictEqual(immediate.pending, 'paco_01');
       await wait(260);
       ok('새 음성 요청 시 이전 오디오 즉시 중단', 'pauseCalls=' + immediate.pauseCalls);
 
-      /* 2-3) 늦게 로드 완료된 이전 줄은 무시(토큰) */
-      await page.evaluate(() => { window.__nextDelay = 600; window.ClawVoice.play('rina_02'); });
+      /* 2-3) 늦게 로드 완료된 이전 줄은 무시(토큰) — VoiceFix1: <audio> 하나를 재사용하므로
+         늦게 끝난 이전 play() 가 새 줄을 pause 하지 않는지 확인한다. */
+      await page.evaluate(() => {
+        const a = window.__audios.find((x) => /\/voices\//.test(x.src || ''));
+        a.delay = 600;
+        window.ClawVoice.play('rina_02');
+      });
       await wait(220);
       await page.evaluate(() => window.ClawVoice.play('ethan_04'));
       await wait(700);
       const late = await page.evaluate(() => {
         /* 배경음악(audio.js)도 window.Audio 를 쓰므로 대사 음성만 골라 본다 */
         const voices = window.__audios.filter((a) => /\/voices\//.test(a.src || ''));
-        const firstVoice = window.__audios[2];
+        const player = voices[voices.length - 1];
+        player.delay = 20;
         return {
-          first: { paused: firstVoice.paused, pauseCalls: firstVoice.pauseCalls },
-          last: voices[voices.length - 1].src,
+          count: voices.length,
+          paused: player.paused,
+          last: player.src,
           playing: window.ClawVoice.current,
         };
       });
-      assert.strictEqual(late.first.paused, true);
+      assert.strictEqual(late.count, 1, '단일 <audio> 재사용: voices=' + late.count);
+      assert.strictEqual(late.paused, false, '이전 줄의 늦은 resolve 가 새 줄을 멈추지 않는다');
       assert(/ethan_04\.mp3$/.test(late.last));
-      ok('늦게 로드된 이전 줄 무시', 'current=' + late.playing);
+      ok('늦게 로드된 이전 줄 무시 · 단일 <audio> 재사용', 'current=' + late.playing);
 
       /* 2-4) 패널 닫기 → 재생·예약 취소 */
       await page.evaluate(() => {

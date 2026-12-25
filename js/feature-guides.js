@@ -14,11 +14,13 @@
       ['point', '나도 처음엔 방에 놓기만 하면 되는 줄 알았어! 효과를 켜려면 여기 ‘가구 효과’ 칸에 직접 끼워야 해. 처음엔 세 칸이야!'],
     ],
     'diner': [
-      ['hug', '킁킁, 맛있는 냄새! 난 놀러 가기 전에 여기서 밥부터 먹어. 음식마다 다른 효과가 15분 동안 이어지거든!'],
+      ['hug', '킁킁, 맛있는 냄새! 난 놀러 가기 전에 여기서 밥부터 먹어.', 'rina_06'],
+      ['hug', '음식마다 다른 효과가 15분 동안 이어지거든!'],
       ['cheer', '난 샌드위치 만드는 게 제일 재밌어! 여기서 감자를 깎거나 샌드위치를 만들면 코인도 벌 수 있어.'],
     ],
     'events': [
-      ['secret', '쉿, 소원은 비밀이야! 여기서 하루 한 번 공짜로 빌 수 있어. 한국 시간으로 밤 12시가 되면 또 빌 수 있대!'],
+      ['secret', '쉿, 소원은 비밀이야! 네 소원, 꼭 이루어질 거야!', 'rina_09'],
+      ['point', '여기서 하루 한 번 공짜로 빌 수 있어. 한국 시간으로 밤 12시가 되면 또 빌 수 있대!'],
     ],
     'dex': [
       ['point', '우리한테 어떤 친구가 더 필요할까? 여기 ‘컬렉션’을 톡 눌러 봐!'],
@@ -33,7 +35,8 @@
   function focus(screen, index, practice) {
     switch (screen) {
       case 'myroom-fx': return $('.fx-slot.empty') || $('.fx-slot');
-      case 'diner': return $(index ? '#screen-diner .choice.work' : '#screen-diner .choice.guest');
+      /* diner 가이드는 3줄(0·1 = 손님과 함께 먹기, 2 = 알바) — 2번째 줄부터 알바 버튼을 가리킨다 */
+      case 'diner': return $(index >= 2 ? '#screen-diner .choice.work' : '#screen-diner .choice.guest');
       case 'events': return $('#wishMake');
       case 'dex': return (index && $('#collectionWrap:not([hidden]) .collection-card')) || $(collection);
       case 'mine':
@@ -97,9 +100,8 @@
     };
     const lines = guides[screen].map(([pose, text, voice]) => [pose, I18n.t(text), voice]);
     if (mine && !practice) {
-      /* 안내 다시 보기용 문구로 바꿀 때는 첫 줄 더빙(세 친구가 기다리는구나)을 떼어 낸다. */
-      lines[0][1] = I18n.t('인형마다 재능이 하나씩 있단다. 블록 파괴, 회복, 원석 추가, 층 복귀처럼 모두 열두 가지지.');
-      lines[0][2] = null;
+      /* 안내 다시 보기·탐험 복원 상태에서도 첫 줄과 paco_10 더빙("자, 세 친구가 기다리는구나…")은
+         그대로 둔다. 둘째 줄 문구만 복원 상태에 맞게 다듬는다. */
       lines[2][1] = I18n.t('흙은 1, 돌은 2, 암석은 4, 용암은 6. 에너지가 다 떨어지면 탐험이 끝나니 블록의 숫자를 잘 보렴.');
     }
     NpcDialogue.show(actor, 'guide-' + screen, lines, finish);

@@ -606,6 +606,9 @@
   var canvas = $('game'), ctx = canvas.getContext('2d');
   var potCanvas = $('potato'), potCtx = potCanvas.getContext('2d');
   var modal = $('modal'), modalBody = $('modalBody');
+  /* 뽑기 성공 반응(claw:doll-won) — 결과 모달이 닫힌 뒤 리나·파코·에단이 한마디 한다.
+     첫 획득(모달)은 닫힐 때, 중복 획득은 토스트 뒤에 한 번만 알린다. */
+  var winReaction = null, winModalOpen = false;
   var lastFocus = null;
 
   /* ---------- 세계 ---------- */
@@ -2489,12 +2492,16 @@
         setTimeout(function(){ toast(fxTag('35') + ' · 뽑기 성공 환급 +1 코인'); }, 900);
       }
     }
+    var reaction = { id: def.id, name: def.name, stars: def.stars, grade: def.grade, isNew: had === 0, dup: !!dup, source: source };
     if(had === 0){
       confetti();
+      winReaction = reaction;
       openWinModal(def, source, dup);
     } else {
       saveProfile(); updateWallet();
       toast(def.name + ' 또 뽑음! (보유 ' + (had+1) + '개)' + (dup ? ' · ' + fxTag('07') + '! 같은 인형 1마리 더' : ''));
+      /* 중복 획득은 모달이 없으니 토스트를 본 뒤 조용히 알린다 */
+      setTimeout(function(){ emitDollWon(reaction); }, 600);
     }
     burst((world.geo.chute.x0 + world.geo.chute.x1)/2, world.geo.chute.yTop + 10, 14,
           ['#ffd23f','#ff5fa2','#3fe6ff','#ffffff'], 1);
@@ -3541,18 +3548,29 @@
     requestAnimationFrame(function(){ modal.classList.add('on'); });
     modal.setAttribute('aria-hidden','false');
   }
+  function emitDollWon(detail){
+    try { document.dispatchEvent(new CustomEvent('claw:doll-won', { detail: detail || {} })); } catch(e){}
+  }
   function closeModal(){
     modal.classList.remove('on');
     modal.setAttribute('aria-hidden','true');
     setTimeout(function(){
       if(modal.getAttribute('aria-hidden') === 'true') modal.classList.add('hidden');
     }, 220);
+    if(winModalOpen && winReaction){
+      var reaction = winReaction;
+      winModalOpen = false;
+      winReaction = null;
+      /* 결과 모달이 완전히 닫힌 뒤에 알린다 */
+      setTimeout(function(){ emitDollWon(reaction); }, 260);
+    }
   }
   $('modalClose').addEventListener('click', closeModal);
   modal.addEventListener('click', function(e){ if(e.target === modal) closeModal(); });
 
   function openWinModal(def, source, dupFx){
     var grade = DATA.GRADE[def.grade] || DATA.GRADE.mid;
+    winModalOpen = true;
     openModal(
       '<div class="win-card">' +
         '<span class="win-badge">' + (source === 'roll' ? 'ROLL IN!' : 'GOTCHA!') + '</span>' +
