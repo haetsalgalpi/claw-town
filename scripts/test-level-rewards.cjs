@@ -210,7 +210,7 @@ ok(new RegExp('js/cloud\\.js\\?v=P1Glossary1').test(idx), 'cache buster cloud.js
 ok(new RegExp('js/i18n-en\\.js\\?v=SoundVol1').test(idx), 'cache buster i18n-en.js (SoundVol1)');
 ok(new RegExp('js/mine-link\\.js\\?v=CitrineMat1').test(idx), 'cache buster mine-link.js (CitrineMat1)');
 ok(/css\/cloud\.css\?v=MineScoreGuide1/.test(idx), 'cache buster cloud.css');
-ok(/js\/bag\.js\?v=BagSync1/.test(idx) && /css\/app\.css\?v=BagSync1/.test(idx) && /css\/game-shell\.css\?v=SoundVol1/.test(idx), 'cache buster bag.js/app.css(BagSync1)/game-shell.css(SoundVol1)');
+ok(/js\/bag\.js\?v=BagSync1/.test(idx) && /css\/app\.css\?v=BagSync1/.test(idx) && /css\/game-shell\.css\?v=Seasons1/.test(idx), 'cache buster bag.js/app.css(BagSync1)/game-shell.css(Seasons1)');
 const png = fs.readFileSync(path.join(ROOT, 'assets/ui/awaken-ticket.png'));
 ok(png.slice(1, 4).toString() === 'PNG', 'awaken-ticket.png PNG');
 ok(png.readUInt32BE(16) === 128 && png.readUInt32BE(20) === 128 && png[25] === 6, 'awaken-ticket.png 128×128 RGBA');

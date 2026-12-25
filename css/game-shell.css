@@ -66,7 +66,21 @@ body { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:aut
 .village-art, .village-art > div { position:absolute; inset:0; pointer-events:none; }
 .village-day { background:url(../assets/village/day/ground.svg),url(../assets/village/day/terrain.webp); }
 .village-night { display:none; background:url(../assets/village/night/ground.svg),url(../assets/village/night/terrain.webp); }
+/* ❄️ 계절 배경 (Seasons1) — html[data-season]에 맞는 낮/밤 배경 한 장씩만 불러온다.
+   js/seasons.js가 Asia/Seoul 현재 월로 계절을 정한다. (겨울 11~2 · 봄 3~4 · 여름 5~8 · 가을 9~10) */
+html[data-season="spring"] .village-day { background-image:url(../assets/village/day/ground.svg),url(../assets/village/seasons/day-spring.webp); }
+html[data-season="spring"] .village-night { background-image:url(../assets/village/night/ground.svg),url(../assets/village/seasons/night-spring.webp); }
+html[data-season="summer"] .village-day { background-image:url(../assets/village/day/ground.svg),url(../assets/village/seasons/day-summer.webp); }
+html[data-season="summer"] .village-night { background-image:url(../assets/village/night/ground.svg),url(../assets/village/seasons/night-summer.webp); }
+html[data-season="autumn"] .village-day { background-image:url(../assets/village/day/ground.svg),url(../assets/village/seasons/day-autumn.webp); }
+html[data-season="autumn"] .village-night { background-image:url(../assets/village/night/ground.svg),url(../assets/village/seasons/night-autumn.webp); }
+html[data-season="winter"] .village-day { background-image:url(../assets/village/day/ground.svg),url(../assets/village/seasons/day-winter.webp); }
+html[data-season="winter"] .village-night { background-image:url(../assets/village/night/ground.svg),url(../assets/village/seasons/night-winter.webp); }
 .village-art > div { background-size:100% 100%; }
+/* ❄️ 겨울 건물 눈 레이어 — js/seasons.js가 겨울에만 건물 뒤에 바로 img.snow-layer로 끼워 넣는다.
+   건물과 같은 left/top/width/height 인라인 스타일을 그대로 복사해 픽셀 그대로 겹친다. */
+.village-art img.snow-layer { pointer-events:none; }
+html[data-theme="dark"] .village-night img.snow-layer { filter:brightness(.76) saturate(.92) hue-rotate(8deg); }
 .village-art img { position:absolute; height:auto; }
 [data-theme="dark"] .village-day { display:none; }
 [data-theme="dark"] .village-night { display:block; }

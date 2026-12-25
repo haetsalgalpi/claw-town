@@ -82,15 +82,68 @@
         r: i ? 5 + rand() ** 2 * 13 : 3.5 + rand() * 5.5,
       })),
     );
+  // ❄️ 겨울(Seasons1): 꽃잎·비눗방울 대신 가벼운 눈송이를 낮·밤 모두 흘린다.
+  const seasonNow = () => document.documentElement.dataset.season || "winter";
+  // 가을(Seasons1): 벚꽃잎 대신 단풍색으로 물들인 사본을 쓴다. (원본 아틀라스는 그대로)
+  let petalSrc = atlas;
+  function tintPetalAtlas() {
+    if (seasonNow() !== "autumn") return;
+    try {
+      const e = document.createElement("canvas");
+      e.width = 768;
+      e.height = 512;
+      const a = e.getContext("2d");
+      a.filter = "hue-rotate(62deg) saturate(1.25) brightness(.96)";
+      if (a.filter === "none") return;
+      a.drawImage(atlas, 0, 0);
+      petalSrc = e;
+    } catch (err) {}
+  }
+  const snowTile = (() => {
+    const e = document.createElement("canvas");
+    e.width = e.height = 64;
+    const a = e.getContext("2d"),
+      gr = a.createRadialGradient(32, 32, 0, 32, 32, 30);
+    gr.addColorStop(0, "#ffffffff");
+    gr.addColorStop(0.5, "#ffffffcc");
+    gr.addColorStop(1, "#ffffff00");
+    a.fillStyle = gr;
+    a.beginPath();
+    a.arc(32, 32, 30, 0, 7);
+    a.fill();
+    return e;
+  })();
+  const snowList = Array.from({ length: 48 }, () => ({
+    x: rand(),
+    y: rand(),
+    p: rand() * 6.28,
+    v: rand() * 9 + 7,
+    r: 1.3 + rand() * 2.3,
+  }));
   let time = 1,
     id,
     last,
     onscreen = false;
+  function drawSnow(t, W, H) {
+    for (const s of snowList) {
+      const y = (s.y + (t * s.v) / H + 10000) % 1,
+        x = (s.x * W + Math.sin(t * 0.52 + s.p) * 17 + Math.sin(t * 0.23 + s.p) * 11 + W) % W,
+        r = s.r * 2.6;
+      g.globalAlpha =
+        0.78 * Math.min(1, Math.min(y, 1 - y) * 22, x / 14, (W - x) / 14);
+      g.drawImage(snowTile, x - r, y * H - r, r * 2, r * 2);
+    }
+    g.globalAlpha = 1;
+  }
   function draw(t) {
     let W = c.width / 2,
       H = c.height / 2;
     g.setTransform(2, 0, 0, 2, 0, 0);
     g.clearRect(0, 0, W, H);
+    if (seasonNow() === "winter") {
+      drawSnow(t, W, H);
+      return;
+    }
     let u = t % (period * 2),
       mix;
     mix =
@@ -105,7 +158,7 @@
               : (2 * period + 1 - u) / 2;
     lists.forEach((list, i) => {
       let opacity = i ? mix : 1 - mix;
-      if (opacity <= 0 || (!i && !atlas.naturalWidth)) return;
+      if (opacity <= 0 || (!i && !petalSrc.naturalWidth && !petalSrc.width)) return;
       for (let s of list) {
         let y = (s.y + ((i ? -1 : 1) * t * s.v) / H + 10000) % 1;
         let x =
@@ -136,7 +189,7 @@
           if (idx < 7)
             g.scale(1, 0.48 + 0.52 * Math.abs(Math.sin(s.p + t * 1.73)));
           g.drawImage(
-            atlas,
+            petalSrc,
             (a - 6) / 2,
             (b - 6) / 2,
             (w + 12) / 2,
@@ -162,15 +215,19 @@
   }
   function update() {
     cancelAnimationFrame(id);
-    c.hidden = document.documentElement.dataset.theme === "dark";
+    // 겨울 눈송이는 밤에도 보여야 하므로 겨울에는 숨기지 않는다.
+    c.hidden =
+      seasonNow() !== "winter" && document.documentElement.dataset.theme === "dark";
     if (c.hidden || document.hidden || !onscreen) return;
     draw(time);
     last = performance.now();
     if (!motion.matches) id = requestAnimationFrame(tick);
   }
   atlas.addEventListener("load", () => {
+    tintPetalAtlas();
     if (motion.matches) update();
   });
+  if (atlas.complete && atlas.naturalWidth) tintPetalAtlas();
   new ResizeObserver(() => {
     c.width = host.clientWidth * 2;
     c.height = host.clientHeight * 2;
@@ -372,10 +429,19 @@
     sin = Math.sin,
     cos = Math.cos,
     motion = matchMedia("(prefers-reduced-motion: reduce)");
+  // ❄️ 계절 배경(Seasons1)의 잎·수련잎을 샘플링한다. 겨울은 나뭇가지가 눈에 덮여 있어
+  // 바람 흔들림·반딧불이를 끄고, 눈송이는 위 꽃잎 캔버스가 그린다.
+  const windSeason = document.documentElement.dataset.season || "winter",
+    windWinter = windSeason === "winter";
   const dayImg = new Image(),
     nightImg = new Image();
-  dayImg.src = "assets/village/day/terrain.webp";
-  nightImg.src = "assets/village/night/terrain.webp";
+  if (windWinter) {
+    dayImg.removeAttribute("src");
+    nightImg.removeAttribute("src");
+  } else {
+    dayImg.src = "assets/village/seasons/day-" + windSeason + ".webp";
+    nightImg.src = "assets/village/seasons/night-" + windSeason + ".webp";
+  }
   let seed = 37;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   // Only localized branch fans and floating rosettes are sampled.
@@ -575,6 +641,7 @@
     visible = false;
   function step(ms) {
     /* 20fps — 바람·반딧불이도 20fps면 충분하다 */
+    if (windWinter) return;
     if (ms - last >= 50) {
       bounds();
       const dark = document.documentElement.dataset.theme === "dark",
@@ -588,7 +655,7 @@
     cancelAnimationFrame(id);
     bounds();
     g.clearRect(0, 0, 724, 2172);
-    if (!visible || document.hidden) return;
+    if (windWinter || !visible || document.hidden) return;
     const dark = document.documentElement.dataset.theme === "dark",
       pic = dark ? nightImg : dayImg;
     if (pic.complete && pic.naturalWidth)
