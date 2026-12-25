@@ -576,8 +576,8 @@ const progOf = (idList, stars = 2) => {
   ok(idx.includes('id="mnHubTicketN">5/5</b>'), 'index.html 입장권 배지 기본값 5/5');
   ok(read('js/mine.js').includes("tk.count + '/' + tk.refillTarget"), 'mine.js 허브 배지 = count/refillTarget (예: 3/5 · 5/5 · 172/5)');
   ok(!read('js/mine.js').includes('mnHubTicketBonus'), 'mine.js +N 배지 코드 제거');
-  ok(idx.includes('css/mine.css?v=MineP3Live1'), 'mine.css 캐시버스터 P3');
-  ok(idx.includes('js/mine.js?v=MineP3Live1') && idx.includes('js/mine-link.js?v=MineP3Live1') && idx.includes('js/i18n-en.js?v=MineP3Live1'), 'P3 캐시버스터 (mine.js · mine-link.js · i18n-en.js)');
+  ok(idx.includes('css/mine.css?v=MineUiPolish1'), 'mine.css 캐시버스터 MineUiPolish1');
+  ok(idx.includes('js/mine.js?v=MineUiPolish1') && idx.includes('js/mine-link.js?v=MineP3Live1') && idx.includes('js/i18n-en.js?v=MineP3Live1'), 'MineUiPolish1 mine.js · P3 캐시버스터 (mine-link.js · i18n-en.js)');
   /* P2-fix 구불구불 스테이지 맵 허브 · HUD · 정산 마크업 */
   ['mnHub', 'mnHubBody', 'mnHubContinue', 'mnHubContinueRegion', 'mnHubContinueNo', 'mnHubContinueMeta', 'mnHubContinueGo',
     'mnHubTabs', 'data-mntab="normal"', 'data-mntab="abyss"', 'data-mntab="endless"', 'mnHubTicketN',

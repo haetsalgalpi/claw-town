@@ -1212,6 +1212,7 @@
     paintChrome();
     paintBoard();
     paintTeam();
+    syncPlayNav();  /* 플레이 화면이면 하단 탭 바 숨김 상태 유지 (복원된 판 포함) */
     fitBoard();   /* 팀 줄까지 그린 뒤 남은 높이로 보드를 맞춘다 */
     var note = $('mnNote');
     if(S.y < S.deep && S.team.indexOf(5) >= 0){
@@ -2814,6 +2815,7 @@
       restReset();
       closeStagePop();
       closeDlg($('mnPanel')); closeDlg($('mnRest')); closeDlg($('mnGuide')); closeDlg($('mnSummary'));
+      syncPlayNav();   /* 광산을 떠나면 어떤 경로든 하단 탭 바를 즉시 복원 */
     });
     document.addEventListener('mine:change', function(){ refreshBag(); });
     /* 언어를 바꾸면 지금 떠 있는 정산 팝업·선택 화면을 그 언어로 다시 그린다 */
@@ -3032,18 +3034,35 @@
   var MAP_IMGS = ['assets/mine/map_0.webp','assets/mine/map_1.webp','assets/mine/map_2.webp',
                   'assets/mine/map_3.webp','assets/mine/map_4.webp','assets/mine/map_5.webp'];
 
+  /* 📱 하단 탭 바 숨김 (MineUiPolish1) — 광산 '플레이 화면'(보드 뷰)이 열려 있는 동안에만 body.mn-playing-hide-nav 를 켜서
+     앱 하단 탭 바(.game-dock)를 숨기고 그 높이만큼 보드를 키운다. 허브·정산 뒤 허브 복귀·다른 화면 이동·뒤로 가기 등
+     어떤 경로로 빠져나가도 이 클래스가 남지 않게 화면 전환(claw:screen)과 뷰 전환(showHubView/showBoardView)마다 다시 맞춘다. */
+  function setPlayNavHidden(hide){
+    var body = document.body;
+    if(body && body.classList && body.classList.toggle) body.classList.toggle('mn-playing-hide-nav', !!hide);
+  }
+  function syncPlayNav(){
+    var scr = $('screen-mine');
+    var active = !!(scr && scr.classList && scr.classList.contains('active'));
+    var boardView = !!(active && U.view === 'board');
+    setPlayNavHidden(boardView);
+    return boardView;
+  }
   function showHubView(){
     U.view = 'hub';
     closeDlg($('mnPanel'));
     closeStagePop();
     if($('mnHub')) $('mnHub').hidden = false;
     if($('mnFrame')) $('mnFrame').hidden = true;
+    syncPlayNav();                 /* 허브로 오면 하단 탭 바 즉시 복원 */
   }
   function showBoardView(){
     U.view = 'board';
     closeStagePop();
     if($('mnHub')) $('mnHub').hidden = true;
     if($('mnFrame')) $('mnFrame').hidden = false;
+    syncPlayNav();                 /* 플레이 화면 동안만 하단 탭 바 숨김 */
+    fitBoard();                    /* 탭 바가 사라진 높이로 보드를 바로 다시 맞춘다 */
   }
   function hubDefaultZone(mode, cont){
     if(cont && cont.stage && cont.mode === mode) return cont.stage.zone;
@@ -3124,13 +3143,16 @@
     h += '</button>';
     return h;
   }
-  function hubMapZoneHTML(mode, r, curId, targetZone){
+  function hubMapZoneHTML(mode, r, curId, targetZone, bleed){
     var MS = Stages();
     var z = r.zone;
     var img = MAP_IMGS[z] || MAP_IMGS[0];
     var pos = MAP_NODE_POS[z] || MAP_NODE_POS[0];
     var eager = Math.abs(z - targetZone) <= 1;   /* 첫 화면 지역 + 인접 지역만 즉시 로드, 나머지는 lazy */
-    var h = '<section class="mn-zone-map" data-mnzone="' + z + '" aria-label="' + r.no + '. ' + esc(r.region) + '">';
+    /* 🗺️ 맨 위 지역(첫 섹션)은 원화 맨 윗줄을 위로 길게 늘여(블러) 허브 맨 꼭대기까지 맵이 이어지게 한다 — 검정 띠 없음 */
+    /* css/mine.css 안의 background:var(--mn-bleed-img) 는 스타일시트 기준 상대 경로로 풀리므로 '../' 를 붙인다 */
+    var h = '<section class="mn-zone-map" data-mnzone="' + z + '" aria-label="' + r.no + '. ' + esc(r.region) + '"' + (bleed ? ' style="--mn-bleed-img:url(\'../' + img + '\')"' : '') + '>';
+    if(bleed) h += '<span class="mn-zone-bleed" aria-hidden="true"></span>';
     h += '<img class="mn-zone-img" src="' + img + '" alt="" draggable="false" decoding="async" loading="' + (eager ? 'eager' : 'lazy') + '"' + (eager ? ' fetchpriority="high"' : '') + '>';
     h += '<span class="mn-zone-shade" aria-hidden="true"></span>';
     h += '<span class="mn-zone-ribbon"><span class="mn-ribbon-no">' + r.no + '</span><span class="mn-ribbon-name">' + esc(r.region) + '</span>' +
@@ -3148,7 +3170,7 @@
     if(!MS) return '';
     var list = MS.regionsSummary(mode, stagesProg());
     var html = '<div class="mn-map-track">';
-    list.forEach(function(r){ html += hubMapZoneHTML(mode, r, curId, targetZone); });
+    list.forEach(function(r, idx){ html += hubMapZoneHTML(mode, r, curId, targetZone, idx === 0); });
     html += '</div>';
     return html;
   }
