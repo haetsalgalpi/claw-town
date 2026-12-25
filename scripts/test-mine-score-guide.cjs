@@ -35,14 +35,14 @@ ok(idx.indexOf('id="mnSumCalc"') > idx.indexOf('id="mnSumScoreRow"') && idx.inde
 /* 2026-12-24 CitrineMat1 — 황수정 귀걸이 재료 판매 보너스·용어 통일로 mine.css · mine-data.js · mine.js · workshop-mine.js · mine-link.js · i18n-en.js 갱신 */
 const BUSTERS = {
   'css/mine.css': 'P1Glossary1', 'css/cloud.css': 'MineScoreGuide1', 'js/cloud.js': 'P1Glossary1',
-  'js/i18n-en.js': 'P1Glossary1', 'js/mine-data.js': 'P1Glossary1', 'js/mine.js': 'P1Glossary1',
+  'js/i18n-en.js': 'BalPolish1', 'js/mine-data.js': 'P1Glossary1', 'js/mine.js': 'BalPolish1',
   'js/partner-dialogues.js': 'MineScoreGuide1'
 };
 Object.keys(BUSTERS).forEach(f => {
   ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=' + BUSTERS[f]).test(idx), '캐시버스터 MineScoreGuide1 ' + f);
 });
-ok(/js\/mine-score\.js\?v=MineAcc12/.test(idx) && /js\/workshop-mine\.js\?v=P1Glossary1/.test(idx) && /js\/mine-link\.js\?v=CitrineMat1/.test(idx),
-   '변경 파일 P1Glossary1 · 변경 없는 mine-score/mine-link 기존 캐시버스터 유지');
+ok(/js\/mine-score\.js\?v=BalPolish1/.test(idx) && /js\/workshop-mine\.js\?v=P1Glossary1/.test(idx) && /js\/mine-link\.js\?v=CitrineMat1/.test(idx),
+   '변경 파일 BalPolish1 · 변경 없는 workshop-mine/mine-link 기존 캐시버스터 유지');
 ok(!/css\/mine\.css\?v=MineAcc12/.test(idx) && !/js\/mine\.js\?v=MineAcc12/.test(idx) && !/js\/cloud\.js\?v=BagSync1/.test(idx) && !/js\/i18n-en\.js\?v=MineAcc12/.test(idx) && !/js\/cloud\.js\?v=MineScoreGuide1/.test(idx) && !/js\/i18n-en\.js\?v=PresetOreEx1/.test(idx),
    '캐시버스터 후퇴 없음');
 
@@ -64,6 +64,7 @@ ok(mine.includes("'<h3>점수 계산</h3>' +"), '도움말 점수 계산 제목'
 ok(mine.includes("'<p>점수 = 깊이×2 + 일반 원석×2 + 무지개 원석×20 + 유물×30</p>' +"), '도움말 공식');
 ok(mine.includes("'<p>깊이 1m당 2점 · 일반 원석 2점 · 무지개 원석 20점 · 유물 30점</p>' +"), '도움말 항별 점수');
 ok(mine.includes("'<p>토파즈 브로치 착용 시 최종 점수에 보너스 % 적용 (소수점 버림)</p>' +"), '도움말 토파즈 보괘');
+ok(mine.includes("'<p>' + esc('광산 XP = 기본 점수 ÷ 50 (가넷 귀걸이 +% 적용 · 토파즈 브로치 제외 · 0점=0 XP)') + '</p>' +"), '도움말 광산 XP = 기본 점수 ÷ 50');
 ok(mine.indexOf('<h3>점수 계산</h3>') > mine.indexOf('<h3>지역 기믹</h3>') && mine.indexOf('<h3>점수 계산</h3>') < mine.indexOf("'<h3>블록</h3><ul>'"),
    '도움말 섹션 순서 — 지역 기믹 다음 · 블록 앞');
 /* 시뮬레이션 — 100m·원석 10·무지개 2·유물 1 (토파즈 5강 +12%) */
@@ -110,7 +111,8 @@ const EN_EXPECT = {
   '무지개 {0}×20={0}': 'Rainbow {0}×20={0}',
   '유물 {0}×30={0}': 'Relic {0}×30={0}',
   '깊이 0': 'Depth 0',
-  '(소수 버림)': '(rounded down)'
+  '(소수 버림)': '(rounded down)',
+  '광산 XP = 기본 점수 ÷ 50 (가넷 귀걸이 +% 적용 · 토파즈 브로치 제외 · 0점=0 XP)': 'Mine XP = base score ÷ 50 (Garnet Earrings +% applied · Topaz Brooch excluded · 0 pts = 0 XP)'
 };
 Object.keys(EN_EXPECT).forEach(k => ok(EN[k] === EN_EXPECT[k], 'EN ' + k));
 

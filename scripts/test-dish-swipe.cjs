@@ -1,6 +1,6 @@
 /* 🍽️ 접시 정리 — 에셋 · 규칙 · i18n · 주방 씬 좌표 · 쏘옥 궤적 · SFX 검증 (DishPrd1 — 황금 접시 PRD 25장 천장)
    실행: node scripts/test-dish-swipe.cjs
-   · js/dish.js 규칙(45초 · 목숨 3 · 방향 매핑 · 콤보 +1/+1/+3 · 150 상한 · XP 비율 · 스와이프/가장자리 가드)
+   · js/dish.js 규칙(30초 · 목숨 3 · 방향 매핑 · 콤보 +1/+1/+3 · 150 상한 · XP 목표 20장 · 스와이프/가장자리 가드)
    · assets/minigame/dish/*.png 9장(RGBA · 모서리 투명 · 안쪽 불투명 · 크기)
    · index.html · js/game.js · css/dish.css · js/audio.js · js/i18n-en.js */
 'use strict';
@@ -120,7 +120,8 @@ const D = global.ClawDish;
 ok(!!D && !!D.cfg, 'ClawDish 로드');
 
 /* 타이머 · 목숨 · 확률 */
-ok(D.cfg.timeLimit === 45, '제한 시간 45초 (감자 알바와 통일)');
+ok(D.cfg.timeLimit === 30, '제한 시간 30초 (감자 알바 45초와 별개)');
+ok(D.cfg.xpTarget === 20, 'XP 진행률 목표 20장');
 ok(D.cfg.lives === 3, '목숨 3개');
 ok(D.cfg.goldenBase === 0.01 && D.cfg.goldenStep === 0.01 && D.cfg.goldenPity === 25, '황금 PRD — 기본 1% · 일반 접시마다 +1%p · 25장 천장');
 ok(D.cfg.goldenChance === undefined, '기존 평면 5% 확률 제거');
@@ -235,7 +236,7 @@ ok(D.newRun(0).goldenMiss === 0, 'newRun goldenMiss 0');
 
 /* 정답 1장 — 코인 · 콤보 */
 let run = D.newRun(1000);
-ok(run.left === 45 && run.lives === 3 && run.combo === 0 && run.base === 0, '새 판 초기값');
+ok(run.left === 30 && run.lives === 3 && run.combo === 0 && run.base === 0, '새 판 초기값');
 let r1 = D.applyCorrect(run, 'clean');
 ok(r1.pay === 1 && r1.bonus === 0 && run.base === 1 && run.correct === 1 && run.combo === 1, '일반 접시 +1');
 let r2 = D.applyCorrect(run, 'golden');
@@ -305,9 +306,10 @@ ok(mixRun.base === 6 && mixRun.rawBase === 6, '황금은 기본 보상에 포함
 ok(D.xpRatio(0, 0) === 0 && D.xpRatio(0, 3) === 0, '정답 0 → 0');
 ok(Math.abs(D.xpRatio(3, 1) - 0.75) < 1e-9, '정확도 3/4 = 0.75');
 ok(Math.abs(D.xpRatio(10, 5) - (10 / 15)) < 1e-9, '정확도가 진행률보다 큼');
-ok(D.xpRatio(30, 5) === 1, '30장 달성 → 진행률 1');
+ok(D.xpRatio(20, 5) === 1, '20장 달성 → 진행률 1');
 ok(D.xpRatio(10, 0) === 1, '실수 0 → 정확도 1');
-ok(Math.abs(D.xpRatio(20, 10) - (20 / 30)) < 1e-9, '정확도 0.667 vs 진행률 0.667');
+ok(Math.abs(D.xpRatio(10, 10) - 0.5) < 1e-9, '정확도 0.5 vs 진행률 10/20=0.5');
+ok(D.xpRatio(20, 10) === 1, '20장 달성 → 진행률 1 (실수 있어도)');
 ok(D.xpRatio(12, 8) <= 1 && D.xpRatio(12, 8) >= 0 && D.xpRatio(-5, 3) === 0, '0~1 범위');
 
 /* 가리키는 방향 · 궤적 키프레임 */
@@ -347,9 +349,9 @@ ok(D.aimDirection(16, 0) === 'right' && D.aimDirection(-20, 5) === 'left' && D.a
 })();
 
 /* 가속(날아가는 시간만) */
-ok(D.flyDuration(0) === 220 && D.flyDuration(14999) === 220, '0~15초 220ms');
-ok(D.flyDuration(15000) === 200 && D.flyDuration(29999) === 200, '15~30초 200ms');
-ok(D.flyDuration(30000) === 180 && D.flyDuration(45000) === 180, '30~45초 180ms');
+ok(D.flyDuration(0) === 220 && D.flyDuration(9999) === 220, '0~10초 220ms');
+ok(D.flyDuration(10000) === 200 && D.flyDuration(19999) === 200, '10~20초 200ms');
+ok(D.flyDuration(20000) === 180 && D.flyDuration(30000) === 180, '20~30초 180ms');
 ok(D.flyDuration(100) >= 180 && D.flyDuration(100) <= 220, '빠른 재등장(180~220ms)');
 
 /* =========================================================
@@ -362,14 +364,15 @@ const dishSrc = read('js/dish.js');
 const audioSrc = read('js/audio.js');
 
 ok(gameSrc.includes("id:'dish', go:'dish', name:'접시 정리'"), '알바 목록에 접시 정리로 이름 변경');
-ok(gameSrc.includes("desc:'45초 동안 접시를 알맞은 곳에 정리해요 · 기본 보상 150코인 상한, 콤보 보너스는 가구 효과 제외'"), '알바 카드 설명 갱신 (150 상한 · 콤보 가구 효과 제외)');
+ok(gameSrc.includes("desc:'30초 동안 접시를 알맞은 곳에 정리해요 · 기본 보상 150코인 상한, 콤보 보너스는 가구 효과 제외'"), '알바 카드 설명 갱신 (150 상한 · 콤보 가구 효과 제외)');
 ok((gameSrc.match(/id:'(potato|sandwich|dish)', go:'\1'/g) || []).length === 3, '주방 알바 3종');
 ok(gameSrc.includes("assets/minigame/dish/dish_stack.png"), '알바 카드 그림 — dish_stack.png 수채화 접시 더미');
 ok(/dishDay: '', dishPlays: 0, dishBest: 0, dishShifts: 0/.test(gameSrc), 'S 기본값 dish 필드');
 ok(idx.includes('id="screen-dish"') && /class="screen ds-screen"/.test(idx), 'index.html #screen-dish');
-ok(idx.includes('href="css/dish.css?v=P1Glossary1"'), 'css/dish.css 캐시버스터 P1Glossary1');
-ok(idx.includes('src="js/dish.js?v=P1Glossary1"'), 'js/dish.js 캐시버스터 P1Glossary1');
-ok(idx.includes('src="js/game.js?v=P1Glossary1"'), 'js/game.js 캐시버스터 P1Glossary1');
+ok(idx.includes('href="css/dish.css?v=BalPolish1"'), 'css/dish.css 캐시버스터 BalPolish1');
+ok(idx.includes('src="js/dish.js?v=BalPolish1"'), 'js/dish.js 캐시버스터 BalPolish1');
+ok(idx.includes('src="js/game.js?v=BalPolish1"'), 'js/game.js 캐시버스터 BalPolish1');
+ok(idx.includes('src="js/i18n-en.js?v=BalPolish1"'), 'js/i18n-en.js 캐시버스터 BalPolish1');
 ok(!idx.includes('dish.js?v=DishIcon3'), 'index.html 옛 dish.js 캐시버스터 제거');
 ok(idx.includes('접시 정리') && !idx.includes('접시 분류 스와이프'), 'index.html 제목 접시 정리 (옛 이름 제거)');
 ['up', 'left', 'right', 'down'].forEach(d => {
@@ -464,7 +467,7 @@ const flat = {};
 (function walk(o){ Object.keys(o || {}).forEach(k => { if(k === 'meta') return; const v = o[k]; if(typeof v === 'string') flat[k] = v; else if(v && typeof v === 'object') walk(v); }); })(EN);
 /* 화면에 나오는 새 문구 전부 영어로 */
 const NEED = [
-  '접시 정리', '45초 동안 접시를 알맞은 곳에 정리해요 · 기본 보상 150코인 상한, 콤보 보너스는 가구 효과 제외', '↑ VIP', '← 설거지통', '→ 건조대', '↓ 쓰레기통', '정답 +1', '황금 +5', '콤보 보너스',
+  '접시 정리', '30초 동안 접시를 알맞은 곳에 정리해요 · 기본 보상 150코인 상한, 콤보 보너스는 가구 효과 제외', '↑ VIP', '← 설거지통', '→ 건조대', '↓ 쓰레기통', '정답 +1', '황금 +5', '콤보 보너스',
   'VIP 찬장', '황금 접시', '설거지통', '더러운 접시', '건조대', '깨끗한 접시', '쓰레기통', '금 간 접시',
   '접시를 방향으로 밀어 보내세요', '정답 접시', '최대 콤보', '남은 하트', '하트를 다 썼어요!',
   '접시 보상', '콤보 보너스', '정답!', '앗, 방향이 달라요!', '하트를 다 썼어요', '목숨 {0}',
@@ -480,6 +483,6 @@ NEED.forEach(k => {
 const htmlKeys = [];
 idx.replace(/data-i18n-html="([^"]+)"/g, (m, v) => { htmlKeys.push(v.replace(/&quot;/g, '"').replace(/&amp;/g, '&')); return m; });
 htmlKeys.filter(k => /접시|하트|스와이프|황금/.test(k)).forEach(k => ok(typeof flat[k] === 'string' && !/[가-힣]/.test(flat[k]), 'EN html 번역 ' + k.slice(0, 24)));
-ok(EN.meta.total === 4044 && EN.meta.filled === 3725, 'i18n meta 카운트 갱신 (P1Glossary1 · 4044/3725)');
+ok(EN.meta.total === 4046 && EN.meta.filled === 3727, 'i18n meta 카운트 갱신 (BalPolish1 · 4046/3727)');
 
 console.log('🍽️ test-dish-swipe: ' + n + ' checks OK');

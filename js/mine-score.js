@@ -34,10 +34,14 @@
   function finalScore(run, scoreBonusPct) {
     return Math.floor(baseScore(run) * (1 + (Number(scoreBonusPct) || 0) / 100));
   }
-  /* 광산 XP: 기본 XP에 XP 장신구 보너스 적용 (음식 버프와 합산은 호출 쪽에서) */
-  /* 소수점 XP 누적: 버리지 않고 소수 둘째 자리까지 유지한다 (서버 numeric(12,2)와 동일) */
-  function mineXp(baseXp, xpBonusPct) {
-    return Math.round((Number(baseXp) || 0) * (1 + (Number(xpBonusPct) || 0) / 100) * 100) / 100;
+  /* 광산 XP (2026-12-25 변경) = 기본 점수(baseScore, 토파즈 브로치 적용 전) ÷ 50 × (1 + 가넷 귀걸이 XP 보너스%)
+     · 서버 public.submit_mine_run 과 같은 식: round((v_base / 50.0) * (1 + v_sess.xp_bonus / 100.0), 2)
+     · 토파즈 브로치(점수 보너스)는 XP에 적용하지 않는다 — 반드시 기본 점수를 넘긴다
+     · 0점은 0 XP · 소수 둘째 자리 반올림 (numeric(12,2)와 동일) */
+  function mineXp(baseScore, xpBonusPct) {
+    var b = Math.max(0, Number(baseScore) || 0);
+    if (b <= 0) return 0;
+    return Math.round(((b / 50) * (1 + (Number(xpBonusPct) || 0) / 100)) * 100) / 100;
   }
   /* mine.js 종료 요약({deep, loot, rare, relic}) → 점수 입력 어댑터.
      loot는 상자 보석 포함 일반 원석 합계 — '일반 원석' 정의로 그대로 쓴다. */

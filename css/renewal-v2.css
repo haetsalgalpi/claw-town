@@ -100,7 +100,18 @@
 }
 [data-theme="dark"] .shop-deals { background: linear-gradient(160deg, #4a3524, #3a2d24); border-color: #8a6a48; }
 .shop-deals-head { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
-.shop-fx-note { margin: 4px 2px 0; font-size: .7rem; font-weight: 700; color: var(--renewal-muted); text-align: center; }
+/* 재료 상점·추천 특가 제외 안내 — 어두운 선반 배경 위에서도 또렷하게 보이는 크림 반투명 pill */
+.shop-fx-note {
+  display: table; width: auto; max-width: 100%; margin: 4px auto 0;
+  padding: 6px 12px; border-radius: 12px;
+  background: rgba(255,250,242,.92); border: 1px solid rgba(139,105,80,.22);
+  box-shadow: 0 2px 6px rgba(92,64,51,.12);
+  color: #5c4033; font-size: .7rem; font-weight: 800; line-height: 1.35; text-align: center;
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+[data-theme="dark"] .shop-fx-note {
+  background: rgba(58,45,36,.92); border-color: rgba(218,192,156,.28); color: #f6e2c8;
+}
 .shop-deals-head b { font-size: .86rem; }
 .shop-deals-head small { flex: 1 0 100%; color: var(--renewal-muted); font-size: .68rem; }
 .shop-deals-head time { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--renewal-ink); }

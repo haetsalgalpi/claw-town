@@ -1297,7 +1297,9 @@
     var brave = !free && cost > 0 && !!D.TILES[t].cost &&
       S.team.indexOf(6) >= 0 && S.energy <= S.cap * braveP;
     var dx = Math.sign(a - S.x), dy = Math.sign(b - S.y);
-    var floor = (mode === 4 || mode === 5) ? b : S.y;
+    /* 파괴의 화신(mode === true)만 floor = 0 — 지나온 윗줄까지 포함해 중앙 기준 진짜 3×3(9칸) · 5×5(25칸) 정사각형.
+       균열(t===5) · 신출귀몰(4) · 시간 여행자(5) 등은 기존 floor 동작 유지. */
+    var floor = (mode === 4 || mode === 5) ? b : (mode === true ? 0 : S.y);
     var before = S.loot, old = S.energy, beforeRare = S.rare, beforeRelic = S.relic, extra = '';
     var beforeKeys = S.keys;
     S.energy -= cost; S.steps++; S.trail[S.y] = S.x; S.x = a; S.y = b;
@@ -1910,14 +1912,16 @@
   }
   function submitScoreRun(d){
     if(!d || d.practice) return;
-    var M = window.ClawMineScore, L = window.ClawLevel;
+    var M = window.ClawMineScore;
     var base = M ? M.fromMineSummary(d) : { depth:d.deep, ore:d.loot, rainbow:d.rare, relic:d.relic };
-    var baseXp = (L && L.MINE_BASE_XP) || 20;
-    var round2 = function(x){ return Math.round(Number(x) * 100) / 100; };
-    /* 2026-12-23 확정: t=11 토파즈 브로치 = 점수 보너스 · t=10 가넷 귀걸이 = 경험치 보너스 */
+    var basePts = M ? M.baseScore(base)
+      : Math.max(0, ((base.depth|0)*2 + (base.ore|0)*2 + (base.rainbow|0)*20 + (base.relic|0)*30));
+    /* 2026-12-23 확정: t=11 토파즈 브로치 = 점수 보너스 · t=10 가넷 귀걸이 = 경험치 보너스
+       2026-12-25 변경: 광산 XP = 기본 점수(토파즈 전) ÷ 50 × (1 + 가넷%) — 0점은 0 XP */
     d.score = M ? M.finalScore(base, accBonusPct(11))
-      : Math.floor(((base.depth|0)*2 + (base.ore|0)*2 + (base.rainbow|0)*20 + (base.relic|0)*30) * (1 + accBonusPct(11) / 100));
-    d.xp = round2(baseXp * (1 + accBonusPct(10) / 100));   /* 서버와 같은 공식 — 응답 실패 시에도 이 값을 보여 준다 */
+      : Math.floor(basePts * (1 + accBonusPct(11) / 100));
+    d.xp = M ? M.mineXp(basePts, accBonusPct(10))
+      : (basePts > 0 ? Math.round((basePts / 50) * (1 + accBonusPct(10) / 100) * 100) / 100 : 0);   /* 서버와 같은 공식 — 응답 실패 시에도 이 값을 보여 준다 */
     d.xpPending = true;
     var c = cloudApi(), acc = cloudAcc(), tok = S.scoreSession || '';
     S.scoreSession = '';
@@ -2035,22 +2039,24 @@
         if($('mnSumXpIco')) $('mnSumXpIco').innerHTML = art ? art.slot('xpIcon') : '✨';
         if($('mnSumScore')) $('mnSumScore').textContent = (d.score == null) ? '…' : fmt(Math.max(0, Math.floor(Number(d.score) || 0)));
         if($('mnSumScoreUnit')) $('mnSumScoreUnit').textContent = isEn() ? 'pts' : '점';
+        var xv = (d.xp == null) ? null : (Math.round(Number(d.xp) * 100) / 100);
         if($('mnSumXp')){
-          var xv = (d.xp == null) ? null : (Math.round(Number(d.xp) * 100) / 100);
           $('mnSumXp').textContent = (xv == null) ? '…' : ('+' + (Math.floor(xv) === xv ? fmt(xv) : xv));
         }
-        /* 경험치는 로그인 + 서버 제출 성공 시에만 실제 적립된다 — 상태를 정직하게 나눠 적는다 */
+        /* 경험치는 로그인 + 서버 제출 성공 시에만 실제 적립된다 — 상태를 정직하게 나눠 적는다.
+           0점(0 XP)은 서버가 _grant_xp 를 호출하지 않으므로 상태도 'XP 없음'으로 적는다. */
         var xst = $('mnSumXpState');
         if(xst){
           var xcls = '', xtxt = '';
-          if(d.xpPending){ xtxt = '지급 확인 중…'; }
+          if(xv === 0){ xtxt = 'XP 없음'; xcls = 'off'; }
+          else if(d.xpPending){ xtxt = '지급 확인 중…'; }
           else if(d.submitted){ xtxt = '적립 완료'; xcls = 'ok'; }
           else if(d.submitFailed){ xtxt = '제출 실패 (미지급)'; xcls = 'fail'; }
           else if(d.offline){ xtxt = '로그인 시 지급'; xcls = 'off'; }
           xst.textContent = xtxt;
           xst.className = 'mn-sum-xp-state' + (xcls ? ' ' + xcls : '');
           var xcell = $('mnSumXpCell');
-          if(xcell) xcell.classList.toggle('not-yet', !d.submitted);
+          if(xcell) xcell.classList.toggle('not-yet', !d.submitted && xv !== 0);
         }
       }
     }
@@ -2394,6 +2400,7 @@
       '<p>점수 = 깊이×2 + 일반 원석×2 + 무지개 원석×20 + 유물×30</p>' +
       '<p>깊이 1m당 2점 · 일반 원석 2점 · 무지개 원석 20점 · 유물 30점</p>' +
       '<p>토파즈 브로치 착용 시 최종 점수에 보너스 % 적용 (소수점 버림)</p>' +
+      '<p>' + esc('광산 XP = 기본 점수 ÷ 50 (가넷 귀걸이 +% 적용 · 토파즈 브로치 제외 · 0점=0 XP)') + '</p>' +
       boosts +
       '<h3>블록</h3><ul>' + tiles + '</ul>' +
       '<p>칸 아래 숫자는 그 칸을 캘 때 드는 에너지예요. 노란 테두리는 지금 갈 수 있는 칸!</p>';

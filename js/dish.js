@@ -1,6 +1,6 @@
 /* =========================================================
    dish.js — 🍽️ 마을 식당 알바 '접시 정리'
-   · 45초 · 목숨 3개(♥♥♥) 동안 접시가 한 장씩 나온다.
+   · 30초 · 목숨 3개(♥♥♥) 동안 접시가 한 장씩 나온다. (감자 알바 45초와 별개)
    · 단일 수채화 주방 씬(kitchen_scene.webp 756×1344) 위에
      타원 린넨 매트(50%, 49.5%)·투명 히트존 4곳이 씬 비율 그대로 겹친다.
    · 접시를 방향에 맞게 보내면 입구 안으로 '쏘옥' 들어가며 정답 —
@@ -12,7 +12,7 @@
      기본 접시 보상은 판당 150코인 상한, 콤보 보너스는 상한 밖 · 가구 효과(01·02) 배수 제외.
    · 황금 접시는 PRD(점진 확률 + 천장): 새 판 시작·황금 직후 첫 접시 1% → 일반 접시가
      한 장 나올 때마다 +1%p → 황금 이후 25번째 접시(goldenMiss 24)에 100% 확정.
-     정상 상태 기대 확률 ≈ 8.26%(평균 12.1장에 1장), 45장 안에 0장은 불가능.
+     정상 상태 기대 확률 ≈ 8.26%(평균 12.1장에 1장), 30장 안에 0장은 불가능.
    · 경제·XP 규칙은 감자·샌드위치 알바와 같다 — 정답 때마다 코인이 바로 들어오고 저장하며,
      서버 XP 세션(start_parttime_session → settle_parttime_xp)을 재사용한다.
      완료 횟수는 기존 화이트리스트 키 shiftsCompleted 로 올려 DB 마이그레이션 없이 정산된다.
@@ -27,7 +27,7 @@
   var CFG = {
     id: 'dish_swipe',
     name: '접시 정리',
-    timeLimit: 45,          /* 제한 시간(초) — 감자 알바와 같은 45초 */
+    timeLimit: 30,          /* 제한 시간(초) — 접시 정리 30초 (감자 알바 45초와 별개) */
     lives: 3,               /* 목숨 ♥♥♥ */
     normalCoin: 1,          /* 일반 접시 정답 */
     goldenCoin: 5,          /* 황금 접시 정답 */
@@ -37,15 +37,15 @@
     baseCap: 150,           /* 판당 기본 접시 보상 상한(가구 효과 전) — 빠른 사람 81~98 · 이론 상한 ~270 */
     comboMilestones: { 5: 1, 10: 1, 20: 3 },  /* 연속 정답 5/10/20 → +1/+1/+3코인 */
     comboMax: 20,
-    xpTarget: 30,           /* XP 진행률 기준 접시 수 */
+    xpTarget: 20,           /* XP 진행률 기준 접시 수 — 목표 20장 */
     maxSameStreak: 3,       /* 같은 접시 3장 연속까지만 */
     dailyLimit: 0,          /* 하루 제한 없음 */
     swipe: { minDist: 30, edge: 24, lockMs: 150 },
-    /* 0~15초 / 15~30초 / 30~45초 — 날아가는 속도만 살짝 빨라진다(자동 실패 없음) */
+    /* 0~10초 / 10~20초 / 20~30초 — 날아가는 속도만 살짝 빨라진다(자동 실패 없음) */
     flyBands: [
-      { until: 15000, ms: 220 },
-      { until: 30000, ms: 200 },
-      { until: 45000, ms: 180 }
+      { until: 10000, ms: 220 },
+      { until: 20000, ms: 200 },
+      { until: 30000, ms: 180 }
     ]
   };
 
@@ -98,7 +98,7 @@
     var v = Math.max(0, Math.floor(Number(raw) || 0));
     return Math.min(CFG.baseCap, v);
   }
-  /* XP 비율 — 정확도(정답/(정답+실수)) 또는 목표 30장 대비 진행률 중 큰 값, 0~1 */
+  /* XP 비율 — 정확도(정답/(정답+실수)) 또는 목표 20장 대비 진행률 중 큰 값, 0~1 */
   function xpRatio(correct, miss){
     var c = Math.max(0, Math.floor(Number(correct) || 0));
     var m = Math.max(0, Math.floor(Number(miss) || 0));
@@ -181,7 +181,7 @@
     run.lives = Math.max(0, run.lives - 1);
     return run.lives;
   }
-  /* 0~45초 구간별 날아가는 시간(ms) */
+  /* 0~30초 구간별 날아가는 시간(ms) */
   function flyDuration(elapsedMs){
     var e = Math.max(0, Number(elapsedMs) || 0);
     for(var i = 0; i < CFG.flyBands.length; i++){

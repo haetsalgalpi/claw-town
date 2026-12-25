@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 4044, "filled": 3725
+    "total": 4046, "filled": 3727
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      188개 ---------- */
@@ -4247,12 +4247,13 @@ window.I18N_EN = {
     "무지개 {0}×20={0}": "Rainbow {0}×20={0}",
     "유물 {0}×30={0}": "Relic {0}×30={0}",
     "깊이 0": "Depth 0",
-    "(소수 버림)": "(rounded down)"
+    "(소수 버림)": "(rounded down)",
+    "광산 XP = 기본 점수 ÷ 50 (가넷 귀걸이 +% 적용 · 토파즈 브로치 제외 · 0점=0 XP)": "Mine XP = base score ÷ 50 (Garnet Earrings +% applied · Topaz Brooch excluded · 0 pts = 0 XP)"
   },
   /* ---------- 🍽️ 접시 정리 — 마을 식당 알바 (js/dish.js · index.html · DishTidy2) ---------- */
   "dishSwipe": {
     "접시 정리": "Dish Sorting",
-    "45초 동안 접시를 알맞은 곳에 정리해요 · 기본 보상 150코인 상한, 콤보 보너스는 가구 효과 제외": "Sort plates into the right spot for 45 seconds · base pay capped at 150 coins, combo bonus excluded from furniture effects",
+    "30초 동안 접시를 알맞은 곳에 정리해요 · 기본 보상 150코인 상한, 콤보 보너스는 가구 효과 제외": "Sort plates into the right spot for 30 seconds · base pay capped at 150 coins, combo bonus excluded from furniture effects",
     "↑ VIP": "↑ VIP",
     "← 설거지통": "← Wash basin",
     "→ 건조대": "→ Drying rack",
@@ -4274,7 +4275,7 @@ window.I18N_EN = {
     "금 간 접시": "Cracked plate",
     "콤보": "Combo",
     "접시를 방향으로 밀어 보내세요": "Swipe the plate in the right direction",
-    "45초 동안 접시가 한 장씩 나와요. 목숨은 하트 3개 ♥♥♥<br>접시를 알맞은 곳으로 보내면 코인을 받아요!": "Plates come out one at a time for 45 seconds. You have 3 hearts ♥♥♥<br>Send each plate to the right spot to earn coins!",
+    "30초 동안 접시가 한 장씩 나와요. 목숨은 하트 3개 ♥♥♥<br>접시를 알맞은 곳으로 보내면 코인을 받아요!": "Plates come out one at a time for 30 seconds. You have 3 hearts ♥♥♥<br>Send each plate to the right spot to earn coins!",
     "더러운 접시 → 설거지통": "Dirty plate → Wash basin",
     "깨끗한 접시 → 건조대": "Clean plate → Drying rack",
     "금 간 접시 → 쓰레기통": "Cracked plate → Trash bin",
@@ -4316,7 +4317,8 @@ window.I18N_EN = {
     "일반 버섯 전용 (황금 버섯 제외)": "Regular mushrooms only (Golden Mushroom excluded)",
     "⚠️ 판매 단가 기준으로는 손해예요 — 일반 원석 30개(판매 120코인) → 무지개 원석 1개(판매 30코인 · -75%)": "⚠️ A loss at sell prices — 30 regular ore (sell 120 coins) → 1 rainbow ore (sell 30 coins · -75%)",
     "무지개 원석 10개(판매 300코인) → 별빛 단추 1개(교환 50코인 · -83%)": "10 rainbow ore (sell 300 coins) → 1 Starlight Button (trades for 50 coins · -83%)",
-    "기본 보상은 판당 <b>150코인</b>까지 · 콤보 보너스는 가구 효과 배수 제외<br>하트를 다 쓰면 알바 횟수·XP 없이 알바비만 받아요": "Base pay up to <b>150 coins</b> per shift · combo bonus excluded from furniture multipliers<br>Run out of hearts and you keep only the pay — no shift count or XP",
+    "기본 보상 상한 <b>150코인</b><br>콤보 보너스는 가구 효과 배수 제외<br>하트를 다 쓰면 알바 횟수·XP 없이 알바비만 받아요": "Base pay capped at <b>150 coins</b><br>Combo bonus excluded from furniture multipliers<br>Run out of hearts and you keep only the pay — no shift count or XP",
+    "XP 없음": "No XP",
     "정원 수확량 +{0}% (별빛 단추 제외)": "Garden yield +{0}% (Starlight Buttons excluded)",
     "일반 재료 교환 추가 +{0}%": "Extra regular material trade +{0}%"
   },

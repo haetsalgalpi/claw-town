@@ -22,8 +22,11 @@
 
   /* 도감 확정 수집 XP — 등급별 해금 XP (소급·신규 동일) */
   var UNLOCK_XP = { 1: 15, 2: 30, 3: 60, 4: 120 };
-  /* 광산 1런 기본 XP (초안 상수 — 서버 마이그레이션과 동일 값 유지) */
+  /* 광산 XP (2026-12-25 변경): 예전 정액 20 → 기본 점수(v_base) ÷ 50 × (1 + 가넷 귀걸이 %), 0점=0 XP, 소수 둘째 자리 반올림.
+     서버 public.submit_mine_run 과 js/mine-score.js mineXp() 가 같은 식을 쓴다.
+     MINE_BASE_XP = 20 · MINE_XP_DIVISOR = 50 은 예전 정액 값·제수 — 호환용으로만 남긴다(계산은 mineXp). */
   var MINE_BASE_XP = 20;
+  var MINE_XP_DIVISOR = 50;
   /* 중간 보상 레벨 (피니 id 24: Lv42·45·48) */
   var REWARD_LEVELS = [42, 45, 48];
 
@@ -125,7 +128,7 @@
   }
 
   var api = { MAX_LEVEL: MAX_LEVEL, CUMULATIVE: CUMULATIVE, UNLOCK_XP: UNLOCK_XP,
-              REWARD_LEVELS: REWARD_LEVELS, MINE_BASE_XP: MINE_BASE_XP, levelOf: levelOf,
+              REWARD_LEVELS: REWARD_LEVELS, MINE_BASE_XP: MINE_BASE_XP, MINE_XP_DIVISOR: MINE_XP_DIVISOR, levelOf: levelOf,
               LEVEL_REWARDS: LEVEL_REWARDS, LEVEL_REWARD_LEVELS: LEVEL_REWARD_LEVELS,
               LEVEL_TITLES: LEVEL_TITLES, AWAKEN_TICKET_NAME: AWAKEN_TICKET_NAME,
               levelReward: levelReward, reachedRewards: reachedRewards, unclaimedRewards: unclaimedRewards,

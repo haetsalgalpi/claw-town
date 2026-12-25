@@ -201,14 +201,13 @@ ok(!/만능 각성/.test(lu), '모달 옛 이름 없음');
 ok(!/lr-note/.test(lu) && !/마일스톤마다/.test(lu) && !/모자란 인형 1마리를 대신해요/.test(lu), '모달 각주·긴 안내 제거');
 ok(/assets\/hud\/claw\/ticket\.png\?v=BagSync1/.test(lu) && !/'🎫 ' \+/.test(lu), '모달 초기화 티켓 이미지 통일');
 const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-['level-data.js', 'level-ui.js', 'workshop-awaken.js'].forEach(f => {
+['level-ui.js', 'workshop-awaken.js'].forEach(f => {
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=BagSync1').test(idx), 'cache buster ' + f);
 });
-/* 2026-12-25 P1Glossary1 — P1 표기·용어 수정으로 cloud.js · i18n-en.js 갱신 (mine-link.js: CitrineMat1 유지) */
+ok(new RegExp('js/level-data\\.js\\?v=BalPolish1').test(idx), 'cache buster level-data.js (BalPolish1 — MINE_BASE_XP 주석 정리)');
+/* 2026-12-25 P1Glossary1 — P1 표기·용어 수정으로 cloud.js 유지, BalPolish1 — i18n-en.js 갱신 (mine-link.js: CitrineMat1 유지) */
 ok(new RegExp('js/cloud\\.js\\?v=P1Glossary1').test(idx), 'cache buster cloud.js (P1Glossary1)');
-['i18n-en.js'].forEach(f => {
-  ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=P1Glossary1').test(idx), 'cache buster ' + f + ' (P1Glossary1)');
-});
+ok(new RegExp('js/i18n-en\\.js\\?v=BalPolish1').test(idx), 'cache buster i18n-en.js (BalPolish1)');
 ok(new RegExp('js/mine-link\\.js\\?v=CitrineMat1').test(idx), 'cache buster mine-link.js (CitrineMat1)');
 ok(/css\/cloud\.css\?v=MineScoreGuide1/.test(idx), 'cache buster cloud.css');
 ok(/js\/bag\.js\?v=BagSync1/.test(idx) && /css\/app\.css\?v=BagSync1/.test(idx) && /css\/game-shell\.css\?v=BagSync1/.test(idx), 'cache buster bag.js/app.css/game-shell.css');

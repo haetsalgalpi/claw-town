@@ -101,8 +101,8 @@ profile.game.awakening { 인형id: 단계 }   ← ✨ 인형 각성 (0~3각, 표
 - **토파즈 브로치(`t=11`)** — 광산 점수 +2~12% · 첫 제작 재료 `자투리 원단(mat 2)` · 임시 아이콘 💠
 - 둘 다 탐험대 공용 효과로 **중복 착용 감쇠(100% / 60% / 40%)** 를 받습니다(3마리 5강 = 최대 +24%).
 - 시작(`begin`) 때 `S.bonus[10]`·`S.bonus[11]` 로 고정해 두고, 정산(`submitScoreRun`) 때 점수는 `ClawMineScore.finalScore(base, S.bonus[11])`,
-  경험치는 `20 × (1 + S.bonus[10]/100)` 로 반영합니다. 서버 `start_mine_run` 도 `_mine_acc_bonus(state, 11)`(점수) · `_mine_acc_bonus(state, 10)`(경험치) 로
-  같은 값을 고정하며(`2026-12-23_mine_acc_10_11.sql`), `submit_mine_run` 이 점수 반올림·XP 지급을 처리합니다.
+  경험치는 `ClawMineScore.mineXp(baseScore, S.bonus[10])` = `(기본 점수 ÷ 50) × (1 + S.bonus[10]/100)` 로 반영합니다(2026-12-25 변경 · 토파즈 브로치 제외 · 0점=0 XP · 소수 둘째 자리 반올림). 서버 `start_mine_run` 도 `_mine_acc_bonus(state, 11)`(점수) · `_mine_acc_bonus(state, 10)`(경험치) 로
+  같은 값을 고정하며(`2026-12-23_mine_acc_10_11.sql`), `submit_mine_run` 이 점수 반올림·XP 지급을 처리합니다(`2026-12-25_mine_xp_proportional.sql`).
 - 원화 슬롯: `assets/mine/acc/a10.webp`(가넷 귀걸이 · 임시 🍷) · `assets/mine/acc/a11.webp`(토파즈 브로치 · 임시 💠).
   지금은 임시 이모지 원화(220×220 RGBA webp)가 들어 있고, 지피 원화가 오면 **같은 파일만 교체**하면 코드 수정 없이 바로 반영됩니다.
   파일이 없거나 로드에 실패하면 공방 장신구 화면이 `def.emoji` 배지로 대신 보여 주고 깨진 img 는 남지 않습니다(`workshop-mine.js` `accArtHTML`).

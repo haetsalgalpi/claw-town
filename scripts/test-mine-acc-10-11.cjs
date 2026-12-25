@@ -147,7 +147,8 @@ ok(M.decayedBonusPct([12]) === 12 && M.decayedBonusPct([12, 12]) === 19.2 && M.d
 const baseRun = { depth: 100, ore: 10, rainbow: 2, relic: 1 };   /* 290점 */
 ok(M.finalScore(baseRun, 0) === 290 && M.finalScore(baseRun, 12) === 324 && M.finalScore(baseRun, 24) === 359,
    'finalScore — +12% floor(324.8)=324 · +24% floor(359.6)=359');
-ok(M.mineXp(20, 0) === 20 && M.mineXp(20, 12) === 22.4 && M.mineXp(20, 24) === 24.8, 'mineXp 20 × (1+보너스) 소수 둘째 자리');
+ok(M.mineXp(1114, 0) === 22.28 && M.mineXp(1114, 12) === 24.95 && M.mineXp(1114, 24) === 27.63 && M.mineXp(0, 12) === 0,
+   'mineXp = 기본 점수 ÷ 50 × (1+보너스) 소수 둘째 자리 · 0점=0 XP');
 
 /* ── 5) mine.js — 보너스 매핑·감쇠·표시 ── */
 const srcMine = read('js/mine.js');
@@ -155,7 +156,7 @@ ok(srcMine.includes('var ACC_SHARED = [6, 8, 9, 10, 11];'), 'mine.js ACC_SHARED 
 ok(srcMine.includes('var totals = new Array(12).fill(0)'), 'mine.js sum() 합계 배열 12칸');
 ok(/totals\[t\] = \(t === 8 \|\| t === 10 \|\| t === 11\) \? Math\.round\(s \* 100\) \/ 100/.test(srcMine), '10·11 감쇠 소수 2자리 유지');
 ok(srcMine.includes("'경험치', '점수'") && srcMine.includes("'가넷', '토파즈'"), 'ACC_BADGE·ACC_SHORT 확장');
-ok(srcMine.includes('M.finalScore(base, accBonusPct(11))') && srcMine.includes('accBonusPct(10) / 100'), '점수=t11 · 경험치=t10 매핑');
+ok(srcMine.includes('M.finalScore(base, accBonusPct(11))') && srcMine.includes('M.mineXp(basePts, accBonusPct(10))'), '점수=t11(토파즈) · 경험치=t10(가넷 · 기본 점수 기준) 매핑');
 ok(/function accBonusPct\(type\)\{[\s\S]*?S\.bonus\[type\][\s\S]*?D\.ACC\[type\]/.test(srcMine), 'accBonusPct — 시작 시 고정 S.bonus 우선 · 없으면 장착 목록');
 ok(srcMine.includes("if(eff[10]) parts.push('광산 경험치 +' + fmtBonus(eff[10]) + '%')") &&
    srcMine.includes("if(eff[11]) parts.push('광산 점수 +' + fmtBonus(eff[11]) + '%')"), 'bonusSummary 경험치·점수');
@@ -164,11 +165,12 @@ const idx = read('index.html');
 ok(idx.includes('id="mnSumAcc"'), 'index.html #mnSumAcc');
 ok(/id="mnAccSum"/.test(idx) === false, '불필요 id 없음');
 CACHE_BUSTER_CHECK: {
-  /* 2026-12-25 P1Glossary1 — P1 표기·용어 수정으로 5개 파일 갱신 (mine-link.js 는 CitrineMat1 유지) */
-  const files = ['css/mine.css', 'js/mine-data.js', 'js/mine.js', 'js/workshop-mine.js', 'js/i18n-en.js'];
-  files.forEach(f => ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=P1Glossary1').test(idx), '캐시버스터 P1Glossary1 ' + f));
+  /* 2026-12-25 BalPolish1 — mine.js · i18n-en.js · mine-score.js 갱신 · mine.css/mine-data/workshop-mine 은 P1Glossary1 유지 */
+  ['js/mine.js', 'js/i18n-en.js', 'js/mine-score.js'].forEach(f =>
+    ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f));
+  ['css/mine.css', 'js/mine-data.js', 'js/workshop-mine.js'].forEach(f =>
+    ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=P1Glossary1').test(idx), '캐시버스터 P1Glossary1 유지 ' + f));
   ok(/js\/mine-link\.js\?v=CitrineMat1/.test(idx), '캐시버스터 mine-link.js CitrineMat1 유지');
-  ok(new RegExp('js/mine-score\\.js\\?v=MineAcc12').test(idx), '캐시버스터 MineAcc12 js/mine-score.js');
 }
 
 /* ── 6) workshop-mine.js · css/mine.css — 원화 슬롯 + 임시 이모지 fallback ── */

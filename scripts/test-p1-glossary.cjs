@@ -132,8 +132,9 @@ const sql = read(sqlPath);
   ok(g.includes("'일반 재료 교환 비용 -10% (원석·도안·인형 제외)'"), '크림스튜 14 = 일반 재료 교환');
   ok(g.includes("'일반 재료 교환 1개 추가 확률 +20%p (거래당 1회 · 원석·도안·인형 제외)'"), '함박스테이크 15 = 거래당 1회');
   ok(g.includes("'정원 수확량 +20% (별빛 단추 제외)'"), '팬케이크 12 = 별빛 단추 제외');
-  ok(g.includes("desc:'45초 동안 접시를 알맞은 곳에 정리해요 · 기본 보상 150코인 상한, 콤보 보너스는 가구 효과 제외'"), '접시 정리 카드 — 150 상한 · 콤보 가구 효과 제외');
-  ok(read('index.html').includes('기본 보상은 판당 <b>150코인</b>까지 · 콤보 보너스는 가구 효과 배수 제외'), '접시 정리 준비 화면 안내');
+  ok(g.includes("desc:'30초 동안 접시를 알맞은 곳에 정리해요 · 기본 보상 150코인 상한, 콤보 보너스는 가구 효과 제외'"), '접시 정리 카드 — 150 상한 · 콤보 가구 효과 제외');
+  ok(read('index.html').includes('기본 보상 상한 <b>150코인</b><br>콤보 보너스는 가구 효과 배수 제외'), '접시 정리 준비 화면 안내 (BalPolish1 줄바꿈)');
+  ok(read('index.html').includes('30초 동안 접시가 한 장씩 나와요'), '접시 정리 준비 화면 30초');
   ok(read('index.html').includes('하트를 다 쓰면 알바 횟수·XP 없이 알바비만 받아요'), '접시 정리 — 하트 소진 시 XP 없음 안내');
 }
 
@@ -215,7 +216,8 @@ const sql = read(sqlPath);
   ok(mine.includes('패시브 재능 제외 · 충전 하한 6칸(치유·수호천사 12칸)'), '자수정 팔찌 안내 (패시브 제외 · 하한)');
   /* 정산 XP 상태 */
   ok(mine.includes("xtxt = '적립 완료'") && mine.includes("xtxt = '로그인 시 지급'") && mine.includes("xtxt = '제출 실패 (미지급)'") && mine.includes("xtxt = '지급 확인 중…'"), '정산 XP 상태 4종 표기');
-  ok(mine.includes("xcell.classList.toggle('not-yet', !d.submitted)"), '미제출 시 XP 숫자 흐림 처리');
+  ok(mine.includes("xcell.classList.toggle('not-yet', !d.submitted && xv !== 0)"), '미제출 시 XP 숫자 흐림 처리 (0 XP 제외)');
+  ok(mine.includes("if(xv === 0){ xtxt = 'XP 없음'; xcls = 'off'; }"), '0점(0 XP) 상태 표시');
   const idx = read('index.html');
   ok(idx.includes('id="mnSumXpState"') && idx.includes('id="mnSumXpCell"'), 'index.html 정산 XP 상태 요소');
   /* 실제 XP 지급 조건/로직은 그대로 */
@@ -301,13 +303,17 @@ const sql = read(sqlPath);
     ['"하트를 다 써서 알바 횟수·XP는 쌓이지 않았어요": "Out of hearts — no shift count or XP this time"', 'EN 접시 실패 안내'],
   ];
   need.forEach(([s, m]) => ok(i18n.includes(s), m));
-  /* 캐시버스터 P1Glossary1 */
-  const changed = ['css/dish.css', 'css/workshop.css', 'css/renewal-v2.css', 'css/mine.css',
-    'js/i18n-en.js', 'js/data.js', 'js/game.js', 'js/furniture-effects.js', 'js/myroom.js',
-    'js/mine-data.js', 'js/dish.js', 'js/cloud.js', 'js/workshop.js', 'js/workshop-mine.js',
-    'js/feature-guides.js', 'js/mine.js', 'js/garden.js'];
-  changed.forEach(f => {
-    ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=P1Glossary1').test(idx), '캐시버스터 P1Glossary1 ' + f);
+  /* 캐시버스터 — 2026-12-25 BalPolish1 로 갱신된 8개 + P1Glossary1 유지 파일 */
+  const balPolish = ['css/dish.css', 'css/renewal-v2.css', 'js/i18n-en.js', 'js/game.js',
+    'js/dish.js', 'js/level-data.js', 'js/mine-score.js', 'js/mine.js'];
+  balPolish.forEach(f => {
+    ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f);
+  });
+  const keepP1 = ['css/workshop.css', 'css/mine.css', 'js/data.js', 'js/furniture-effects.js',
+    'js/myroom.js', 'js/mine-data.js', 'js/cloud.js', 'js/workshop.js', 'js/workshop-mine.js',
+    'js/feature-guides.js', 'js/garden.js'];
+  keepP1.forEach(f => {
+    ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=P1Glossary1').test(idx), '캐시버스터 P1Glossary1 유지 ' + f);
   });
   ok(/js\/mine-link\.js\?v=CitrineMat1/.test(idx) && /js\/workshop-core\.js\?v=PresetOreEx1/.test(idx), '무변경 파일(buster 유지) — mine-link · workshop-core');
   ok(!/css\/mine\.css\?v=CitrineMat1/.test(idx) && !/js\/dish\.js\?v=DishPrd1/.test(idx) && !/js\/cloud\.js\?v=MoonlightFix1/.test(idx), '옛 캐시버스터 잔존 없음');
@@ -325,7 +331,9 @@ const sql = read(sqlPath);
   ['루비 반지', '에메랄드 브로치', '황수정 귀걸이', '진주 목걸이', '오팔 팔찌', '분홍수정 머리핀',
    '사파이어 목걸이', '자수정 팔찌', '다이아몬드 반지', '월장석 펜던트', '가넷 귀걸이', '토파즈 브로치'].forEach(x => ok(doc.includes(x), '장신구 12종: ' + x));
   ok(doc.includes('파괴의 화신') && doc.includes('별을 읽는 자') && doc.includes('치유의 천사'), '광산 재능 12종');
-  ok(doc.includes('3×3') && doc.includes('5×5') && doc.includes('floor') && doc.includes('20칸') && doc.includes('15칸'), '3×3/5×5 현재 동작 (아래 9칸 · 옆 6칸 · 대성공 아래 20칸 · 옆 15칸)');
+  ok(doc.includes('3×3') && doc.includes('5×5') && doc.includes('floor = 0') && doc.includes('진짜 3×3(9칸)') && doc.includes('20칸') && doc.includes('15칸'), '3×3/5×5 — 파괴의 화신 진짜 정사각형 · 균열 기존 동작 유지');
+  ok(doc.includes('기본 점수 ÷ 50 (가넷 귀걸이 +% 적용 · 토파즈 브로치 제외 · 0점=0 XP)'), '사전 광산 XP 비례식');
+  ok(doc.includes('| 접시 정리 | 30초 · 목숨 ♥3 |') && doc.includes('정답/20'), '사전 접시 정리 30초 · XP 목표 20장');
   ok(doc.includes('collector200') && doc.includes('196'), 'collector200 최대 196종 (미결정 주의)');
   ok(doc.includes('150') && doc.includes('콤보') && doc.includes('shiftsCompleted') && doc.includes('sandwichShifts'), '알바 3종 정산·XP·가구 효과');
   ok(doc.includes('접시 정리') && doc.includes('샌드위치') && doc.includes('감자 깎기'), '알바 3종 이름');

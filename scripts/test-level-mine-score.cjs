@@ -34,8 +34,10 @@ ok(L.partTimeXp(1, false) === 4, '완벽 4');
 ok(M.baseScore({ depth: 100, ore: 10, rainbow: 2, relic: 1 }) === 200 + 20 + 40 + 30, '점수 공식');
 ok(M.baseScore({}) === 0, '빈 런 0점');
 ok(M.finalScore({ depth: 100, ore: 0, rainbow: 0, relic: 0 }, 12) === 224, '점수 보너스 +12%');
-ok(M.mineXp(100, 12) === 112, 'XP 보너스 +12%');
-ok(M.mineXp(20, 12) === 22.4, '소수점 XP 누적 (22.4 버리지 않음)');
+ok(M.mineXp(96, 0) === 1.92 && M.mineXp(1114, 0) === 22.28 && M.mineXp(2528, 0) === 50.56, '광산 XP = 기본 점수 ÷ 50 (소수 둘째 자리)');
+ok(M.mineXp(1114, 12) === 24.95 && M.mineXp(96, 12) === 2.15, '가넷 귀걸이 +12% 적용 (1114→24.95 · 96→2.15)');
+ok(M.mineXp(0, 12) === 0 && M.mineXp(-5, 12) === 0, '0점 = 0 XP');
+ok(L.MINE_BASE_XP === 20 && L.MINE_XP_DIVISOR === 50, '호환 상수 MINE_BASE_XP 20 · 제수 50');
 ok(M.baseScore(M.fromMineSummary({ deep: 100, loot: 10, rare: 2, relic: 1 })) === 290, 'mine.js 요약 어댑터');
 ok(M.SCORE_ACC.scales[5] === 12 && M.XP_ACC.scales[5] === 12, '장신구 5강 각 +12%');
 
