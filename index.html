@@ -77,7 +77,7 @@
 <link rel="stylesheet" href="css/renewal-v2.css?v=BalPolish1">
 <link rel="stylesheet" href="css/garden.css?v=CitrineMat1">
 <link rel="stylesheet" href="css/bag.css?v=BagSync1">
-<link rel="stylesheet" href="css/mine.css?v=MineStagesP2">
+<link rel="stylesheet" href="css/mine.css?v=MineMapV1">
 <link rel="stylesheet" href="css/arcade-lobby.css?v=ArcadeLobby2">
 <link rel="stylesheet" href="css/typography.css?v=TownType1">
 <script src="js/seasons.js?v=Seasons1"></script>
@@ -760,29 +760,36 @@
   <section id="screen-mine" class="screen mn-screen" aria-label="새싹 광산">
     <!-- 🗺️ 광산 허브 (Phase 2) — 3탭 · 바로 이어하기 · 입장권 · 지역/스테이지 카드 -->
     <div class="mn-hub" id="mnHub" hidden>
-      <div class="mn-scene" aria-hidden="true"><span class="mn-bg"></span><span class="mn-veil"></span></div>
+      <!-- 🗺️ 세로 스크롤 일러스트 스테이지 맵 (6지역 원화 map_0..5.webp + S자 길 위 노드 30개) — js/mine.js renderHub 가 그린다 -->
+      <div class="mn-map-view" id="mnHubBody"></div>
       <div class="mn-hub-frame">
         <header class="mn-hub-head">
           <button type="button" class="mn-back" data-go="myroom" aria-label="마이룸으로">‹</button>
           <div class="mn-zone"><small id="mnHubSub">스테이지 선택</small><h2 id="mnHubTitle">새싹 광산</h2></div>
           <span class="mn-hub-ticket" id="mnHubTicket" aria-live="polite">🎫 <b id="mnHubTicketN">5/5</b><em id="mnHubTicketBonus" hidden>+0</em></span>
+          <button type="button" class="mn-hub-shop" id="mnHubShop" aria-label="상점에서 입장권 받기">상점 🎫</button>
         </header>
-        <button type="button" class="mn-hub-continue" id="mnHubContinue">
-          <span class="mn-hub-continue-ico" aria-hidden="true">▶</span>
-          <span class="mn-hub-continue-txt"><b id="mnHubContinueLabel">바로 이어하기</b><small><span id="mnHubContinueRegion">새싹 광산</span> <b id="mnHubContinueNo">1-1</b></small><em id="mnHubContinueMeta"></em></span>
-          <span class="mn-hub-continue-go" id="mnHubContinueGo">바로 도전</span>
-        </button>
         <div class="mn-hub-tabs" id="mnHubTabs" role="tablist" aria-label="광산 모드">
           <button type="button" class="mn-hub-tab on" role="tab" data-mntab="normal" id="mnTabNormal" aria-selected="true" data-i18n-skip><span class="mn-tab-t">탐험</span></button>
           <button type="button" class="mn-hub-tab" role="tab" data-mntab="abyss" id="mnTabAbyss" aria-selected="false" data-i18n-skip><span class="mn-tab-t">심연</span><i class="mn-tab-lock" id="mnTabAbyssLock" aria-hidden="true" hidden>🔒</i></button>
           <button type="button" class="mn-hub-tab" role="tab" data-mntab="endless" id="mnTabEndless" aria-selected="false" data-i18n-skip><span class="mn-tab-t">무한</span><i class="mn-tab-lock" id="mnTabEndlessLock" aria-hidden="true" hidden>🔒</i></button>
         </div>
-        <p class="mn-hub-lock" id="mnHubLock" hidden><span id="mnHubLockTxt">탐험 30판을 모두 클리어하면 열려요 · 0/30</span></p>
-        <div class="mn-hub-body" id="mnHubBody"></div>
+        <p class="mn-hub-lock" id="mnHubLock" hidden><span id="mnHubLockTxt">탐험 30판 클리어 시 해금 · 0/30</span></p>
+        <div class="mn-hub-locked" id="mnHubLockedBox" hidden></div>
+        <div class="mn-hub-fill" aria-hidden="true"></div>
         <footer class="mn-hub-foot">
-          <button type="button" class="mn-btn link" id="mnHubShop">상점에서 입장권 받기 →</button>
+          <button type="button" class="mn-hub-continue" id="mnHubContinue">
+            <span class="mn-hub-continue-ico" aria-hidden="true">▶</span>
+            <span class="mn-hub-continue-txt">
+              <span class="mn-hub-continue-line"><b id="mnHubContinueLabel">바로 이어하기</b><i aria-hidden="true">·</i><span class="mn-hub-continue-where"><span id="mnHubContinueRegion">새싹 광산</span> <b id="mnHubContinueNo">1-1</b></span></span>
+              <em id="mnHubContinueMeta"></em>
+            </span>
+            <span class="mn-hub-continue-go" id="mnHubContinueGo">도전</span>
+          </button>
         </footer>
       </div>
+      <!-- 노드 탭 → 작은 스테이지 도전 팝업 -->
+      <div class="mn-stage-pop" id="mnStagePop" hidden></div>
     </div>
     <div class="mn-frame" id="mnFrame">
       <div class="mn-scene" aria-hidden="true"><span class="mn-bg"></span><span class="mn-veil"></span><span class="mn-cave"></span></div>
@@ -1084,7 +1091,7 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=MineStagesP2"></script>
+<script src="js/i18n-en.js?v=MineMapV1"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
 <script src="js/data.js?v=P1Glossary1"></script>
@@ -1118,8 +1125,8 @@
 <script src="js/art-slots.js?v=LevelMineArt1"></script>
 <script src="js/mine-score.js?v=BalPolish1"></script>
 <script src="js/mine-data.js?v=P1Glossary1"></script>
-<script src="js/mine-stages-data.js?v=MineStagesP2"></script>
-<script src="js/mine-link.js?v=MineStagesP2"></script>
+<script src="js/mine-stages-data.js?v=MineMapV1"></script>
+<script src="js/mine-link.js?v=MineMapV1"></script>
 <script src="js/sandwich.js?v=LevelMineScore1"></script>
 <script src="js/dish.js?v=BalPolish1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1141,7 +1148,7 @@
 <script src="js/workshop-awaken.js?v=BagSync1"></script>
 <script src="js/feature-guides.js?v=VoiceFix1"></script>
 <script src="js/encounter.js?v=VoiceFix1"></script>
-<script src="js/mine.js?v=MineStagesP2"></script>
+<script src="js/mine.js?v=MineMapV1"></script>
 <script src="js/garden-data.js?v=SeedPrice2"></script>
 <script src="js/garden.js?v=P1Glossary1"></script>
 <script src="js/bag.js?v=BagSync1"></script>

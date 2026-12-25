@@ -647,3 +647,20 @@ if(luck && luck.extra && roll(i, j, 91) < luck.extra){ gain += 1; out.luck = tru
 - **최초 클리어 보상 로컬 지급(Phase 2)** — `settled()`가 별 갱신과 같은 틱에 `firstClearDiff` 차액을 `claimStageReward()`로 지급하고 `state.mine.stageClaims`를 원장으로 남긴다(재클리어·낮은 별·재정산 시 0). XP 보너스는 로컬 XP 경로가 없어 `state.mine.stageXp` 누계로만 적고, P3 `submit_mine_stage_run` RPC가 서버에서 1회 지급한다.
 - **파코 안내**는 허브가 아니라 무한 준비 패널(`openPanel`)·복원된 무한 판에서만 뜬다.
 - **검증** — `node scripts/test-mine-stages.cjs` (2,146 checks) · 스크린샷 `/workspace/screenshots/mine_stages_p2/` · 브라우저 흐름 스크립트 `work/mine-stages-plan/p2_shots.py`.
+
+## 광산 스테이지 맵 — 구불구불 일러스트 스테이지 맵 (P2-fix · 2026-12-26 · `feat/mine-stages-p2`)
+
+카드 리스트형 허브를 6지역 세로 스크롤 원화 맵으로 전면 교체했다. (시은 님 `[#47031]`)
+
+| 파일 | 변경 |
+| --- | --- |
+| `assets/mine/map_0..5.webp` | 지역 원화 6장(720×1280 WebP q84, 합계 1,356 KiB) — 1지역은 승인 샘플(`downloads/mine-map-z1-sprout-sample.png`), 2~6지역 신규 생성. text·UI·별·캐릭터 없는 탑다운 S자 길 |
+| `index.html` | `#mnHub` 안에 `#mnHubBody`(스크롤 맵 뷰포트) · 플로팅 상단 바(뒤로·지역명·🎫 N/5·상점 🎫) · 3탭(탐험\|심연\|무한) · 잠금 칩 `#mnHubLock` · 중앙 잠금 박스 `#mnHubLockedBox` · 하단 원탭 CTA · 작은 도전 팝업 `#mnStagePop` · 캐시버스터 `MineMapV1` |
+| `js/mine.js` | `MAP_NODE_POS`(6지역×5 = 30 노드 실측 좌표 `%`) · `hubMapHTML/hubMapZoneHTML/mapNodeHTML` · `scrollHubToNode`(현재 도전 노드 중앙 자동 스크롤) · `hubSyncTop/hubApplyZoneHeader`(스크롤에 따라 상단 지역명·data-zone 동기화) · `openStagePop/closeStagePop/stagePopHTML` · 스테이지 HUD 문구(`mnZoneSub`=탐험 1-1 · `mnBest`=최고 N점/목표 N점 · `mnNext`=1-1 · 쉼터 없음 · 3★ 목표 N점) · 무한 HUD 무변경 |
+| `css/mine.css` | 세로 맵 뷰포트(`.mn-map-view`) · 지역 리본 · 원형 입체 발판(완료=골드 · 클리어=에메랄드 · 도전가능=핑크+펄스 링+▼ · 잠김=돌 회색+🔒 · 보스=왕관) · 아치형 별 3개 · 다크 플럼 심연 유리 UI + 보라/마젠타 노드 림 + 지역별 밤 필터 · 도전 팝업 시트 |
+| `js/i18n-en.js` | `mineMapV1` 8키 (meta 4170 / 3851) · `탐험→Mine` 충돌 회피는 `MODE_LABELS` 렌더 유지 |
+| `js/mine-stages-data.js` | 심연 보스 `h2_5` 3★ 목표 880 → 850 (T2 고급 3★ 통과율 5% → 16% · `stage_table.json` `meta.h2_5_relax`) |
+
+- **노드 좌표 실측** — `map_0..5.webp` 에 5% 격자 오버레이를 그려 눈으로 읽고, 후보 좌표에 마커를 그려 6지역×5 = 30개 전부 S자 길/발판 위에 있는지 2차 검증했다. `MAP_NODE_POS` 가 단일 원본.
+- **로딩** — 6장 모두 `decoding="async"`, 첫 화면 지역과 인접 지역(±1)만 `loading="eager"`(첫 지역 `fetchpriority="high"`), 나머지는 `loading="lazy"`.
+- **검증** — `node scripts/test-mine-stages.cjs` (2,262 checks) · 스크린샷 `/workspace/screenshots/mine_stages_map_v1/` (11장) · 흐름 스크립트 `work/mine-stages-plan/mapv1/flow.py`.

@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 4162, "filled": 3843
+    "total": 4170, "filled": 3851
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      188개 ---------- */
@@ -4442,5 +4442,16 @@ window.I18N_EN = {
     "1★ 이상을 달성하면 별 보상을 받아요": "Reach 1★ or higher to earn the star reward",
     "탐험 30판을 모두 클리어하면 열려요": "Clear all 30 Explore stages to unlock",
     "탐험대를 먼저 골라 주세요": "Pick your team first",
+  },
+  /* ---------- mineMapV1 — 광산 세로 스테이지 맵 · 노드 팝업 · HUD 스테이지 문구 (8개) ---------- */
+  "mineMapV1": {
+    "상점에서 입장권 받기": "Get tickets at the shop",
+    "탐험 30판 클리어 시 해금 · {0}": "Unlocks after clearing all 30 Explore · {0}",
+    "목표 {0}점": "Goal {0}",
+    "최고 {0}점": "Best {0}",
+    "쉼터 없음": "No shelter",
+    "3★ 목표 {0}점": "3★ goal {0}",
+    "심연": "Abyss",
+    "무한": "Endless",
   },
 };

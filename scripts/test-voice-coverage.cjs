@@ -528,7 +528,7 @@ console.log('\n[5] index.html 캐시버스터 VoiceFix1');
   ['js/voice.js', 'js/game.js'].forEach((f) => {
     ok(new RegExp(f.replace('.', '\\.') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1: ' + f);
   });
-  ok(/js\/i18n-en\.js\?v=MineStagesP2/.test(idx), '캐시버스터 MineStagesP2: js/i18n-en.js');
+  ok(/js\/i18n-en\.js\?v=MineMapV1/.test(idx), '캐시버스터 MineMapV1: js/i18n-en.js');
   ['js/feature-guides.js', 'js/encounter.js'].forEach((f) => {
     ok(new RegExp(f.replace('.', '\\.') + '\\?v=VoiceFix1').test(idx), '캐시버스터 VoiceFix1 유지: ' + f);
   });

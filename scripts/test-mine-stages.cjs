@@ -6,6 +6,7 @@
    · state.mine.tickets/stages/stageLast/stageClaims/stageXp 정규화 (mine-link.js 연동)
    · mine.js 실제 런타임(vm): 무한모드 회귀 0 · 스테이지 zone 50m 이후 고정 · 쉼터 비활성 · 심연 기믹 강화
    · P2 로컬 보상 지급: claimStageReward · stageClaims 멱등(재클리어 0) · 심연 보스 3★ 무지개 1 · 허브 3탭/HUD 점수·별
+   · P2-fix: 구불구불 스테이지 맵 허브(6지역 원화 map_0..5.webp · 노드 30개 · 실측 좌표 · 작은 도전 팝업) · 스테이지 HUD 무한문구 0 · h2_5 3★ 완화
    · 별빛 은하굴 이름 변경 · index.html 로드 순서·허브 마크업 · i18n-en EN 키 */
 'use strict';
 const assert = require('assert');
@@ -91,9 +92,14 @@ const P2_NORMAL_TARGETS = {
 Object.keys(P2_NORMAL_TARGETS).forEach(id => eq(M.getStage(id).targets, P2_NORMAL_TARGETS[id], 'P2 목표 ' + id + ' ' + P2_NORMAL_TARGETS[id].join('/')));
 const P2_ABYSS_TARGETS = {
   h1_1: [410, 810, 920], h1_2: [420, 820, 930], h1_3: [430, 830, 940], h1_4: [440, 870, 950], h1_5: [460, 880, 960],
-  h2_1: [270, 720, 830], h2_2: [300, 730, 840], h2_3: [320, 780, 850], h2_4: [470, 790, 870], h2_5: [500, 800, 880]
+  h2_1: [270, 720, 830], h2_2: [300, 730, 840], h2_3: [320, 780, 850], h2_4: [470, 790, 870], h2_5: [500, 800, 850]
 };
 Object.keys(P2_ABYSS_TARGETS).forEach(id => eq(M.getStage(id).targets, P2_ABYSS_TARGETS[id], 'P2 심연 목표 ' + id + ' ' + P2_ABYSS_TARGETS[id].join('/')));
+/* P2-fix: 심연 보스 h2_5 3★ 완화 — 880 → 850 (T2 고급 3★ 통과율 5% → 16% · raw 재계산만 · 재시뮬 없음) */
+eq(M.getStage('h2_5').targets, [500, 800, 850], 'P2-fix h2_5 목표 500/800/850');
+eq(M.getStage('h2_5').reward['3'].rainbow, 1, 'P2-fix h2_5 보스 3★ 무지개 1 유지');
+eq(M.starsForScore(M.getStage('h2_5'), 849, {}), 2, 'h2_5 849점 2★');
+eq(M.starsForScore(M.getStage('h2_5'), 850, {}), 3, 'h2_5 850점 3★');
 /* 3~6지역 40판 목표는 V2 그대로 (무변경) — 대표 앵커 */
 eq(M.getStage('n3_1').targets, [160, 360, 730], '3~6지역 목표 무변경 n3_1');
 eq(M.getStage('n4_5').targets, [240, 340, 590], '3~6지역 목표 무변경 n4_5');
@@ -123,6 +129,11 @@ if (table) {
   }
   for (const id of Object.keys(P2_ABYSS_TARGETS)) eq(table.stages.find(s => s.id === id).target_rule, 'anchor-quantile', id + ' 심연 1·2지역 기존 기준');
   ok(table.meta.onboarding_relax && table.meta.onboarding_relax.rule === 'normal-z0-z1-3star-t0-pass', 'stage_table meta 온보딩 완화 기록');
+  const h25 = table.stages.find(s => s.id === 'h2_5');
+  eq(h25.targets, [500, 800, 850], 'stage_table h2_5 목표 500/800/850');
+  ok(h25.pass_tiers.T2[2] >= 0.15 && h25.pass_tiers.T2[2] <= 0.20, 'h2_5 T2 3★ 통과율 ' + Math.round(h25.pass_tiers.T2[2] * 100) + '% ∈ 15~20%');
+  ok(h25.pass_tiers.T2[1] === 0.33 && h25.pass_tiers.T2[0] === 0.82, 'h2_5 T2 1★·2★ 통과율 유지 82% · 33%');
+  ok(table.meta.h2_5_relax && table.meta.h2_5_relax.from === 880 && table.meta.h2_5_relax.to === 850 && table.meta.h2_5_relax.T2_3star_pass_after === 0.16, 'stage_table meta.h2_5_relax 기록 (880→850 · T2 3★ 16%)');
   eq(table.meta.energy_p2, { 'normal:z0': [10, 11, 12, 13, 14], 'normal:z1': [10, 11, 12, 13, 14], 'abyss:z0': [12, 13, 14, 15, 16], 'abyss:z1': [12, 13, 14, 15, 16] }, 'stage_table meta P2 에너지 기록');
 }
 
@@ -522,28 +533,45 @@ const progOf = (idList, stars = 2) => {
    ========================================================= */
 {
   const idx = read('index.html');
-  const posStages = idx.indexOf('js/mine-stages-data.js?v=MineStagesP2');
+  const posStages = idx.indexOf('js/mine-stages-data.js?v=MineMapV1');
   const posData = idx.indexOf('js/mine-data.js?v=');
   const posLink = idx.indexOf('js/mine-link.js?v=');
   const posMine = idx.indexOf('js/mine.js?v=');
-  ok(posStages > 0, 'index.html 에 mine-stages-data.js?v=MineStagesP2 포함');
+  ok(posStages > 0, 'index.html 에 mine-stages-data.js?v=MineMapV1 포함');
   ok(posData < posStages && posStages < posLink && posStages < posMine, 'mine-stages-data.js 는 mine-data 뒤 · mine-link/mine.js 앞');
-  ok(idx.includes('js/mine-stages-data.js?v=MineStagesP2"></script>'), 'script 태그 형식');
-  ok(idx.includes('css/mine.css?v=MineStagesP2'), 'mine.css 캐시버스터 P2');
-  ok(idx.includes('js/mine.js?v=MineStagesP2') && idx.includes('js/mine-link.js?v=MineStagesP2') && idx.includes('js/i18n-en.js?v=MineStagesP2'), 'P2 캐시버스터 (mine.js · mine-link.js · i18n-en.js)');
-  /* P2 허브·HUD·정산 마크업 */
-  ['mnHub', 'mnHubContinue', 'mnHubTabs', 'data-mntab="normal"', 'data-mntab="abyss"', 'data-mntab="endless"', 'mnHubTicketN', 'mnHubTicketBonus',
-    'mnHubLockTxt', 'mnHubBody', 'mnHubShop', 'mnHubContinueRegion', 'mnHubContinueNo', 'mnHubContinueMeta',
+  ok(idx.includes('js/mine-stages-data.js?v=MineMapV1"></script>'), 'script 태그 형식');
+  ok(idx.includes('css/mine.css?v=MineMapV1'), 'mine.css 캐시버스터 P2');
+  ok(idx.includes('js/mine.js?v=MineMapV1') && idx.includes('js/mine-link.js?v=MineMapV1') && idx.includes('js/i18n-en.js?v=MineMapV1'), 'P2 캐시버스터 (mine.js · mine-link.js · i18n-en.js)');
+  /* P2-fix 구불구불 스테이지 맵 허브 · HUD · 정산 마크업 */
+  ['mnHub', 'mnHubBody', 'mnHubContinue', 'mnHubContinueRegion', 'mnHubContinueNo', 'mnHubContinueMeta', 'mnHubContinueGo',
+    'mnHubTabs', 'data-mntab="normal"', 'data-mntab="abyss"', 'data-mntab="endless"', 'mnHubTicketN', 'mnHubTicketBonus',
+    'mnHubLockTxt', 'mnHubLockedBox', 'mnHubShop', 'mnHubTitle', 'mnHubSub', 'mnStagePop',
     'mnStageHud', 'mnStageScore', 'mnStageStars', 'mnStageNext', 'mnStageTrack', 'mnStageCele', 'mnHudKeep', 'mnHudSettle',
     'mnSumStage', 'mnSumStageNo', 'mnSumStarBig', 'mnSumStarsBig', 'mnSumRevive', 'mnSumFirst', 'mnSumRetry', 'mnSumMine', 'id="mnFrame"'].forEach(id => {
-    ok(idx.includes(id.replace('mnSumStarBig', 'mnSumStarsBig')), 'index.html P2 마크업 ' + id);
+    ok(idx.includes(id.replace('mnSumStarBig', 'mnSumStarsBig')), 'index.html P2-fix 마크업 ' + id);
   });
+  ok(!idx.includes('mn-reg') && !idx.includes('mn-stg'), 'index.html 카드 리스트형 허브 마크업 제거');
+  /* 지역 원화 6장 (720×1280 WebP) */
+  for (let z = 0; z < 6; z++) {
+    const mp = path.join(ROOT, 'assets', 'mine', 'map_' + z + '.webp');
+    ok(fs.existsSync(mp) && fs.statSync(mp).size > 50000, 'assets/mine/map_' + z + '.webp 존재 (>50KB)');
+  }
   const css = read('css/mine.css');
   for (let z = 0; z < 6; z++) ok(css.includes('#screen-mine[data-mode="abyss"][data-zone="' + z + '"]'), '심연 CSS 변주 zone ' + z);
+  for (let z = 0; z < 6; z++) ok(css.includes('.mn-hub[data-mode="abyss"] .mn-zone-map[data-mnzone="' + z + '"] .mn-zone-img'), '심연 맵 필터 zone ' + z);
   ok(css.includes('#screen-mine[data-mode="abyss"] .mn-bg') && css.includes('.mn-stage-hud') && css.includes('.mn-hub-continue') && css.includes('.mn-sum-stage'), 'P2 CSS 허브·HUD·정산·심연 변주');
+  ok(css.includes('.mn-map-view') && css.includes('.mn-zone-map') && css.includes('aspect-ratio:9 / 16'), '세로 스크롤 맵 CSS');
+  ok(css.includes('.mn-node') && css.includes('.mn-node.done') && css.includes('.mn-node.cleared') && css.includes('.mn-node.open') && css.includes('.mn-node.locked') && css.includes('.mn-node.boss'), '노드 상태 CSS (완료·클리어·도전가능·잠김·보스)');
+  ok(css.includes('.mn-node.cur::before') && css.includes('.mn-node-stars') && css.includes('.mn-node-crown') && css.includes('.mn-node-ptr'), '노드 펄스 링 · 별 아치 · 왕관 · ▼ 포인터 CSS');
+  ok(css.includes('.mn-zone-ribbon') && css.includes('.mn-ribbon-stars'), '지역 리본 CSS');
+  ok(css.includes('.mn-spop-sheet') && css.includes('.mn-spop-rewards') && css.includes('.mn-spop-go') && css.includes('.mn-spop-lock'), '도전 팝업 CSS');
+  ok(css.includes('.mn-hub[data-mode="abyss"] .mn-hub-tabs') && css.includes('.mn-hub[data-mode="abyss"] .mn-zone-ribbon') && css.includes('.mn-hub[data-mode="abyss"] .mn-node.done'), '심연 다크 플럼 유리 UI · 보라/마젠타 노드 CSS');
   ok(css.includes('@media (prefers-reduced-motion: reduce)'), 'P2 prefers-reduced-motion 가드');
+  ok(!css.includes('.mn-stg{') && !css.includes('.mn-reg{'), '카드 리스트형 허브 CSS 제거');
   ok(read('js/mine.js').includes('function claimStageReward') && read('js/mine.js').includes('stageClaims'), 'mine.js claimStageReward 단일 창구 · stageClaims 원장');
   ok(read('js/mine.js').includes('paintStageHud') && read('js/mine.js').includes('renderHub'), 'mine.js HUD · 허브 렌더');
+  ok(read('js/mine.js').includes('MAP_NODE_POS') && read('js/mine.js').includes('map_5.webp') && read('js/mine.js').includes('function openStagePop'), 'mine.js 스테이지 맵 좌표 · 원화 · 팝업');
+  ok(!read('js/mine.js').includes('hubStageCardHTML') && !read('js/mine.js').includes('mn-reg-head'), 'mine.js 카드 리스트형 허브 제거');
 
   const mineSrc = read('js/mine.js');
   ok(!mineSrc.includes('spendTicket'), 'mine.js 는 입장권 차감을 강제하지 않는다 (MINE_TICKETS_ENFORCED=false)');
@@ -600,10 +628,17 @@ const progOf = (idList, stars = 2) => {
   /* 탭 이름은 MODE_LABELS(탐험 Explore · 심연 Abyss · 무한 Endless)로 코드가 직접 그린다 */
   eq([M.MODE_LABELS.normal.en, M.MODE_LABELS.abyss.en, M.MODE_LABELS.endless.en], ['Explore', 'Abyss', 'Endless'], 'P2 3탭 EN 이름');
   eq([M.MODE_LABELS.normal.ko, M.MODE_LABELS.abyss.ko, M.MODE_LABELS.endless.ko], ['탐험', '심연', '무한'], 'P2 3탭 KO 이름');
-  eq(global.I18N_EN.meta.total, 4162, 'i18n meta total 4162 (MineStagesP2 +39)');
-  eq(global.I18N_EN.meta.filled, 3843, 'i18n meta filled 3843');
+  eq(global.I18N_EN.meta.total, 4170, 'i18n meta total 4170 (MineMapV1 + mineMapV1 8)');
+  eq(global.I18N_EN.meta.filled, 3851, 'i18n meta filled 3851');
   const guide = Object.keys(flat).find(k => k.indexOf('원석 블록을 캘 때 깊이에 따라') === 0);
   ok(!!guide && guide.includes('별빛 은하굴 30%') && flat[guide].includes('Starlit Galaxy Cave 30%'), 'i18n-en 안내 문구 교체 일치');
+  /* P2-fix 신규 문구 KO→EN */
+  const MAP_EN = {
+    '상점에서 입장권 받기': 'Get tickets at the shop', '탐험 30판 클리어 시 해금 · {0}': 'Unlocks after clearing all 30 Explore · {0}',
+    '목표 {0}점': 'Goal {0}', '최고 {0}점': 'Best {0}', '쉼터 없음': 'No shelter', '3★ 목표 {0}점': '3★ goal {0}',
+    '심연': 'Abyss', '무한': 'Endless'
+  };
+  Object.keys(MAP_EN).forEach(k => eq(flat[k], MAP_EN[k], 'i18n-en mineMapV1 키 ' + k));
 }
 
 /* =========================================================
@@ -670,6 +705,7 @@ const progOf = (idList, stars = 2) => {
   ok(mineSrc.includes(anchor), 'MineScreen 앵커 존재');
   const hooks = '  window.__MineTest = { begin: begin, finish: finish, move: move, row: row, zone: zone, keyChestPlan: keyChestPlan, spreadLava: spreadLava, judgeStageRun: judgeStageRun, restore: restore, checkpoint: checkpoint, refreshBag: refreshBag,\n' +
     '    showHub: showHub, showHubFor: showHubFor, renderHub: renderHub, startStage: startStage, selectHubTab: selectHubTab, continueNow: continueNow, switchToEndless: switchToEndless,\n' +
+    '    openStagePop: openStagePop, closeStagePop: closeStagePop, stagePopHTML: stagePopHTML, hubMapHTML: hubMapHTML, MAP_NODE_POS: MAP_NODE_POS, paintChrome: paintChrome,\n' +
     '    claimStageReward: claimStageReward, stageHudInfo: stageHudInfo, stageSettleEmphasis: stageSettleEmphasis, claimedStarsOf: claimedStarsOf, stagesProg: stagesProg,\n' +
     '    S: S, U: U, D: D };\n' + anchor;
   vm.runInThisContext(mineSrc.replace(anchor, hooks), { filename: 'js/mine.js' });
@@ -1091,7 +1127,7 @@ const progOf = (idList, stars = 2) => {
     eq(T.stageSettleEmphasis(), null, '무한 모드 정산 강조 없음');
   }
 
-  /* ── 10-11) P2: 허브 3탭 · 바로 이어하기 · 잠금 · startStage · switchToEndless ── */
+  /* ── 10-11) P2-fix: 구불구불 스테이지 맵 허브 — 6지역 원화 · 노드 30개 · 실측 좌표 · 잠금 · 도전 팝업 · 시작 ── */
   {
     resetWorld();
     T.refreshBag();
@@ -1100,18 +1136,75 @@ const progOf = (idList, stars = 2) => {
     eq(T.U.view, 'hub', '허브 진입 view=hub');
     eq(T.U.hubTab, 'normal', '초기 탭 = 탐험');
     eq(T.U.continueTarget.stageId, 'n1_1', '초기 바로 이어하기 = n1_1');
+    eq(getEl('mnHub').dataset.mode, 'normal', '허브 data-mode=normal');
     let body = getEl('mnHubBody').innerHTML;
-    ok(body.includes('data-mnstage="n1_1"') && body.includes('data-mnstage="n1_30"') === false, '허브 탐험 탭 카드 30판 (n1_1 포함)');
-    eq((body.match(/data-mnstage="/g) || []).length, 30, '탐험 탭 카드 30장');
-    ok(body.includes('mn-stg locked') && body.includes('disabled'), '잠긴 스테이지 카드 disabled');
-    ok(body.includes('1★ 44 · 2★ 90 · 3★ 140'), '카드에 P2 목표 44/90/140 표시');
-    ok(body.includes('⚡ 10'), '카드에 시작 에너지 10 표시');
-    ok(!body.includes('data-mnstage="h1_1"'), '탐험 탭엔 심연 카드 없음');
+    ok(body.includes('assets/mine/map_0.webp') && body.includes('assets/mine/map_5.webp'), '지역 원화 map_0..5.webp 6장');
+    eq((body.match(/class="mn-zone-map"/g) || []).length, 6, '지역 맵 6개 섹션');
+    eq((body.match(/data-mnstage="/g) || []).length, 30, '탐험 탭 스테이지 노드 30개');
+    ok(body.includes('data-mnstage="n1_1"') && body.includes('data-mnstage="n6_5"'), '탐험 노드 n1_1 ~ n6_5');
+    ok(body.includes('loading="eager"') && body.includes('loading="lazy"'), '첫 화면 지역 eager · 나머지 lazy');
+    ok(body.includes('decoding="async"'), '이미지 decoding=async');
+    ok(/class="mn-node open cur"[^>]*data-mnstage="n1_1"/.test(body), 'n1_1 = 현재 도전 노드(cur · open)');
+    ok(/class="mn-node locked[^"]*"[^>]*data-mnstage="n1_2"[^>]*aria-disabled="true"/.test(body), 'n1_2 잠김 노드(aria-disabled)');
+    ok(/class="mn-node locked boss"[^>]*data-mnstage="n1_5"/.test(body), 'n1_5 보스 노드 (잠김)');
+    eq((body.match(/mn-node-crown/g) || []).length, 6, '보스 왕관 6개 (지역마다 1)');
+    eq((body.match(/mn-node-ptr/g) || []).length, 1, '현재 노드 ▼ 포인터 1개');
+    ok(body.includes('style="left:47%;top:10%"'), 'n1_1 실측 좌표 (47%,10%)');
+    ok(body.includes('style="left:50%;top:86%"'), 'h2_5/6-5 계열 실측 좌표 존재(6-5 = 50%,86%)');
+    ok(body.includes('★ 0/15'), '지역 리본에 별 합계 ★ N/15');
+    ok(body.includes('data-mnzone="0"') && body.includes('data-mnzone="5"'), '지역 섹션 data-mnzone 0..5');
+    ok(!body.includes('data-mnstage="h1_1"'), '탐험 탭엔 심연 노드 없음');
+    /* 좌표 실측 표 — 6지역 × 5판 = 30개 · 모두 맵 안(가장자리 제외) */
+    eq(T.MAP_NODE_POS.length, 6, 'MAP_NODE_POS 6지역');
+    ok(T.MAP_NODE_POS.every(z => z.length === 5), '지역마다 노드 5개');
+    ok(T.MAP_NODE_POS.every(z => z.every(p => p[0] >= 10 && p[0] <= 90 && p[1] >= 10 && p[1] <= 90)), '좌표가 맵 안(10~90%)');
+    ok(T.MAP_NODE_POS.every(z => z.every((p, i) => i === 0 || p[1] > z[i - 1][1])), '노드는 위→아래 순서 (y 증가)');
+    eq(T.MAP_NODE_POS[0][0], [47, 10], '1-1 좌표 (47,10)');
+    eq(T.MAP_NODE_POS[5][4], [50, 86], '6-5 좌표 (50,86)');
+
+    /* 노드 탭 → 작은 스테이지 도전 팝업 (#mnStagePop) */
+    ok(T.openStagePop('n1_1') === true, 'openStagePop(n1_1)');
+    eq(getEl('mnStagePop').hidden, false, '팝업 열림');
+    let pop = getEl('mnStagePop').innerHTML;
+    ok(pop.includes('mn-spop-sheet') && pop.includes('mn-spop-veil') && pop.includes('data-spop-close'), '팝업 시트·바깥 터치 닫기');
+    ok(pop.includes('mn-spop-x') && pop.includes('mn-spop-no'), '팝업 X · 스테이지 번호');
+    ok(pop.includes('1-1') && pop.includes('새싹 광산'), '팝업에 번호 1-1 · 지역 새싹 광산');
+    ok(pop.includes('⚡ 10'), '팝업 시작 에너지 ⚡10');
+    ok(pop.includes('<b>1★</b>44') && pop.includes('<b>2★</b>90') && pop.includes('<b>3★</b>140'), '팝업 목표 1★ 44 / 2★ 90 / 3★ 140');
+    ok(pop.includes('아직 도전 전'), '팝업 내 최고 미기록');
+    ok(pop.includes('최초 클리어 보상'), '팝업 최초 클리어 보상 미리보기');
+    ok(pop.includes('data-spop-go="n1_1"') && !/data-spop-go="n1_1"[^>]*disabled/.test(pop), '해금 스테이지 도전 버튼 활성');
+    ok(!pop.includes('이전 스테이지를 먼저 클리어해 주세요'), '해금 스테이지엔 잠금 안내 없음');
+    T.closeStagePop();
+    eq(getEl('mnStagePop').hidden, true, '팝업 닫힘');
+    ok(getEl('mnStagePop').innerHTML === '', '팝업 닫으면 비움');
+
+    /* 잠긴 노드 팝업 — 안내 + 비활성 도전 버튼 */
+    T.openStagePop('n1_2');
+    pop = getEl('mnStagePop').innerHTML;
+    ok(pop.includes('이전 스테이지를 먼저 클리어해 주세요'), '잠긴 팝업 안내 문구');
+    ok(/data-spop-go="n1_2"[^>]*disabled/.test(pop), '잠긴 팝업 도전 버튼 disabled');
+    ok(pop.includes('<b>3★</b>200'), '잠긴 팝업도 목표 점수 표시');
+    T.closeStagePop();
+
+    /* 클리어 기록이 있으면 팝업에 별·최고 점수·수령한 보상 표시 */
+    resetWorld();
+    gameApi.state.mine = { stages: { n1_1: { stars: 2, best: 220 } }, stageClaims: { n1_1: 2 } };
+    T.refreshBag();
+    T.openStagePop('n1_1');
+    pop = getEl('mnStagePop').innerHTML;
+    ok(pop.includes('내 최고 220점'), '팝업 내 최고 220점');
+    eq((pop.match(/mn-spop-stars/i) && pop.match(/class="on">★<\/i>/g) || []).length, 2, '팝업 별 2개 채움');
+    eq((pop.match(/class="claimed"/g) || []).length, 2, '이미 받은 별 보상 2개 흐리게(claimed)');
+    T.closeStagePop();
+    resetWorld();
 
     /* 첫 판 도전 → 스테이지 시작(자동 편성 원탭) */
+    T.showHub();
     eq(T.startStage('n1_1'), true, 'startStage(n1_1) 성공');
     eq([T.U.view, S.mode, S.stageId, S.energy, S.over], ['board', 'normal', 'n1_1', 10, false], 'startStage → 보드·스테이지 시작');
     eq(T.U.party.length, 3, '자동 편성 3마리');
+    eq(getEl('mnHub').hidden, true, '보드 전환 시 허브 숨김');
     /* 잠긴 스테이지는 시작 불가 */
     T.showHub();
     eq(T.startStage('n1_2'), false, '잠긴 n1_2 startStage 거부');
@@ -1121,16 +1214,25 @@ const progOf = (idList, stars = 2) => {
     eq(MS.isAbyssAndEndlessUnlocked({}), false, '초기 심연·무한 잠김');
     T.selectHubTab('abyss');
     eq(T.U.hubTab, 'abyss', '잠긴 심연 탭 선택 가능(잠금 안내 표시)');
-    eq(getEl('mnHubLock').hidden, false, '잠금 안내 표시');
-    eq(getEl('mnHubLockTxt').textContent, '탐험 30판을 모두 클리어하면 열려요 · 0/30', '잠금 안내 문구 0/30');
+    eq(getEl('mnHubLock').hidden, false, '잠금 안내 칩 표시');
+    eq(getEl('mnHubLockTxt').textContent, '탐험 30판 클리어 시 해금 · 0/30', '잠금 안내 문구 0/30');
     eq(getEl('mnTabAbyssLock').hidden, false, '심연 탭 자물쇠 표시');
     eq(getEl('mnTabEndlessLock').hidden, false, '무한 탭 자물쇠 표시');
+    eq(getEl('mnHubLockedBox').hidden, false, '잠긴 심연 중앙 안내 박스');
+    ok(getEl('mnHubLockedBox').innerHTML.includes('심연') && getEl('mnHubLockedBox').innerHTML.includes('0/30'), '잠긴 심연 안내 박스 내용');
+    eq(getEl('mnHub').dataset.mode, 'abyss', '심연 탭 허브 data-mode=abyss (다크 플럼 필터)');
+    body = getEl('mnHubBody').innerHTML;
+    eq((body.match(/data-mnstage="/g) || []).length, 30, '심연 탭 노드 30개');
+    ok((body.match(/class="mn-node locked/g) || []).length === 30, '잠긴 심연 탭 = 노드 30개 전부 잠김');
+    ok(body.includes('data-mnstage="h1_1"') && !body.includes('data-mnstage="n1_1"'), '심연 탭엔 심연 노드만');
     T.selectHubTab('endless');
     eq(T.U.hubTab, 'endless', '잠긴 무한 탭은 허브 안 잠금 화면');
     eq(T.U.view, 'hub', '잠긴 무한 탭은 보드로 넘어가지 않음');
-    ok(getEl('mnHubBody').innerHTML.includes('mn-hub-locked'), '무한 잠금 안내 박스');
+    ok(getEl('mnHubLockedBox').innerHTML.includes('무한 탐험'), '잠긴 무한 안내 박스');
+    ok(getEl('mnHubBody').innerHTML === '', '잠긴 무한 탭은 맵을 그리지 않음');
+    eq(getEl('mnHub').dataset.mode, 'endless', '무한 탭 허브 data-mode=endless');
 
-    /* 진행 데이터: 탐험 10판 클리어 → 2-1까지 잠금 해제, 남은 N/30 */
+    /* 진행 데이터: 탐험 10판 클리어 → 3-1까지 잠금 해제, 남은 N/30 */
     resetWorld();
     const prog10 = {};
     for (let i = 1; i <= 5; i++) prog10['n1_' + i] = { stars: 2, best: 300 };
@@ -1141,14 +1243,19 @@ const progOf = (idList, stars = 2) => {
     T.showHub();
     eq(T.U.continueTarget.stageId, 'n3_1', '2-5 클리어 후 바로 이어하기 = 다음 미클리어 n3_1');
     eq(T.U.hubTab, 'normal', '진행 중 탭 normal');
+    body = getEl('mnHubBody').innerHTML;
+    ok(/class="mn-node open cur"[^>]*data-mnstage="n3_1"/.test(body), 'n3_1 = 현재 도전 노드(해금)');
+    ok(/class="mn-node locked[^"]*"[^>]*data-mnstage="n3_2"/.test(body), 'n3_2 = 잠김 노드');
+    ok(/class="mn-node cleared"[^>]*data-mnstage="n1_1"/.test(body), 'n1_1 = 클리어(2★) 노드');
+    ok(/class="mn-node cleared[^"]*"[^>]*data-mnstage="n2_1"/.test(body), 'n2_1 = 클리어(1★) 노드');
+    ok(body.includes('★ 10/15') && body.includes('★ 5/15') && body.includes('★ 0/15'), '지역 리본 별 합계 10/15 · 5/15 · 0/15');
+    ok((body.match(/<i class="on">★<\/i>/g) || []).length === 5 * 2 + 5, '채워진 별 = 클리어 별 합계 15');
     T.selectHubTab('abyss');
-    eq(getEl('mnHubLockTxt').textContent, '탐험 30판을 모두 클리어하면 열려요 · 10/30', '잠금 안내 10/30');
+    eq(getEl('mnHubLockTxt').textContent, '탐험 30판 클리어 시 해금 · 10/30', '잠금 안내 10/30');
     T.selectHubTab('normal');
     eq(T.U.hubTab, 'normal', '탐험 탭으로 돌아오기');
     eq(getEl('mnHubLock').hidden, true, '탐험 탭에서는 잠금 안내 숨김');
-    body = getEl('mnHubBody').innerHTML;
-    ok(body.includes('data-mnstage="n3_1"') && !/class="mn-stg[^"]*"[^>]*data-mnstage="n3_1"[^>]*disabled/.test(body), 'n3_1 카드 해금(disabled 아님)');
-    ok(/class="mn-stg[^"]*locked[^"]*"[^>]*data-mnstage="n3_2"/.test(body), 'n3_2 카드 잠김');
+    eq(getEl('mnHubLockedBox').hidden, true, '탐험 탭에서는 잠금 박스 숨김');
     eq(T.startStage('n3_1'), true, '해금된 n3_1 도전 성공');
     eq([S.stageId, S.energy, S.stageZone], ['n3_1', 16, 2], 'n3_1 시작 에너지 16 · zone 2');
 
@@ -1164,10 +1271,21 @@ const progOf = (idList, stars = 2) => {
     eq(getEl('mnTabAbyssLock').hidden, true, '해금 후 심연 자물쇠 숨김');
     eq(getEl('mnTabEndlessLock').hidden, true, '해금 후 무한 자물쇠 숨김');
     eq(getEl('mnHubLock').hidden, true, '해금 후 잠금 안내 숨김');
+    eq(getEl('mnHubLockedBox').hidden, true, '해금 후 잠금 박스 숨김');
     eq(getEl('screen-mine').dataset.mode, 'abyss', '심연 탭 data-mode=abyss');
+    eq(getEl('mnHub').dataset.mode, 'abyss', '심연 탭 허브 data-mode=abyss');
     body = getEl('mnHubBody').innerHTML;
-    ok(body.includes('data-mnstage="h1_1"') && /class="mn-stg[^"]*"[^>]*data-mnstage="h6_5"[^>]*disabled/.test(body), '심연 탭 카드 (h1_1 해금 · h6_5 잠김 포함)');
-    eq((body.match(/data-mnstage="/g) || []).length, 30, '심연 탭 카드 30장');
+    ok(/class="mn-node open cur"[^>]*data-mnstage="h1_1"/.test(body) && /class="mn-node locked[^"]*"[^>]*data-mnstage="h6_5"/.test(body), '심연 탭 노드 (h1_1 해금 · h6_5 잠김)');
+    eq((body.match(/data-mnstage="/g) || []).length, 30, '심연 탭 노드 30개');
+    ok(body.includes('data-mnstage="h2_5"') && body.includes('data-mnstage="h6_5"'), '심연 2-5 ~ 6-5 노드');
+    T.openStagePop('h2_5');
+    pop = getEl('mnStagePop').innerHTML;
+    ok(pop.includes('반딧불 동굴') && pop.includes('<b>3★</b>850'), '심연 2-5 팝업 — P2-fix 목표 3★ 850');
+    ok(pop.includes('🌈 1'), '심연 보스 3★ 무지개 1 미리보기');
+    T.closeStagePop();
+    /* 심연 보스 3★ 목표 완화가 별 판정에도 반영 */
+    eq(MS.starsForScore(MS.getStage('h2_5'), 840, {}), 2, 'h2_5 840점 = 2★');
+    eq(MS.starsForScore(MS.getStage('h2_5'), 850, {}), 3, 'h2_5 850점 = 3★ (완화 반영)');
     eq(T.startStage('h1_1'), true, '심연 h1_1 도전 성공');
     eq([S.mode, S.stageId, S.energy, S.stageZone], ['abyss', 'h1_1', 12, 0], '심연 h1_1 시작 에너지 12');
 
@@ -1191,6 +1309,45 @@ const progOf = (idList, stars = 2) => {
     T.showHub();
     eq([T.U.continueTarget.mode, T.U.continueTarget.reason], ['endless', 'endless'], '전부 클리어 + last endless → 이어하기 무한');
     eq(getEl('mnHubContinueRegion').textContent, '무한 탐험', '이어하기 무한 라벨');
+    /* 30/30 클리어 + 심연 1-1 해금 상태에서 바로 이어하기 CTA 메타 문구 */
+    resetWorld();
+    gameApi.state.mine = { stages: allN, stageLast: { mode: 'normal', id: 'n6_5' } };
+    T.refreshBag();
+    T.U.hubTab = null; T.U.hubZones = null;
+    T.showHub();
+    eq(getEl('mnHubContinueRegion').textContent, '새싹 광산', '이어하기 지역 = 새싹 광산 (심연 h1_1)');
+    eq(getEl('mnHubContinueNo').textContent, '1-1', '이어하기 번호 = 1-1');
+    ok(getEl('mnHubContinueMeta').textContent.indexOf('목표 410점') >= 0, '이어하기 메타 = ★ N/3 · 목표 410점');
+  }
+
+  /* ── 10-12) P2-fix: 인게임 스테이지 HUD — 무한모드 문구(쉼터·지하 N지역·최고 N m) 잔여 0 ── */
+  {
+    freshRun({ mode: 'normal', stageId: 'n1_1' });   /* [44, 90, 140] · energy 10 */
+    eq(getEl('mnZoneSub').textContent, '탐험 1-1', '스테이지 HUD 상단 왼쪽 = 탐험 1-1');
+    eq(getEl('mnBest').textContent, '목표 44점', '스테이지 HUD 기록 없음 → 목표 44점');
+    eq(getEl('mnNext').textContent, '1-1 · 쉼터 없음 · 3★ 목표 140점', '스테이지 HUD 하단 = 1-1 · 쉼터 없음 · 3★ 목표 140점');
+    ok(!getEl('mnNext').textContent.includes('쉼터 50m') && !getEl('mnZoneSub').textContent.includes('지하'), '스테이지 판에 무한모드 문구 없음');
+    eq(getEl('mnZone').textContent, '새싹 광산', '지역 이름 유지');
+    /* 최고 기록이 있으면 최고 N점 */
+    resetWorld();
+    gameApi.state.mine = { stages: { n1_1: { stars: 2, best: 220 } } };
+    T.refreshBag();
+    T.begin(true, { mode: 'normal', stageId: 'n1_1' });
+    eq(getEl('mnBest').textContent, '최고 220점', '스테이지 HUD 최고 기록 = 최고 220점');
+    /* 심연 판 */
+    freshRun({ mode: 'abyss', stageId: 'h2_5' });   /* [500, 800, 850] · energy 16 */
+    eq(getEl('mnZoneSub').textContent, '심연 2-5', '심연 HUD 상단 왼쪽 = 심연 2-5');
+    eq(getEl('mnBest').textContent, '목표 500점', '심연 HUD 목표 500점');
+    eq(getEl('mnNext').textContent, '2-5 · 쉼터 없음 · 3★ 목표 850점', '심연 HUD 하단 3★ 목표 850점 (P2-fix)');
+    /* 무한 모드 HUD 는 기존 그대로 */
+    freshRun(null);
+    eq(getEl('mnZoneSub').textContent, '지하 1지역 · 0~49m', '무한 모드 HUD 지하 1지역 문구 유지');
+    eq(getEl('mnNext').textContent, '쉼터 50m · 다음 지역 50m', '무한 모드 HUD 쉼터 문구 유지');
+    S.record = 0; T.paintChrome();
+    eq(getEl('mnBest').textContent, '최고 0 m', '무한 모드 HUD 최고 0 m 유지');
+    S.record = 137; T.paintChrome();
+    eq(getEl('mnBest').textContent, '최고 137 m', '무한 모드 HUD 최고 N m 유지');
+    S.record = 0; T.paintChrome();
   }
 
   /* 무한모드 finish 결과 객체에도 mode/endless 기본값 (기존 UI 호환) */

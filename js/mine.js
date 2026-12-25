@@ -167,7 +167,7 @@
     pCut:{}, keys:0, web:false, lavaTurn:0
   };
   var U = { party:[], filter:'all', search:'', ready:false,
-    view:null, hubTab:null, hubZones:null, continueTarget:null, sumNext:null };
+    view:null, hubTab:null, hubZones:null, continueTarget:null, sumNext:null, hubTopZone:0, popStage:null };
   var BAG = null;
   function bag(){ if(!BAG) BAG = Link().read(); return BAG; }
   function refreshBag(){ BAG = null; }
@@ -1073,21 +1073,44 @@
     scr.dataset.band = String(depthBand(S.y));
     paintStageHud();
     $('mnZone').textContent = reg.name;
-    $('mnZoneSub').textContent = z === 5 ? '지하 최심부'
-      : '지하 ' + (z + 1) + '지역 · ' + z * 50 + '~' + (z * 50 + 49) + 'm';
+    /* 🗺️ 스테이지 판(normal/abyss)은 무한모드 문구(지하 N지역·최고 Nm·쉼터 Nm) 대신 스테이지 안내로 바꾼다.
+       무한 모드 HUD 는 기존 그대로. */
+    if(isStageRun()){
+      $('mnZoneSub').textContent = hubTabLabel(S.stageDef.mode) + ' ' + S.stageDef.no;
+    } else {
+      $('mnZoneSub').textContent = z === 5 ? '지하 최심부'
+        : '지하 ' + (z + 1) + '지역 · ' + z * 50 + '~' + (z * 50 + 49) + 'm';
+    }
     $('mnDepth').textContent = S.y + ' m';
     $('mnPower').textContent = S.energy + ' / ' + S.cap;
     $('mnLoot').textContent = S.loot;
     $('mnRare').textContent = S.rare;
     if($('mnKeys')){ $('mnKeys').hidden = !(S.keys > 0); if(S.keys > 0) $('mnKeysN').textContent = S.keys; }
     if($('mnWeb')) $('mnWeb').hidden = !S.web;
-    $('mnBest').textContent = '최고 ' + S.record + ' m';
+    if(isStageRun()){
+      var bestRec = 0, pr = stagesProg()[S.stageDef.id];
+      if(pr && typeof pr === 'object') bestRec = Math.max(0, Math.floor(Number(pr.best) || 0));
+      $('mnBest').textContent = bestRec > 0
+        ? (isEn() ? 'Best ' + fmt(bestRec) : '최고 ' + fmt(bestRec) + '점')
+        : (isEn() ? 'Goal ' + fmt(S.stageDef.targets[0]) : '목표 ' + fmt(S.stageDef.targets[0]) + '점');
+      if($('mnBest').classList) $('mnBest').classList.toggle('stage', true);
+    } else {
+      $('mnBest').textContent = '최고 ' + S.record + ' m';
+      if($('mnBest').classList) $('mnBest').classList.toggle('stage', false);
+    }
     var bar = $('mnBar');
     bar.max = S.cap; bar.value = Math.max(0, S.energy);
-    $('mnNext').textContent = '쉼터 ' + S.gate + 'm · ' +
-      (z < 5 ? '다음 지역 ' + ((z + 1) * 50 - S.y) + 'm' : '최심부') +
-      (depthCost(S.y) ? ' · 비용 +' + depthCost(S.y) : '') +
-      (S.shield ? ' · 🛡️' + S.shield : '');
+    if(isStageRun()){
+      var stNext = S.stageDef;
+      $('mnNext').textContent = stNext.no + ' · ' + (isEn() ? 'No shelter' : '쉼터 없음') + ' · ' +
+        (isEn() ? '3★ goal ' + fmt(stNext.targets[2]) : '3★ 목표 ' + fmt(stNext.targets[2]) + '점') +
+        (S.shield ? ' · 🛡️' + S.shield : '');
+    } else {
+      $('mnNext').textContent = '쉼터 ' + S.gate + 'm · ' +
+        (z < 5 ? '다음 지역 ' + ((z + 1) * 50 - S.y) + 'm' : '최심부') +
+        (depthCost(S.y) ? ' · 비용 +' + depthCost(S.y) : '') +
+        (S.shield ? ' · 🛡️' + S.shield : '');
+    }
   }
 
   function paintBoard(){
@@ -2281,16 +2304,18 @@
       if(hubTabBtn){ selectHubTab(hubTabBtn.getAttribute('data-mntab')); sfx('tap'); return; }
       var hubCont = e.target.closest('#mnHubContinue');
       if(hubCont){ sfx('tap'); continueNow(); return; }
-      var regHead = e.target.closest('[data-mnreg]');
-      if(regHead){
-        var rz = Number(regHead.getAttribute('data-mnreg'));
-        if(!U.hubZones) U.hubZones = { normal:null, abyss:null };
-        var curOpen = hubOpenZone(U.hubTab === 'abyss' ? 'abyss' : 'normal');
-        U.hubZones[U.hubTab === 'abyss' ? 'abyss' : 'normal'] = (curOpen === rz) ? -1 : rz;
-        sfx('tap'); renderHub(); return;
+      /* 🗺️ 스테이지 맵 노드 탭 → 작은 도전 팝업 */
+      var nodeBtn = e.target.closest('.mn-node[data-mnstage]');
+      if(nodeBtn){ sfx('tap'); openStagePop(nodeBtn.getAttribute('data-mnstage')); return; }
+      var spopGo = e.target.closest('[data-spop-go]');
+      if(spopGo){
+        var spopId = spopGo.getAttribute('data-spop-go');
+        if(spopGo.disabled) return;
+        sfx('tap');
+        if(startStage(spopId)) closeStagePop();
+        return;
       }
-      var stgBtn = e.target.closest('[data-mnstage]');
-      if(stgBtn){ if(!stgBtn.disabled){ sfx('tap'); startStage(stgBtn.getAttribute('data-mnstage')); } return; }
+      if(e.target.closest('#mnSpopX') || e.target.closest('[data-spop-close]')){ sfx('tap'); closeStagePop(); return; }
       var hubShop = e.target.closest('#mnHubShop');
       if(hubShop){ sfx('tap'); toast('상점 광고 입장권은 곧 열려요'); return; }
       var hudKeep = e.target.closest('#mnHudKeep');
@@ -2520,6 +2545,7 @@
       /* 다른 화면으로 나가면 광산 대화상자를 모두 닫는다(모달이 남아 화면을 가리지 않게) */
       cutinDrop();
       restReset();
+      closeStagePop();
       closeDlg($('mnPanel')); closeDlg($('mnRest')); closeDlg($('mnGuide')); closeDlg($('mnSummary'));
     });
     document.addEventListener('mine:change', function(){ refreshBag(); });
@@ -2529,7 +2555,7 @@
         var dlg = $('mnSummary');
         if(dlg && dlg.open && S.summary) paintSummary(S.summary);
         if($('mnPanel').open) paintPanel();
-        if(U.view === 'hub') renderHub();
+        if(U.view === 'hub') renderHub({ scroll: false, pop: U.popStage });
         if(isStageRun()) paintStageHud();
         var book = $('mnBook');
         if($('mnGuide').open && book) book.innerHTML = guideHTML();
@@ -2726,15 +2752,29 @@
     if($('mnPanel') && $('mnPanel').open && !S.over) paintPanel();
   }
 
-  /* ---------- 허브 (탐험 | 심연 | 무한 3탭) ---------- */
+  /* ---------- 허브 — 🗺️ 세로 스크롤 일러스트 스테이지 맵 (탐험 | 심연 | 무한 3탭) ---------- */
+  /* 지역 원화 map_0..5.webp(720×1280 · 9:16) 위 5개 노드 좌표 [x%, y%] — 격자 오버레이로 실측해 S자 길 위에 맞췄다 */
+  var MAP_NODE_POS = [
+    [[47,10],[65,24],[33,41],[64,59],[42,76]],   /* 1 새싹 광산 */
+    [[34,17],[68,29],[21,47],[68,63],[37,82]],   /* 2 반딧불 동굴 */
+    [[45,16],[23,33],[70,51],[72,74],[50,88]],   /* 3 수정 광산 */
+    [[48,22],[78,33],[22,49],[79,62],[22,78]],   /* 4 잊혀진 유적 */
+    [[47,14],[21,32],[79,46],[19,58],[46,82]],   /* 5 마그마 동굴 */
+    [[33,17],[70,30],[18,46],[75,62],[50,86]]    /* 6 별빛 은하굴 */
+  ];
+  var MAP_IMGS = ['assets/mine/map_0.webp','assets/mine/map_1.webp','assets/mine/map_2.webp',
+                  'assets/mine/map_3.webp','assets/mine/map_4.webp','assets/mine/map_5.webp'];
+
   function showHubView(){
     U.view = 'hub';
     closeDlg($('mnPanel'));
+    closeStagePop();
     if($('mnHub')) $('mnHub').hidden = false;
     if($('mnFrame')) $('mnFrame').hidden = true;
   }
   function showBoardView(){
     U.view = 'board';
+    closeStagePop();
     if($('mnHub')) $('mnHub').hidden = true;
     if($('mnFrame')) $('mnFrame').hidden = false;
   }
@@ -2747,71 +2787,239 @@
     return 0;
   }
   function hubOpenZone(mode){
-    if(U.hubZones && U.hubZones[mode] != null) return U.hubZones[mode];
+    if(U.hubZones && U.hubZones[mode] != null && U.hubZones[mode] >= 0) return U.hubZones[mode];
     return hubDefaultZone(mode, U.continueTarget);
   }
-  function applyHubTheme(tab){
+  function hubTabOf(tab){ return tab === 'abyss' ? 'abyss' : (tab === 'endless' ? 'endless' : 'normal'); }
+  function hubFocusStage(tab){
+    var MS = Stages();
+    if(!MS) return null;
+    var m = mineState();
+    var cont = U.continueTarget;
+    var last = MS.normalizeStageLast ? MS.normalizeStageLast(m ? m.stageLast : null) : null;
+    if(cont && cont.stage && cont.stage.mode === tab) return cont.stage.id;
+    if(last && last.mode === tab && last.id) return last.id;
+    var zone = hubOpenZone(tab);
+    var list = MS.listByMode(tab);
+    for(var i = 0; i < list.length; i++) if(list[i].zone === zone) return list[i].id;
+    return list.length ? list[0].id : null;
+  }
+  function hubFocusZone(tab, focusId){
+    var MS = Stages();
+    var st = (MS && focusId) ? MS.getStage(focusId) : null;
+    if(st && st.mode === tab) return st.zone;
+    var z = hubOpenZone(tab);
+    return (z >= 0 && z <= 5) ? z : 0;
+  }
+  function applyHubTheme(tab, zone){
     var scr = $('screen-mine');
+    var hub = $('mnHub');
     if(!scr) return;
-    var zone = hubOpenZone(tab === 'abyss' ? 'abyss' : 'normal');
-    zone = (zone >= 0 && zone <= 5) ? zone : 0;
-    scr.dataset.mode = (tab === 'abyss') ? 'abyss' : 'normal';
-    scr.dataset.zone = String(zone);
-    var reg = D.REGIONS[zone] || D.REGIONS[0];
+    var t = hubTabOf(tab);
+    var z = (zone != null) ? zone : hubFocusZone(t === 'abyss' ? 'abyss' : 'normal', null);
+    z = (z >= 0 && z <= 5) ? z : 0;
+    scr.dataset.mode = (t === 'abyss') ? 'abyss' : 'normal';
+    scr.dataset.zone = String(z);
+    if(hub) hub.dataset.mode = (t === 'abyss') ? 'abyss' : (t === 'endless' ? 'endless' : 'normal');
+    var reg = D.REGIONS[z] || D.REGIONS[0];
     scr.style.setProperty('--mn-photo', 'url("../' + reg.bg + '")');
     scr.style.setProperty('--mn-deep', '0');
     scr.dataset.band = '0';
   }
-  function hubStageCardHTML(st, cell){
-    var stars = cell.stars | 0, best = cell.best | 0, u = !!cell.unlocked;
-    var cls = 'mn-stg' + (u ? '' : ' locked') + (st.isBoss ? ' boss' : '') + (stars >= 3 ? ' done' : '') + (stars >= 1 ? ' cleared' : '');
-    var rw = st.rewardTotal || {};
-    var rwParts = [];
-    if(rw.coins) rwParts.push('<span>🪙 ' + fmt(rw.coins) + '</span>');
-    if(rw.ore) rwParts.push('<span>💎 ' + fmt(rw.ore) + '</span>');
-    if(rw.cloth) rwParts.push('<span>🧵 ' + fmt(rw.cloth) + '</span>');
-    if(rw.relic) rwParts.push('<span>🏺 ' + fmt(rw.relic) + '</span>');
-    if(rw.rainbow) rwParts.push('<span>🌈 ' + fmt(rw.rainbow) + '</span>');
-    var claimedAll = stars >= 3;
-    var h = '<button type="button" class="' + cls + '" data-mnstage="' + st.id + '"' + (u ? '' : ' disabled aria-disabled="true"') + '>';
-    h += '<span class="mn-stg-top"><b class="mn-stg-no">' + esc(st.no) + '</b>' +
-      (st.isBoss ? '<em class="mn-stg-boss">👑 보스</em>' : '') +
-      '<span class="mn-stg-stars" aria-hidden="true">' + starStripHTML(stars, 3) + '</span>' +
-      '<span class="mn-stg-go">' + (u ? '도전' : '잠김') + '</span></span>';
-    h += '<span class="mn-stg-meta"><span class="mn-stg-energy">⚡ ' + st.energy + '</span>' +
-      '<span class="mn-stg-target">1★ ' + fmt(st.targets[0]) + ' · 2★ ' + fmt(st.targets[1]) + ' · 3★ ' + fmt(st.targets[2]) + '</span></span>';
-    h += '<span class="mn-stg-best' + (best > 0 ? '' : ' none') + '">' +
-      (best > 0 ? ('내 최고 ' + fmt(best) + '점') : '아직 도전 전') + '</span>';
-    h += '<span class="mn-stg-reward' + (claimedAll ? ' claimed' : '') + '">' +
-      '<span class="mn-stg-reward-t">최초 보상</span>' + rwParts.join('') +
-      (claimedAll ? '<em class="mn-stg-claimed">✓ 받음</em>' : '') + '</span>';
+
+  /* ---- 노드·맵 마크업 ---- */
+  function bestOfId(prog, id){
+    var r = prog ? prog[id] : null;
+    var v = (r && typeof r === 'object') ? r.best : 0;
+    v = Math.floor(Number(v) || 0);
+    return Math.max(0, v);
+  }
+  function mapNodeHTML(st, cell, xy, isCur){
+    var stars = cell.stars | 0, u = !!cell.unlocked, boss = !!st.isBoss;
+    var cls = 'mn-node';
+    if(!u) cls += ' locked';
+    else if(stars >= 3) cls += ' done';
+    else if(stars >= 1) cls += ' cleared';
+    else cls += ' open';
+    if(boss) cls += ' boss';
+    if(isCur && u) cls += ' cur';
+    var sh = '';
+    for(var i = 1; i <= 3; i++) sh += '<i class="' + (i <= stars ? 'on' : '') + '">★</i>';
+    var aria = (isEn() ? 'Stage ' : '스테이지 ') + st.no
+      + (boss ? (isEn() ? ' boss' : ' 보스') : '')
+      + (u ? '' : (isEn() ? ', locked' : ', 잠김'));
+    var h = '<button type="button" class="' + cls + '" data-mnstage="' + st.id + '" style="left:' + xy[0] + '%;top:' + xy[1] + '%" aria-label="' + esc(aria) + '"' + (u ? '' : ' aria-disabled="true"') + '>';
+    if(boss) h += '<span class="mn-node-crown" aria-hidden="true">👑</span>';
+    if(isCur && u) h += '<span class="mn-node-ptr" aria-hidden="true">▼</span>';
+    h += '<span class="mn-node-stars" aria-hidden="true">' + sh + '</span>';
+    h += '<span class="mn-node-pad"><span class="mn-node-no">' + esc(st.no) + '</span>' +
+      (u ? '' : '<span class="mn-node-ico" aria-hidden="true">🔒</span>') + '</span>';
     h += '</button>';
     return h;
   }
-  function hubRegionsHTML(mode){
+  function hubMapZoneHTML(mode, r, curId, targetZone){
+    var MS = Stages();
+    var z = r.zone;
+    var img = MAP_IMGS[z] || MAP_IMGS[0];
+    var pos = MAP_NODE_POS[z] || MAP_NODE_POS[0];
+    var eager = Math.abs(z - targetZone) <= 1;   /* 첫 화면 지역 + 인접 지역만 즉시 로드, 나머지는 lazy */
+    var h = '<section class="mn-zone-map" data-mnzone="' + z + '" aria-label="' + r.no + '. ' + esc(r.region) + '">';
+    h += '<img class="mn-zone-img" src="' + img + '" alt="" draggable="false" decoding="async" loading="' + (eager ? 'eager' : 'lazy') + '"' + (eager ? ' fetchpriority="high"' : '') + '>';
+    h += '<span class="mn-zone-shade" aria-hidden="true"></span>';
+    h += '<span class="mn-zone-ribbon"><span class="mn-ribbon-no">' + r.no + '</span><span class="mn-ribbon-name">' + esc(r.region) + '</span>' +
+      '<span class="mn-ribbon-stars' + (r.stars >= r.maxStars ? ' full' : '') + '">★ ' + r.stars + '/' + r.maxStars + '</span></span>';
+    r.list.forEach(function(cell, i){
+      var st = MS.getStage(cell.id);
+      if(!st) return;
+      h += mapNodeHTML(st, cell, pos[i] || [50, 50], cell.id === curId);
+    });
+    h += '</section>';
+    return h;
+  }
+  function hubMapHTML(mode, curId, targetZone){
     var MS = Stages();
     if(!MS) return '';
     var list = MS.regionsSummary(mode, stagesProg());
-    var openZone = hubOpenZone(mode);
-    var html = '';
-    list.forEach(function(r){
-      var open = (r.zone === openZone);
-      html += '<section class="mn-reg' + (open ? ' open' : '') + (r.unlocked ? '' : ' locked') + '">' +
-        '<button type="button" class="mn-reg-head" data-mnreg="' + r.zone + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
-        '<span class="mn-reg-no">' + r.no + '</span>' +
-        '<span class="mn-reg-name">' + esc(r.region) + '</span>' +
-        '<span class="mn-reg-stars' + (r.stars >= r.maxStars ? ' full' : '') + '">★ ' + r.stars + '/' + r.maxStars + '</span>' +
-        '<span class="mn-reg-arrow" aria-hidden="true">▾</span></button>' +
-        '<div class="mn-reg-body"' + (open ? '' : ' hidden') + '>';
-      r.list.forEach(function(cell){
-        var st = MS.getStage(cell.id);
-        if(st) html += hubStageCardHTML(st, cell);
-      });
-      html += '</div></section>';
-    });
+    var html = '<div class="mn-map-track">';
+    list.forEach(function(r){ html += hubMapZoneHTML(mode, r, curId, targetZone); });
+    html += '</div>';
     return html;
   }
-  function renderHub(){
+
+  /* ---- 자동 스크롤 · 헤더 동기화 ---- */
+  function scrollHubToNode(id, smooth){
+    var body = $('mnHubBody');
+    if(!body || !id || !body.querySelector || !body.getBoundingClientRect) return;
+    var node = body.querySelector('.mn-node[data-mnstage="' + id + '"]');
+    if(!node || !node.getBoundingClientRect) return;
+    var br = body.getBoundingClientRect(), nr = node.getBoundingClientRect();
+    var target = body.scrollTop + (nr.top + nr.height / 2) - (br.top + br.height / 2) - 18;
+    if(target < 0) target = 0;
+    if(body.scrollTo) body.scrollTo({ top: target, behavior: smooth ? 'smooth' : 'auto' });
+    else body.scrollTop = target;
+  }
+  function hubApplyZoneHeader(z){
+    var MS = Stages();
+    var tab = U.hubTab;
+    U.hubTopZone = z;
+    if(MS && (tab === 'normal' || tab === 'abyss')){
+      var r = MS.regionsSummary(tab, stagesProg())[z];
+      if(r){
+        if($('mnHubTitle')) $('mnHubTitle').textContent = r.region;
+        if($('mnHubSub')) $('mnHubSub').textContent = hubTabLabel(tab) + ' · ' + (z + 1) + ' / 6';
+      }
+    }
+    var scr = $('screen-mine');
+    if(scr && (tab === 'normal' || tab === 'abyss')){
+      scr.dataset.zone = String(z);
+      var reg = D.REGIONS[z] || D.REGIONS[0];
+      scr.style.setProperty('--mn-photo', 'url("../' + reg.bg + '")');
+    }
+  }
+  function hubSyncTop(){
+    var body = $('mnHubBody');
+    if(!body || !body.querySelectorAll || !body.getBoundingClientRect || !body.clientHeight) return;
+    var zones = body.querySelectorAll('.mn-zone-map');
+    if(!zones || !zones.length) return;
+    var br = body.getBoundingClientRect();
+    var mid = body.scrollTop + body.clientHeight * 0.44;
+    var best = 0, bestD = 1e12;
+    for(var i = 0; i < zones.length; i++){
+      var zr = zones[i].getBoundingClientRect();
+      var c = body.scrollTop + (zr.top + zr.height / 2 - br.top);
+      var d = Math.abs(c - mid);
+      if(d < bestD){ bestD = d; best = i; }
+    }
+    hubApplyZoneHeader(best);
+  }
+  function bindHubScroll(){
+    var body = $('mnHubBody');
+    if(!body || !body.addEventListener || body.dataset.hubScroll) return;
+    body.dataset.hubScroll = '1';
+    var raf = 0;
+    body.addEventListener('scroll', function(){
+      if(raf) return;
+      var fn = function(){ raf = 0; hubSyncTop(); };
+      if(window.requestAnimationFrame) raf = window.requestAnimationFrame(fn);
+      else fn();
+    }, { passive: true });
+  }
+
+  /* ---- 스테이지 도전 팝업 (#mnStagePop) ---- */
+  function stageRewardChips(r){
+    var parts = [];
+    if(!r) return '';
+    if(r.coins) parts.push('<span>🪙 ' + fmt(r.coins) + '</span>');
+    if(r.ore) parts.push('<span>💎 ' + fmt(r.ore) + '</span>');
+    if(r.cloth) parts.push('<span>🧵 ' + fmt(r.cloth) + '</span>');
+    if(r.relic) parts.push('<span>🏺 ' + fmt(r.relic) + '</span>');
+    if(r.rainbow) parts.push('<span>🌈 ' + fmt(r.rainbow) + '</span>');
+    return parts.join('');
+  }
+  function stagePopHTML(st, cell){
+    var MS = Stages();
+    var stars = cell ? (cell.stars | 0) : 0;
+    var best = cell ? (cell.best | 0) : 0;
+    var u = cell ? !!cell.unlocked : !!(MS && MS.isUnlocked(st.id, stagesProg()));
+    var claimed = claimedStarsOf(st.id);
+    var t = st.targets || [0, 0, 0];
+    var xp = st.xpBonus || [0, 0, 0];
+    var sh = '';
+    for(var i = 1; i <= 3; i++) sh += '<i class="' + (i <= stars ? 'on' : '') + '">★</i>';
+    var h = '<div class="mn-spop-veil" data-spop-close></div>';
+    h += '<div class="mn-spop-sheet" role="dialog" aria-modal="true" aria-labelledby="mnSpopTitle">';
+    h += '<button type="button" class="mn-spop-x" id="mnSpopX" aria-label="닫기">×</button>';
+    h += '<header class="mn-spop-head">';
+    h += '<span class="mn-spop-no' + (st.isBoss ? ' boss' : '') + '">' + esc(st.no) + '</span>';
+    h += '<div class="mn-spop-titles"><small class="mn-spop-mode">' + esc(hubTabLabel(st.mode)) + '</small><h3 id="mnSpopTitle">' + esc(st.region) + '</h3></div>';
+    if(st.isBoss) h += '<span class="mn-spop-boss">👑 ' + (isEn() ? 'Boss' : '보스') + '</span>';
+    h += '</header>';
+    h += '<div class="mn-spop-starrow"><span class="mn-spop-stars" aria-hidden="true">' + sh + '</span>' +
+      '<span class="mn-spop-best' + (best > 0 ? '' : ' none') + '">' +
+      (best > 0 ? (isEn() ? 'Best ' + fmt(best) : '내 최고 ' + fmt(best) + '점') : (isEn() ? 'Not played yet' : '아직 도전 전')) + '</span></div>';
+    h += '<ul class="mn-spop-stats">';
+    h += '<li><small>' + (isEn() ? 'Energy' : '시작 에너지') + '</small><b>⚡ ' + st.energy + '</b></li>';
+    h += '<li class="mn-spop-targets"><span><b>1★</b>' + fmt(t[0]) + '</span><span><b>2★</b>' + fmt(t[1]) + '</span><span><b>3★</b>' + fmt(t[2]) + '</span></li>';
+    h += '</ul>';
+    h += '<p class="mn-spop-label">' + (isEn() ? 'First clear rewards' : '최초 클리어 보상') + '</p>';
+    h += '<ul class="mn-spop-rewards">';
+    for(var k = 1; k <= 3; k++){
+      var r = (st.reward && st.reward[k]) || null;
+      var got = claimed >= k;
+      h += '<li class="' + (got ? 'claimed' : '') + '"><span class="mn-spop-rk">★' + k + (got ? ' ✓' : '') + '</span>' +
+        '<span class="mn-spop-rv">' + stageRewardChips(r) + '</span><small>+' + fmt(xp[k - 1] || 0) + ' XP</small></li>';
+    }
+    h += '</ul>';
+    if(!u) h += '<p class="mn-spop-lock">🔒 ' + (isEn() ? 'Clear the previous stage first' : '이전 스테이지를 먼저 클리어해 주세요') + '</p>';
+    h += '<button type="button" class="mn-btn primary mn-spop-go" id="mnSpopGo" data-spop-go="' + st.id + '"' + (u ? '' : ' disabled aria-disabled="true"') + '>' +
+      (isEn() ? 'Challenge' : '도전') + '</button>';
+    h += '</div>';
+    return h;
+  }
+  function openStagePop(stageId){
+    var MS = Stages(), st = MS && MS.getStage(stageId);
+    var host = $('mnStagePop');
+    if(!st || !host) return false;
+    var prog = stagesProg();
+    var cell = { stars: starsOfId(prog, st.id), best: bestOfId(prog, st.id), unlocked: MS.isUnlocked(st.id, prog) };
+    U.popStage = st.id;
+    host.innerHTML = stagePopHTML(st, cell);
+    host.hidden = false;
+    if(host.classList) host.classList.add('open');
+    if(host.setAttribute) host.setAttribute('data-mode', st.mode);
+    return true;
+  }
+  function closeStagePop(){
+    var host = $('mnStagePop');
+    U.popStage = null;
+    if(!host) return;
+    host.hidden = true;
+    if(host.classList) host.classList.remove('open');
+    host.innerHTML = '';
+  }
+
+  function renderHub(opts){
+    opts = opts || {};
     var MS = Stages();
     if(!MS) return;
     var m = mineState();
@@ -2822,7 +3030,7 @@
     if(tab === 'endless' && unlocked) tab = 'normal';
     U.hubTab = tab;
     /* 입장권 */
-    $('mnHubTicketN').textContent = tk.free + '/' + tk.dailyFree;
+    if($('mnHubTicketN')) $('mnHubTicketN').textContent = tk.free + '/' + tk.dailyFree;
     var bonusEl = $('mnHubTicketBonus');
     if(bonusEl){ bonusEl.hidden = !(tk.bonus > 0); bonusEl.textContent = '+' + tk.bonus; }
     if($('mnHubTicket')) $('mnHubTicket').classList.toggle('zero', tk.total <= 0);
@@ -2830,7 +3038,7 @@
     ['normal', 'abyss', 'endless'].forEach(function(t){
       var b = $('mnTab' + t.charAt(0).toUpperCase() + t.slice(1));
       if(!b) return;
-      var span = b.querySelector('.mn-tab-t');
+      var span = b.querySelector ? b.querySelector('.mn-tab-t') : null;
       if(span) span.textContent = hubTabLabel(t);
       b.classList.toggle('on', t === tab);
       b.setAttribute('aria-selected', t === tab ? 'true' : 'false');
@@ -2849,29 +3057,56 @@
     } else if(cont && cont.stage){
       if(cReg) cReg.textContent = cont.stage.region;
       if(cNo) cNo.textContent = cont.stage.no;
-      if(cMeta) cMeta.textContent = '★ ' + starsOfId(prog, cont.stage.id) + '/3 · 목표 ' + fmt(cont.stage.targets[0]) + '점';
+      if(cMeta) cMeta.textContent = '★ ' + starsOfId(prog, cont.stage.id) + '/3 · ' +
+        (isEn() ? 'Goal ' + fmt(cont.stage.targets[0]) : '목표 ' + fmt(cont.stage.targets[0]) + '점');
     } else {
       if(cReg) cReg.textContent = '새싹 광산';
       if(cNo) cNo.textContent = '1-1';
       if(cMeta) cMeta.textContent = '';
     }
-    /* 잠금 안내 */
+    /* 잠금 안내 칩 + 잠금 박스 */
     var cleared = clearedCount('normal');
-    if($('mnHubLock')) $('mnHubLock').hidden = !(tab !== 'normal' && !unlocked);
-    if($('mnHubLockTxt')) $('mnHubLockTxt').textContent = '탐험 30판을 모두 클리어하면 열려요 · ' + cleared + '/30';
-    /* 본문 */
-    var body = $('mnHubBody');
-    if(body){
-      if(tab === 'normal' || tab === 'abyss'){
-        body.innerHTML = hubRegionsHTML(tab);
+    var lockedTab = (tab !== 'normal' && !unlocked);
+    if($('mnHub') && $('mnHub').classList) $('mnHub').classList.toggle('locked-tab', lockedTab);
+    if($('mnHubLock')) $('mnHubLock').hidden = !lockedTab;
+    if($('mnHubLockTxt')) $('mnHubLockTxt').textContent = isEn()
+      ? 'Unlocks after clearing all 30 Explore · ' + cleared + '/30'
+      : '탐험 30판 클리어 시 해금 · ' + cleared + '/30';
+    var lbox = $('mnHubLockedBox');
+    if(lbox){
+      lbox.hidden = !lockedTab;
+      if(lockedTab){
+        lbox.innerHTML = '<b>🔒 ' + (tab === 'endless' ? (isEn() ? 'Endless Expedition' : '무한 탐험') : (isEn() ? 'Abyss' : '심연')) + '</b>' +
+          '<p>' + (isEn() ? 'Clear all 30 Explore stages to unlock' : '탐험 30판을 모두 클리어하면 열려요') + '</p>' +
+          (tab === 'endless' ? '<p class="mn-hub-locked-sub">' + (isEn() ? 'The endless mine and score ranking open after all 30 Explore stages' : '지금의 끝없는 광산 탐험과 점수 랭킹은 탐험 30판을 모두 클리어하면 열려요') + '</p>' : '') +
+          '<p class="mn-hub-locked-n">' + cleared + '/30</p>';
       } else {
-        body.innerHTML = '<div class="mn-hub-locked"><b>🔒 무한 탐험</b>' +
-          '<p>지금의 끝없는 광산 탐험과 점수 랭킹은 탐험 30판을 모두 클리어하면 열려요</p>' +
-          '<p class="mn-hub-locked-n">' + cleared + '/30</p></div>';
+        lbox.innerHTML = '';
       }
-      body.scrollTop = 0;
     }
-    applyHubTheme(tab);
+    /* 본문 — 세로 스크롤 스테이지 맵 (무한 잠금 탭은 빈 화면 + 잠금 박스) */
+    var body = $('mnHubBody');
+    var focusId = null, focusZone = 0;
+    var keepScroll = (opts.scroll === false);
+    if(tab === 'normal' || tab === 'abyss'){
+      focusId = opts.focus || hubFocusStage(tab);
+      focusZone = hubFocusZone(tab, focusId);
+      if(body){
+        body.innerHTML = hubMapHTML(tab, focusId, focusZone);
+        if(!keepScroll) body.scrollTop = 0;
+      }
+      bindHubScroll();
+      hubApplyZoneHeader(focusZone);
+      if(!keepScroll) scrollHubToNode(focusId, !!opts.smooth);
+      else hubSyncTop();
+    } else {
+      if(body) body.innerHTML = '';
+      U.hubTopZone = 0;
+      if($('mnHubTitle')) $('mnHubTitle').textContent = isEn() ? 'Endless' : '무한';
+      if($('mnHubSub')) $('mnHubSub').textContent = hubTabLabel('endless');
+    }
+    applyHubTheme(tab, focusZone);
+    if(opts.pop) openStagePop(opts.pop);
   }
   function showHub(opts){
     opts = opts || {};
@@ -2881,12 +3116,15 @@
     var prog = stagesProg();
     var unlocked = MS.isAbyssAndEndlessUnlocked(prog);
     var cont = MS.getContinueTarget(prog, m ? m.stageLast : null);
+    U.continueTarget = cont;
     if(opts.tab) U.hubTab = opts.tab;
-    if(!U.hubZones) U.hubZones = { normal:null, abyss:null };
     if(!U.hubTab) U.hubTab = (cont && cont.mode === 'abyss' && unlocked) ? 'abyss' : 'normal';
-    if(opts.zone != null && (U.hubTab === 'normal' || U.hubTab === 'abyss')) U.hubZones[U.hubTab] = opts.zone;
+    if(opts.zone != null && (U.hubTab === 'normal' || U.hubTab === 'abyss')){
+      if(!U.hubZones) U.hubZones = { normal:null, abyss:null };
+      U.hubZones[U.hubTab] = opts.zone;
+    }
     showHubView();
-    renderHub();
+    renderHub({ focus: opts.focus || null, pop: opts.pop || null, smooth: false });
   }
   function showHubFor(mode, zone){
     var tab = (mode === 'abyss') ? 'abyss' : 'normal';
@@ -2902,8 +3140,9 @@
     if(!MS) return;
     var unlocked = MS.isAbyssAndEndlessUnlocked(stagesProg());
     if(tab === 'endless' && unlocked){ U.hubTab = 'endless'; switchToEndless(); return; }
+    var changed = (U.hubTab !== tab);
     U.hubTab = tab;
-    renderHub();
+    renderHub({ smooth: changed });
   }
   function continueNow(){
     var t = U.continueTarget;
@@ -2941,6 +3180,7 @@
     if(!U.party.length) restoreParty();
     if(U.party.length !== 3) U.party = autoParty();
     if(U.party.length !== 3){ toast('탐험대를 먼저 골라 주세요'); return false; }
+    closeStagePop();
     closeDlg($('mnSummary')); closeDlg($('mnPanel'));
     if(!U.hubZones) U.hubZones = { normal:null, abyss:null };
     U.hubTab = st.mode; U.hubZones[st.mode] = st.zone;
@@ -2948,6 +3188,7 @@
     begin(true, { mode: st.mode, stageId: st.id });
     return true;
   }
+
   function closeSummaryTo(){
     var d = S.summary;
     closeDlg($('mnSummary'));
