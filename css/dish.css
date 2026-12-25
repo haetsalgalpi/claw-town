@@ -477,7 +477,9 @@
 .ds-res-break:empty{ display:none; }
 .ds-res-break b{ color:#e0762c; }
 .ds-res-break .ds-sub{ color:#c9922b; }
+.ds-res-break .ds-sub.ds-no-xp{ color:#b06a7a; }
 .ds-xp{ color:#7a6bd6; }
+.ds-hint-fx{ margin-top:4px; }
 .ds-card-btns{ display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; margin-top:3px; }
 
 @media (max-width:360px){

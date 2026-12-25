@@ -1031,7 +1031,7 @@
           return '<option value="' + esc(theme.id) + '"' + (UI.shopTheme === theme.id ? ' selected' : '') + '>' +
             esc(theme.name) + '</option>';
         }).join('') + '</select></label><button type="button" data-mr="int-tab" data-v="kind">방에서 미리보기</button></div>' : '') +
-      (category === 'materials' ? '<p class="shop-restock">재입고까지 <time id="shopRestock"></time></p>' : '') +
+      (category === 'materials' ? '<p class="shop-restock">재입고까지 <time id="shopRestock"></time></p><p class="shop-fx-note">재료는 가구 효과(상점 할인·구매 환급) 대상이 아니에요</p>' : '') +
       '<div class="shop-grid">' + products.slice(UI.shopPage * 16, UI.shopPage * 16 + 16).map(function(it){
         var left = it.kind === 'material' ? WorkshopCore.materialRemaining(g.state, it.id, now) : null;
         var action = category === 'furniture' ? 'shop-furniture' : it.kind === 'certificate' ? 'certificate' : 'shop-detail';
@@ -1237,7 +1237,8 @@
           '<b>' + esc(WorkshopData.names[id]) + '</b>' +
           '<span class="shop-deal-price"><s>' + fmt(row[0]) + '</s> 🪙 <b>' + fmt(pay) + '</b></span>' +
           '<small>' + (left ? '남은 수량 ' + left : '오늘 완료') + '</small></button>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' +
+      '<p class="shop-fx-note">추천 특가는 가구 효과(상점 할인·구매 환급) 대상이 아니에요</p>';
   }
   /* 1초마다 남은 시간을 다시 적고, 날짜가 바뀌면 추천 4종을 새로 뽑아 다시 그린다 */
   function dealClock(){

@@ -905,7 +905,7 @@
     if (multiEffect && fx.chance('11')) btn += 1;
     if (double) btn *= 2;
     out.button = btn;
-    if (matPct) notes.push('수확 재료 +' + matPct + '%');
+    if (matPct) notes.push('정원 수확량 +' + matPct + '% (별빛 단추 제외)');
     if (double) notes.push('수확 대성공 · 결과 2배');
     return { plant: plant, seed: seed, mats: out, notes: notes, earned: { button: btn }, buttonPct: chance };
   }

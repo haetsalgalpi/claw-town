@@ -1310,7 +1310,7 @@
     { id:'diner', tag:'EAT', icon:'bowl', title:'돈까스 특식과 주방 알바', body:'감자 깎기 · 샌드위치 만들기 알바로 코인을 모아요', tint:'#e08a2b' },
     { id:'pity', tag:'TIP', icon:'target', title:'15번 놓치면 다음은 확정', body:'집게가 인형을 꼭 잡아 출구까지 데려가요', tint:'#7a5cff' },
     { id:'secret', tag:'SECRET', icon:'star', title:'먹거리·마을관의 시크릿', body:'황금감자 요정 · 집게 너구리 사장님을 노려 보세요', tint:'#c25ad0' },
-    { id:'theme', tag:'NEW', icon:'moon', title:'꿈나라 친구들 · 마법학교', body:'1시간마다 테마 2대가 새로 열려요 · 마을 친구 172종을 만나 보세요', tint:'#7a68c0' },
+    { id:'theme', tag:'NEW', icon:'moon', title:'꿈나라 친구들 · 마법학교', body:'1시간마다 테마 2대가 새로 열려요 · 마을 친구 184종을 만나 보세요', tint:'#7a68c0' },
     { id:'xmas', tag:'SEASON', icon:'gift', title:'🎄 산타의 선물 공방 오픈!', body:'눈이 소복하게 쌓인 마을에 산타의 작은 선물 공방이 문을 열었어요!', tint:'#C85A54' }
   ];
 

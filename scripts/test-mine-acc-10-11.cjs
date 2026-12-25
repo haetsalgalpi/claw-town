@@ -44,9 +44,9 @@ for (let i = 0; i <= 9; i++) ok(fs.existsSync(path.join(ROOT, 'assets/mine/acc/a
 const OLD = [
   ['루비 반지', 'life', '알바 수익', 0], ['에메랄드 브로치', 'life', '정원 수확량', 1],
   ['황수정 귀걸이', 'life', '판매가', 2], ['진주 목걸이', 'life', '알바 2배', 0],
-  ['오팔 팔찌', 'life', '공방 교환 추가', 1], ['분홍수정 머리핀', 'life', '뽑기 1코인 환급', 2],
+  ['오팔 팔찌', 'life', '일반 재료 교환 추가', 1], ['분홍수정 머리핀', 'life', '집게 뽑기 1코인 환급', 2],
   ['사파이어 목걸이', 'mine', '시작 에너지', 0], ['자수정 팔찌', 'mine', '본인 충전 −', 1],
-  ['다이아몬드 반지', 'mine', '원석 추가', 2], ['월장석 펜던트', 'mine', '버섯 회복', 0]
+  ['다이아몬드 반지', 'mine', '일반 원석 추가', 2], ['월장석 펜던트', 'mine', '일반 버섯 회복', 0]
 ];
 OLD.forEach((o, i) => ok(D.ACC[i].name === o[0] && D.ACC[i].kind === o[1] && D.ACC[i].label === o[2] && D.ACC[i].mat === o[3],
   '기존 ACC[' + i + '] 유지 ' + o[0]));
@@ -164,9 +164,10 @@ const idx = read('index.html');
 ok(idx.includes('id="mnSumAcc"'), 'index.html #mnSumAcc');
 ok(/id="mnAccSum"/.test(idx) === false, '불필요 id 없음');
 CACHE_BUSTER_CHECK: {
-  /* 2026-12-24 CitrineMat1 — 황수정 귀걸이 '판매가' 유지 + 재료 판매 보너스·용어 통일로 6개 파일 갱신 */
-  const files = ['css/mine.css', 'js/mine-data.js', 'js/mine.js', 'js/workshop-mine.js', 'js/i18n-en.js', 'js/mine-link.js'];
-  files.forEach(f => ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=CitrineMat1').test(idx), '캐시버스터 CitrineMat1 ' + f));
+  /* 2026-12-25 P1Glossary1 — P1 표기·용어 수정으로 5개 파일 갱신 (mine-link.js 는 CitrineMat1 유지) */
+  const files = ['css/mine.css', 'js/mine-data.js', 'js/mine.js', 'js/workshop-mine.js', 'js/i18n-en.js'];
+  files.forEach(f => ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=P1Glossary1').test(idx), '캐시버스터 P1Glossary1 ' + f));
+  ok(/js\/mine-link\.js\?v=CitrineMat1/.test(idx), '캐시버스터 mine-link.js CitrineMat1 유지');
   ok(new RegExp('js/mine-score\\.js\\?v=MineAcc12').test(idx), '캐시버스터 MineAcc12 js/mine-score.js');
 }
 
@@ -197,7 +198,7 @@ ok(srcMine.includes("'판매가', '2배'") && !srcMine.includes("'인형판매'"
 ok(L.describe(2, 5) === '판매가 +3%', '황수정 귀걸이 describe — 판매가 +3%');
 const flatEN = Object.assign({}, ...Object.keys(EN).filter(k => k !== 'meta' && EN[k] && typeof EN[k] === 'object').map(k => EN[k]));
 ok(flatEN['판매가'] === 'Sale price' && flatEN['판매가 +{0}%'] === 'Sale price +{0}%', 'EN 판매가 = Sale price');
-ok(flatEN['인형 판매가'] === 'Plushie price' && flatEN['인형 판매가 증가'] === 'Increases plushie price' && flatEN['인형 판매가 +15%'] === 'Plushie price +15%', 'EN 03 인형 판매가 통일');
+ok(flatEN['인형 판매가'] === 'Plushie price' && flatEN['인형 판매가 증가'] === 'Increases plushie price' && flatEN['인형 판매가 +15% (재료 판매 제외)'] === 'Plushie price +15% (material sales excluded)', 'EN 03 인형 판매가 통일 (+ 재료 판매 제외)');
 ok(wm.includes('마이룸 진열대 인형 착용 시 적용 · 인형·재료 판매') && wm.includes("def.fx === '03'"), '공방 장신구 — 황수정 귀걸이 안내');
 
 /* ── 8) 서버 마이그레이션 ── */

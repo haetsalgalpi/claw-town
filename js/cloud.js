@@ -1450,7 +1450,9 @@
       potatoTotal: prof.potatoTotal || 0, tries: prof.tries || 0,
       coinsEarned: prof.coinsEarned || 0, coinsSpent: prof.coinsSpent || 0,
       peakCoins: Math.max(prof.peakCoins || 0, prof.coins || 0),
-      shiftsCompleted: prof.shiftsCompleted || 0, dollsSold: prof.dollsSold || 0,
+      /* 알바 완료 횟수 — 감자·접시(shiftsCompleted) + 샌드위치(sandwichShifts) 합산.
+         서버 settle_parttime_xp 기준선과 같은 합산이며, 샌드위치 완주도 성실한 마을 주민(50회)에 포함된다. */
+      shiftsCompleted: (prof.shiftsCompleted || 0) + (prof.sandwichShifts || 0), dollsSold: prof.dollsSold || 0,
       furniture: mr.furniture,
       displayPlaced: mr.placed,
       themeDone: mr.themeDone,

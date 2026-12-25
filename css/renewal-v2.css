@@ -100,6 +100,7 @@
 }
 [data-theme="dark"] .shop-deals { background: linear-gradient(160deg, #4a3524, #3a2d24); border-color: #8a6a48; }
 .shop-deals-head { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.shop-fx-note { margin: 4px 2px 0; font-size: .7rem; font-weight: 700; color: var(--renewal-muted); text-align: center; }
 .shop-deals-head b { font-size: .86rem; }
 .shop-deals-head small { flex: 1 0 100%; color: var(--renewal-muted); font-size: .68rem; }
 .shop-deals-head time { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--renewal-ink); }

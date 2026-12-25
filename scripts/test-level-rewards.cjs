@@ -204,10 +204,10 @@ const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 ['level-data.js', 'level-ui.js', 'workshop-awaken.js'].forEach(f => {
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=BagSync1').test(idx), 'cache buster ' + f);
 });
-/* 2026-12-24 CitrineMat1 — 황수정 귀걸이 재료 판매 보너스·용어 통일로 i18n-en.js · mine-link.js 갱신 (cloud.js: MoonlightFix1) */
-ok(new RegExp('js/cloud\\.js\\?v=MoonlightFix1').test(idx), 'cache buster cloud.js (MoonlightFix1)');
+/* 2026-12-25 P1Glossary1 — P1 표기·용어 수정으로 cloud.js · i18n-en.js 갱신 (mine-link.js: CitrineMat1 유지) */
+ok(new RegExp('js/cloud\\.js\\?v=P1Glossary1').test(idx), 'cache buster cloud.js (P1Glossary1)');
 ['i18n-en.js'].forEach(f => {
-  ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=CitrineMat1').test(idx), 'cache buster ' + f + ' (CitrineMat1)');
+  ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=P1Glossary1').test(idx), 'cache buster ' + f + ' (P1Glossary1)');
 });
 ok(new RegExp('js/mine-link\\.js\\?v=CitrineMat1').test(idx), 'cache buster mine-link.js (CitrineMat1)');
 ok(/css\/cloud\.css\?v=MineScoreGuide1/.test(idx), 'cache buster cloud.css');

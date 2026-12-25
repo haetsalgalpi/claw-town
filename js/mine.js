@@ -1694,8 +1694,8 @@
   function bonusSummary(eff, amCount, furnCount){
     var parts = [];
     if(eff[6]) parts.push('시작 에너지 +' + fmtBonus(eff[6]));
-    if(eff[8]) parts.push('원석 추가 +' + fmtBonus(eff[8]) + '%');
-    if(eff[9]) parts.push('버섯 회복 +' + fmtBonus(eff[9]));
+    if(eff[8]) parts.push('일반 원석 추가 +' + fmtBonus(eff[8]) + '%');
+    if(eff[9]) parts.push('일반 버섯 회복 +' + fmtBonus(eff[9]));
     if(eff[10]) parts.push('광산 경험치 +' + fmtBonus(eff[10]) + '%');
     if(eff[11]) parts.push('광산 점수 +' + fmtBonus(eff[11]) + '%');
     if(amCount) parts.push('자수정 팔찌 ' + amCount + '명');
@@ -1705,8 +1705,8 @@
   function bonusHTML(ids){
     var eff = sum(ids), chips = [], am = [];
     if(eff[6]) chips.push('<span class="mn-bonus-chip">시작 에너지 +' + fmtBonus(eff[6]) + '</span>');
-    if(eff[8]) chips.push('<span class="mn-bonus-chip">원석 추가 +' + fmtBonus(eff[8]) + '%</span>');
-    if(eff[9]) chips.push('<span class="mn-bonus-chip">버섯 회복 +' + fmtBonus(eff[9]) + '</span>');
+    if(eff[8]) chips.push('<span class="mn-bonus-chip">일반 원석 추가 +' + fmtBonus(eff[8]) + '%</span>');
+    if(eff[9]) chips.push('<span class="mn-bonus-chip">일반 버섯 회복 +' + fmtBonus(eff[9]) + '</span>');
     if(eff[10]) chips.push('<span class="mn-bonus-chip">광산 경험치 +' + fmtBonus(eff[10]) + '%</span>');
     if(eff[11]) chips.push('<span class="mn-bonus-chip">광산 점수 +' + fmtBonus(eff[11]) + '%</span>');
     (ids || []).forEach(function(id){
@@ -1733,7 +1733,7 @@
         (all.length ? all.join('') : '<span class="mn-bonus-chip none">장신구 효과 없음</span>') +
         '</div>' +
         '<p class="mn-bonus-note">같은 종류의 장신구를 여러 인형이 착용하면 효과가 큰 순서대로 100% · 60% · 40%만 적용돼요</p>' +
-        (am.length ? '<p class="mn-bonus-note">자수정 팔찌는 착용한 인형마다 따로 적용돼요</p>' : '') +
+        (am.length ? '<p class="mn-bonus-note">자수정 팔찌는 착용한 인형마다 따로 적용돼요 · 패시브 재능 제외 · 충전 하한 6칸(치유·수호천사 12칸)</p>' : '') +
         furnBonusHTML(fc) +
       '</div>';
   }
@@ -1743,8 +1743,8 @@
     var f = furnFx(), chips = [];
     if(f.start) chips.push('<span class="mn-bonus-chip furn">광산 시작 에너지 +' + f.start + '</span>');
     if(f.ore) chips.push('<span class="mn-bonus-chip furn">광산 원석 추가 +' + fmtBonus(f.ore) + '%</span>');
-    if(f.rainbow) chips.push('<span class="mn-bonus-chip furn">무지개 원석 확률 +' + fmtBonus(f.rainbow) + '%</span>');
-    if(f.relic) chips.push('<span class="mn-bonus-chip furn">광산 유물 확률 +' + fmtBonus(f.relic) + '%</span>');
+    if(f.rainbow) chips.push('<span class="mn-bonus-chip furn">무지개 전환 +' + fmtBonus(f.rainbow) + '%p</span>');
+    if(f.relic) chips.push('<span class="mn-bonus-chip furn">수상한 알 유물 +' + fmtBonus(f.relic) + '%p</span>');
     return chips;
   }
   function furnBonusHTML(fc){
@@ -2039,6 +2039,19 @@
           var xv = (d.xp == null) ? null : (Math.round(Number(d.xp) * 100) / 100);
           $('mnSumXp').textContent = (xv == null) ? '…' : ('+' + (Math.floor(xv) === xv ? fmt(xv) : xv));
         }
+        /* 경험치는 로그인 + 서버 제출 성공 시에만 실제 적립된다 — 상태를 정직하게 나눠 적는다 */
+        var xst = $('mnSumXpState');
+        if(xst){
+          var xcls = '', xtxt = '';
+          if(d.xpPending){ xtxt = '지급 확인 중…'; }
+          else if(d.submitted){ xtxt = '적립 완료'; xcls = 'ok'; }
+          else if(d.submitFailed){ xtxt = '제출 실패 (미지급)'; xcls = 'fail'; }
+          else if(d.offline){ xtxt = '로그인 시 지급'; xcls = 'off'; }
+          xst.textContent = xtxt;
+          xst.className = 'mn-sum-xp-state' + (xcls ? ' ' + xcls : '');
+          var xcell = $('mnSumXpCell');
+          if(xcell) xcell.classList.toggle('not-yet', !d.submitted);
+        }
       }
     }
     /* 🧮 이번 판 점수 계산 내역 (연습 지형은 숨김) */
@@ -2311,6 +2324,29 @@
     paintPanel();
   }
 
+  /* 도움말의 무지개 전환 안내 — 실제 row(j) 산식과 같은 값으로 계산한다.
+     · 별을 읽는 자(11) 미보유: 지역 기본 전환율 2~12% 안내 (가구 33 보너스가 있으면 함께 표시)
+     · 보유: 현재 지역(진행 중) 기준 rainP = min(1, max(지역 기본, 재능 11) + 가구 33/100)
+     · 현장(패널)에서는 시작 지역(0구역) 기준으로 보여 준다. */
+  function rainGuideHTML(team){
+    var inRun = !!(S.currentRun && !S.over);
+    var z = inRun ? zone(Math.max(0, Math.floor(Number(S.y) || 0))) : 0;
+    var zoneP = ORE_CURVE.rainByZone[z];
+    if(!(zoneP >= 0 && zoneP <= 1)) zoneP = 0.02;
+    var furnP = 0;
+    try { var f = furnFx(); furnP = Math.max(0, Number(f.rainbow) || 0); } catch(e){}
+    var hit = null;
+    (team || []).forEach(function(id){ if(!hit && talentOf(id) === 11) hit = id; });
+    if(!hit){
+      return '<span>지역 전환율</span> <b>2~12%</b>' +
+        (furnP > 0 ? ' <span>· 가구 33</span> <b>+' + fmtBonus(furnP) + '%p</b>' : '');
+    }
+    var tp = D.talentParams ? D.talentParams(11, (window.DollAwaken ? window.DollAwaken.levelOf(hit) : 0), (dollStars(hit) || 1)) : {};
+    var talP = Number(tp.rainbow) || 0;
+    var cur = Math.min(1, Math.max(zoneP, talP) + furnP / 100);
+    return '<span>현재 지역 전환율</span> <b>' + (Math.round(cur * 1000) / 10) + '%</b>' +
+      '<span> · 별을 읽는 자·가구 33 반영</span>';
+  }
   function guideHTML(){
     /* 내 탐험대 3인 재능 → 전체 재능 12종 → 이번 탐험·강화 → 블록 순서 */
     var team = S.active.length ? S.active : U.party;
@@ -2348,9 +2384,7 @@
       '<h3>전체 재능 12종</h3><ul class="mn-guide-all">' + talents + '</ul>' +
       '<h3>이번 탐험</h3>' +
       '<p>150m부터 100m마다 유료 채굴 비용이 +1씩 계속 늘어나고, 50m마다 쉼터가 나와요.</p>' +
-      '<p><span>4m부터 일반 원석이 무지개 원석으로 바뀌어요</span> · <span>무지개 전환</span> <b>' +
-      Math.round((TP(11).rainbow || 0.14) * 100) + '%</b>' +
-      (S.team.indexOf(11) >= 0 ? ' <span>· 별을 읽는 자</span>' : '') + '</p>' +
+      '<p><span>4m부터 일반 원석이 무지개 원석으로 바뀌어요</span> · ' + rainGuideHTML(team) + '</p>' +
       '<p>🌈 ' + S.rare + '　🏺 ' + S.relic + '　🛡️ ' + S.shield + '　🥪 ' + S.lives + '</p>' +
       '<h3>깊이별 추가 원석</h3>' +
       '<p>원석 블록을 캘 때 깊이에 따라 원석 1개를 더 얻을 수 있어요 — 새싹 광산 0% · 반딧불 동굴 5% · 수정 광산 10% · 잊혀진 유적 15% · 마그마 동굴 22% · 별빛 심연 30%. 다이아몬드 반지·행운의 손 효과와 각각 따로 판정되어, 모두 함께 성공하면 한 블록에서 최대 4개까지 나와요.</p>' +

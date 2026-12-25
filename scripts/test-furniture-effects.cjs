@@ -159,7 +159,7 @@ ok('등급 표기 — B · ★ · ★★ · ★★★ · SECRET · 한정', () =
 
 ok('라벨 표기 (증가 + / 할인 - / 일일 생산)', () => {
   assert.equal(FX.label('strawberry_clock'), '알바 보상 +5%');
-  assert.equal(FX.label('acorn_table'), '재료 교환 비용 -3%');
+  assert.equal(FX.label('acorn_table'), '일반 재료 교환 비용 -3%');
   assert.equal(FX.label('starlit_chest'), '별빛 단추 추가 +0.8%');
   assert.equal(FX.label('starlit_bed'), '매일 코인 40개');
   assert.equal(FX.label('xmas_bell_tower'), '알바 2배 확률 +5%');
@@ -222,7 +222,7 @@ ok('서로 다른 가구의 같은 효과 합산', () => {
 ok('할인 계열은 음수 합산 (재료 교환·가구 제작·도안 교환)', () => {
   const t = sumOf(['acorn_table', 'atelier_table', 'starlit_table']);
   assert.equal(val(t, '14'), -14);
-  assert.equal(t.list.find((v) => v.e === '14').text, '재료 교환 비용 -14%');
+  assert.equal(t.list.find((v) => v.e === '14').text, '일반 재료 교환 비용 -14%');
   assert.equal(val(sumOf(['xmas_shelf']), '16'), -15);
   assert.equal(val(sumOf(['xmas_background']), '18'), -15);
 });

@@ -263,6 +263,23 @@ ok(run.combo === 5 && run.comboBonus === 6, '초기화 후 다시 콤보 5 → +
 D.applyWrong(run); D.applyWrong(run);
 ok(run.lives === 0 && D.applyWrong(run) === 0, '목숨 0 아래로 내려가지 않음');
 
+/* 목숨 소진 실패 vs 정상 완주 — 완료 횟수·XP 집계 (2026-12-25 P1) */
+(function(){
+  const S = { dishDay: '', dishPlays: 0, dishBest: 0, dishShifts: 0, shiftsCompleted: 0 };
+  global.ClawTown = { game: { state: S, writeProfile(){}, toast(){}, sfx(){} } };
+  const calls = [];
+  global.ClawLevelUI = { settlePartTime: (tok, ratio, quit) => { calls.push({ tok, ratio, quit }); return Promise.resolve(0); } };
+  Object.assign(D.state, { phase: 'playing', correct: 6, miss: 3, lives: 0, base: 12, comboBonus: 1, golden: 0, maxCombo: 4, fxDone: false, fxPay: null, session: 'tok-lives', total: 0, endReason: '', timerId: null, seq: 0, busy: false, pointerId: null, dragStart: null });
+  D.finish('lives');
+  ok(S.dishPlays === 1 && S.dishShifts === 0 && S.shiftsCompleted === 0, '목숨 소진 — 알바 완료 횟수·dishShifts 미집계');
+  ok(D.state.total === 13, '목숨 소진 — 코인 정산(기본 12 + 콤보 1)은 유지');
+  ok(calls.length === 1 && calls[0].quit === true && calls[0].tok === 'tok-lives', '목숨 소진 — XP 정산 quit=true');
+  Object.assign(D.state, { phase: 'playing', correct: 20, miss: 1, lives: 1, base: 30, comboBonus: 2, golden: 1, maxCombo: 12, fxDone: false, fxPay: null, session: 'tok-time', total: 0, endReason: '', timerId: null, seq: 0, busy: false, pointerId: null, dragStart: null });
+  D.finish('time');
+  ok(S.dishPlays === 2 && S.dishShifts === 1 && S.shiftsCompleted === 1, '정상 완주 — dishShifts·shiftsCompleted 각 +1');
+  ok(calls.length === 2 && calls[1].quit === false && calls[1].tok === 'tok-time', '정상 완주 — XP 정산 quit=false');
+})();
+
 /* 상한 150 — 기본 접시 보상만 상한, 콤보 보너스는 상한 밖 */
 ok(D.capBase(149) === 149 && D.capBase(150) === 150 && D.capBase(151) === 150 && D.capBase(500) === 150, 'capBase 150');
 let capRun = D.newRun(0);
@@ -345,14 +362,14 @@ const dishSrc = read('js/dish.js');
 const audioSrc = read('js/audio.js');
 
 ok(gameSrc.includes("id:'dish', go:'dish', name:'접시 정리'"), '알바 목록에 접시 정리로 이름 변경');
-ok(gameSrc.includes("desc:'45초 동안 접시를 알맞은 곳에 정리해요'"), '알바 카드 설명 갱신');
+ok(gameSrc.includes("desc:'45초 동안 접시를 알맞은 곳에 정리해요 · 기본 보상 150코인 상한, 콤보 보너스는 가구 효과 제외'"), '알바 카드 설명 갱신 (150 상한 · 콤보 가구 효과 제외)');
 ok((gameSrc.match(/id:'(potato|sandwich|dish)', go:'\1'/g) || []).length === 3, '주방 알바 3종');
 ok(gameSrc.includes("assets/minigame/dish/dish_stack.png"), '알바 카드 그림 — dish_stack.png 수채화 접시 더미');
 ok(/dishDay: '', dishPlays: 0, dishBest: 0, dishShifts: 0/.test(gameSrc), 'S 기본값 dish 필드');
 ok(idx.includes('id="screen-dish"') && /class="screen ds-screen"/.test(idx), 'index.html #screen-dish');
-ok(idx.includes('href="css/dish.css?v=DishIcon3"'), 'css/dish.css 캐시버스터 DishIcon3');
-ok(idx.includes('src="js/dish.js?v=DishPrd1"'), 'js/dish.js 캐시버스터 DishPrd1');
-ok(idx.includes('src="js/game.js?v=CitrineMat1"'), 'js/game.js 캐시버스터 CitrineMat1');
+ok(idx.includes('href="css/dish.css?v=P1Glossary1"'), 'css/dish.css 캐시버스터 P1Glossary1');
+ok(idx.includes('src="js/dish.js?v=P1Glossary1"'), 'js/dish.js 캐시버스터 P1Glossary1');
+ok(idx.includes('src="js/game.js?v=P1Glossary1"'), 'js/game.js 캐시버스터 P1Glossary1');
 ok(!idx.includes('dish.js?v=DishIcon3'), 'index.html 옛 dish.js 캐시버스터 제거');
 ok(idx.includes('접시 정리') && !idx.includes('접시 분류 스와이프'), 'index.html 제목 접시 정리 (옛 이름 제거)');
 ['up', 'left', 'right', 'down'].forEach(d => {
@@ -418,7 +435,8 @@ ok(dishSrc.includes('S.shiftsCompleted = Math.max') && !/S\.dishShifts ===[\s\S]
 const sql0 = read('supabase/migrations/2026-12-23_level_mine_score_draft.sql');
 ok(/baseline_shifts[\s\S]{0,200}_state_int_safe\(v_state, 'shiftsCompleted'\)/.test(sql0) && /v_shifts := public\._state_int_safe\(v_state, 'shiftsCompleted'\)[\s\S]{0,120}sandwichShifts/.test(sql0),
    'settle_parttime_xp 가 shiftsCompleted 증가를 확인 — DB 변경 없이 동작');
-ok(dishSrc.includes('quit') && /settleXp\(false, false, ratio\)/.test(dishSrc) && /settleXp\(true, true, ratio\)/.test(dishSrc), '정상 종료 quit=false · 중도 포기 quit=true');
+  ok(/하트를 다 써서 알바 횟수·XP는 쌓이지 않았어요/.test(dishSrc), '결과 화면 실패 안내 문구');
+ok(/var complete = reason === 'time';/.test(dishSrc) && /recordRun\(complete\)/.test(dishSrc) && /settleXp\(!complete, false, ratio\)/.test(dishSrc) && /settleXp\(true, true, ratio\)/.test(dishSrc), '정상 완주(time)만 complete · 목숨 소진 quit=true · 중도 포기 quit=true');
 
 /* =========================================================
    4) SFX — audio.js
@@ -446,7 +464,7 @@ const flat = {};
 (function walk(o){ Object.keys(o || {}).forEach(k => { if(k === 'meta') return; const v = o[k]; if(typeof v === 'string') flat[k] = v; else if(v && typeof v === 'object') walk(v); }); })(EN);
 /* 화면에 나오는 새 문구 전부 영어로 */
 const NEED = [
-  '접시 정리', '45초 동안 접시를 알맞은 곳에 정리해요', '↑ VIP', '← 설거지통', '→ 건조대', '↓ 쓰레기통', '정답 +1', '황금 +5', '콤보 보너스',
+  '접시 정리', '45초 동안 접시를 알맞은 곳에 정리해요 · 기본 보상 150코인 상한, 콤보 보너스는 가구 효과 제외', '↑ VIP', '← 설거지통', '→ 건조대', '↓ 쓰레기통', '정답 +1', '황금 +5', '콤보 보너스',
   'VIP 찬장', '황금 접시', '설거지통', '더러운 접시', '건조대', '깨끗한 접시', '쓰레기통', '금 간 접시',
   '접시를 방향으로 밀어 보내세요', '정답 접시', '최대 콤보', '남은 하트', '하트를 다 썼어요!',
   '접시 보상', '콤보 보너스', '정답!', '앗, 방향이 달라요!', '하트를 다 썼어요', '목숨 {0}',
@@ -462,6 +480,6 @@ NEED.forEach(k => {
 const htmlKeys = [];
 idx.replace(/data-i18n-html="([^"]+)"/g, (m, v) => { htmlKeys.push(v.replace(/&quot;/g, '"').replace(/&amp;/g, '&')); return m; });
 htmlKeys.filter(k => /접시|하트|스와이프|황금/.test(k)).forEach(k => ok(typeof flat[k] === 'string' && !/[가-힣]/.test(flat[k]), 'EN html 번역 ' + k.slice(0, 24)));
-ok(EN.meta.total === 3471 && EN.meta.filled === 3471, 'i18n meta 카운트 갱신 (3467+4)');
+ok(EN.meta.total === 4044 && EN.meta.filled === 3725, 'i18n meta 카운트 갱신 (P1Glossary1 · 4044/3725)');
 
 console.log('🍽️ test-dish-swipe: ' + n + ' checks OK');

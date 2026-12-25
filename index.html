@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#fff4f9" />
 <title>클로 타운 · 인형 뽑기 마을 | 무료 웹 인형뽑기 게임</title>
-<meta name="description" content="가입 없이 바로 즐기는 무료 인형뽑기 웹게임 클로 타운(Claw Town). 상시·테마·시즌 인형 뽑기 기계 10대와 알까기 푸쉬 뽑기, 감자 깎기 알바, 마이룸 꾸미기, 마을 친구 172종 수집을 브라우저에서 즐겨 보세요." />
+<meta name="description" content="가입 없이 바로 즐기는 무료 인형뽑기 웹게임 클로 타운(Claw Town). 상시·테마·시즌 인형 뽑기 기계 10대와 알까기 푸쉬 뽑기, 감자 깎기 알바, 마이룸 꾸미기, 마을 친구 184종 수집을 브라우저에서 즐겨 보세요." />
 <meta name="keywords" content="클로 타운, 클로타운, Claw Town, 무료 인형뽑기 게임, 웹 인형뽑기, 마이룸 꾸미기, 알까기 푸쉬 뽑기, 인형뽑기 마을, 브라우저 게임, 무료 웹게임" />
 <meta name="robots" content="index, follow" />
 <meta name="googlebot" content="index, follow" />
@@ -36,7 +36,7 @@
   "name": "클로 타운",
   "alternateName": ["클로타운", "Claw Town", "인형 뽑기 마을"],
   "url": "https://haetsalgalpi.github.io/claw-town/",
-  "description": "가입 없이 바로 즐기는 무료 인형뽑기 웹게임. 상시·테마·시즌 인형 뽑기 기계 10대와 알까기 푸쉬 뽑기, 감자 깎기 알바, 마이룸 꾸미기, 마을 친구 172종 수집을 브라우저에서 즐길 수 있습니다.",
+  "description": "가입 없이 바로 즐기는 무료 인형뽑기 웹게임. 상시·테마·시즌 인형 뽑기 기계 10대와 알까기 푸쉬 뽑기, 감자 깎기 알바, 마이룸 꾸미기, 마을 친구 184종 수집을 브라우저에서 즐길 수 있습니다.",
   "image": "https://haetsalgalpi.github.io/claw-town/assets/og-claw-town.jpg",
   "inLanguage": "ko-KR",
   "genre": ["캐주얼 게임", "시뮬레이션"],
@@ -69,15 +69,15 @@
 <link rel="stylesheet" href="css/town-guide.css?v=20261220Replay1" />
 <link rel="stylesheet" href="css/game-shell.css?v=BagSync1">
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
-<link rel="stylesheet" href="css/dish.css?v=DishIcon3">
+<link rel="stylesheet" href="css/dish.css?v=P1Glossary1">
 <link rel="stylesheet" href="css/resident-tour.css?v=GuidedPlay2">
 <link rel="stylesheet" href="css/encounter.css?v=VoiceEnc1">
-<link rel="stylesheet" href="css/workshop.css?v=PresetOreEx1">
+<link rel="stylesheet" href="css/workshop.css?v=P1Glossary1">
 <link rel="stylesheet" href="css/atelier.css?v=Atelier1">
-<link rel="stylesheet" href="css/renewal-v2.css?v=CitrineMat1">
+<link rel="stylesheet" href="css/renewal-v2.css?v=P1Glossary1">
 <link rel="stylesheet" href="css/garden.css?v=CitrineMat1">
 <link rel="stylesheet" href="css/bag.css?v=BagSync1">
-<link rel="stylesheet" href="css/mine.css?v=CitrineMat1">
+<link rel="stylesheet" href="css/mine.css?v=P1Glossary1">
 <link rel="stylesheet" href="css/arcade-lobby.css?v=ArcadeLobby2">
 <link rel="stylesheet" href="css/typography.css?v=TownType1">
 </head>
@@ -154,7 +154,7 @@
             <path d="M7 9.4h2.6M7 12.4h2.6M14.4 9.4H17M14.4 12.4H17" stroke="#c0798e" stroke-width="1.3" stroke-linecap="round"/>
           </svg>
         </span>
-        전체 도감 보기 <span class="dex-reward-dot" hidden role="img" aria-label="받을 수 있는 수집 보상"></span> <b id="townShowTotal">172종</b>
+        전체 도감 보기 <span class="dex-reward-dot" hidden role="img" aria-label="받을 수 있는 수집 보상"></span> <b id="townShowTotal">184종</b>
         <span class="more-arrow" aria-hidden="true">→</span>
       </button>
     </div>
@@ -212,7 +212,7 @@
         <button class="back arcade-back" type="button" data-go="map">← 마을</button>
         <div class="arcade-heading">
           <h2 class="screen-title arcade-title">인형 뽑기방</h2>
-          <span class="diner-sub arcade-sub" id="lobbySub">상시 3 · 테마 6 · 시즌 · 마을 친구 172명</span>
+          <span class="diner-sub arcade-sub" id="lobbySub">상시 3 · 테마 6 · 시즌 · 마을 친구 184명</span>
         </div>
       </div>
       <div class="lobby-sections" id="lobbyGrid"></div>
@@ -534,6 +534,7 @@
           <li><img src="assets/minigame/dish/plate_golden.png" alt="" draggable="false"><span class="ds-rule-txt"><span class="ds-rule-name">황금 접시</span><b class="ds-rule-dest">↑ VIP</b></span></li>
         </ul>
         <p class="ds-hint" data-i18n-html="정답 <b>+1 코인</b> (황금 <b>+5</b>) · 연속 정답 5/10/20 보너스 <b>+1/+1/+3</b><br>스와이프 · 통 버튼 · 방향키(←→↓↑)로 보내요">정답 <b>+1 코인</b> (황금 <b>+5</b>) · 연속 정답 5/10/20 보너스 <b>+1/+1/+3</b><br>스와이프 · 통 버튼 · 방향키(←→↓↑)로 보내요</p>
+        <p class="ds-hint ds-hint-fx" data-i18n-html="기본 보상은 판당 <b>150코인</b>까지 · 콤보 보너스는 가구 효과 배수 제외<br>하트를 다 쓰면 알바 횟수·XP 없이 알바비만 받아요">기본 보상은 판당 <b>150코인</b>까지 · 콤보 보너스는 가구 효과 배수 제외<br>하트를 다 쓰면 알바 횟수·XP 없이 알바비만 받아요</p>
         <button class="ds-btn primary big" type="button" data-ds="start">알바 시작</button>
       </div>
     </div>
@@ -820,7 +821,7 @@
       </div>
       <div class="mn-sum-score" id="mnSumScoreRow">
         <span class="mn-sum-score-cell"><span class="mn-sum-score-ico" id="mnSumTrophy"></span><span class="mn-sum-score-txt"><small>이번 판 점수</small><b><span id="mnSumScore">0</span><i id="mnSumScoreUnit">점</i></b></span></span>
-        <span class="mn-sum-score-cell"><span class="mn-sum-score-ico" id="mnSumXpIco"></span><span class="mn-sum-score-txt"><small>획득 경험치</small><b><span id="mnSumXp">+0</span><i>XP</i></b></span></span>
+        <span class="mn-sum-score-cell" id="mnSumXpCell"><span class="mn-sum-score-ico" id="mnSumXpIco"></span><span class="mn-sum-score-txt"><small>획득 경험치</small><b><span id="mnSumXp">+0</span><i>XP</i></b><small class="mn-sum-xp-state" id="mnSumXpState"></small></span></span>
       </div>
       <p class="mn-sum-calc" id="mnSumCalc" hidden></p>
       <p class="mn-sum-acc" id="mnSumAcc" hidden></p>
@@ -1009,10 +1010,10 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=CitrineMat1"></script>
+<script src="js/i18n-en.js?v=P1Glossary1"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
-<script src="js/data.js?v=EasyDemote1"></script>
+<script src="js/data.js?v=P1Glossary1"></script>
 <script src="js/paint-world.js?v=20261212Dock1"></script>
 <script src="js/bubbly-bathhouse.js?v=20261212Pr2224"></script>
 <script src="js/push-machine.js?v=20261212Dock1"></script>
@@ -1034,21 +1035,21 @@
 <script src="js/voice-data.js?v=Sfx1"></script>
 <script src="js/workshop-data.js?v=PresetOreEx1"></script>
 <script src="js/workshop-core.js?v=PresetOreEx1"></script>
-<script src="js/game.js?v=CitrineMat1"></script>
+<script src="js/game.js?v=P1Glossary1"></script>
 <script src="js/myroom-data.js?v=A3Antique2"></script>
-<script src="js/furniture-effects.js?v=CitrineMat1"></script>
+<script src="js/furniture-effects.js?v=P1Glossary1"></script>
 <script src="js/partner-dialogues.js?v=MineScoreGuide1"></script>
-<script src="js/myroom.js?v=CitrineMat1"></script>
+<script src="js/myroom.js?v=P1Glossary1"></script>
 <script src="js/level-data.js?v=BagSync1"></script>
 <script src="js/art-slots.js?v=LevelMineArt1"></script>
 <script src="js/mine-score.js?v=MineAcc12"></script>
-<script src="js/mine-data.js?v=CitrineMat1"></script>
+<script src="js/mine-data.js?v=P1Glossary1"></script>
 <script src="js/mine-link.js?v=CitrineMat1"></script>
 <script src="js/sandwich.js?v=LevelMineScore1"></script>
-<script src="js/dish.js?v=DishPrd1"></script>
+<script src="js/dish.js?v=P1Glossary1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261212Dock1"></script>
-<script src="js/cloud.js?v=MoonlightFix1"></script>
+<script src="js/cloud.js?v=P1Glossary1"></script>
 <script src="js/level-ui.js?v=BagSync1"></script>
 <script src="js/myroom-share.js?v=A3Antique1"></script>
 <script src="js/mailbox.js?v=Keepsake1"></script>
@@ -1059,15 +1060,15 @@
 <script src="js/game-shell.js?v=Village10c"></script>
 <script src="js/paco.js?v=PacoPhotoDedup1"></script>
 <script src="js/workshop-practice.js?v=A3Antique1"></script>
-<script src="js/workshop.js?v=PresetOreEx1"></script>
+<script src="js/workshop.js?v=P1Glossary1"></script>
 <script src="js/atelier.js?v=Atelier1"></script>
-<script src="js/workshop-mine.js?v=CitrineMat1"></script>
+<script src="js/workshop-mine.js?v=P1Glossary1"></script>
 <script src="js/workshop-awaken.js?v=BagSync1"></script>
-<script src="js/feature-guides.js?v=MineVoice1"></script>
+<script src="js/feature-guides.js?v=P1Glossary1"></script>
 <script src="js/encounter.js?v=Enc51"></script>
-<script src="js/mine.js?v=CitrineMat1"></script>
+<script src="js/mine.js?v=P1Glossary1"></script>
 <script src="js/garden-data.js?v=SeedPrice2"></script>
-<script src="js/garden.js?v=CitrineMat1"></script>
+<script src="js/garden.js?v=P1Glossary1"></script>
 <script src="js/bag.js?v=BagSync1"></script>
 <script src="js/ethan.js?v=Replay3"></script>
 <script src="js/android.js?v=VibeToggle1"></script>

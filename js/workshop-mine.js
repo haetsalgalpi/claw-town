@@ -45,17 +45,25 @@
 
   var U = { tab:'make', doll:'', q:'' };
 
-  /* 황수정 귀걸이(fx '03')는 진열대 장신구 — 인형·재료 판매 둘 다 적용된다는 짧은 안내 (2026-12-24) */
+  function isEn(){ try{ return !!(window.I18n && window.I18n.getLang && window.I18n.getLang() === 'en'); }catch(e){ return false; } }
+  function tr(s){ try{ return (window.I18n && window.I18n.t) ? window.I18n.t(s) : s; }catch(e){ return s; } }
+  function accName(def){ return isEn() ? (tr(def.name) || def.name) : def.name; }
+
+  /* 장신구별 짧은 범위 안내 — 황수정 귀걸이(fx '03')는 진열대 착용 시 인형·재료 판매,
+     나머지는 mine-data.js ACC[].note (적용 범위·제외 대상) 를 그대로 보여 준다. */
   function dollSaleOnly(def){ return !!(def && def.fx === '03'); }
+  function accHint(def){
+    if(!def) return '';
+    if(dollSaleOnly(def)) return '마이룸 진열대 인형 착용 시 적용 · 인형·재료 판매';
+    return def.note || '';
+  }
   function craftHintHTML(def){
-    return dollSaleOnly(def)
-      ? '<p class="acc-hint">마이룸 진열대 인형 착용 시 적용 · 인형·재료 판매</p>'
-      : '';
+    var h = accHint(def);
+    return h ? '<p class="acc-hint">' + esc(h) + '</p>' : '';
   }
   function rowHintHTML(def){
-    return dollSaleOnly(def)
-      ? '<small class="acc-hint">마이룸 진열대 인형 착용 시 적용 · 인형·재료 판매</small>'
-      : '';
+    var h = accHint(def);
+    return h ? '<small class="acc-hint">' + esc(h) + '</small>' : '';
   }
 
   /* ---------- 재료 줄 ---------- */
@@ -74,7 +82,7 @@
     var cards = D.ACC.map(function(def, t){
       var v = D.cost(t, -1);
       var can = gear.canPay(v);
-      var costText = v.map(function(n, i){ return n ? D.MAT_NAMES[i] + ' ' + n : ''; })
+      var costText = v.map(function(n, i){ return n ? (isEn() ? tr(D.MAT_NAMES[i]) : D.MAT_NAMES[i]) + ' ' + n : ''; })
         .filter(Boolean).join(' · ');
       var top = def.scales[5];
       return '<article class="acc-card' + (can ? '' : ' poor') + '">' +
@@ -256,7 +264,7 @@
                 ? '<small class="acc-owner other">' + esc(dollName(other)) + ' 착용 중' +
                   (inShelf ? ' · 진열 중' : '') + ' · 누르면 교체</small>'
                 : '<small class="acc-owner free">장착 가능</small>') +
-            (nextCost ? '<small class="acc-cost">' + esc(nextCost.map(function(n, i){ return n ? D.MAT_NAMES[i] + ' ' + n : ''; }).filter(Boolean).join(' · ')) + '</small>' : '') +
+            (nextCost ? '<small class="acc-cost">' + esc(nextCost.map(function(n, i){ return n ? (isEn() ? tr(D.MAT_NAMES[i]) : D.MAT_NAMES[i]) + ' ' + n : ''; }).filter(Boolean).join(' · ')) + '</small>' : '') +
           '</div>' +
           '<div class="acc-row-acts">' +
             (it.lv < 5 ? '<button type="button" class="acc-btn" data-acc-up="' + it.uid + '"' + (canUp ? '' : ' disabled') + '>강화</button>' : '') +
@@ -351,7 +359,16 @@
     if(d.accBreak){
       var it = Gear().find(Number(d.accBreak));
       if(!it) return;
-      if(!window.confirm(D.ACC[it.t].name + ' +' + it.lv + '을 분해할까요?\n재료를 절반 돌려받아요 · 되돌릴 수 없어요')) return;
+      /* 분해 확인 — 실제 refund() 와 같은 규칙(앞 4종만 절반 버림, 무지개·코인 0)과 반환량 미리보기 */
+      var refund = Gear().refund(it);
+      var backTxt = refund.map(function(n, i){
+        return n ? ((isEn() ? tr(D.MAT_NAMES[i]) : D.MAT_NAMES[i]) + ' ' + n) : '';
+      }).filter(Boolean).join(' · ');
+      var nm = accName(D.ACC[it.t]);
+      var confirmMsg = isEn()
+        ? nm + ' +' + it.lv + ' — break it down?\nOnly Soft Fluff, Yarn Ball, Cloth Scrap and Regular Ore are refunded at 50% (rounded down). Rainbow Ore and coins are not refunded.\n' + (backTxt ? 'Refund: ' + backTxt : 'Nothing to refund') + '\nThis cannot be undone.'
+        : nm + ' +' + it.lv + '을 분해할까요?\n몽글솜·실타래·자투리 원단·일반 원석만 절반(버림) 돌려받고, 무지개 원석·코인은 돌려받지 않아요.\n' + (backTxt ? '돌려받을 재료: ' + backTxt : '돌려받을 재료 없음') + '\n되돌릴 수 없어요';
+      if(!window.confirm(confirmMsg)) return;
       var br = Gear().dismantle(it.uid);
       if(br.error){ toast(br.error); return; }
       toast('분해 완료 · ' + br.back);

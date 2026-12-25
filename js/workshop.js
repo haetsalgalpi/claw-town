@@ -260,6 +260,8 @@
   function oreTrades() {
     return (
       '<h3>⛏️ 원석 교환</h3>' +
+      '<p class="ws-fx-note ws-ore-warn">⚠️ 판매 단가 기준으로는 손해예요 — 일반 원석 30개(판매 120코인) → 무지개 원석 1개(판매 30코인 · -75%)</p>' +
+      '<p class="ws-fx-note ws-ore-warn">무지개 원석 10개(판매 300코인) → 별빛 단추 1개(교환 50코인 · -83%)</p>' +
       C.oreTrades
         .map(([cost, out], i) =>
           row(

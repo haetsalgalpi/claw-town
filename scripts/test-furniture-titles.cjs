@@ -62,7 +62,7 @@ expect.forEach(t => {
 });
 ok(/TITLE_ICON_VER = '20261224MoonCloudFix'/.test(srcCloud), 'TITLE_ICON_VER 갱신');
 /* 2026-12-24 CitrineMat1 — i18n-en.js 가 황수정 귀걸이 재료 판매 보너스·용어 통일로 더 새 버스터로 갱신됨 */
-const BUSTER = { 'cloud.js': 'MoonlightFix1', 'i18n-en.js': 'CitrineMat1', 'myroom-data.js': 'A3Antique2' };
+const BUSTER = { 'cloud.js': 'P1Glossary1', 'i18n-en.js': 'P1Glossary1', 'myroom-data.js': 'A3Antique2' };
 Object.keys(BUSTER).forEach(f => {
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=' + BUSTER[f]).test(srcIndex), 'index.html 캐시버스터 ' + f);
 });

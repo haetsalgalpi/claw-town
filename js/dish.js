@@ -828,7 +828,10 @@
       plate.style.transition = 'opacity .16s'; plate.style.opacity = '0';
     }
     var ratio = xpRatio(G.correct, G.miss);
-    recordRun(true);
+    /* 정상 완주(제한 시간까지)만 알바 완료 1회 + XP. 목숨 소진 실패는 알바비만 정산하고
+       완료 횟수(dishShifts·shiftsCompleted)·알바 XP 는 쌓지 않는다(quit=true). */
+    var complete = reason === 'time';
+    recordRun(complete);
     var fx = settleFx();
     var total = G.base + G.comboBonus + fx.extra;
     G.total = total;
@@ -849,11 +852,12 @@
         if(G.golden > 0) html += ' <span class="ds-sub">황금 ' + G.golden + '장</span>';
         html += '<br><span>콤보 보너스 <b>+' + G.comboBonus + '</b></span>';
         if(fx.line) html += '<br><span>' + fx.line + '</span>';
+        if(!complete) html += '<br><span class="ds-sub ds-no-xp">하트를 다 써서 알바 횟수·XP는 쌓이지 않았어요</span>';
         brk.innerHTML = html;
       }
       res.hidden = false;
     }
-    settleXp(false, false, ratio);
+    settleXp(!complete, false, ratio);
     toast('접시 정리 알바비 +' + total + ' 코인!' + (fx.extra > 0 ? ' · ' + (fx.mark || '✨') + ' 효과 +' + fx.extra : ''));
     setNote('');
   }

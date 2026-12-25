@@ -23,19 +23,19 @@
     '01': { no:'01', name:'알바 보상',        full:'알바 보상 증가',              unit:'%', type:'pct',   cat:'economy', icon:'💼' },
     '02': { no:'02', name:'알바 2배 확률',    full:'알바 보상 2배 획득 확률',      unit:'%', type:'prob',  cat:'economy', icon:'⚡', cap:100 },
     '03': { no:'03', name:'인형 판매가',      full:'인형 판매가 증가',            unit:'%', type:'pct',   cat:'economy', icon:'🧸' },
-    '04': { no:'04', name:'소원 보상',        full:'소원의 분수 보상 증가',        unit:'%', type:'pct',   cat:'economy', icon:'⛲' },
-    '05': { no:'05', name:'상점 할인',        full:'상점 아이템 할인',             unit:'%', type:'pct',   cat:'economy', icon:'🏷️', cap:50 },
-    '06': { no:'06', name:'구매 환급 확률',   full:'구매 비용 50% 환급 확률',      unit:'%', type:'prob',  cat:'economy', icon:'💸', cap:100 },
+    '04': { no:'04', name:'소원 코인 보상',   full:'소원의 분수 일일 코인 보상 증가', unit:'%', type:'pct',  cat:'economy', icon:'⛲' },
+    '05': { no:'05', name:'가구 상점 할인',   full:'마이룸 가구 상점 할인 (재료 상점·추천 특가·씨앗·음식·뽑기 제외)', unit:'%', type:'pct', cat:'economy', icon:'🏷️', cap:50 },
+    '06': { no:'06', name:'가구 구매 환급',   full:'마이룸 가구 상점 구매 환급 확률 · 실결제의 50% (재료 상점·추천 특가·씨앗·음식·뽑기 제외)', unit:'%', type:'prob', cat:'economy', icon:'💸', cap:100 },
     '07': { no:'07', name:'동일 인형 추가',   full:'동일 인형 추가 획득 확률',     unit:'%', type:'prob',  cat:'pull',    icon:'🎰', cap:100 },
     '08': { no:'08', name:'몽글솜 추가',      full:'수확 시 몽글솜 1개 추가 획득 확률',    unit:'%', type:'prob',  cat:'garden', icon:'☁️', cap:100 },
     '09': { no:'09', name:'실타래 추가',      full:'수확 시 실타래 1개 추가 획득 확률',    unit:'%', type:'prob',  cat:'garden', icon:'🧵', cap:100 },
     '10': { no:'10', name:'자투리 원단 추가', full:'수확 시 자투리 원단 1개 추가 획득 확률', unit:'%', type:'prob', cat:'garden', icon:'🧶', cap:100 },
     '11': { no:'11', name:'별빛 단추 추가',   full:'수확 시 별빛 단추 1개 추가 획득 확률', unit:'%', type:'prob',  cat:'garden', icon:'🔘', cap:100 },
-    '12': { no:'12', name:'수확 재료',        full:'전체 수확 재료 획득량 증가',   unit:'%', type:'pct',   cat:'garden', icon:'🌿' },
+    '12': { no:'12', name:'정원 수확량',      full:'정원 수확량 증가 (별빛 단추 제외)', unit:'%', type:'pct', cat:'garden', icon:'🌿' },
     '13': { no:'13', name:'수확 대성공',      full:'수확 결과 2배(대성공) 획득 확률',unit:'%',type:'prob', cat:'garden', icon:'✨', cap:100 },
-    '14': { no:'14', name:'재료 교환 비용',   full:'재료 교환 비용 감소',          unit:'%', type:'pct',   cat:'craft',   icon:'🔄', cap:50 },
-    '15': { no:'15', name:'교환 재료 추가',   full:'교환 재료 1개 추가 획득 확률', unit:'%', type:'prob',  cat:'craft',   icon:'🎁', cap:100 },
-    '16': { no:'16', name:'가구 제작 비용',   full:'가구 제작 비용 감소',          unit:'%', type:'pct',   cat:'craft',   icon:'🔨', cap:50 },
+    '14': { no:'14', name:'일반 재료 교환 비용', full:'일반 재료 교환 비용 감소 (원석·도안·인형 교환 제외)', unit:'%', type:'pct', cat:'craft', icon:'🔄', cap:50 },
+    '15': { no:'15', name:'일반 재료 교환 추가', full:'일반 재료 교환 1개 추가 획득 확률 (거래당 1회 · 원석·도안·인형 교환 제외)', unit:'%', type:'prob', cat:'craft', icon:'🎁', cap:100 },
+    '16': { no:'16', name:'가구 도안 제작 비용', full:'가구 도안 제작 비용 감소 (장신구 제외)', unit:'%', type:'pct', cat:'craft', icon:'🔨', cap:50 },
     '17': { no:'17', name:'도안 분해 보상',   full:'도안 분해 보상 증가',          unit:'%', type:'pct',   cat:'craft',   icon:'📜' },
     '18': { no:'18', name:'도안 교환 비용',   full:'도안 교환 비용 감소',          unit:'%', type:'pct',   cat:'craft',   icon:'🗂️', cap:50 },
     '19': { no:'19', name:'별빛 보석 반환',   full:'별빛 보석 1개 반환 확률',      unit:'%', type:'prob',  cat:'craft',   icon:'💎', cap:100 },
@@ -53,8 +53,8 @@
     /* ⛏️ 광산(2026-12-21) — 새싹 광산 탐험에 실제로 적용된다(js/mine.js) */
     '31': { no:'31', name:'광산 시작 에너지', full:'광산 탐험 시작 에너지 증가',   unit:'',  type:'int',  cat:'mine', icon:'⛏️', cap:15 },
     '32': { no:'32', name:'광산 원석 추가',   full:'광산 원석 1개 추가 획득 확률', unit:'%', type:'prob', cat:'mine', icon:'💎', cap:100 },
-    '33': { no:'33', name:'무지개 원석 확률', full:'무지개 원석 등장 확률 증가',   unit:'%', type:'prob', cat:'mine', icon:'🌈', cap:100 },
-    '34': { no:'34', name:'광산 유물 확률',   full:'광산 유물 등장 확률 증가',     unit:'%', type:'prob', cat:'mine', icon:'🏺', cap:100 }
+    '33': { no:'33', name:'무지개 전환',      full:'무지개 전환 확률 +%p (일반 원석 → 무지개 원석)', unit:'%p', type:'prob', cat:'mine', icon:'🌈', cap:100 },
+    '34': { no:'34', name:'수상한 알 유물',   full:'수상한 알 유물 확률 +%p (기본 30%에 가산)', unit:'%p', type:'prob', cat:'mine', icon:'🏺', cap:100 }
   };
 
   /* 화면 필터 — 획득 분류(상시·시즌) + 효과 분류 */

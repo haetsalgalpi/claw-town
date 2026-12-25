@@ -123,16 +123,16 @@
      · 2026-12-23 신규 2종(10 가넷 귀걸이 · 11 토파즈 브로치)은 임시 이모지 원화(a10.webp 🍷 · a11.webp 💠)로 넣어 두었다.
        원화 파일만 같은 경로에 교체하면 코드 수정 없이 바로 반영되고, 파일이 없으면 emoji 배지로 대체된다. */
   var ACC = [
-    { name:'루비 반지',        kind:'life', label:'알바 수익',      unit:'%',  fx:'01', scales:[1,1.4,1.8,2.4,3,4],    mat:0, art:'assets/mine/acc/a0.webp' },
-    { name:'에메랄드 브로치',  kind:'life', label:'정원 수확량',    unit:'%',  fx:'12', scales:[1,1.4,1.8,2.4,3,4],    mat:1, art:'assets/mine/acc/a1.webp' },
+    { name:'루비 반지',        kind:'life', label:'알바 수익',      unit:'%',  fx:'01', scales:[1,1.4,1.8,2.4,3,4],    mat:0, art:'assets/mine/acc/a0.webp', note:'접시 정리 콤보 보너스 제외' },
+    { name:'에메랄드 브로치',  kind:'life', label:'정원 수확량',    unit:'%',  fx:'12', scales:[1,1.4,1.8,2.4,3,4],    mat:1, art:'assets/mine/acc/a1.webp', note:'별빛 단추 제외' },
     { name:'황수정 귀걸이',    kind:'life', label:'판매가',         unit:'%',  fx:'03', scales:[1,1.4,1.8,2.2,2.6,3],  mat:2, art:'assets/mine/acc/a2.webp' },
-    { name:'진주 목걸이',      kind:'life', label:'알바 2배',       unit:'%p', fx:'02', scales:[0.5,0.8,1.1,1.5,2,2.5],   mat:0, art:'assets/mine/acc/a3.webp' },
-    { name:'오팔 팔찌',        kind:'life', label:'공방 교환 추가', unit:'%',  fx:'15', scales:[1.5,2.3,3,3.8,4.5,6],         mat:1, art:'assets/mine/acc/a4.webp' },
-    { name:'분홍수정 머리핀',  kind:'life', label:'뽑기 1코인 환급', unit:'%', fx:'35', scales:[1,1.4,1.8,2.4,3,4],    mat:2, art:'assets/mine/acc/a5.webp' },
+    { name:'진주 목걸이',      kind:'life', label:'알바 2배',       unit:'%p', fx:'02', scales:[0.5,0.8,1.1,1.5,2,2.5],   mat:0, art:'assets/mine/acc/a3.webp', note:'접시 정리 콤보 보너스 제외' },
+    { name:'오팔 팔찌',        kind:'life', label:'일반 재료 교환 추가', unit:'%',  fx:'15', scales:[1.5,2.3,3,3.8,4.5,6], mat:1, art:'assets/mine/acc/a4.webp', note:'일반 재료 교환 전용 (원석·도안·인형 제외) · 거래당 확률로 1개 추가' },
+    { name:'분홍수정 머리핀',  kind:'life', label:'집게 뽑기 1코인 환급', unit:'%', fx:'35', scales:[1,1.4,1.8,2.4,3,4],  mat:2, art:'assets/mine/acc/a5.webp', note:'유료 집게 뽑기 성공 시만 (실패·무료·푸쉬·도안 뽑기 제외)' },
     { name:'사파이어 목걸이',  kind:'mine', label:'시작 에너지',    unit:'',   fx:null, scales:[4,7,10,14,18,24],         mat:0, art:'assets/mine/acc/a6.webp' },
-    { name:'자수정 팔찌',      kind:'mine', label:'본인 충전 −',    unit:'칸', fx:null, scales:[1,2,2,3,3,4],            mat:1, art:'assets/mine/acc/a7.webp' },
-    { name:'다이아몬드 반지',  kind:'mine', label:'원석 추가',      unit:'%',  fx:null, scales:[5,8,12,16,20,25],         mat:2, art:'assets/mine/acc/a8.webp' },
-    { name:'월장석 펜던트',    kind:'mine', label:'버섯 회복',      unit:'',   fx:null, scales:[2,3,4,5,6,8],            mat:0, art:'assets/mine/acc/a9.webp' },
+    { name:'자수정 팔찌',      kind:'mine', label:'본인 충전 −',    unit:'칸', fx:null, scales:[1,2,2,3,3,4],            mat:1, art:'assets/mine/acc/a7.webp', note:'액티브 재능만 (패시브 재능 제외) · 충전 하한 6칸(치유·수호천사 12칸)' },
+    { name:'다이아몬드 반지',  kind:'mine', label:'일반 원석 추가', unit:'%',  fx:null, scales:[5,8,12,16,20,25],         mat:2, art:'assets/mine/acc/a8.webp', note:'일반 원석 +1개 (상자·알·유물·무지개 제외)' },
+    { name:'월장석 펜던트',    kind:'mine', label:'일반 버섯 회복', unit:'',   fx:null, scales:[2,3,4,5,6,8],            mat:0, art:'assets/mine/acc/a9.webp', note:'일반 버섯 전용 (황금 버섯 제외)' },
     { name:'가넷 귀걸이',      kind:'mine', label:'광산 경험치',    unit:'%',  fx:null, scales:[2,4,6,8,10,12],         mat:1, art:'assets/mine/acc/a10.webp', emoji:'🍷' },
     { name:'토파즈 브로치',    kind:'mine', label:'광산 점수',      unit:'%',  fx:null, scales:[2,4,6,8,10,12],         mat:2, art:'assets/mine/acc/a11.webp', emoji:'💠' }
   ];
