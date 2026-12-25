@@ -1,9 +1,10 @@
 -- =====================================================================
--- ⛏️ 새싹 광산 60판 — Phase 3 DB 마이그레이션 【초안 · DRAFT · 운영 적용 금지】
+-- ⛏️ 새싹 광산 60판 — Phase 3 DB 마이그레이션
 -- =====================================================================
--- ⚠️ 이 파일은 초안이다. 운영 Supabase 에 실행하지 않았다.
---    자동 적용 폴더(supabase/migrations/) 밖 docs/mine/p3-draft/ 에 둔 이유도 그것이다.
---    시은 님 확인 + 별도 승인 뒤에만 적용한다.
+-- 📌 2026-12-26 운영 Supabase(kopdlvsgbkmkfvjkabgj) 적용 완료 —
+--    백업(work/db-backups/before-mine-stages-p3-20261226/) → 트랜잭션 드라이런 통과 →
+--    **`tickets_enforced = false` (비활성) 상태로만 적용**. 시은 님 승인 [#47409].
+--    이 파일은 자동 적용 폴더(supabase/migrations/) 밖 docs/mine/p3-draft/ 에 둔다 — 운영에 다시 실행해도 멱등.
 --
 -- 기준: work/mine-stages-plan/DESIGN_MINE_STAGES_V1.md §11
 --   · 60판 정의 시드(mine_stage_defs)는 js/mine-stages-data.js 에서 자동 생성
@@ -18,14 +19,20 @@
 --   · 멱등: create table if not exists · create or replace function · insert … on conflict.
 --
 -- ⚙️ 스위치 — mine_ticket_config.tickets_enforced (기본 false)
---   · false 인 동안: start_mine_stage_run 은 정의 확인만 하고 입장권·해금 검증을 하지 않는다
+--   · false 인 동안: start_mine_stage_run · start_mine_run 은 정의 확인만/기존과 동일하게 입장권·해금 검증 없이 세션만 발급
 --     (= 클라이언트 MINE_TICKETS_ENFORCED=false 와 같은 상태 · 기존 유저 회귀 0).
 --   · 운영 DB 적용 + 클라 P3 배포 + 전환 보너스 우편 확정 뒤에만 true 로 바꾼다.
 --
 -- 🎫 입장권 단일 풀 (시은 님 [#47285] · 2026-12-26)
 --   · mine_tickets.count 하나만 둔다 (상한 없음). 옛 free_used + bonus 분리 구조 제거.
 --   · KST 자정: if count < refill_target(5) then count := 5 · 5 이상이면 그대로 (무료 충전 없음).
---   · 우편·광고로 받은 입장권은 count 에 그대로 누적 (예: 5 + 우편 20 = 25 → 다음 자정에도 25).
+--   · 우편·광고로 받은 입장권은 count 에 그대로 누적 (예: 5 + 우편 30 = 35 → 다음 자정에도 35).
+--
+-- 📺 광고 보상 (시은 님 [#47409] `"광고 걍 슬롯별 상한만 / 마니 봐주면 좋지 뭐"`)
+--   · 하루 총 상한(12회) 없음 — claim_ad_reward 는 슬롯별 일/주 상한만 검사한다.
+--   · 무한모드 start_mine_run 입장권 차감 포함 — tickets_enforced=true 일 때만
+--     단일 풀 count 자정 count<5→5 후 1장 차감 + mine_ticket_ledger(source='run', ref=세션 해시, delta=-1).
+--     false 면 운영 적용 전 정의와 완전히 동일하게 차감 없이 세션을 만든다.
 --
 -- 적용 순서(승인 후):
 --   1) 이 파일을 Supabase SQL editor / Management API 로 1회 실행
@@ -52,6 +59,7 @@ revoke all on table public.mine_ticket_config from public, anon, authenticated;
 -- 광고 보상 슬롯별 한도 (ClawAds.LIMITS · ClawMineStages.CONFIG.AD_SLOTS 와 같은 값)
 --   · period 'day'  = KST 00:00 리셋 · 'week' = KST 월요일 00:00 리셋
 --   · coin/item/ticket/revive/rainbow/starlight = id=186 전 재화 광고 선오픈(초안 수량)
+--   · 하루 총 상한 없음 — 슬롯별 상한만 (시은 님 [#47409])
 create or replace function public._ad_reward_spec(p_kind text)
 returns table (max_count int, period_kind text, amount int)
 language sql
@@ -71,13 +79,7 @@ as $$
 $$;
 revoke all on function public._ad_reward_spec(text) from public, anon, authenticated;
 
--- 하루 총 광고 시청 상한 (초안 10~12 → 12)
-create or replace function public._ad_reward_daily_cap()
-returns int
-language sql
-immutable
-as $$ select 12 $$;
-revoke all on function public._ad_reward_daily_cap() from public, anon, authenticated;
+-- 하루 총 광고 시청 상한 없음 (초안 12회 → 삭제 · 시은 님 [#47409]) — 총 상한 함수는 두지 않는다.
 
 -- ---------------------------------------------------------------------
 -- 1) 입장권 장부 (진본 · 단일 풀 count · 상한 없음) · 입장권 원장
@@ -93,9 +95,9 @@ revoke all on table public.mine_tickets from public, anon, authenticated;
 
 create table if not exists public.mine_ticket_ledger (
   player_id  uuid not null references public.players(id) on delete cascade,
-  source     text not null check (source in ('mail', 'ad', 'event', 'admin')),
-  ref        text not null,                                   -- 'mail:<id>' | 'ad:<claim_id>' | …
-  delta      int  not null check (delta > 0),
+  source     text not null check (source in ('mail', 'ad', 'event', 'admin', 'run')),
+  ref        text not null,                                   -- 'mail:<id>' | 'ad:<claim_id>' | 'run:<session token_hash>' | …
+  delta      int  not null check (delta <> 0),               -- 적립 + · 차감(입장권 소모 -1) --
   created_at timestamptz not null default now(),
   primary key (player_id, source, ref)
 );
@@ -255,14 +257,15 @@ create index if not exists mine_stage_runs_player_idx
   on public.mine_stage_runs(player_id, created_at desc);
 
 -- ---------------------------------------------------------------------
--- 3) 광고 보상 원장 (일일/주간/총 상한 서버 검증 · claim_id 로 재시도 멱등)
+-- 3) 광고 보상 원장 (슬롯별 일/주간 상한 서버 검증 · claim_id 로 재시도 멱등)
+--    · 하루 총 상한 없음 (시은 님 [#47409]) — day 는 슬롯별 일 한도 집계용
 -- ---------------------------------------------------------------------
 create table if not exists public.ad_reward_ledger (
   id         bigint generated always as identity primary key,
   player_id  uuid not null references public.players(id) on delete cascade,
   claim_id   text not null,                                  -- 클라이언트 1회용 nonce (재시도 같은 값)
   kind       text not null check (kind in ('coin', 'item', 'ticket', 'revive', 'rainbow', 'starlight', 'awaken')),
-  day        date not null,                                  -- KST 날짜 (총 상한·일 한도)
+  day        date not null,                                  -- KST 날짜 (슬롯별 일 한도)
   week_start date not null,                                  -- KST 월요일 (각성 티켓 주 한도)
   amount     int  not null check (amount >= 0),
   created_at timestamptz not null default now(),
@@ -324,7 +327,7 @@ set search_path = public, extensions
 as $$
 declare
   v_def public.mine_stage_defs%rowtype;
-  v_raw text; v_state jsonb;
+  v_raw text; v_state jsonb; v_hash text;
   v_day date := (now() at time zone 'Asia/Seoul')::date;
   v_t public.mine_tickets%rowtype;
   v_enforced boolean := coalesce((select tickets_enforced from public.mine_ticket_config where id = 1), false);
@@ -334,6 +337,9 @@ begin
   perform public._auth(p_player_id, p_token);
   select * into v_def from public.mine_stage_defs where stage_id = p_stage_id;
   if not found then raise exception 'unknown stage'; end if;
+
+  v_raw := encode(extensions.gen_random_bytes(24), 'hex');
+  v_hash := encode(extensions.digest(v_raw, 'sha256'), 'hex');
 
   if v_enforced then
     if v_def.mode = 'abyss' then
@@ -358,12 +364,14 @@ begin
     end if;
     if v_t.count <= 0 then raise exception 'no ticket'; end if;
     update public.mine_tickets set count = count - 1, updated_at = now() where player_id = p_player_id;
+    insert into public.mine_ticket_ledger(player_id, source, ref, delta)
+    values (p_player_id, 'run', v_hash, -1)
+    on conflict (player_id, source, ref) do nothing;
   end if;
 
   select state into v_state from public.players where id = p_player_id;
-  v_raw := encode(extensions.gen_random_bytes(24), 'hex');
   insert into public.mine_sessions(token_hash, player_id, score_bonus, xp_bonus, best_before, started_at, stage_id)
-  values (encode(extensions.digest(v_raw, 'sha256'), 'hex'), p_player_id,
+  values (v_hash, p_player_id,
           public._mine_acc_bonus(v_state, 11),   -- 점수 보너스: t=11 토파즈 브로치
           public._mine_acc_bonus(v_state, 10),   -- 경험치 보너스: t=10 가넷 귀걸이
           0, now(), v_def.stage_id);
@@ -371,6 +379,56 @@ begin
 end $$;
 revoke all on function public.start_mine_stage_run(uuid, text, text) from public;
 grant execute on function public.start_mine_stage_run(uuid, text, text) to anon, authenticated;
+
+-- ---------------------------------------------------------------------
+-- 6b) 무한모드 시작 — 운영 start_mine_run(uuid, text) 정의 그대로 +
+--     tickets_enforced=true 일 때만 단일 입장권 풀 count 자정 count<5→5 후 1장 차감
+--     + mine_ticket_ledger(source='run', ref=세션 token_hash, delta=-1)
+--     · false 면 적용 전 정의와 완전히 동일 (차감 0 · 검증 0 · 세션만 발급)
+--     · 시은 님 [#47409] `"3"` — 무한모드 입장권 서버 차감을 이번 SQL 에 포함
+-- ---------------------------------------------------------------------
+create or replace function public.start_mine_run(p_player_id uuid, p_token text)
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare v_raw text; v_state jsonb; v_hash text;
+        v_day date := (now() at time zone 'Asia/Seoul')::date;
+        v_t public.mine_tickets%rowtype;
+        v_enforced boolean := coalesce((select tickets_enforced from public.mine_ticket_config where id = 1), false);
+        v_target int := coalesce((select refill_target from public.mine_ticket_config where id = 1), 5);
+begin
+  perform public._auth(p_player_id, p_token);
+  select state into v_state from public.players where id = p_player_id;
+  v_raw := encode(extensions.gen_random_bytes(24), 'hex');
+  v_hash := encode(extensions.digest(v_raw, 'sha256'), 'hex');
+
+  if v_enforced then
+    insert into public.mine_tickets(player_id, day, count) values (p_player_id, v_day, v_target)
+      on conflict (player_id) do nothing;
+    select * into v_t from public.mine_tickets where player_id = p_player_id for update;
+    if v_t.day <> v_day then
+      update public.mine_tickets set day = v_day, count = greatest(count, v_target), updated_at = now() where player_id = p_player_id;
+      v_t.day := v_day; v_t.count := greatest(v_t.count, v_target);
+    end if;
+    if v_t.count <= 0 then raise exception 'no ticket'; end if;
+    update public.mine_tickets set count = count - 1, updated_at = now() where player_id = p_player_id;
+    insert into public.mine_ticket_ledger(player_id, source, ref, delta)
+    values (p_player_id, 'run', v_hash, -1)
+    on conflict (player_id, source, ref) do nothing;
+  end if;
+
+  insert into public.mine_sessions(token_hash, player_id, score_bonus, xp_bonus, best_before)
+  values (v_hash, p_player_id,
+          public._mine_acc_bonus(v_state, 11),   -- 점수 보너스: t=11 토파즈 브로치
+          public._mine_acc_bonus(v_state, 10),   -- 경험치 보너스: t=10 가넷 귀걸이
+          case when (v_state->'game'->'mine'->>'best') ~ '^[0-9]{1,9}$'
+               then (v_state->'game'->'mine'->>'best')::int else 0 end);
+  return v_raw;
+end $$;
+revoke all on function public.start_mine_run(uuid, text) from public;
+grant execute on function public.start_mine_run(uuid, text) to anon, authenticated;
 
 -- ---------------------------------------------------------------------
 -- 7) 스테이지 제출 — 서버가 점수·별·최초 클리어 보상·XP 를 1회만 지급
@@ -573,7 +631,8 @@ revoke all on function public.submit_mine_stage_run(uuid, text, text, int, int, 
 grant execute on function public.submit_mine_stage_run(uuid, text, text, int, int, int, int, boolean) to anon, authenticated;
 
 -- ---------------------------------------------------------------------
--- 8) 광고 보상 수령 — 일일/주간/하루 총 상한을 서버가 검증하고 원장에 1행 기록
+-- 8) 광고 보상 수령 — 슬롯별 일/주간 상한만 서버가 검증하고 원장에 1행 기록
+--    · 하루 총 상한(12회) 없음 — 시은 님 [#47409] `"광고 걍 슬롯별 상한만"`
 --    · 지급: 각성 티켓(kind='awaken')만 서버 원장(awaken_ticket_ledger)에 적립한다
 --      (save_player 가 state.game.awakenTicket 을 원장 잔액으로 덮어쓰므로 클라 단독 증가는 사라진다).
 --      그 밖의 슬롯은 한도 원장만 서버가 보증하고 지급은 클라이언트가 세이브에 적는다
@@ -590,8 +649,7 @@ declare
   v_spec record;
   v_day date := (now() at time zone 'Asia/Seoul')::date;
   v_week date := date_trunc('week', (now() at time zone 'Asia/Seoul'))::date;
-  v_cap int := public._ad_reward_daily_cap();
-  v_used int; v_today int;
+  v_used int;
   v_row public.ad_reward_ledger%rowtype;
   v_rowp public.players%rowtype;
   v_rowt public.mine_tickets%rowtype;
@@ -626,11 +684,6 @@ begin
     return jsonb_build_object('ok', false, 'error', 'limit', 'kind', p_kind, 'used', v_used, 'max', v_spec.max_count,
                               'period', v_spec.period_kind);
   end if;
-  select count(*) into v_today from public.ad_reward_ledger
-   where player_id = p_player_id and day = v_day;
-  if v_today >= v_cap then
-    return jsonb_build_object('ok', false, 'error', 'daily-total-limit', 'used', v_today, 'cap', v_cap);
-  end if;
 
   insert into public.ad_reward_ledger(player_id, claim_id, kind, day, week_start, amount)
   values (p_player_id, p_claim_id, p_kind, v_day, v_week, v_spec.amount)
@@ -656,8 +709,7 @@ begin
     end if;
     return jsonb_build_object('ok', true, 'duplicate', false, 'kind', p_kind, 'amount', v_spec.amount,
                               'granted', 'server', 'awakenTicket', v_bal, 'day', v_day, 'weekStart', v_week,
-                              'used', v_used + 1, 'max', v_spec.max_count,
-                              'totalUsedToday', v_today + 1, 'totalCap', v_cap);
+                              'used', v_used + 1, 'max', v_spec.max_count);
   end if;
 
   /* 🎫 광고 입장권 — 단일 입장권 풀 count 에 상한 없이 적립 (KST 자정 count < 5 → 5 먼저 적용) */
@@ -678,14 +730,12 @@ begin
     v_bal := v_rowt.count + v_spec.amount;
     return jsonb_build_object('ok', true, 'duplicate', false, 'kind', p_kind, 'amount', v_spec.amount,
                               'granted', 'server', 'mineTickets', v_bal, 'day', v_day, 'weekStart', v_week,
-                              'used', v_used + 1, 'max', v_spec.max_count,
-                              'totalUsedToday', v_today + 1, 'totalCap', v_cap);
+                              'used', v_used + 1, 'max', v_spec.max_count);
   end if;
 
   return jsonb_build_object('ok', true, 'duplicate', false, 'kind', p_kind, 'amount', v_spec.amount,
                             'granted', 'client', 'day', v_day, 'weekStart', v_week,
-                            'used', v_used + 1, 'max', v_spec.max_count,
-                            'totalUsedToday', v_today + 1, 'totalCap', v_cap);
+                            'used', v_used + 1, 'max', v_spec.max_count);
 end $$;
 revoke all on function public.claim_ad_reward(uuid, text, text, text) from public;
 grant execute on function public.claim_ad_reward(uuid, text, text, text) to anon, authenticated;

@@ -1550,7 +1550,6 @@
     ads.show('revive').then(function(r){
       if(!r.ok){
         toast(r.reason === 'daily-limit' ? '오늘 부활은 다 썼어요 · 내일 00:00 KST'
-          : r.reason === 'total-limit' ? '오늘 광고는 여기까지예요 · 내일 00:00 KST'
           : r.reason === 'ad-free' ? '광고 제거 패스 사용 중이에요'
           : r.reason === 'not-earned' ? '광고를 끝까지 봐야 부활할 수 있어요'
           : '광고를 불러오지 못했어요 · 잠시 뒤 다시 시도해 주세요');

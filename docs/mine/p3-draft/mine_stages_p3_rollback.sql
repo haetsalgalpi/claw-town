@@ -4,7 +4,7 @@
 -- docs/mine/p3-draft/mine_stages_p3_migration.sql 을 적용한 뒤 원복할 때 1회 실행한다.
 --   · 새로 만든 함수·테이블 제거 · mine_sessions 추가 컬럼 2개 제거
 --   · 입장권 테이블(mine_tickets · 단일 풀 count · 상한 없음)도 통째로 drop → 적용 전 상태로 완전 원복
---   · 바꿔 끼운 두 함수(submit_mine_run · _p0_game_keys)를 적용 전 정의로 되돌림
+--   · 바꿔 끼운 세 함수(submit_mine_run · start_mine_run · _p0_game_keys)를 적용 전 정의로 되돌림
 --   · 기존 데이터(mine_runs · mine_ranking_config · players.state 의 기존 키)는 건드리지 않는다.
 --   · ⚠️ 새 테이블의 값(스테이지 진행 서버 사본 · 광고 원장)은 사라진다 —
 --     클라이언트 세이브(state.game.mine.stages / state.game.ads)에는 남아 있다.
@@ -16,7 +16,29 @@ drop function if exists public.submit_mine_stage_run(uuid, text, text, int, int,
 drop function if exists public.start_mine_stage_run(uuid, text, text);
 drop function if exists public.get_mine_tickets(uuid, text);
 drop function if exists public._ad_reward_spec(text);
-drop function if exists public._ad_reward_daily_cap();
+
+-- 1b) start_mine_run — 적용 전 운영 정의(무한모드 · 입장권 차감 없음)로 원복
+CREATE OR REPLACE FUNCTION public.start_mine_run(p_player_id uuid, p_token text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions'
+AS $function$
+declare v_raw text; v_state jsonb;
+begin
+  perform public._auth(p_player_id, p_token);
+  select state into v_state from public.players where id = p_player_id;
+  v_raw := encode(extensions.gen_random_bytes(24), 'hex');
+  insert into public.mine_sessions(token_hash, player_id, score_bonus, xp_bonus, best_before)
+  values (encode(extensions.digest(v_raw, 'sha256'), 'hex'), p_player_id,
+          public._mine_acc_bonus(v_state, 11),   -- 점수 보너스: t=11 토파즈 브로치
+          public._mine_acc_bonus(v_state, 10),   -- 경험치 보너스: t=10 가넷 귀걸이
+          case when (v_state->'game'->'mine'->>'best') ~ '^[0-9]{1,9}$'
+               then (v_state->'game'->'mine'->>'best')::int else 0 end);
+  return v_raw;
+end $function$;
+revoke all on function public.start_mine_run(uuid,text) from public;
+grant execute on function public.start_mine_run(uuid,text) to anon, authenticated;
 
 -- 2) submit_mine_run — 적용 전 정의(2026-12-25_mine_xp_proportional.sql)로 원복
 CREATE OR REPLACE FUNCTION public.submit_mine_run(p_player_id uuid, p_token text, p_session_token text, p_depth integer, p_ore integer, p_rainbow integer, p_relic integer)

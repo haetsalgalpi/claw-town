@@ -10,7 +10,8 @@
    · 하루 횟수는 KST(한국 시간) 날짜, 주간 횟수(각성 티켓)는 KST 월요일 00:00 기준.
      세이브의 ads 필드에 남겨 클라우드 세이브로 기기를 옮겨도 같은 날 횟수가 이어진다.
        ads = { day:'YYYY-MM-DD', week:'YYYY-MM-DD'(월요일), counts:{coin,item,revive,ticket,rainbow,starlight},
-               weekCounts:{awaken}, total: 하루 총 시청 수 }
+               weekCounts:{awaken}, total: 하루 총 시청 수(통계용 · 차단에는 쓰지 않음) }
+   · 하루 총 시청 상한은 없다 — 슬롯별 한도(AD_SLOTS)만 본다 (시은 님 [#47409] "광고 걍 슬롯별 상한만").
    ---------------------------------------------------------
    시은 님 확정 정책 (office_messages id=186 · #46722 · #46733)
      · 유료 BM 전 — 전 재화를 광고로 선오픈. 나중에 '광고 제거' 상품으로 전환.
@@ -23,7 +24,7 @@
      ClawAds.can(kind)        광고를 지금 볼 수 있는가
      ClawAds.remaining(kind)  오늘 남은 횟수 (0 ~ limit)
      ClawAds.limit(kind)      하루(또는 주간) 최대 횟수
-     ClawAds.totalRemaining() 오늘 남은 전체 시청 횟수 (하루 총 상한 12회)
+     ClawAds.totalUsed()      오늘 시청한 전체 횟수 (통계용 — 총 상한이 없어 차단에는 쓰지 않는다)
      ClawAds.show(kind)       광고 재생 → 끝까지 보면 { ok:true, kind, … }
      kind: 'coin'(상점 코인 300) · 'item'(상점 일반 재화) · 'ticket'(상점 광산 입장권)
            · 'rainbow'(무지개 원석) · 'starlight'(별빛 보석) · 'awaken'(각성 티켓 · 주 1회)
@@ -60,7 +61,7 @@
      period 'day' = KST 00:00 리셋 · 'week' = KST 월요일 00:00 리셋 */
   var LIMITS = { coin: 5, item: 5, ticket: 3, revive: 5, rainbow: 1, starlight: 1, awaken: 1 };
   var PERIODS = { coin: 'day', item: 'day', ticket: 'day', revive: 'day', rainbow: 'day', starlight: 'day', awaken: 'week' };
-  var DAILY_TOTAL_CAP = 12;          /* 하루 총 광고 시청 상한 (초안 10~12 → 12) */
+  var DAILY_TOTAL_CAP = null;        /* 하루 총 상한 없음 — 슬롯별 한도만 (시은 님 [#47409]) */
   var COIN_REWARD = 300;
   var KST = 9 * 3600000;
   var DEFAULTS = {
@@ -95,7 +96,8 @@
   function Stages() { return root.ClawMineStages || null; }
   function engine() { return (root.Capacitor && root.Capacitor.Plugins && root.Capacitor.Plugins.AdMob) || null; }
 
-  /* ClawMineStages.CONFIG.AD_SLOTS / DAILY_AD_TOTAL_CAP 이 있으면 그 값을 따른다(단일 진실) */
+  /* ClawMineStages.CONFIG.AD_SLOTS / DAILY_AD_TOTAL_CAP 이 있으면 그 값을 따른다(단일 진실)
+     · DAILY_AD_TOTAL_CAP 이 null/0 이면 하루 총 상한이 없다는 뜻 (지금 기본값 = 없음) */
   function slotSpec(kind) {
     var MS = Stages(), c = MS && MS.CONFIG;
     var s = c && c.AD_SLOTS && c.AD_SLOTS[kind];
@@ -105,8 +107,8 @@
   }
   function dailyCap() {
     var MS = Stages(), c = MS && MS.CONFIG;
-    var n = c && Number(c.DAILY_AD_TOTAL_CAP);
-    return (isFinite(n) && n > 0) ? Math.floor(n) : DAILY_TOTAL_CAP;
+    var n = (c && c.DAILY_AD_TOTAL_CAP != null) ? Number(c.DAILY_AD_TOTAL_CAP) : Number(DAILY_TOTAL_CAP);
+    return (isFinite(n) && n > 0) ? Math.floor(n) : null;   /* null = 총 상한 없음 */
   }
   function periods() {
     var out = {};
@@ -185,7 +187,8 @@
   }
   function totalUsed(now) { return book(now).total; }
   function totalLimit() { return dailyCap(); }
-  function totalRemaining(now) { return Math.max(0, dailyCap() - book(now).total); }
+  /* 총 상한이 없으면 null — 차단 로직(can · blockReason · notice)은 슬롯별 한도만 본다 */
+  function totalRemaining(now) { var cap = dailyCap(); return cap == null ? null : Math.max(0, cap - book(now).total); }
   function remaining(kind, now) {
     if (!LIMITS[kind]) return 0;
     return Math.max(0, limit(kind) - usedCount(kind, now));
@@ -258,8 +261,7 @@
     if (pendingOf(kind)) return false;
     if (adFree()) return false;
     if (!status().ready) return false;
-    if (totalRemaining(now) <= 0) return false;
-    return remaining(kind, now) > 0;
+    return remaining(kind, now) > 0;   /* 슬롯별 일/주 한도만 — 하루 총 상한 없음 */
   }
   /* 왜 지금 못 받는지 — 버튼 라벨·안내에 쓴다 */
   function blockReason(kind, now) {
@@ -269,7 +271,6 @@
     var st = status();
     if (!st.ready) return st.reason;
     if (remaining(kind, now) <= 0) return 'daily-limit';
-    if (totalRemaining(now) <= 0) return 'total-limit';
     return null;
   }
   /* 버튼에 적을 안내 — 앱이 아니거나 설정이 없으면 그 이유를 보여 준다 */
@@ -281,7 +282,6 @@
     if (st.reason === 'no-plugin') return '이 기기에서는 광고를 쓸 수 없어요';
     if (st.reason === 'no-config') return '광고 준비 중이에요';
     if (st.reason === 'init-failed') return '광고를 불러오지 못했어요 · 잠시 뒤 다시 시도해 주세요';
-    if (totalRemaining(now) <= 0) return '오늘 광고는 여기까지예요 · 내일 00:00 KST';
     if (pendingOf(kind)) return '서버 준비 중이에요';
     if (remaining(kind, now) <= 0) {
       return period(kind) === 'week' ? '이번 주 몫은 다 받았어요 · 월요일 00:00 KST' : '오늘 몫은 다 받았어요 · 내일 00:00 KST';

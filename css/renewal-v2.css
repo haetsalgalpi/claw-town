@@ -255,11 +255,6 @@
 .shop-adgift.busy { opacity: .7; pointer-events: none; }
 .adgift-head { display: flex; align-items: center; gap: 5px; }
 .adgift-head b { font-size: .86rem; }
-.adgift-total {
-  margin-left: auto; padding: 1px 7px; border-radius: 999px; background: #ffffffcc; color: #2f6fa8;
-  font-size: .62rem; font-weight: 900; font-variant-numeric: tabular-nums;
-}
-[data-theme="dark"] .adgift-total { background: #1b242fcc; color: #9fc8ee; }
 .adgift-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .adgift {
   position: relative; display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: center; gap: 5px 7px;

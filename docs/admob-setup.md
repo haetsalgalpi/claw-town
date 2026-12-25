@@ -18,7 +18,7 @@
 | `awaken` | 같은 섹션 | 각성 티켓 1장 | 주 1회 (월 00:00 KST) | **서버 원장 지급** — `claim_ad_reward` RPC 배포 전까지 `PENDING.awaken=true` 로 잠김 |
 | `revive` | 광산 판 도중 (인게임 광고는 **부활만** · 확정 `#46733`) | ⚡ +20 · 한 판 1번 | 하루 5회 | 부활한 판은 별 최대 1★ |
 
-- 하루 총 시청 상한 **12회** (`ClawMineStages.CONFIG.DAILY_AD_TOTAL_CAP`).
+- **하루 총 시청 상한은 없다** — 슬롯별 한도(`ClawMineStages.CONFIG.AD_SLOTS`)만 본다(시은 님 [#47409] `"광고 걍 슬롯별 상한만 / 마니 봐주면 좋지 뭐"`).
 - **'광산 보상 2배' 광고는 없다** (`#46733`).
 - 켜지는 조건: `ClawAds.status().ready === true` — 안드로이드 앱(Capacitor) + `js/ads.js` CONFIG 두 ID 입력 + `AndroidManifest.xml` meta-data.
 - 세이브 `state.game.ads` 모양:
@@ -89,17 +89,17 @@ cd android && ./gradlew bundleRelease
 
 | 파일 | 하는 일 |
 | --- | --- |
-| `js/ads.js` | 광고 래퍼. `ClawAds.can(kind)` · `remaining(kind)` · `totalRemaining()` · `show(kind)` · `status()` · `adFree()`. 지급·횟수 계산·세이브 저장을 모두 여기서. 한도는 `ClawMineStages.CONFIG.AD_SLOTS` 를 따른다 |
+| `js/ads.js` | 광고 래퍼. `ClawAds.can(kind)` · `remaining(kind)` · `totalUsed()` · `show(kind)` · `status()` · `adFree()`. 지급·횟수 계산·세이브 저장을 모두 여기서. 한도는 `ClawMineStages.CONFIG.AD_SLOTS` 를 따른다 |
 | `js/myroom.js` | 상점 추천 탭 **📺 광고 보상** 섹션 (`#shopAdGift` · `renderAdGift`, `openAdGift`) |
 | `js/mine.js` | 행동력 소진 창의 부활 버튼 (`S.rescue` · `S.revived` · `reviveByAd`) · 입장권 0장 시 '상점에서 입장권 받기 →' (`openShopAdRewards`) |
-| `js/mine-stages-data.js` | `CONFIG.AD_SLOTS` · `CONFIG.DAILY_AD_TOTAL_CAP` · `CONFIG.MINE_TICKETS_ENFORCED` |
+| `js/mine-stages-data.js` | `CONFIG.AD_SLOTS` · `CONFIG.MINE_TICKETS_ENFORCED` (`DAILY_AD_TOTAL_CAP: null` = 총 상한 없음) |
 | `js/mine-link.js` | `MineLink.addBonusTickets(n)` — `state.mine.tickets.count` 단일 풀에 상한 없이 적립 (허브 배지 `🎫 N/5` · 자정 `count < 5` → 5) |
 | `js/game.js` | 세이브 기본값 `ads: null` (이 키가 없으면 새로고침 때 횟수가 초기화됨) |
 
 보상 종류를 바꾸려면:
 
 - 슬롯 한도·기간·보상량 → `js/mine-stages-data.js` 의 `CONFIG.AD_SLOTS` (ads.js 가 그 값을 읽음 · 기본값 일치 테스트 있음)
-- 하루 총 상한 → `CONFIG.DAILY_AD_TOTAL_CAP`
+- 하루 총 상한 → 없음 (`CONFIG.DAILY_AD_TOTAL_CAP: null` 고정 · 슬롯별 한도만 · `ads.total` 은 통계용으로만 남김)
 - 코인 액수 → `js/ads.js` 의 `COIN_REWARD`
 - 기타 재화 목록 → `js/ads.js` 의 `ITEM_REWARDS`
 - 부활 에너지 → `js/mine.js` 의 `reviveRun()` (`+20`)

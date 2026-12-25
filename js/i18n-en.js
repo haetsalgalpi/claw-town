@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 4202, "filled": 3883
+    "total": 4200, "filled": 3881
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      188개 ---------- */
@@ -4457,7 +4457,6 @@ window.I18N_EN = {
   /* ---------- mineP3Ads — 📺 보상형 광고 확장 · 상점 광고 보상 · 광산 부활 (Phase 3) ---------- */
   "mineP3Ads": {
     "📺 광고 보상": "📺 Ad rewards",
-    "오늘 {0}": "Today {0}",
     "입장권 +1": "Ticket +1",
     "코인 300": "Coins 300",
     "재료 랜덤": "Materials",
@@ -4471,7 +4470,6 @@ window.I18N_EN = {
     "광고 제거 패스 사용 중 — 광고 보상이 꺼져 있어요": "Ad-Free pass active — ad rewards are off",
     "서버 준비 중이에요": "Server setup in progress",
     "이번 주 몫은 다 받았어요 · 월요일 00:00 KST": "You've claimed this week's share · Resets Monday 00:00 KST",
-    "오늘 광고는 여기까지예요 · 내일 00:00 KST": "That's all the ads for today · Resets 00:00 KST tomorrow",
     "오늘 몫은 다 받았어요 · 내일 00:00 KST": "You've claimed today's share · Resets 00:00 KST tomorrow",
     "광고를 불러오지 못했어요 · 잠시 뒤 다시 시도해 주세요": "Couldn't load the ad · Please try again shortly",
     "🎫 광고 보상 · 광산 입장권 +{0}장을 받았어요": "🎫 Ad reward · Mine Ticket +{0}",

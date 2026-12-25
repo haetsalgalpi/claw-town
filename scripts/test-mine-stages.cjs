@@ -196,7 +196,7 @@ eq(M.CONFIG.DAILY_FREE_TICKETS, 5, '옛 이름 DAILY_FREE_TICKETS = 5 별칭 유
 eq(M.CONFIG.BONUS_TICKET_CAP, null, '입장권 상한 없음 (BONUS_TICKET_CAP null)');
 eq(M.CONFIG.REVIVE_MAX_STARS, 1, '부활 별 상한 1★');
 eq(M.CONFIG.HARD_DEPTH_CAP, null, '50m 제한 없음');
-eq(M.CONFIG.DAILY_AD_TOTAL_CAP, 12, '하루 총 광고 상한 12');
+eq(M.CONFIG.DAILY_AD_TOTAL_CAP, null, '하루 총 광고 상한 없음 — 슬롯별 상한만 (시은 님 [#47409])');
 eq(M.CONFIG.MINE_TICKETS_ENFORCED, false, 'P1/P2 입장권 강제 OFF');
 eq(M.CONFIG.AD_SLOTS.ticket, { amount: 1, limit: 3, period: 'day' }, '입장권 광고 +1 ×3/일');
 eq(M.CONFIG.AD_SLOTS.rainbow, { amount: 1, limit: 1, period: 'day' }, '무지개 광고 1/1/일');
@@ -564,20 +564,20 @@ const progOf = (idList, stars = 2) => {
    ========================================================= */
 {
   const idx = read('index.html');
-  const posStages = idx.indexOf('js/mine-stages-data.js?v=MineP3Ads2');
+  const posStages = idx.indexOf('js/mine-stages-data.js?v=MineP3Ads3');
   const posData = idx.indexOf('js/mine-data.js?v=');
   const posLink = idx.indexOf('js/mine-link.js?v=');
   const posMine = idx.indexOf('js/mine.js?v=');
-  ok(posStages > 0, 'index.html 에 mine-stages-data.js?v=MineP3Ads2 포함');
+  ok(posStages > 0, 'index.html 에 mine-stages-data.js?v=MineP3Ads3 포함');
   ok(posData < posStages && posStages < posLink && posStages < posMine, 'mine-stages-data.js 는 mine-data 뒤 · mine-link/mine.js 앞');
-  ok(idx.includes('js/mine-stages-data.js?v=MineP3Ads2"></script>'), 'script 태그 형식');
+  ok(idx.includes('js/mine-stages-data.js?v=MineP3Ads3"></script>'), 'script 태그 형식');
   /* 🎫 입장권 단일 풀 — 허브 배지 N/5 단일 숫자 (별도 +N 배지 제거) */
   ok(!idx.includes('mnHubTicketBonus'), 'index.html 에 옛 +N 입장권 배지(mnHubTicketBonus) 없음');
   ok(idx.includes('id="mnHubTicketN">5/5</b>'), 'index.html 입장권 배지 기본값 5/5');
   ok(read('js/mine.js').includes("tk.count + '/' + tk.refillTarget"), 'mine.js 허브 배지 = count/refillTarget (예: 3/5 · 5/5 · 172/5)');
   ok(!read('js/mine.js').includes('mnHubTicketBonus'), 'mine.js +N 배지 코드 제거');
-  ok(idx.includes('css/mine.css?v=MineP3Ads2'), 'mine.css 캐시버스터 P3');
-  ok(idx.includes('js/mine.js?v=MineP3Ads2') && idx.includes('js/mine-link.js?v=MineP3Ads2') && idx.includes('js/i18n-en.js?v=MineP3Ads2'), 'P3 캐시버스터 (mine.js · mine-link.js · i18n-en.js)');
+  ok(idx.includes('css/mine.css?v=MineP3Ads3'), 'mine.css 캐시버스터 P3');
+  ok(idx.includes('js/mine.js?v=MineP3Ads3') && idx.includes('js/mine-link.js?v=MineP3Ads3') && idx.includes('js/i18n-en.js?v=MineP3Ads3'), 'P3 캐시버스터 (mine.js · mine-link.js · i18n-en.js)');
   /* P2-fix 구불구불 스테이지 맵 허브 · HUD · 정산 마크업 */
   ['mnHub', 'mnHubBody', 'mnHubContinue', 'mnHubContinueRegion', 'mnHubContinueNo', 'mnHubContinueMeta', 'mnHubContinueGo',
     'mnHubTabs', 'data-mntab="normal"', 'data-mntab="abyss"', 'data-mntab="endless"', 'mnHubTicketN',
@@ -666,8 +666,8 @@ const progOf = (idList, stars = 2) => {
   /* 탭 이름은 MODE_LABELS(탐험 Explore · 심연 Abyss · 무한 Endless)로 코드가 직접 그린다 */
   eq([M.MODE_LABELS.normal.en, M.MODE_LABELS.abyss.en, M.MODE_LABELS.endless.en], ['Explore', 'Abyss', 'Endless'], 'P2 3탭 EN 이름');
   eq([M.MODE_LABELS.normal.ko, M.MODE_LABELS.abyss.ko, M.MODE_LABELS.endless.ko], ['탐험', '심연', '무한'], 'P2 3탭 KO 이름');
-  eq(global.I18N_EN.meta.total, 4202, 'i18n meta total 4202 (MineP3Ads2 · 상점 광고 카드 다이어트 후)');
-  eq(global.I18N_EN.meta.filled, 3883, 'i18n meta filled 3883');
+  eq(global.I18N_EN.meta.total, 4200, 'i18n meta total 4200 (MineP3Ads3 · 하루 총 상한 삭제)');
+  eq(global.I18N_EN.meta.filled, 3881, 'i18n meta filled 3881');
   const guide = Object.keys(flat).find(k => k.indexOf('원석 블록을 캘 때 깊이에 따라') === 0);
   ok(!!guide && guide.includes('별빛 은하굴 30%') && flat[guide].includes('Starlit Galaxy Cave 30%'), 'i18n-en 안내 문구 교체 일치');
   /* P2-fix 신규 문구 KO→EN */

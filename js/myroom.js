@@ -1062,7 +1062,7 @@
        · 광산 입장권 +1장 × 하루 3회 (단일 입장권 풀 count 에 상한 없이 적립 · 광산 안 팝업 없음 — 이 섹션으로 이동)
        · 코인 300 × 5회 · 일반 재화(원석·원단·초기화 티켓) × 5회
        · 무지개 원석 +1 × 1/일 · 별빛 보석 +1 × 1/일 · 각성 티켓 1장 × 1/주(서버 RPC 배포 후)
-       · 하루 총 12회 · '광고 제거' 패스(adFree) 훅
+       · 슬롯별 한도만 — 하루 총 상한 없음(시은 님 [#47409]) · '광고 제거' 패스(adFree) 훅
      · 횟수는 KST 00:00 에 새로 시작하고, 세이브의 ads 필드에 남긴다
      · 웹 브라우저·ID 미설정 빌드에서는 광고를 부르지 않고 안내만 적는다
      ========================================================= */
@@ -1074,7 +1074,7 @@
     var on = !why;
     var lim = ads.limit(kind);
     var used = Math.min(lim, lim - ads.remaining(kind, now));
-    var act = on ? '📺 받기' : (why === 'daily-limit' || why === 'total-limit') ? '완료' : '준비 중';
+    var act = on ? '📺 받기' : why === 'daily-limit' ? '완료' : '준비 중';
     var nameEn = title;
     try { if(window.I18n && window.I18n.t) nameEn = window.I18n.t(title); } catch(e){}
     var ico = slot.img
@@ -1099,12 +1099,9 @@
     }
     var st = ads.status();
     var cards = ads.SHOP_SLOTS.map(function(s){ return adGiftCard(ads, s, now); }).join('');
-    var tleft = ads.totalRemaining(now);
     var note = '';
     if(!st.ready) note = '<p class="adgift-note">' + esc(ads.notice('coin', now)) + '</p>';
-    else if(tleft <= 0) note = '<p class="adgift-note">' + esc(ads.notice('coin', now)) + '</p>';
-    host.innerHTML = '<div class="adgift-head"><b>📺 광고 보상</b>' +
-        '<span class="adgift-total" id="adGiftTotal">오늘 ' + ads.totalUsed(now) + '/' + ads.totalLimit() + '</span></div>' +
+    host.innerHTML = '<div class="adgift-head"><b>📺 광고 보상</b></div>' +
       '<div class="adgift-grid">' + cards + '</div>' + note;
   }
 
@@ -1121,7 +1118,6 @@
       if(host) host.classList.remove('busy');
       if(!r.ok){
         toast(r.reason === 'daily-limit' ? '오늘 몫은 다 받았어요 · 내일 00:00 KST'
-          : r.reason === 'total-limit' ? '오늘 광고는 여기까지예요 · 내일 00:00 KST'
           : r.reason === 'not-earned' ? '광고를 끝까지 봐야 받을 수 있어요'
           : r.reason === 'busy' ? '광고를 준비하고 있어요 · 잠시 뒤 다시 눌러 주세요'
           : r.reason === 'pending' ? '서버 준비 중이에요'

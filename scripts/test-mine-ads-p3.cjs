@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /* scripts/test-mine-ads-p3.cjs — 📺 보상형 광고 P3 (ClawAds 확장 · 상점 광고 보상 상한 · 광산 부활 · P3 배선) 단위·정적 검증
    사용: node scripts/test-mine-ads-p3.cjs
-   1) js/ads.js 를 가짜 세이브에 붙여 한도·기간 리셋·총 상한·광고 제거 훅·지급 경로 검증 (광고 SDK 호출 0)
+   1) js/ads.js 를 가짜 세이브에 붙여 한도·기간 리셋·슬롯 상한(하루 총 상한 없음)·광고 제거 훅·지급 경로 검증 (광고 SDK 호출 0)
    2) ClawMineStages.CONFIG.AD_SLOTS ↔ ClawAds.LIMITS 일치 · MINE_TICKETS_ENFORCED=false · 부활 별 1★ 상한
    3) 정적 배선: index.html / myroom.js / mine.js / css / docs (상점 광고 섹션 · 광산 팬 부활 · 보상 2배 없음)
+   ※ 시은 님 [#47409] `"광고 걍 슬롯별 상한만 / 마니 봐주면 좋지 뭐"` — 하루 총 12회 상한 삭제, 슬롯별 한도만
 */
 'use strict';
 const fs = require('fs');
@@ -76,7 +77,10 @@ function simReady(ads, extra) {
       eq(ads.limit(k), MS.CONFIG.AD_SLOTS[k].limit, 'limit ' + k);
       eq(ads.PERIODS[k], MS.CONFIG.AD_SLOTS[k].period, 'period ' + k);
     }
-    eq(ads.DAILY_TOTAL_CAP, MS.CONFIG.DAILY_AD_TOTAL_CAP, 'daily total cap = 12');
+    eq(ads.DAILY_TOTAL_CAP, null, '하루 총 상한 없음 (DAILY_TOTAL_CAP null)');
+    eq(MS.CONFIG.DAILY_AD_TOTAL_CAP, null, 'CONFIG.DAILY_AD_TOTAL_CAP null — 슬롯별 상한만');
+    eq(ads.totalLimit(), null, 'totalLimit() null');
+    eq(ads.totalRemaining(Date.now()), null, 'totalRemaining() null when no cap');
     eq(ads.SHOP_SLOTS.length, 6, 'shop shows 6 slots (revive is mine-only)');
     ok(!ads.SHOP_SLOTS.some(s => s.kind === 'revive'), 'shop section has NO revive slot');
     eq(ads.SHOP_SLOTS.map(s => s.kind), ['ticket', 'coin', 'item', 'rainbow', 'starlight', 'awaken'], 'shop slot order: ticket first');
@@ -98,7 +102,7 @@ function simReady(ads, extra) {
     eq(ads.weekKey(t('2027-01-03T15:00:00Z')), '2027-01-04', 'Mon 01-04 00:00 KST → 01-04');
   }
 
-  /* ========== 4) 한도 · 리셋 · 총 상한 · 광고 제거 ========== */
+  /* ========== 4) 슬롯별 한도 · 리셋 · 하루 총 상한 없음 · 광고 제거 ========== */
   {
     const { ads, state } = freshEnv();
     simReady(ads);
@@ -109,8 +113,7 @@ function simReady(ads, extra) {
     eq(ads.remaining('coin', now), 0, 'coin remaining 0 after 5');
     let r = await ads.show('coin'); eq([r.ok, r.reason], [false, 'daily-limit'], 'coin 6th → daily-limit');
     eq(state.coins, 100 + 5 * 300, 'coin reward 300×5 added');
-    eq(ads.totalUsed(now), 5, 'total used 5');
-    eq(ads.totalRemaining(now), 7, 'total remaining 7');
+    eq(ads.totalUsed(now), 5, 'total used 5 (통계 필드)');
 
     /* 입장권 3회 → 단일 풀 count +3 (상한 없음) */
     for (let i = 0; i < 3; i++) { r = await ads.show('ticket'); ok(r.ok && r.kind === 'ticket', 'ticket #' + (i + 1)); eq(r.count, 1, 'ticket #' + (i + 1) + ' count 1'); }
@@ -126,14 +129,20 @@ function simReady(ads, extra) {
     eq(state.workshop.stock.gem, 3, 'starlight gem 2 → 3');
     r = await ads.show('starlight'); eq(r.reason, 'daily-limit', 'starlight 2nd blocked');
 
-    /* 총 12회 상한 — 지금까지 5+3+1+1 = 10회 */
+    /* ★ 하루 총 12회 상한 없음 — 지금까지 5+3+1+1 = 10회에서 계속, 총 12회를 넘겨 슬롯 최대치(하루 20회)까지 받는다 */
     eq(ads.totalUsed(now), 10, 'total used 10');
-    r = await ads.show('revive'); ok(r.ok, 'revive #1 ok'); eq(ads.remaining('revive', now), 4, 'revive remaining 4');
-    r = await ads.show('revive'); ok(r.ok, 'revive #2 ok');
-    eq(ads.totalUsed(now), 12, 'total used 12');
-    r = await ads.show('item'); eq([r.ok, r.reason], [false, 'total-limit'], 'daily total cap 12 → total-limit');
-    eq(ads.can('item', now), false, 'can(item) false after total cap');
-    eq(ads.totalRemaining(now), 0, 'total remaining 0');
+    for (let i = 0; i < 5; i++) { r = await ads.show('revive'); ok(r.ok, 'revive #' + (i + 1) + ' ok (총 12회 초과 허용)'); }
+    eq(ads.remaining('revive', now), 0, 'revive remaining 0 after 5');
+    eq(ads.totalUsed(now), 15, 'revive 5회 → total used 15 (> 12)');
+    r = await ads.show('revive'); eq([r.ok, r.reason], [false, 'daily-limit'], 'revive 6th → 슬롯 한도 daily-limit');
+    for (let i = 0; i < 5; i++) { r = await ads.show('item'); ok(r.ok, 'item #' + (i + 1) + ' ok (총 15회 초과 허용)'); }
+    eq(ads.totalUsed(now), 20, 'total used 20 = 슬롯별 하루 최대 합 (5+3+5+5+1+1)');
+    r = await ads.show('item'); eq([r.ok, r.reason], [false, 'daily-limit'], 'item 6th → 슬롯 한도 daily-limit');
+    eq(ads.totalLimit(), null, 'totalLimit null');
+    eq(ads.totalRemaining(now), null, 'totalRemaining null — 하루 총 상한 없음');
+    eq(ads.blockReason('item', now), 'daily-limit', 'blockReason 은 슬롯 한도만 (total-limit 없음)');
+    eq(ads.can('item', now), false, 'item 슬롯이 찼을 때만 can false');
+    ok(!['coin', 'ticket', 'revive', 'item', 'rainbow', 'starlight'].some(k => ads.blockReason(k, now) === 'total-limit'), '어떤 슬롯도 total-limit 으로 막히지 않는다');
 
     /* 다음날 KST 00:00 → 일 한도 리셋 */
     const next = now + 24 * 3600 * 1000;
@@ -208,10 +217,16 @@ function simReady(ads, extra) {
     const mine = read('js/mine.js');
     const cssM = read('css/mine.css');
     const cssR = read('css/renewal-v2.css');
-    ok(idx.includes('js/ads.js?v=MineP3Ads2'), 'index.html loads js/ads.js');
+    ok(idx.includes('js/ads.js?v=MineP3Ads3'), 'index.html loads js/ads.js');
     ok(idx.indexOf('js/ads.js?v=') < idx.indexOf('js/myroom.js?v=') && idx.indexOf('js/ads.js?v=') < idx.indexOf('js/mine.js?v='), 'ads.js loads before myroom.js/mine.js');
     ok(idx.includes('id="mnRevive"'), 'index.html mnRevive button in mine panel');
     ok(my.includes('shop-adgift') && my.includes('renderAdGift') && my.includes('openAdGift'), 'myroom.js shop ad reward section');
+    /* 🚫 하루 총 상한(12회) 삭제 — 헤더 오늘 N/12 칩도 삭제 (시은 님 [#47409]) */
+    ok(!my.includes('adgift-total') && !my.includes('id="adGiftTotal"'), 'myroom.js 오늘 N/12 칩 삭제');
+    ok(!my.includes("ads.totalUsed(now) + '/'"), 'myroom.js 헤더 총 카운트 칩 텍스트 삭제');
+    ok(!my.includes("r.reason === 'total-limit'") && !mine.includes("r.reason === 'total-limit'"), 'myroom.js·mine.js total-limit 분기 삭제');
+    ok(!/total-limit|daily-total-limit/.test(read('js/ads.js')), 'ads.js 하루 총 상한 차단 로직 없음');
+    ok(!cssR.includes('.adgift-total'), 'renewal-v2.css .adgift-total 규칙 제거');
     ok(my.includes("act === 'ad-gift'") && my.includes('data-mr="ad-gift"'), 'myroom.js ad-gift click delegation');
     ok(cssR.includes('.shop-adgift') && cssR.includes('.adgift-grid') && cssR.includes('.adgift.is-off'), 'renewal-v2.css shop adgift styles');
     /* 🧹 상점 광고 카드 다이어트 — 부제·설명 삭제 · 말줄임 0 · 실제 게임 아트 아이콘 */
@@ -258,12 +273,13 @@ function simReady(ads, extra) {
   /* ========== 9) i18n EN 키 ========== */
   {
     const en = read('js/i18n-en.js');
-    for (const k of ['📺 광고 보상', '오늘 {0}', '입장권 +1', '코인 300', '재료 랜덤', '무지개 +1', '별빛 보석 +1', '각성 티켓 +1',
+    for (const k of ['📺 광고 보상', '입장권 +1', '코인 300', '재료 랜덤', '무지개 +1', '별빛 보석 +1', '각성 티켓 +1',
       '📺 받기', '완료', '준비 중', '오늘 완료', '⚡ 행동력 소진', '광고를 보면 이 자리에서 이어서 캘 수 있어요',
       '광고 제거 패스 사용 중 — 광고 보상이 꺼져 있어요']) {
       ok(en.includes(JSON.stringify(k)), 'i18n-en has key ' + k);
     }
-    for (const k of ['광고를 끝까지 보면 바로 받아요 · 매일 00:00 KST 새로 충전', '보너스 입장권 +1장 · 하루 3번', '뽑기·상점 어디에나 · 하루 5번',
+    for (const k of ['오늘 {0}', '오늘 광고는 여기까지예요 · 내일 00:00 KST',
+      '광고를 끝까지 보면 바로 받아요 · 매일 00:00 KST 새로 충전', '보너스 입장권 +1장 · 하루 3번', '뽑기·상점 어디에나 · 하루 5번',
       '원석 5 · 원단 5 · 초기화 티켓 8장 중 1', '+1개 · 하루 1번', '1장 · 주 1번', '📺 광고 보고 받기']) {
       ok(!en.includes(JSON.stringify(k)), 'i18n-en 정리된 옛 키 없음: ' + k);
     }

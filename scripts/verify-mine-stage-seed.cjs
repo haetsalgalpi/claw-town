@@ -132,7 +132,7 @@ ok(sqlRows.filter(r => r.next === null).length === 2, 'exactly 2 final stages (n
 /* ---------- 3) SQL 초안 정적 검증 ---------- */
 const newTables = ['mine_ticket_config', 'mine_tickets', 'mine_ticket_ledger', 'mine_stage_defs', 'mine_stage_progress',
   'mine_stage_claims', 'mine_stage_runs', 'ad_reward_ledger'];
-const newFuncs = ['_ad_reward_spec', '_ad_reward_daily_cap', 'get_mine_tickets', 'start_mine_stage_run',
+const newFuncs = ['_ad_reward_spec', 'get_mine_tickets', 'start_mine_stage_run',
   'submit_mine_stage_run', 'claim_ad_reward'];
 for (const t of newTables) {
   ok(new RegExp('create table if not exists public\\.' + t + '\\b').test(sql), 'migration creates table ' + t);
@@ -156,9 +156,17 @@ ok(/'not a rank session'/.test(sql) && /v_sess\.stage_id is not null then\s*\n\s
 ok(/v_revived and v_stars > 1 then v_stars := 1/.test(sql), 'revived run capped at 1★');
 ok(/primary key \(player_id, stage_id, star\)/.test(sql) && /on conflict \(player_id, stage_id, star\) do nothing/.test(sql), 'mine_stage_claims PK + idempotent insert');
 ok(/unique \(player_id, claim_id\)/.test(sql), 'ad_reward_ledger claim_id unique');
-ok(/create or replace function public\.claim_ad_reward/.test(sql) && /'daily-total-limit'/.test(sql), 'claim_ad_reward total cap check');
+ok(/create or replace function public\.claim_ad_reward/.test(sql) && !/daily-total-limit/.test(sql) && !/_ad_reward_daily_cap/.test(sql), 'claim_ad_reward — 하루 총 상한 없음 (슬롯별 상한만 · 시은 님 [#47409])');
+/* 무한모드 start_mine_run — 운영 정의 보존 + tickets_enforced=true 일 때만 입장권 차감 + 원장 source=run delta=-1 */
+ok(/create or replace function public\.start_mine_run\(p_player_id uuid, p_token text\)\s*\nreturns text/i.test(sql), 'migration defines start_mine_run(uuid, text) returns text');
+{ const mrun = sql.slice(sql.indexOf('function public.start_mine_run'));
+  ok(/if v_enforced then[\s\S]*count = count - 1/.test(mrun), 'start_mine_run — tickets_enforced=true 일 때만 차감');
+  ok(/insert into public\.mine_ticket_ledger\(player_id, source, ref, delta\)\s*\n\s*values \(p_player_id, 'run', v_hash, -1\)/.test(mrun), 'start_mine_run — mine_ticket_ledger(source=run, ref=session, delta=-1)');
+  ok(/count < refill_target|greatest\(count, v_target\)/.test(mrun) && /refill_target/.test(mrun), 'start_mine_run — KST 자정 count < 5 → 5 기준선 사용'); }
+ok(/source in \('mail', 'ad', 'event', 'admin', 'run'\)/.test(sql) && /delta\s+int\s+not null check \(delta <> 0\)/.test(sql), 'mine_ticket_ledger — source run + delta <> 0');
+ok(/CREATE OR REPLACE FUNCTION public\.start_mine_run\(p_player_id uuid, p_token text\)\s*\n RETURNS text/.test(rollback), 'rollback restores start_mine_run (입장권 차감 없는 운영 정의)');
 /* rollback restores previous definitions */
-ok(rollback.includes('CREATE OR REPLACE FUNCTION public.submit_mine_run') && rollback.includes('CREATE OR REPLACE FUNCTION public._p0_game_keys'), 'rollback restores submit_mine_run + _p0_game_keys');
+ok(rollback.includes('CREATE OR REPLACE FUNCTION public.submit_mine_run') && rollback.includes('CREATE OR REPLACE FUNCTION public._p0_game_keys') && rollback.includes('CREATE OR REPLACE FUNCTION public.start_mine_run'), 'rollback restores submit_mine_run + start_mine_run + _p0_game_keys');
 ok(!/array\['ads'/.test(rollback.slice(rollback.indexOf('_p0_game_keys'))), 'rollback _p0_game_keys has no ads');
 
 /* ---------- 4) 클라이언트 상수 ↔ SQL 한도표 일치 ---------- */
@@ -175,8 +183,9 @@ if (ADS) {
     ok(!!m, 'SQL _ad_reward_spec row for ' + k);
     if (m) eq([Number(m[1]), m[2], Number(m[3])], [slots[k].limit, slots[k].period, slots[k].amount], 'SQL ↔ AD_SLOTS for ' + k);
   }
-  eq(ADS.DAILY_TOTAL_CAP, MS.CONFIG.DAILY_AD_TOTAL_CAP, 'DAILY_AD_TOTAL_CAP');
-  ok(new RegExp('select ' + MS.CONFIG.DAILY_AD_TOTAL_CAP + ' \\$\\$').test(sql), 'SQL daily cap = ' + MS.CONFIG.DAILY_AD_TOTAL_CAP);
+  eq(ADS.DAILY_TOTAL_CAP, null, 'ClawAds.DAILY_TOTAL_CAP null (하루 총 상한 없음)');
+  eq(MS.CONFIG.DAILY_AD_TOTAL_CAP, null, 'CONFIG.DAILY_AD_TOTAL_CAP null (슬롯별 상한만)');
+  ok(!/_ad_reward_daily_cap/.test(sql), 'SQL 에 _ad_reward_daily_cap 없음');
   eq(MS.CONFIG.MINE_TICKETS_ENFORCED, false, 'client MINE_TICKETS_ENFORCED stays false');
   ok(!/reward2x|doubleReward|rewardDouble|bonusX2/.test(read(p('js', 'ads.js')) + read(p('js', 'mine.js'))) && JSON.stringify(Object.keys(ADS.LIMITS).sort()) === JSON.stringify(['awaken','coin','item','rainbow','revive','starlight','ticket']), 'no reward-x2 ad slot — only the 7 approved kinds');
 }

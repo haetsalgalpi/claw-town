@@ -31,7 +31,7 @@
     BONUS_TICKET_CAP: null,       /* 상한 없음 — 우편·광고로 받은 입장권을 그대로 쌓는다 (옛 99 상한 제거) */
     REVIVE_MAX_STARS: 1,          /* 부활 클리어 판의 별 상한 = 1★ (revived && stars > 1 → 1) */
     HARD_DEPTH_CAP: null,         /* 한 판 종료 조건: 50m 제한 없음 (에너지<6·막힘 or 수동 정산) */
-    DAILY_AD_TOTAL_CAP: 12,       /* 하루 총 광고 시청 상한(초안 10~12 → 12) */
+    DAILY_AD_TOTAL_CAP: null,     /* 하루 총 상한 없음 — 슬롯별 한도(AD_SLOTS)만 적용 (시은 님 [#47409] "광고 걍 슬롯별 상한만") */
     MINE_TICKETS_ENFORCED: false, /* P1/P2: 입장권 소모 강제 OFF — 라이브 무한모드 입장 회귀 방지(P3에서 서버와 함께 ON) */
     /* 상점 광고 보상 라인업 + 광산 인게임 부활 (KST 00:00 · period day / week)
        · ticket    : 광산 입장권 +1장 × 하루 3회 (상점 라인업 · 단일 입장권 풀 count 에 상한 없이 적립) — 확정 [#46722]
