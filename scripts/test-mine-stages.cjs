@@ -1,7 +1,7 @@
 /* 🗺️ 광산 60판 Phase 1–2 — 데이터 · 규칙 · 저장 정규화 · 입장권 · 별 판정 + mine.js 런타임 스모크 (허브·HUD·로컬 보상 포함)
    실행: node scripts/test-mine-stages.cjs
    · js/mine-stages-data.js (stage_table.json v2-4tier 에서 생성) — 60판 일치 · 보스 6판 무지개 규칙
-   · P2: 탐험 1·2지역 에너지 10~14 · 심연 1·2지역 12~16 · 탐험 1·2지역 3★ 온보딩 완화(시은 님 [#46904]) · 3~6지역 목표 무변경
+   · ♻️ 리밸런싱(2026-12-26 · 시은 님 [#47691] · MineRebal1): 60판 전체 우상향 energy·targets 교체 (탐험 12~28 · 심연 14~30 · 전 구간 단조 증가)
    · 해금 체인 · getContinueTarget · starsForScore(부활 1★ 상한) · firstClearDiff(멱등) · 입장권 KST 리셋
    · state.mine.tickets/stages/stageLast/stageClaims/stageXp 정규화 (mine-link.js 연동)
    · mine.js 실제 런타임(vm): 무한모드 회귀 0 · 스테이지 zone 50m 이후 고정 · 쉼터 비활성 · 심연 기믹 강화
@@ -73,68 +73,97 @@ for (let i = 0; i < 30; i++) {
 }
 eq(M.nextStage('n6_5'), null, 'nextStage(n6_5) null');
 
-/* 에너지 §4.2 (P2 개정): 탐험 1·2지역 10~14 · 심연 = 같은 번호 탐험 +2 (심연 1·2지역 12~16) · 3~6지역 기존 그대로 */
-const ENERGY = { 0: [10, 11, 12, 13, 14], 1: [10, 11, 12, 13, 14], 2: [16, 18, 20, 22, 24], 3: [18, 20, 22, 24, 26], 4: [20, 22, 24, 26, 28], 5: [22, 24, 26, 28, 30] };
+/* ♻️ 2026-12-26 리밸런싱 (시은 님 [#47691] 승인 · MineRebal1)
+   탐험·심연 60판 전체 우상향 표 — [energy, 1★, 2★, 3★]. 전 구간 단조 증가 · 심연 = 같은 번호 탐험 +2 · 심연 > 탐험.
+   energy·targets 만 교체(보상·xpBonus·next·isBoss·심연 보스 6판 무지개 규칙 불변). */
+const REBAL_60 = {
+  normal: {
+    n1_1: [12, 35, 65, 100], n1_2: [13, 45, 85, 130], n1_3: [14, 55, 105, 160], n1_4: [15, 65, 125, 190], n1_5: [16, 80, 150, 220],
+    n2_1: [14, 50, 100, 150], n2_2: [15, 60, 120, 175], n2_3: [16, 70, 135, 205], n2_4: [17, 80, 155, 230], n2_5: [18, 95, 175, 260],
+    n3_1: [16, 70, 135, 200], n3_2: [17, 80, 155, 225], n3_3: [18, 95, 175, 255], n3_4: [19, 105, 195, 280], n3_5: [20, 120, 215, 310],
+    n4_1: [18, 90, 165, 240], n4_2: [19, 105, 185, 270], n4_3: [20, 120, 210, 300], n4_4: [21, 135, 230, 330], n4_5: [22, 150, 255, 360],
+    n5_1: [20, 110, 195, 280], n5_2: [21, 125, 220, 315], n5_3: [22, 145, 245, 350], n5_4: [23, 160, 275, 385], n5_5: [24, 180, 300, 420],
+    n6_1: [22, 130, 225, 320], n6_2: [23, 150, 255, 360], n6_3: [25, 175, 285, 400], n6_4: [26, 195, 320, 440], n6_5: [28, 220, 350, 480]
+  },
+  abyss: {
+    h1_1: [14, 100, 180, 260], h1_2: [15, 110, 200, 285], h1_3: [16, 125, 215, 310], h1_4: [17, 135, 235, 335], h1_5: [18, 150, 255, 360],
+    h2_1: [16, 130, 220, 310], h2_2: [17, 140, 240, 335], h2_3: [18, 155, 260, 365], h2_4: [19, 165, 280, 390], h2_5: [20, 180, 300, 420],
+    h3_1: [18, 160, 265, 370], h3_2: [19, 175, 285, 395], h3_3: [20, 190, 305, 425], h3_4: [21, 205, 330, 450], h3_5: [22, 220, 350, 480],
+    h4_1: [20, 190, 310, 430], h4_2: [21, 205, 330, 455], h4_3: [22, 225, 355, 485], h4_4: [23, 240, 375, 510], h4_5: [24, 260, 400, 540],
+    h5_1: [22, 230, 360, 490], h5_2: [23, 245, 385, 515], h5_3: [24, 265, 405, 545], h5_4: [25, 280, 430, 570], h5_5: [26, 300, 450, 600],
+    h6_1: [24, 270, 410, 550], h6_2: [25, 290, 435, 580], h6_3: [27, 310, 465, 615], h6_4: [28, 330, 490, 645], h6_5: [30, 350, 515, 680]
+  }
+};
+Object.keys(REBAL_60.normal).forEach(id => {
+  const v = REBAL_60.normal[id], st = M.getStage(id);
+  eq([st.energy, st.targets], [v[0], v.slice(1)], '리밸런싱 탐험 ' + id + ' E=' + v[0] + ' · ' + v.slice(1).join('/'));
+});
+Object.keys(REBAL_60.abyss).forEach(id => {
+  const v = REBAL_60.abyss[id], st = M.getStage(id);
+  eq([st.energy, st.targets], [v[0], v.slice(1)], '리밸런싱 심연 ' + id + ' E=' + v[0] + ' · ' + v.slice(1).join('/'));
+});
+/* 에너지 — 심연 = 같은 번호 탐험 +2 · 지역별 배열 (리밸런싱 2026-12-26) */
+const ENERGY = { 0: [12, 13, 14, 15, 16], 1: [14, 15, 16, 17, 18], 2: [16, 17, 18, 19, 20], 3: [18, 19, 20, 21, 22], 4: [20, 21, 22, 23, 24], 5: [22, 23, 25, 26, 28] };
 for (let z = 0; z < 6; z++) for (let s = 1; s <= 5; s++) {
   const nn = M.getStage('n' + (z + 1) + '_' + s), hh = M.getStage('h' + (z + 1) + '_' + s);
   ok(nn.energy === ENERGY[z][s - 1], '탐험 에너지 ' + nn.id + ' ' + ENERGY[z][s - 1]);
   ok(hh.energy === ENERGY[z][s - 1] + 2, '심연 에너지 ' + nn.id + ' = 탐험+2');
 }
-eq(M.listByMode('normal').slice(0, 10).map(s => s.energy), [10, 11, 12, 13, 14, 10, 11, 12, 13, 14], 'P2 탐험 1·2지역 에너지 10~14');
-eq(M.listByMode('abyss').slice(0, 10).map(s => s.energy), [12, 13, 14, 15, 16, 12, 13, 14, 15, 16], 'P2 심연 1·2지역 에너지 12~16');
-eq(M.listByMode('abyss').slice(10).map(s => s.energy), [18, 20, 22, 24, 26, 20, 22, 24, 26, 28, 22, 24, 26, 28, 30, 24, 26, 28, 30, 32], '심연 3~6지역 에너지 무변경');
+eq(M.listByMode('normal').slice(0, 10).map(s => s.energy), [12, 13, 14, 15, 16, 14, 15, 16, 17, 18], '리밸런싱 탐험 1·2지역 에너지 12~16 · 14~18');
+eq(M.listByMode('abyss').slice(0, 10).map(s => s.energy), [14, 15, 16, 17, 18, 16, 17, 18, 19, 20], '리밸런싱 심연 1·2지역 에너지 14~18 · 16~20');
+eq(M.listByMode('abyss').slice(10).map(s => s.energy), [18, 19, 20, 21, 22, 20, 21, 22, 23, 24, 22, 23, 24, 25, 26, 24, 25, 27, 28, 30], '리밸런싱 심연 3~6지역 에너지');
 
-/* P2 목표 점수 — 탐험 1·2지역 표 10행 + 3~6지역 40행 무변경 앵커 */
-const P2_NORMAL_TARGETS = {
-  n1_1: [44, 90, 140], n1_2: [65, 130, 200], n1_3: [95, 210, 320], n1_4: [100, 240, 390], n1_5: [115, 270, 420],
-  n2_1: [44, 105, 170], n2_2: [65, 120, 180], n2_3: [85, 160, 230], n2_4: [105, 170, 240], n2_5: [110, 250, 400]
-};
-Object.keys(P2_NORMAL_TARGETS).forEach(id => eq(M.getStage(id).targets, P2_NORMAL_TARGETS[id], 'P2 목표 ' + id + ' ' + P2_NORMAL_TARGETS[id].join('/')));
-const P2_ABYSS_TARGETS = {
-  h1_1: [410, 810, 920], h1_2: [420, 820, 930], h1_3: [430, 830, 940], h1_4: [440, 870, 950], h1_5: [460, 880, 960],
-  h2_1: [270, 720, 830], h2_2: [300, 730, 840], h2_3: [320, 780, 850], h2_4: [470, 790, 870], h2_5: [500, 800, 850]
-};
-Object.keys(P2_ABYSS_TARGETS).forEach(id => eq(M.getStage(id).targets, P2_ABYSS_TARGETS[id], 'P2 심연 목표 ' + id + ' ' + P2_ABYSS_TARGETS[id].join('/')));
-/* P2-fix: 심연 보스 h2_5 3★ 완화 — 880 → 850 (T2 고급 3★ 통과율 5% → 16% · raw 재계산만 · 재시뮬 없음) */
-eq(M.getStage('h2_5').targets, [500, 800, 850], 'P2-fix h2_5 목표 500/800/850');
-eq(M.getStage('h2_5').reward['3'].rainbow, 1, 'P2-fix h2_5 보스 3★ 무지개 1 유지');
-eq(M.starsForScore(M.getStage('h2_5'), 849, {}), 2, 'h2_5 849점 2★');
-eq(M.starsForScore(M.getStage('h2_5'), 850, {}), 3, 'h2_5 850점 3★');
-/* 3~6지역 40판 목표는 V2 그대로 (무변경) — 대표 앵커 */
-eq(M.getStage('n3_1').targets, [160, 360, 730], '3~6지역 목표 무변경 n3_1');
-eq(M.getStage('n4_5').targets, [240, 340, 590], '3~6지역 목표 무변경 n4_5');
-eq(M.getStage('n5_1').targets, [230, 280, 570], '3~6지역 목표 무변경 n5_1');
-eq(M.getStage('n6_5').targets, [300, 390, 560], '3~6지역 목표 무변경 n6_5');
-eq(M.getStage('h3_1').targets, [470, 710, 1000], '3~6지역 목표 무변경 h3_1');
-eq(M.getStage('h4_5').targets, [320, 470, 780], '3~6지역 목표 무변경 h4_5');
-eq(M.getStage('h5_1').targets, [340, 760, 1160], '3~6지역 목표 무변경 h5_1');
-eq(M.getStage('h6_5').targets, [400, 850, 1240], '3~6지역 목표 무변경 h6_5');
-/* 시은 님 [#46904] 탐험 1·2지역 3★ 온보딩 완화 — T0 맨몸 실측 통과율 창 (stage_table.json pass 배열 [1★,2★,3★]) */
-if (table) {
-  const win = id => {
-    const no = M.getStage(id).no;
-    if (no <= '1-3') return [0.55, 0.70];
-    if (no <= '1-5') return [0.40, 0.55];
-    return [0.35, 0.50];
-  };
-  Object.keys(P2_NORMAL_TARGETS).forEach(id => {
-    const tr = table.stages.find(s => s.id === id);
-    ok(tr && tr.target_rule === 't0-onboarding-3star', id + ' 온보딩 완화 규칙 적용');
-    ok(tr.pass[2] >= win(id)[0] - 0.0001 && tr.pass[2] <= win(id)[1] + 0.0001, id + ' T0 3★ 통과율 ' + (tr.pass[2] * 100).toFixed(0) + '% ∈ ' + (win(id)[0] * 100) + '~' + (win(id)[1] * 100) + '%');
-    ok(tr.pass[0] >= 0.78 && tr.pass[0] <= 0.93, id + ' T0 1★ 통과율 ' + (tr.pass[0] * 100).toFixed(0) + '% (쾌적 78~93%)');
-    ok(tr.pass[0] > tr.pass[1] && tr.pass[1] > tr.pass[2], id + ' 1★ > 2★ > 3★ 통과율 간격');
-  });
-  for (const r of table.stages) {
-    if (!/^[nh][12]_/.test(r.id)) ok(r.target_rule === 'anchor-quantile', r.id + ' 기존 기준 유지 (anchor-quantile)');
+/* 핵심 확인값 — n1_1 E12 35/65/100 · n1_2 E13 45/85/130 · n1_3 E14 55/105/160 · n1_5 E16 80/150/220 · n6_5 E28 220/350/480 · h1_1 E14 100/180/260 · h6_5 E30 350/515/680 */
+eq([M.getStage('n1_1').energy, ...M.getStage('n1_1').targets], [12, 35, 65, 100], '리밸런싱 n1_1 E12 35/65/100');
+eq([M.getStage('n1_2').energy, ...M.getStage('n1_2').targets], [13, 45, 85, 130], '리밸런싱 n1_2 E13 45/85/130');
+eq([M.getStage('n1_3').energy, ...M.getStage('n1_3').targets], [14, 55, 105, 160], '리밸런싱 n1_3 E14 55/105/160');
+eq([M.getStage('n1_5').energy, ...M.getStage('n1_5').targets], [16, 80, 150, 220], '리밸런싱 n1_5 E16 80/150/220');
+eq([M.getStage('n6_5').energy, ...M.getStage('n6_5').targets], [28, 220, 350, 480], '리밸런싱 n6_5 E28 220/350/480');
+eq([M.getStage('h1_1').energy, ...M.getStage('h1_1').targets], [14, 100, 180, 260], '리밸런싱 h1_1 E14 100/180/260');
+eq([M.getStage('h6_5').energy, ...M.getStage('h6_5').targets], [30, 350, 515, 680], '리밸런싱 h6_5 E30 350/515/680');
+/* 시은 님 1-2 기존 최고 132점 → 새 3★ 기준 130 이상 = 3★ */
+eq(M.starsForScore(M.getStage('n1_2'), 132, {}), 3, 'n1_2 132점 = 3★ (리밸런싱)');
+eq(M.starsForScore(M.getStage('n1_2'), 129, {}), 2, 'n1_2 129점 = 2★');
+/* 심연 보스 h2_5 — 180/300/420 · 보스 3★ 무지개 1 유지 */
+eq(M.getStage('h2_5').targets, [180, 300, 420], '리밸런싱 h2_5 목표 180/300/420');
+eq(M.getStage('h2_5').energy, 20, '리밸런싱 h2_5 에너지 20');
+eq(M.getStage('h2_5').reward['3'].rainbow, 1, 'h2_5 보스 3★ 무지개 1 유지');
+eq(M.starsForScore(M.getStage('h2_5'), 419, {}), 2, 'h2_5 419점 2★');
+eq(M.starsForScore(M.getStage('h2_5'), 420, {}), 3, 'h2_5 420점 3★');
+/* 전 구간 단조 증가 — 지역 안 5판은 엄격 증가 · 지역 첫 판도 지역마다 증가 · 심연 > 같은 번호 탐험 */
+for (const mode of ['normal', 'abyss']) {
+  const list = M.listByMode(mode);
+  for (let z = 0; z < 6; z++) {
+    for (let s = 1; s < 5; s++) {
+      const a = list[z * 5 + s - 1], b = list[z * 5 + s];
+      for (let k = 0; k < 3; k++) ok(b.targets[k] > a.targets[k], mode + ' ' + b.id + ' 목표 증가 (' + (k + 1) + '★ ' + a.targets[k] + '→' + b.targets[k] + ')');
+      ok(b.energy >= a.energy, mode + ' ' + b.id + ' 에너지 비감소');
+    }
+    if (z > 0) {
+      const p = list[(z - 1) * 5], c = list[z * 5];
+      for (let k = 0; k < 3; k++) ok(c.targets[k] > p.targets[k], mode + ' ' + c.id + ' 지역 첫 판 목표 > 앞 지역 첫 판 (' + (k + 1) + '★)');
+      ok(c.energy >= p.energy, mode + ' ' + c.id + ' 지역 첫 판 에너지 비감소');
+    }
+    ok(list[z * 5 + 4].isBoss === true, mode + ' 지역 ' + (z + 1) + ' 끝 판 = 보스');
   }
-  for (const id of Object.keys(P2_ABYSS_TARGETS)) eq(table.stages.find(s => s.id === id).target_rule, 'anchor-quantile', id + ' 심연 1·2지역 기존 기준');
-  ok(table.meta.onboarding_relax && table.meta.onboarding_relax.rule === 'normal-z0-z1-3star-t0-pass', 'stage_table meta 온보딩 완화 기록');
-  const h25 = table.stages.find(s => s.id === 'h2_5');
-  eq(h25.targets, [500, 800, 850], 'stage_table h2_5 목표 500/800/850');
-  ok(h25.pass_tiers.T2[2] >= 0.15 && h25.pass_tiers.T2[2] <= 0.20, 'h2_5 T2 3★ 통과율 ' + Math.round(h25.pass_tiers.T2[2] * 100) + '% ∈ 15~20%');
-  ok(h25.pass_tiers.T2[1] === 0.33 && h25.pass_tiers.T2[0] === 0.82, 'h2_5 T2 1★·2★ 통과율 유지 82% · 33%');
-  ok(table.meta.h2_5_relax && table.meta.h2_5_relax.from === 880 && table.meta.h2_5_relax.to === 850 && table.meta.h2_5_relax.T2_3star_pass_after === 0.16, 'stage_table meta.h2_5_relax 기록 (880→850 · T2 3★ 16%)');
-  eq(table.meta.energy_p2, { 'normal:z0': [10, 11, 12, 13, 14], 'normal:z1': [10, 11, 12, 13, 14], 'abyss:z0': [12, 13, 14, 15, 16], 'abyss:z1': [12, 13, 14, 15, 16] }, 'stage_table meta P2 에너지 기록');
+}
+for (let z = 0; z < 6; z++) for (let s = 1; s <= 5; s++) {
+  const nn = M.getStage('n' + (z + 1) + '_' + s), hh = M.getStage('h' + (z + 1) + '_' + s);
+  ok(hh.targets[0] > nn.targets[0] && hh.targets[1] > nn.targets[1] && hh.targets[2] > nn.targets[2], '심연 > 탐험 ' + hh.id + ' vs ' + nn.id);
+}
+
+/* stage_table.json(원본 표) 대조 — 2026-12-26 리밸런싱 반영.
+   pass·pass1_tiers·pass_tiers·target_rule·dist 는 교체 전(12-25) 시뮬 값이라 새 목표 기준 통과율이 아니다. */
+if (table) {
+  const rb = table.meta.rebalance_20261226;
+  ok(!!rb && rb.changed_rows === 60, 'stage_table meta.rebalance_20261226 기록 (60행)');
+  ok(!!rb && /47691/.test(rb.approved || ''), 'stage_table 리밸런싱 승인 근거 [#47691]');
+  ok(!!rb && /교체 전/.test(rb.note || ''), 'stage_table pass·dist 는 교체 전 시뮬 값이라는 메모');
+  ok(!!rb && Object.keys(rb.old_energy_targets || {}).length === 60, 'stage_table 교체 전 60행 원본 기록');
+  ok(table.meta.onboarding_relax && table.meta.onboarding_relax.rule === 'normal-z0-z1-3star-t0-pass', 'stage_table meta 온보딩 완화 기록 (교체 전 이력)');
+  ok(table.meta.h2_5_relax && table.meta.h2_5_relax.from === 880 && table.meta.h2_5_relax.to === 850 && table.meta.h2_5_relax.T2_3star_pass_after === 0.16, 'stage_table meta.h2_5_relax 기록 (880→850 · 교체 전 이력)');
+  eq(table.meta.energy_p2, { 'normal:z0': [10, 11, 12, 13, 14], 'normal:z1': [10, 11, 12, 13, 14], 'abyss:z0': [12, 13, 14, 15, 16], 'abyss:z1': [12, 13, 14, 15, 16] }, 'stage_table meta P2 에너지 기록 (교체 전 이력)');
+  ok(table.stages.find(s => s.id === 'h2_5').targets[2] === 420 && table.stages.find(s => s.id === 'n1_1').targets[0] === 35, 'stage_table 새 리밸런싱 값 (옛 h2_5 850 · n1_1 44 아님)');
 }
 
 /* stage_table.json 대조 — 보스 6판 외 심연 3★ 무지개 제거 규칙만 예외 */
@@ -330,23 +359,23 @@ const progOf = (idList, stars = 2) => {
    5) starsForScore · firstClearDiff
    ========================================================= */
 {
-  const st = M.getStage('n1_1');   /* P2 [44, 90, 140] */
-  eq(st.targets, [44, 90, 140], 'n1_1 목표 44/90/140 (P2 온보딩 완화)');
-  eq(M.starsForScore(st, 43), 0, 't1-1 = 0★');
-  eq(M.starsForScore(st, 44), 1, 't1 = 1★');
-  eq(M.starsForScore(st, 89), 1, 't2-1 = 1★');
-  eq(M.starsForScore(st, 90), 2, 't2 = 2★');
-  eq(M.starsForScore(st, 139), 2, 't3-1 = 2★');
-  eq(M.starsForScore(st, 140), 3, 't3 = 3★');
+  const st = M.getStage('n1_1');   /* 리밸런싱 [35, 65, 100] */
+  eq(st.targets, [35, 65, 100], 'n1_1 목표 35/65/100 (리밸런싱)');
+  eq(M.starsForScore(st, 34), 0, 't1-1 = 0★');
+  eq(M.starsForScore(st, 35), 1, 't1 = 1★');
+  eq(M.starsForScore(st, 64), 1, 't2-1 = 1★');
+  eq(M.starsForScore(st, 65), 2, 't2 = 2★');
+  eq(M.starsForScore(st, 99), 2, 't3-1 = 2★');
+  eq(M.starsForScore(st, 100), 3, 't3 = 3★');
   eq(M.starsForScore(st, 99999), 3, '초과 점수 3★ 상한');
-  eq(M.starsForScore('n1_1', 90), 2, 'id 문자열 허용');
+  eq(M.starsForScore('n1_1', 65), 2, 'id 문자열 허용');
   eq(M.starsForScore(st, NaN), 0, 'NaN = 0★');
   eq(M.starsForScore(st, -5), 0, '음수 = 0★');
-  eq(M.starsForScore(st, 140, { revived: false }), 3, '부활 아님 = 3★ 유지');
-  eq(M.starsForScore(st, 90, { revived: true }), 1, '부활: 2★ → 1★ 상한');
-  eq(M.starsForScore(st, 140, { revived: true }), 1, '부활: 3★ → 1★ 상한');
-  eq(M.starsForScore(st, 44, { revived: true }), 1, '부활: 1★ 그대로');
-  eq(M.starsForScore(st, 43, { revived: true }), 0, '부활: 0★ 그대로');
+  eq(M.starsForScore(st, 100, { revived: false }), 3, '부활 아님 = 3★ 유지');
+  eq(M.starsForScore(st, 65, { revived: true }), 1, '부활: 2★ → 1★ 상한');
+  eq(M.starsForScore(st, 100, { revived: true }), 1, '부활: 3★ → 1★ 상한');
+  eq(M.starsForScore(st, 35, { revived: true }), 1, '부활: 1★ 그대로');
+  eq(M.starsForScore(st, 34, { revived: true }), 0, '부활: 0★ 그대로');
   eq(M.starsForScore(M.getStage('h1_1'), M.getStage('h1_1').targets[2], { revived: true }), 1, '심연 부활도 1★ 상한');
 
   const zero = { coins: 0, ore: 0, cloth: 0, relic: 0, rainbow: 0 };
@@ -564,20 +593,21 @@ const progOf = (idList, stars = 2) => {
    ========================================================= */
 {
   const idx = read('index.html');
-  const posStages = idx.indexOf('js/mine-stages-data.js?v=MineP3Live1');
+  const posStages = idx.indexOf('js/mine-stages-data.js?v=MineRebal1');
   const posData = idx.indexOf('js/mine-data.js?v=');
   const posLink = idx.indexOf('js/mine-link.js?v=');
   const posMine = idx.indexOf('js/mine.js?v=');
-  ok(posStages > 0, 'index.html 에 mine-stages-data.js?v=MineP3Live1 포함');
+  ok(posStages > 0, 'index.html 에 mine-stages-data.js?v=MineRebal1 포함');
   ok(posData < posStages && posStages < posLink && posStages < posMine, 'mine-stages-data.js 는 mine-data 뒤 · mine-link/mine.js 앞');
-  ok(idx.includes('js/mine-stages-data.js?v=MineP3Live1"></script>'), 'script 태그 형식');
+  ok(idx.includes('js/mine-stages-data.js?v=MineRebal1"></script>'), 'script 태그 형식');
   /* 🎫 입장권 단일 풀 — 허브 배지 N/5 단일 숫자 (별도 +N 배지 제거) */
   ok(!idx.includes('mnHubTicketBonus'), 'index.html 에 옛 +N 입장권 배지(mnHubTicketBonus) 없음');
   ok(idx.includes('id="mnHubTicketN">5/5</b>'), 'index.html 입장권 배지 기본값 5/5');
   ok(read('js/mine.js').includes("tk.count + '/' + tk.refillTarget"), 'mine.js 허브 배지 = count/refillTarget (예: 3/5 · 5/5 · 172/5)');
   ok(!read('js/mine.js').includes('mnHubTicketBonus'), 'mine.js +N 배지 코드 제거');
   ok(idx.includes('css/mine.css?v=MineUiPolish1'), 'mine.css 캐시버스터 MineUiPolish1');
-  ok(idx.includes('js/mine.js?v=MineUiPolish1') && idx.includes('js/mine-link.js?v=MineP3Live1') && idx.includes('js/i18n-en.js?v=MineP3Live1'), 'MineUiPolish1 mine.js · P3 캐시버스터 (mine-link.js · i18n-en.js)');
+  ok(idx.includes('js/mine.js?v=MineUiPolish1') && idx.includes('js/mine-link.js?v=MineP3Live1') && idx.includes('js/i18n-en.js?v=MineRebal1'), 'MineUiPolish1 mine.js · mine-link.js MineP3Live1 · i18n-en.js MineRebal1');
+  ok(idx.includes('js/encounter.js?v=MineRebal1'), 'encounter.js 캐시버스터 MineRebal1 (리나 대사)');
   /* P2-fix 구불구불 스테이지 맵 허브 · HUD · 정산 마크업 */
   ['mnHub', 'mnHubBody', 'mnHubContinue', 'mnHubContinueRegion', 'mnHubContinueNo', 'mnHubContinueMeta', 'mnHubContinueGo',
     'mnHubTabs', 'data-mntab="normal"', 'data-mntab="abyss"', 'data-mntab="endless"', 'mnHubTicketN',
@@ -808,15 +838,15 @@ const progOf = (idList, stars = 2) => {
     freshRun({ mode: 'normal', stageId: 'n1_1' });
     eq([S.mode, S.stageId, S.stageZone], ['normal', 'n1_1', 0], 'n1_1 시작 → mode/stageId/stageZone');
     eq(S.stageDef, MS.getStage('n1_1'), 'stageDef = n1_1');
-    eq([S.energy, S.cap], [10, 10], 'n1_1 시작 에너지 10 (P2)');
+    eq([S.energy, S.cap], [12, 12], 'n1_1 시작 에너지 12 (리밸런싱)');
     eq(S.revived, false, 'revived 기본 false');
 
     freshRun({ mode: 'normal', stageId: 'n6_5' });
-    eq([S.energy, S.cap, S.stageZone], [30, 30, 5], 'n6_5 시작 에너지 30 · zone 5');
+    eq([S.energy, S.cap, S.stageZone], [28, 28, 5], 'n6_5 시작 에너지 28 · zone 5');
     freshRun({ mode: 'abyss', stageId: 'h1_1' });
-    eq([S.mode, S.stageId, S.stageZone, S.energy, S.cap], ['abyss', 'h1_1', 0, 12, 12], 'h1_1 심연 에너지 12 (P2)');
+    eq([S.mode, S.stageId, S.stageZone, S.energy, S.cap], ['abyss', 'h1_1', 0, 14, 14], 'h1_1 심연 에너지 14 (리밸런싱)');
     freshRun({ mode: 'abyss', stageId: 'h6_5' });
-    eq([S.energy, S.cap], [32, 32], 'h6_5 심연 에너지 32');
+    eq([S.energy, S.cap], [30, 30], 'h6_5 심연 에너지 30');
     /* mode 없이 stageId 만 → id 로 모드 유추 */
     freshRun({ stageId: 'h3_2' });
     eq([S.mode, S.stageId, S.stageZone], ['abyss', 'h3_2', 2], 'stageId 만으로 모드·지역 추론');
@@ -1045,7 +1075,7 @@ const progOf = (idList, stars = 2) => {
     /* 4차: 낮은 점수(2★)로 재도전 → 기록은 3★ 유지 · 차액 0 */
     T.refreshBag();
     T.begin(true, { mode: 'normal', stageId: 'n1_2' });
-    S.deep = 70; S.loot = 0; S.rare = 0; S.relic = 0;   /* 140 → 2★ (130~199) */
+    S.deep = 60; S.loot = 0; S.rare = 0; S.relic = 0;   /* 120 → 2★ (85~129 · 리밸런싱 n1_2 45/85/130) */
     S.over = true;
     const d = T.finish('lower');
     eq(d.stars, 2, '4차 이번 판 별은 2★');
@@ -1138,18 +1168,18 @@ const progOf = (idList, stars = 2) => {
 
   /* ── 10-10) P2: HUD 점수·별·다음 별까지 · 정산 버튼 강조 (1★ / 3★) ── */
   {
-    freshRun({ mode: 'normal', stageId: 'n1_1' });   /* [44, 90, 140] */
+    freshRun({ mode: 'normal', stageId: 'n1_1' });   /* 리밸런싱 [35, 65, 100] */
     S.deep = 10; S.loot = 0; S.rare = 0; S.relic = 0;
     let info = T.stageHudInfo();
-    eq([info.score, info.stars, info.next, info.need], [20, 0, 44, 24], 'HUD 0★: 점수 20 · 다음 별 44까지 24');
+    eq([info.score, info.stars, info.next, info.need], [20, 0, 35, 15], 'HUD 0★: 점수 20 · 다음 별 35까지 15');
     eq(T.stageSettleEmphasis(), null, '0★ — 정산 버튼 강조 없음');
     S.deep = 30;   /* 60 → 1★ */
     info = T.stageHudInfo();
-    eq([info.score, info.stars, info.next, info.need], [60, 1, 90, 30], 'HUD 1★: 점수 60 · 다음 별 90까지 30');
+    eq([info.score, info.stars, info.next, info.need], [60, 1, 65, 5], 'HUD 1★: 점수 60 · 다음 별 65까지 5');
     eq(T.stageSettleEmphasis(), { text: '1★ 달성 · 정산', cls: 'star1' }, '1★ — 은은한 강조 라벨');
     S.deep = 45;   /* 90 → 2★ */
     info = T.stageHudInfo();
-    eq([info.stars, info.next, info.need], [2, 140, 50], 'HUD 2★: 다음 별 140까지 50');
+    eq([info.stars, info.next, info.need], [2, 100, 10], 'HUD 2★: 다음 별 100까지 10');
     eq(T.stageSettleEmphasis(), { text: '1★ 달성 · 정산', cls: 'star1' }, '2★ 도 1★ 강조 유지');
     S.deep = 70;   /* 140 → 3★ */
     info = T.stageHudInfo();
@@ -1207,8 +1237,8 @@ const progOf = (idList, stars = 2) => {
     ok(pop.includes('mn-spop-sheet') && pop.includes('mn-spop-veil') && pop.includes('data-spop-close'), '팝업 시트·바깥 터치 닫기');
     ok(pop.includes('mn-spop-x') && pop.includes('mn-spop-no'), '팝업 X · 스테이지 번호');
     ok(pop.includes('1-1') && pop.includes('새싹 광산'), '팝업에 번호 1-1 · 지역 새싹 광산');
-    ok(pop.includes('⚡ 10'), '팝업 시작 에너지 ⚡10');
-    ok(pop.includes('<b>1★</b>44') && pop.includes('<b>2★</b>90') && pop.includes('<b>3★</b>140'), '팝업 목표 1★ 44 / 2★ 90 / 3★ 140');
+    ok(pop.includes('⚡ 12'), '팝업 시작 에너지 ⚡12 (리밸런싱)');
+    ok(pop.includes('<b>1★</b>35') && pop.includes('<b>2★</b>65') && pop.includes('<b>3★</b>100'), '팝업 목표 1★ 35 / 2★ 65 / 3★ 100 (리밸런싱)');
     ok(pop.includes('아직 도전 전'), '팝업 내 최고 미기록');
     ok(pop.includes('최초 클리어 보상'), '팝업 최초 클리어 보상 미리보기');
     ok(pop.includes('data-spop-go="n1_1"') && !/data-spop-go="n1_1"[^>]*disabled/.test(pop), '해금 스테이지 도전 버튼 활성');
@@ -1222,7 +1252,7 @@ const progOf = (idList, stars = 2) => {
     pop = getEl('mnStagePop').innerHTML;
     ok(pop.includes('이전 스테이지를 먼저 클리어해 주세요'), '잠긴 팝업 안내 문구');
     ok(/data-spop-go="n1_2"[^>]*disabled/.test(pop), '잠긴 팝업 도전 버튼 disabled');
-    ok(pop.includes('<b>3★</b>200'), '잠긴 팝업도 목표 점수 표시');
+    ok(pop.includes('<b>3★</b>130'), '잠긴 팝업도 목표 점수 표시 (n1_2 3★ 130)');
     T.closeStagePop();
 
     /* 클리어 기록이 있으면 팝업에 별·최고 점수·수령한 보상 표시 */
@@ -1240,7 +1270,7 @@ const progOf = (idList, stars = 2) => {
     /* 첫 판 도전 → 스테이지 시작(자동 편성 원탭) */
     T.showHub();
     eq(T.startStage('n1_1'), true, 'startStage(n1_1) 성공');
-    eq([T.U.view, S.mode, S.stageId, S.energy, S.over], ['board', 'normal', 'n1_1', 10, false], 'startStage → 보드·스테이지 시작');
+    eq([T.U.view, S.mode, S.stageId, S.energy, S.over], ['board', 'normal', 'n1_1', 12, false], 'startStage → 보드·스테이지 시작 (에너지 12 · 리밸런싱)');
     eq(T.U.party.length, 3, '자동 편성 3마리');
     eq(getEl('mnHub').hidden, true, '보드 전환 시 허브 숨김');
     /* 잠긴 스테이지는 시작 불가 */
@@ -1318,14 +1348,14 @@ const progOf = (idList, stars = 2) => {
     ok(body.includes('data-mnstage="h2_5"') && body.includes('data-mnstage="h6_5"'), '심연 2-5 ~ 6-5 노드');
     T.openStagePop('h2_5');
     pop = getEl('mnStagePop').innerHTML;
-    ok(pop.includes('반딧불 동굴') && pop.includes('<b>3★</b>850'), '심연 2-5 팝업 — P2-fix 목표 3★ 850');
+    ok(pop.includes('반딧불 동굴') && pop.includes('<b>3★</b>420'), '심연 2-5 팝업 — 리밸런싱 목표 3★ 420');
     ok(pop.includes('🌈 1'), '심연 보스 3★ 무지개 1 미리보기');
     T.closeStagePop();
-    /* 심연 보스 3★ 목표 완화가 별 판정에도 반영 */
-    eq(MS.starsForScore(MS.getStage('h2_5'), 840, {}), 2, 'h2_5 840점 = 2★');
-    eq(MS.starsForScore(MS.getStage('h2_5'), 850, {}), 3, 'h2_5 850점 = 3★ (완화 반영)');
+    /* 심연 보스 3★ 목표(리밸런싱 420)가 별 판정에도 반영 */
+    eq(MS.starsForScore(MS.getStage('h2_5'), 419, {}), 2, 'h2_5 419점 = 2★');
+    eq(MS.starsForScore(MS.getStage('h2_5'), 420, {}), 3, 'h2_5 420점 = 3★ (리밸런싱 반영)');
     eq(T.startStage('h1_1'), true, '심연 h1_1 도전 성공');
-    eq([S.mode, S.stageId, S.energy, S.stageZone], ['abyss', 'h1_1', 12, 0], '심연 h1_1 시작 에너지 12');
+    eq([S.mode, S.stageId, S.energy, S.stageZone], ['abyss', 'h1_1', 14, 0], '심연 h1_1 시작 에너지 14 (리밸런싱)');
 
     /* 무한 탭(해금 후) → 기존 무한 진입 화면(편성 패널) 그대로 */
     T.showHub();
@@ -1355,15 +1385,15 @@ const progOf = (idList, stars = 2) => {
     T.showHub();
     eq(getEl('mnHubContinueRegion').textContent, '새싹 광산', '이어하기 지역 = 새싹 광산 (심연 h1_1)');
     eq(getEl('mnHubContinueNo').textContent, '1-1', '이어하기 번호 = 1-1');
-    ok(getEl('mnHubContinueMeta').textContent.indexOf('목표 410점') >= 0, '이어하기 메타 = ★ N/3 · 목표 410점');
+    ok(getEl('mnHubContinueMeta').textContent.indexOf('목표 100점') >= 0, '이어하기 메타 = ★ N/3 · 목표 100점 (리밸런싱 h1_1 1★)');
   }
 
   /* ── 10-12) P2-fix: 인게임 스테이지 HUD — 무한모드 문구(쉼터·지하 N지역·최고 N m) 잔여 0 ── */
   {
-    freshRun({ mode: 'normal', stageId: 'n1_1' });   /* [44, 90, 140] · energy 10 */
+    freshRun({ mode: 'normal', stageId: 'n1_1' });   /* 리밸런싱 [35, 65, 100] · energy 12 */
     eq(getEl('mnZoneSub').textContent, '탐험 1-1', '스테이지 HUD 상단 왼쪽 = 탐험 1-1');
-    eq(getEl('mnBest').textContent, '목표 44점', '스테이지 HUD 기록 없음 → 목표 44점');
-    eq(getEl('mnNext').textContent, '1-1 · 쉼터 없음 · 3★ 목표 140점', '스테이지 HUD 하단 = 1-1 · 쉼터 없음 · 3★ 목표 140점');
+    eq(getEl('mnBest').textContent, '목표 35점', '스테이지 HUD 기록 없음 → 목표 35점 (리밸런싱)');
+    eq(getEl('mnNext').textContent, '1-1 · 쉼터 없음 · 3★ 목표 100점', '스테이지 HUD 하단 = 1-1 · 쉼터 없음 · 3★ 목표 100점 (리밸런싱)');
     ok(!getEl('mnNext').textContent.includes('쉼터 50m') && !getEl('mnZoneSub').textContent.includes('지하'), '스테이지 판에 무한모드 문구 없음');
     eq(getEl('mnZone').textContent, '새싹 광산', '지역 이름 유지');
     /* 최고 기록이 있으면 최고 N점 */
@@ -1373,10 +1403,10 @@ const progOf = (idList, stars = 2) => {
     T.begin(true, { mode: 'normal', stageId: 'n1_1' });
     eq(getEl('mnBest').textContent, '최고 220점', '스테이지 HUD 최고 기록 = 최고 220점');
     /* 심연 판 */
-    freshRun({ mode: 'abyss', stageId: 'h2_5' });   /* [500, 800, 850] · energy 16 */
+    freshRun({ mode: 'abyss', stageId: 'h2_5' });   /* 리밸런싱 [180, 300, 420] · energy 20 */
     eq(getEl('mnZoneSub').textContent, '심연 2-5', '심연 HUD 상단 왼쪽 = 심연 2-5');
-    eq(getEl('mnBest').textContent, '목표 500점', '심연 HUD 목표 500점');
-    eq(getEl('mnNext').textContent, '2-5 · 쉼터 없음 · 3★ 목표 850점', '심연 HUD 하단 3★ 목표 850점 (P2-fix)');
+    eq(getEl('mnBest').textContent, '목표 180점', '심연 HUD 목표 180점 (리밸런싱)');
+    eq(getEl('mnNext').textContent, '2-5 · 쉼터 없음 · 3★ 목표 420점', '심연 HUD 하단 3★ 목표 420점 (리밸런싱)');
     /* 무한 모드 HUD 는 기존 그대로 */
     freshRun(null);
     eq(getEl('mnZoneSub').textContent, '지하 1지역 · 0~49m', '무한 모드 HUD 지하 1지역 문구 유지');
@@ -1407,7 +1437,7 @@ const progOf = (idList, stars = 2) => {
     resetWorld();
     T.begin(true, { mode: 'abyss', stageId: 'h3_2' });
     const runId = S.currentRun, energy = S.energy;
-    eq([S.mode, S.stageId, S.stageZone, energy], ['abyss', 'h3_2', 2, 20], 'h3_2 시작 (에너지 20)');
+    eq([S.mode, S.stageId, S.stageZone, energy], ['abyss', 'h3_2', 2, 19], 'h3_2 시작 (에너지 19 · 리밸런싱)');
     /* 저장된 체크포인트를 읽어 복원 */
     S.mode = 'endless'; S.stageId = null; S.stageZone = null; S.stageDef = null; S.currentRun = '';
     T.refreshBag();

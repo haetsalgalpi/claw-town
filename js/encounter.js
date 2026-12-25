@@ -109,7 +109,7 @@
     { id: 'rina_events_02', npc: 'rina', screen: 'events', pose: 'secret', voice: 'rina_sfx_eum2',
       text: '음… 오늘은 어떤 소원을 빌 거야? 나한테는 비밀이야!' },
     { id: 'rina_events_03', npc: 'rina', screen: 'events', pose: 'excited', voice: 'rina_sfx_eua',
-      text: '으아! 오늘의 운세는 대길이래! 좋은 일 생길 거야!' },
+      text: '으아! 오늘 좋은 일 생길 것 같아! 나 느낌이 와!' },
 
     /* 🛠️ 파코 30종 — 공방·식당·뽑기방·마을 지도·정원·마이룸·상점·도감·이벤트 */
     { id: 'paco_shop_01', npc: 'paco', screen: 'workshop', pose: 'gentle', voice: 'paco_02',

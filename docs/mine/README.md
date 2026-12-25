@@ -664,3 +664,19 @@ if(luck && luck.extra && roll(i, j, 91) < luck.extra){ gain += 1; out.luck = tru
 - **노드 좌표 실측** — `map_0..5.webp` 에 5% 격자 오버레이를 그려 눈으로 읽고, 후보 좌표에 마커를 그려 6지역×5 = 30개 전부 S자 길/발판 위에 있는지 2차 검증했다. `MAP_NODE_POS` 가 단일 원본.
 - **로딩** — 6장 모두 `decoding="async"`, 첫 화면 지역과 인접 지역(±1)만 `loading="eager"`(첫 지역 `fetchpriority="high"`), 나머지는 `loading="lazy"`.
 - **검증** — `node scripts/test-mine-stages.cjs` (2,262 checks) · 스크린샷 `/workspace/screenshots/mine_stages_map_v1/` (11장) · 흐름 스크립트 `work/mine-stages-plan/mapv1/flow.py`.
+
+## ♻️ 광산 60판 우상향 리밸런싱 + 리나 이벤트 대사 (2026-12-26 · `MineRebal1`)
+
+시은 님 승인(`[#47691]` "제안한 60판 우상향 리밸런싱 표대로 코드와 DB에 반영해 주세요.")으로 60판 전체의 `energy`·`targets` 를
+`work/mine-rebalance-human/stages_60.json` 표대로 교체했다. 보상(`reward`·`rewardTotal`)·`xpBonus`·`next`·`isBoss`·심연 보스 6판 3★ 무지개 1 규칙은 그대로다.
+
+| 파일 | 변경 |
+| --- | --- |
+| `js/mine-stages-data.js` | 60판 `energy`·`targets` 교체 — 팀험 1-1 E12 35/65/100 · 1-2 E13 45/85/130 (132점 = 3★) · 1-3 E14 55/105/160 · 1-5 E16 80/150/220 · 6-5 E28 220/350/480 · 심연 1-1 E14 100/180/260 · 6-5 E30 350/515/680 · h2_5 E20 180/300/420. 지역 안 5판은 모두 증가 · 지역 첫 판도 지역마다 증가 · 심연 = 같은 번호 팀험 에너지 +2 · 심연 > 팀험 |
+| `docs/mine/p3-draft/mine_stages_p3_migration.sql` | `gen-mine-stage-defs-seed.cjs` 로 시드 불록 60행 재생성 (js 와 100% 일치) |
+| 운영 DB `public.mine_stage_defs` | 60행 `energy`·`t1`·`t2`·`t3` 동기화 (`updated_at = now()`) — 기존 유저 기록(`mine_stage_progress`·`players`·`mailbox_messages`·`mine_tickets`)은 무변경 · `tickets_enforced = true` 유지. 백업 `/workspace/work/db-backups/before-mine-rebalance-20261226/` (60행 JSON + 되돌리기 SQL) |
+| `js/encounter.js` · `js/i18n-en.js` | 리나 `rina_events_03` 대사 — `으아! 오늘 좋은 일 생길 것 같아! 나 느낌이 와!` / EN `Ooh! I have a feeling something good is going to happen today!` |
+| `index.html` | 캐시버스터 `MineRebal1` — `js/mine-stages-data.js` · `js/encounter.js` · `js/i18n-en.js` |
+
+- `work/mine-stages-plan/stage_table.json` 도 같은 energy·targets 로 갱신(`meta.rebalance_20261226` 에 교체 전 60행 원본 보관). 표의 `pass`·`pass_tiers`·`dist`·`target_rule` 은 교체 전(12-25) 시뮬 값이라 새 목표 기준 통과율이 아니다.
+- 검증 — `node scripts/test-mine-stages.cjs` (2,514 checks) · `test-mine-p3-live.cjs` (77) · `test-mine-ads-p3.cjs` (213) · `verify-mine-stage-seed.cjs` (954) · `test-voice-coverage.cjs` (147) PASS · 라이브 게스트 스모크 스크린샷 `/workspace/screenshots/mine_rebalance_20261226/`.

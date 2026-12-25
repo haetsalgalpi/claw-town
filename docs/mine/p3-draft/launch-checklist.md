@@ -61,7 +61,7 @@
 3. 확인 쿼리:
    ```sql
    select count(*) from public.mine_stage_defs;                      -- 60
-   select targets_ok from (select (t3 = 850) as targets_ok from public.mine_stage_defs where stage_id = 'h2_5') x;  -- true
+   select targets_ok from (select (t1 = 180 and t2 = 300 and t3 = 420) as targets_ok from public.mine_stage_defs where stage_id = 'h2_5') x;  -- true (2026-12-26 리밸런싱 · 이전 값은 t3 = 850)
    select count(*) from public.mine_stage_defs where mode='abyss' and is_boss and (first_reward->'3'->>'rainbow')::int = 1;  -- 6
    select tickets_enforced from public.mine_ticket_config where id = 1;        -- false
    select 'ads' = any(public._p0_game_keys());                                -- true
