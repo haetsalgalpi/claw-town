@@ -4,8 +4,10 @@
    · MineGear      : 장신구 소유·제작·강화·장착·분해 (광산·공방 공용)
    · MineAccessories: 진열대 인형이 낀 생활 효과를 가구 효과 계산에 합친다
    저장 위치
-     · profile.game.mine = { ore, rainbow, items[], next, sets[3], best, bestRunRainbow, relic, first25, lastRun }
+     · profile.game.mine = { ore, rainbow, items[], next, sets[3], best, bestRunRainbow, relic, first25, lastRun,
+         tickets:{ day, freeUsed, bonus }, stages:{ 'n1_1':{ stars, best }, … }, stageLast:{ mode, id } | null }
        bestRunRainbow = 한 판에 얻은 무지개 원석 최고 기록(히든 칭호 '무지개 원석 사냥꾼' 판정 — 한 판 10개)
+       tickets/stages/stageLast = 🗺️ 광산 스테이지 P1 (ClawMineStages 정규화 — 기존 필드와 호환)
      · 몽글솜·실타래·자투리 원단 → profile.game.workshop.stock
      · 코인 → profile.game.coins
    ========================================================= */
@@ -81,6 +83,20 @@
     });
     if(cleanParty.length !== m.party.length || cleanParty.some(function(id, i){ return id !== m.party[i]; })){
       m.party = cleanParty;
+    }
+    /* 🗺️ 광산 스테이지 P1 — 입장권 · 스테이지 진행 · 마지막 도전 정규화.
+       기존 state.mine 필드(best·bestRunRainbow 등)는 그대로 두고 하위 키만 맞춘다.
+       MINE_TICKETS_ENFORCED=false 인 동안 이 값은 저장만 되고 기존 무한모드 입장을 막지 않는다. */
+    var MSt = root.ClawMineStages;
+    if(MSt && MSt.normalizeTickets && MSt.normalizeStagesState && MSt.normalizeStageLast){
+      m.tickets = MSt.normalizeTickets(m.tickets);
+      m.stages = MSt.normalizeStagesState(m.stages);
+      m.stageLast = MSt.normalizeStageLast(m.stageLast);
+    } else {
+      /* 모듈이 아직 없을 때의 최소 방어 — 다음 호출에서 정식 정규화된다 */
+      if(!m.tickets || typeof m.tickets !== 'object' || Array.isArray(m.tickets)) m.tickets = { day:'', freeUsed:0, bonus:0 };
+      if(!m.stages || typeof m.stages !== 'object' || Array.isArray(m.stages)) m.stages = {};
+      if(m.stageLast === undefined) m.stageLast = null;
     }
     return m;
   }

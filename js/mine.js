@@ -19,6 +19,8 @@
   function game(){ return window.ClawTown && window.ClawTown.game; }
   function Link(){ return window.MineLink; }
   function Gear(){ return window.MineGear; }
+  /* 🗺️ 광산 스테이지 데이터 · 규칙 모듈 (js/mine-stages-data.js). 없으면 기존 무한모드만 동작한다. */
+  function Stages(){ return window.ClawMineStages || null; }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
     return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]; }); }
   function sfx(n){ try{ if(game() && game().sfx) game().sfx(n); }catch(e){} }
@@ -151,6 +153,8 @@
 
   /* ---------------- 상태 ---------------- */
   var S = {
+    /* 🗺️ 모드 — 'endless'(기본·기존 무한모드) · 'normal'(탐험) · 'abyss'(심연). stage* 는 스테이지 판일 때만 채워진다. */
+    mode:'endless', stageId:null, stageZone:null, stageDef:null, revived:false, stageOutcome:null,
     seed:0, x:3, y:0, energy: START_ENERGY, cap: START_ENERGY, deep:0, loot:0, steps:0,
     grid:new Map(), trail:{}, discount:new Set(), discCut:new Map(), perks:new Array(9).fill(0), gate:CAMP_STEP, limit:18,
     charge:new Array(12).fill(0), rare:0, relic:0, shield:0, lives:0, used:false, armed:false,
@@ -690,7 +694,11 @@
   }
 
   /* ---------------- 지형 생성 (시드 고정) ---------------- */
-  function zone(j){ return Math.min(5, Math.floor(j / 50)); }
+  /* 🗺️ 스테이지 판(탐험·심연)은 지역을 S.stageZone 으로 고정한다 — 50m 를 넘어도 같은 지역의
+     기믹·원석 곡선·특수 타일 풀을 그대로 쓴다. 무한모드(기본)는 기존처럼 50m마다 다음 지역. */
+  function isStageRun(){ return !!(S.stageDef && S.stageZone != null); }
+  function isAbyssRun(){ return !!(S.stageDef && S.stageDef.mode === 'abyss'); }
+  function zone(j){ return isStageRun() ? S.stageZone : Math.min(5, Math.floor(j / 50)); }
   function roll(i, j, salt){
     salt = salt || 0;
     var n = S.seed ^ Math.imul(i + 11, 73856093) ^ Math.imul(j + 37, 19349663) ^ Math.imul(salt + 17, 83492791);
@@ -700,8 +708,8 @@
   }
   /* 150m부터 100m마다 +1 — 상한 없이 계속 올라간다(깊이 도전의 벽) */
   function depthCost(j){ return Math.max(0, Math.floor((j - 50) / 100)); }
-  /* 지역별 특수 타일 풀 — 심층(200m+)은 용암·암석 위주, 별빛 심연은 황금 버섯·땅굴 없이 용암이 많다.
-     마그마 동굴(4)·별빛 심연(5)에는 얼음(11) 1칸을 넣어 흐르는 용암(t18)의 얼음 상호작용이 실제 플레이에서도 나오게 했다. */
+  /* 지역별 특수 타일 풀 — 심층(200m+)은 용암·암석 위주, 별빛 은하굴은 황금 버섯·땅굴 없이 용암이 많다.
+     마그마 동굴(4)·별빛 은하굴(5)에는 얼음(11) 1칸을 넣어 흐르는 용암(t18)의 얼음 상호작용이 실제 플레이에서도 나오게 했다. */
   var POOLS = [
     [8, 7, 10, 13, 14, 15, 16],
     [4, 8, 8, 10, 13, 16],
@@ -748,9 +756,10 @@
     }
     return true;
   }
-  /* 같은 50m 구간 안에서 열쇠(t19)는 위쪽 줄, 잠긴 보물상자(t20)는 그보다 아래 줄 (2쌍) */
-  function keyChestPlan(b){
-    var z = Math.min(5, b);
+  /* 같은 50m 구간 안에서 열쇠(t19)는 위쪽 줄, 잠긴 보물상자(t20)는 그보다 아래 줄 (2쌍)
+     · b = 그 50m 구간 번호(기존 그대로) · z = 지역 판정(스테이지 판에서는 S.stageZone 고정) */
+  function keyChestPlan(b, zOverride){
+    var z = (zOverride != null) ? zOverride : Math.min(5, b);
     if(z !== 2 && z !== 3 && z !== 5) return null;
     var base = b * 50;
     var k1 = base + 6 + Math.floor(roll(0, b, 30) * 5);
@@ -759,14 +768,25 @@
     var c2 = k2 + 8 + Math.floor(roll(3, b, 33) * 6);
     return { keys:[k1, k2], chests:[c1, c2] };
   }
-  /* 기본 지형 위에 지역 기믹을 시드 고정으로 얹는다 — 새싹 광산(zone 0)은 손대지 않는다 */
+  /* 심연(하드) 기믹 확률표 (§4.5) — 탐험 GIMMICK 과 별도 표. 없으면 같은 수치로 폴백. */
+  var ABYSS_GM = (function(){
+    var M = Stages();
+    return (M && M.ABYSS_GIMMICK) ? M.ABYSS_GIMMICK : {
+      rockByZone:[0.03, 0.05, 0.085, 0.085, 0.10, 0.11],
+      webByZone:[0.10, 0.18, 0, 0, 0, 0.21],
+      lavaByZone:[0, 0, 0, 0, 0.15, 0.20]
+    };
+  })();
+  /* 기본 지형 위에 지역 기믹을 시드 고정으로 얹는다 — 탐험 새싹 광산(zone 0)은 손대지 않는다.
+     심연은 같은 자리에서 확률만 강화(×1.5 + 새싹 광산에도 바위·거미줄)된다. */
   function applyGimmicks(a, j){
     var z = zone(j), b = Math.floor(j / 50);
-    if(z === 0) return a;
+    var abyss = isAbyssRun();
+    if(z === 0 && !abyss) return a;
     var first = (j % 50 === 0);            /* 지역 첫 줄(50m 경계)은 기믹 없음 */
     var i, k;
     /* 1) 열쇠 · 잠긴 보물상자 */
-    var plan = keyChestPlan(b);
+    var plan = keyChestPlan(b, z);
     if(plan && !first){
       var isKey = plan.keys.indexOf(j) >= 0;
       var isChest = plan.chests.indexOf(j) >= 0;
@@ -785,7 +805,8 @@
       }
     }
     /* 2) 못 부수는 바위(t17) — 한 줄 최대 2칸 · 3연속 금지 · 열쇠/상자 칸 금지 · 경로 보장 */
-    var rp = (GI_ROCK.probByZone && GI_ROCK.probByZone[z]) || 0;
+    var rp = abyss ? ((ABYSS_GM.rockByZone && ABYSS_GM.rockByZone[z]) || 0)
+                   : ((GI_ROCK.probByZone && GI_ROCK.probByZone[z]) || 0);
     if(rp > 0 && !first){
       var placed = 0, cap = GI_ROCK.maxPerRow || 2;
       for(i = 0; i < 7 && placed < cap; i++){
@@ -807,7 +828,8 @@
       }
     }
     /* 3) 끈적 거미줄(t21) — 한 줄 최대 1칸 */
-    var wp = (GI_WEB.rowChanceByZone && GI_WEB.rowChanceByZone[z]) || 0;
+    var wp = abyss ? ((ABYSS_GM.webByZone && ABYSS_GM.webByZone[z]) || 0)
+                   : ((GI_WEB.rowChanceByZone && GI_WEB.rowChanceByZone[z]) || 0);
     if(wp > 0 && !first && roll(0, j, 21) < wp){
       for(k = 0; k < 7; k++){
         var wi = Math.floor(roll(k + 1, j, 22) * 7) % 7;
@@ -816,7 +838,8 @@
       }
     }
     /* 4) 흐르는 용암(t18) — 흙·돌·암석 위에만, 한 줄 위험 칸(용암+바위) 4칸 미만 */
-    var lp = (GI_LAVA.rowChanceByZone && GI_LAVA.rowChanceByZone[z]) || 0;
+    var lp = abyss ? ((ABYSS_GM.lavaByZone && ABYSS_GM.lavaByZone[z]) || 0)
+                   : ((GI_LAVA.rowChanceByZone && GI_LAVA.rowChanceByZone[z]) || 0);
     if(lp > 0 && !first && roll(0, j, 23) < lp){
       for(k = 0; k < 7; k++){
         var li = Math.floor(roll(k + 1, j, 24) * 7) % 7;
@@ -849,7 +872,8 @@
   }
   function spreadLava(){
     var b = Math.floor(S.y / 50);
-    if(b < 4) return false;                 /* 마그마 동굴(200~249m) · 별빛 심연(250m~) 전용 */
+    if(isStageRun()){ if(zone(S.y) < 4) return false; }   /* 스테이지: 고정 지역이 마그마(4)·별빛 은하굴(5)일 때만 확산 */
+    else if(b < 4) return false;            /* 마그마 동굴(200~249m) · 별빛 은하굴(250m~) 전용 */
     var start = b * 50, end = start + 49;
     var changed = false, sources = [];
     /* 이번 50m 구간을 모두 펼쳐 활성 용암 상한(12칸)을 정확히 센다.
@@ -1369,7 +1393,7 @@
     var info = { t:t, i:a, j:b, blast:mode === true, cost:cost,
       gain:Math.max(0, S.energy - old + cost), loot:S.loot - before,
       rare:S.rare - beforeRare, relic:S.relic - beforeRelic };
-    if(S.deep >= S.gate){ draw(msg); hitFx(info); camp(); passiveFx(out, brave); return; }
+    if(!isStageRun() && S.deep >= S.gate){ draw(msg); hitFx(info); camp(); passiveFx(out, brave); return; }   /* 스테이지 판은 쉼터 없음(CAMP_STEP 무시) */
     finish(msg);
     info.silent = S.over || !!S.settling;
     hitFx(info);
@@ -1385,6 +1409,33 @@
     if(brave) passiveCut(6);             /* 불굴의 용사 — 저에너지 할인 */
   }
 
+  /* 이번 판 점수(로컬 계산) — submitScoreRun 과 같은 식. 토파즈 브로치 점수 보너스% 반영 */
+  function localScoreOf(d){
+    var M = window.ClawMineScore;
+    var base = M ? M.fromMineSummary(d) : { depth:d.deep, ore:d.loot, rainbow:d.rare, relic:d.relic };
+    var basePts = M ? M.baseScore(base)
+      : Math.max(0, ((base.depth|0)*2 + (base.ore|0)*2 + (base.rainbow|0)*20 + (base.relic|0)*30));
+    return M ? M.finalScore(base, accBonusPct(11))
+      : Math.floor(basePts * (1 + accBonusPct(11) / 100));
+  }
+  /* 🗺️ 별 판정 — 저장된 이전 별(prevStars)을 기준으로 이번 판 결과(별·최초 클리어 차액)를 계산한다.
+     · 부활한 판(S.revived)은 starsForScore 가 1★ 상한으로 자른다.
+     · settled()가 저장 별을 갱신하기 전에(prevStars) 호출해야 한다 — 그래야 차액이 중복되지 않는다.
+     · P1 에서는 계산값만 결과 객체에 담는다(보상·XP 실제 지급은 P2/P3 — firstClearDiff 가 지급할 차액). */
+  function judgeStageRun(){
+    if(!S.stageDef || S.practice) return null;
+    var MS = Stages();
+    if(!MS) return null;
+    var score = localScoreOf({ deep:S.deep, loot:S.loot, rare:S.rare, relic:S.relic });
+    var prevStars = 0;
+    try{
+      var m = Link().mine ? Link().mine() : null;
+      if(m && m.stages && m.stages[S.stageDef.id]) prevStars = Math.max(0, Math.min(3, m.stages[S.stageDef.id].stars | 0));
+    }catch(e){}
+    var stars = MS.starsForScore(S.stageDef, score, { revived: !!S.revived });
+    var diff = MS.firstClearDiff(S.stageDef, prevStars, stars);
+    return { score: score, stars: stars, prevStars: prevStars, diff: diff };
+  }
   function finish(msg){
     if(!S.over && S.energy < 6 && stuck()){
       if(S.team.indexOf(3) >= 0 && !S.used){
@@ -1404,13 +1455,15 @@
       S.over = false; S.settling = true; checkpoint();
       U.party = S.active.slice();
       saveParty();
+      S.stageOutcome = judgeStageRun();      /* settled() 가 저장 별을 갱신하기 전에 이번 판 별·차액을 계산 */
       if(settled()){
         S.over = true; S.settling = false;
         sfx(S.relic ? 'gotSecret' : 'gotRare');
         paintPanel();
         var sum = summaryOf(prevBest);
-        submitScoreRun(sum);                /* 실제 런이면 서버에 점수·XP 제출(연습 런 제외) */
+        submitScoreRun(sum);                /* 실제 런이면 서버에 점수·XP 제출(연습 런 제외 — 스테이지 판은 P1 에서 로컬만) */
         openSummary(sum);
+        return sum;
       } else {
         paintPanel();
         openPanel();
@@ -1431,7 +1484,8 @@
         shield:S.shield, discount:Array.from(S.discount), discCut:Array.from(S.discCut || []), perks:S.perks, gate:S.gate, gateStep:CAMP_STEP,
         limit:S.limit, lives:S.lives, used:S.used, historyList:S.historyList,
         keys:S.keys, web:!!S.web, lavaTurn:S.lavaTurn || 0,
-        waiting:S.waiting, settling:S.settling, pCut:S.pCut, furn:S.furn, scoreSession:S.scoreSession
+        waiting:S.waiting, settling:S.settling, pCut:S.pCut, furn:S.furn, scoreSession:S.scoreSession,
+        mode:S.mode, stageId:S.stageId, revived:!!S.revived
       }));
     }catch(e){}
   }
@@ -1449,7 +1503,12 @@
     if(bad) return false;
     S.currentRun = data.currentRun; S.active = data.active; S.team = data.team; S.bonus = data.bonus || [];
     S.practice = !!data.practice; S.seed = data.seed; S.x = data.x; S.y = data.y;
-    S.energy = data.energy; S.cap = data.cap || START_ENERGY; S.deep = data.deep; S.loot = data.loot;
+    /* 🗺️ 모드 복원 — 예전 세이브에는 없으니 무한모드(endless)로 폴백 */
+    var stDef = ((data.mode === 'normal' || data.mode === 'abyss') && typeof data.stageId === 'string' && Stages()) ? Stages().getStage(data.stageId) : null;
+    S.stageDef = stDef; S.mode = stDef ? stDef.mode : 'endless';
+    S.stageId = stDef ? stDef.id : null; S.stageZone = stDef ? stDef.zone : null;
+    S.revived = !!data.revived; S.stageOutcome = null;
+    S.energy = data.energy; S.cap = data.cap || (stDef ? stDef.energy : START_ENERGY); S.deep = data.deep; S.loot = data.loot;
     S.steps = data.steps || 0; S.grid = rows; S.trail = data.trail || {};
     S.rare = data.rare; S.relic = data.relic; S.shield = data.shield || 0;
     /* 지역 기믹 상태 — 예전 세이브에 없으면 기본값으로 복원 */
@@ -1471,7 +1530,7 @@
     /* 광산 가구 효과 스냅샷 — 예전 세이브에는 없으니 0으로 */
     S.furn = cleanFurn(data.furn);
     S.scoreSession = (typeof data.scoreSession === 'string') ? data.scoreSession : '';
-    S.waiting = !!data.waiting; S.settling = false; S.armed = false; S.over = false;
+    S.waiting = stDef ? false : !!data.waiting; S.settling = false; S.armed = false; S.over = false;
     U.party = S.active.slice();
     saveParty();
     return true;
@@ -1490,6 +1549,20 @@
       b.stock[3] += S.loot;
       b.stock[4] += S.rare + (S.milestonePaid ? 1 : 0);
       b.relic = (b.relic || 0) + S.relic;
+      /* 🗺️ 스테이지 판 진행 저장 — 별(최고)·최고 점수·마지막 도전. 보상·XP 지급은 firstClearDiff 차액을 보고 P2/P3 에서 처리. */
+      if(S.stageDef && S.stageOutcome){
+        var sm = Link().mine ? Link().mine() : null;
+        if(sm && sm.stages){
+          var rec0 = sm.stages[S.stageDef.id] || { stars:0, best:0 };
+          sm.stages[S.stageDef.id] = {
+            stars: Math.max(rec0.stars | 0, S.stageOutcome.stars | 0),
+            best: Math.max(rec0.best | 0, Math.max(0, Math.floor(S.stageOutcome.score || 0)))
+          };
+          sm.stageLast = (Stages() && Stages().normalizeStageLast)
+            ? Stages().normalizeStageLast({ mode:S.stageDef.mode, id:S.stageDef.id })
+            : { mode:S.stageDef.mode, id:S.stageDef.id };
+        }
+      }
     }
     b.lastRun = S.currentRun;
     var ok = Link().write(b, baseline);
@@ -1500,8 +1573,28 @@
   }
 
   /* ---------------- 시작 · 쉼터 ---------------- */
-  function begin(fresh){
+  /* 스테이지 시작 옵션 { mode:'normal'|'abyss', stageId } → 스테이지 정의. 없거나 무효면 null(무한모드). */
+  function resolveStageDef(opts){
+    if(!opts || opts.mode === 'endless' || opts.mode === '무한') return null;
+    var MS = Stages();
+    if(!MS) return null;
+    var id = opts.stageId || opts.id || null;
+    if(id){
+      var st = MS.getStage(id);
+      if(!st) return null;                        /* 없는 stageId → 무한모드로 안전 폴백 */
+      if(opts.mode && opts.mode !== st.mode) return null;
+      return st;
+    }
+    if(opts.mode === 'normal' || opts.mode === 'abyss') return MS.listByMode(opts.mode)[0] || null;
+    return null;
+  }
+  function begin(fresh, opts){
     if(S.settling) return;
+    /* 🗺️ 스테이지 판(탐험·심연) — 옵션이 없으면 기존 그대로 무한모드(100% 호환) */
+    var stDef = resolveStageDef(opts);
+    S.stageDef = stDef; S.mode = stDef ? stDef.mode : 'endless';
+    S.stageId = stDef ? stDef.id : null; S.stageZone = stDef ? stDef.zone : null;
+    S.revived = false; S.stageOutcome = null;
     S.currentRun = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
     S.waiting = false; S.milestonePaid = false;
     if(fresh) S.seed = 1 + Math.floor(Math.random() * 2147483646);
@@ -1518,7 +1611,9 @@
     S.grid = new Map(); S.x = 3; S.y = 0; S.deep = 0; S.loot = 0; S.steps = 0;
     /* ✨ 가구 효과(광산) — 이 판에 쓸 합산값을 시작할 때 한 번 읽는다 */
     S.furn = furnFx();
-    S.energy = S.cap = START_ENERGY + (S.bonus[6] || 0) + S.furn.start;
+    /* 스테이지는 시작 에너지 고정(스테이지별) · 무한은 기존 30 + 사파이어·가구 31 */
+    var baseEnergy = stDef ? stDef.energy : START_ENERGY;
+    S.energy = S.cap = baseEnergy + (S.bonus[6] || 0) + S.furn.start;
     S.used = false; S.armed = false; S.over = false; S.settling = false;
     S.trail = {}; S.limit = 18;
     /* 탐험 시작은 풀충전이 아니라 50% 충전 상태에서 출발한다 */
@@ -1612,6 +1707,7 @@
   }
 
   function camp(resuming){
+    if(isStageRun()) return;               /* 스테이지 판은 쉼터 없음 */
     var dlg = $('mnRest');
     var stops = resuming ? (legacyCampStops || (S.gate - CAMP_STEP) || S.deep) : S.gate;
     legacyCampStops = 0;
@@ -1901,6 +1997,7 @@
   function startScoreSession(){
     S.scoreSession = '';
     if(S.practice) return;
+    if(S.stageDef) return;                 /* 🗺️ 스테이지 판은 무한 랭킹(mine_runs) 세션을 받지 않는다 — P3 에서 submit_mine_stage_run 로 제출 */
     var c = cloudApi(), acc = cloudAcc();
     if(!acc || !c || !c.rpcRaw) return;
     var run = S.currentRun;
@@ -1923,6 +2020,11 @@
     d.xp = M ? M.mineXp(basePts, accBonusPct(10))
       : (basePts > 0 ? Math.round((basePts / 50) * (1 + accBonusPct(10) / 100) * 100) / 100 : 0);   /* 서버와 같은 공식 — 응답 실패 시에도 이 값을 보여 준다 */
     d.xpPending = true;
+    /* 🗺️ 스테이지 판(탐험·심연)은 무한 랭킹에 넣지 않는다 — 서버 제출 없이 로컬 점수·XP·별·최초 차액만 결과에 담는다 (P3 에서 별도 RPC) */
+    if(d.mode === 'normal' || d.mode === 'abyss'){
+      d.xpPending = false; d.stageLocal = true;
+      return;
+    }
     var c = cloudApi(), acc = cloudAcc(), tok = S.scoreSession || '';
     S.scoreSession = '';
     if(!acc || !c || !c.rpcRaw || !tok){
@@ -1950,13 +2052,24 @@
   /* ---------------- 탐험 정산 팝업 ---------------- */
   function summaryOf(prevBest){
     var best = prevBest || 0;
+    var st = S.stageDef || null;
+    var out = S.stageOutcome || null;
     return {
       deep:S.deep, best:best, steps:S.steps,
       loot:S.loot, rare:S.rare, relic:S.relic,
       bonus:!!S.milestonePaid, practice:!!S.practice,
       record:!S.practice && S.deep > best,
       zone:D.REGIONS[zone(S.y)],
-      team:S.active.slice()
+      team:S.active.slice(),
+      /* 🗺️ 스테이지 결과 정보 (P1: 내부 로직·반환값만 — 팝업 UI 는 P2) */
+      mode: st ? st.mode : 'endless',
+      stageId: st ? st.id : null,
+      stageNo: st ? st.no : null,
+      stage: st,
+      stars: out ? out.stars : 0,
+      prevStars: out ? out.prevStars : 0,
+      revived: !!S.revived,
+      firstClearDiff: out ? out.diff : null
     };
   }
   function countUp(el, to){
@@ -2393,7 +2506,7 @@
       '<p><span>4m부터 일반 원석이 무지개 원석으로 바뀌어요</span> · ' + rainGuideHTML(team) + '</p>' +
       '<p>🌈 ' + S.rare + '　🏺 ' + S.relic + '　🛡️ ' + S.shield + '　🥪 ' + S.lives + '</p>' +
       '<h3>깊이별 추가 원석</h3>' +
-      '<p>원석 블록을 캘 때 깊이에 따라 원석 1개를 더 얻을 수 있어요 — 새싹 광산 0% · 반딧불 동굴 5% · 수정 광산 10% · 잊혀진 유적 15% · 마그마 동굴 22% · 별빛 심연 30%. 다이아몬드 반지·행운의 손 효과와 각각 따로 판정되어, 모두 함께 성공하면 한 블록에서 최대 4개까지 나와요.</p>' +
+      '<p>원석 블록을 캘 때 깊이에 따라 원석 1개를 더 얻을 수 있어요 — 새싹 광산 0% · 반딧불 동굴 5% · 수정 광산 10% · 잊혀진 유적 15% · 마그마 동굴 22% · 별빛 은하굴 30%. 다이아몬드 반지·행운의 손 효과와 각각 따로 판정되어, 모두 함께 성공하면 한 블록에서 최대 4개까지 나와요.</p>' +
       '<h3>지역 기믹</h3>' +
       '<p>지역마다 기믹이 나와요 — 못 부수는 바위는 못 캐고, 흐르는 용암은 2턴마다 번지며, 잠긴 보물상자는 열쇠가 필요하고, 거미줄은 다음 유료 채굴을 +1 해요.</p>' +
       '<h3>점수 계산</h3>' +

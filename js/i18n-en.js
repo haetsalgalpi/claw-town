@@ -1664,7 +1664,7 @@ window.I18N_EN = {
     "수정 광산": "Crystal Mine",
     "잊혀진 유적": "Lost Ruins",
     "마그마 동굴": "Magma Cavern",
-    "별빛 심연": "Starlit Depths",
+    "별빛 은하굴": "Starlit Galaxy Cave",
     "튼튼한 곡괭이": "Sturdy Pickaxe",
     "암석 비용 −1": "Rock cost −1",
     "커다란 배낭": "Big Backpack",
@@ -1852,7 +1852,7 @@ window.I18N_EN = {
     "장신구 합산 효과 접기": "Collapse combined accessory effects",
     /* --- 2026-12-20 광산 깊이별 추가 원석 확률 안 A (js/mine.js 안내) --- */
     "깊이별 추가 원석": "Bonus Ore by Depth",
-    "원석 블록을 캘 때 깊이에 따라 원석 1개를 더 얻을 수 있어요 — 새싹 광산 0% · 반딧불 동굴 5% · 수정 광산 10% · 잊혀진 유적 15% · 마그마 동굴 22% · 별빛 심연 30%. 다이아몬드 반지·행운의 손 효과와 각각 따로 판정되어, 모두 함께 성공하면 한 블록에서 최대 4개까지 나와요.": "When you mine an ore block, you may get 1 extra ore depending on depth — Sprout Mine 0% · Firefly Cave 5% · Crystal Mine 10% · Lost Ruins 15% · Magma Cavern 22% · Starlit Depths 30%. This rolls separately from the Diamond Ring and Lucky Touch, so if all succeed you can get up to 4 ore from one block.",
+    "원석 블록을 캘 때 깊이에 따라 원석 1개를 더 얻을 수 있어요 — 새싹 광산 0% · 반딧불 동굴 5% · 수정 광산 10% · 잊혀진 유적 15% · 마그마 동굴 22% · 별빛 은하굴 30%. 다이아몬드 반지·행운의 손 효과와 각각 따로 판정되어, 모두 함께 성공하면 한 블록에서 최대 4개까지 나와요.": "When you mine an ore block, you may get 1 extra ore depending on depth — Sprout Mine 0% · Firefly Cave 5% · Crystal Mine 10% · Lost Ruins 15% · Magma Cavern 22% · Starlit Galaxy Cave 30%. This rolls separately from the Diamond Ring and Lucky Touch, so if all succeed you can get up to 4 ore from one block.",
     /* --- 2026-12-21 광산 가구 효과 31~34 (js/furniture-effects.js · js/mine.js) — 가구 효과 모달 '광산' 필터 --- */
     "광산 시작 에너지": "Mine start energy",
     "광산 탐험 시작 에너지 증가": "Increases mine expedition start energy",

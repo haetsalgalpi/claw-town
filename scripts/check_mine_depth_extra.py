@@ -377,12 +377,12 @@ def run_combo(pw, tag, viewport, lang):
     if lang == 'ko':
         check(tag, 'D1 KO guide has depth extra heading + table + 3-stack note',
               guide['open'] and '깊이별 추가 원석' in guide['text'] and
-              all(x in guide['text'] for x in ['새싹 광산 0%', '반딧불 동굴 5%', '수정 광산 10%', '잊혀진 유적 15%', '마그마 동굴 22%', '별빛 심연 30%']) and
+              all(x in guide['text'] for x in ['새싹 광산 0%', '반딧불 동굴 5%', '수정 광산 10%', '잊혀진 유적 15%', '마그마 동굴 22%', '별빛 은하굴 30%']) and
               '최대 4개' in guide['text'], guide['text'][-500:])
     else:
         check(tag, 'D1 EN guide translated (no Hangul in depth extra paragraph)',
               guide['open'] and 'Bonus Ore by Depth' in guide['text'] and
-              all(x in guide['text'] for x in ['Sprout Mine 0%', 'Firefly Cave 5%', 'Crystal Mine 10%', 'Lost Ruins 15%', 'Magma Cavern 22%', 'Starlit Depths 30%']) and
+              all(x in guide['text'] for x in ['Sprout Mine 0%', 'Firefly Cave 5%', 'Crystal Mine 10%', 'Lost Ruins 15%', 'Magma Cavern 22%', 'Starlit Galaxy Cave 30%']) and
               'up to 4 ore' in guide['text'], guide['text'][-600:])
         # 깊이별 추가 원석 절만 따로 검사
         seg = page.evaluate("""() => {

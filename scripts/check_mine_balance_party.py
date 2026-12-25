@@ -10,7 +10,7 @@ usage: python3 scripts/check_mine_balance_party.py [--live]
        (커다란 배낭·작은 기적·비상식량 포함 — 예전 상한 수치를 넘겨도 계속 나오고 골라진다)
      - depthCost: 600m +5, 650m +6 (상한 +4 해제)
      - 250m+ 지형에 용암이 있고, 350m·500m로 갈수록 암석+용암 밀도가 오른다
-     - 250m+ 별빛 심연에 황금 버섯·땅굴이 없다
+     - 250m+ 별빛 은하굴에 황금 버섯·땅굴이 없다
      - 파괴의 화신 폭파: 중심 칸은 회복 전체, 함께 캐인 8칸은 회복 절반
   B) 마지막 탐험대 유지
      - 3마리를 고르면 프로필(game.mine.party)과 localStorage(claw.mine.party.v1:*)에 저장
@@ -487,7 +487,7 @@ with sync_playwright() as pw:
     check('depthcost_650_is_6_uncapped', '비용 +6' in d650['next'], d650)
     check('depthcost_150_is_1', '비용 +1' in d150['next'], d150)
     check('depthcost_250_is_2', '비용 +2' in d250['next'], d250)
-    check('deep_zone_title', d600['zone'] == '별빛 심연' and d600['depth'] == '600 m', d600)
+    check('deep_zone_title', d600['zone'] == '별빛 은하굴' and d600['depth'] == '600 m', d600)
     shot(page, '07-deep-600m')
 
     # =========================================================
@@ -533,7 +533,7 @@ with sync_playwright() as pw:
     check('deep_no_tunnel',
           density['250']['tunnel'] == 0 and density['350']['tunnel'] == 0 and density['500']['tunnel'] == 0,
           {k: density[k]['tunnel'] for k in density})
-    # 250m (별빛 심연) 화면을 실제로 담아 둔다
+    # 250m (별빛 은하굴) 화면을 실제로 담아 둔다
     page.evaluate("""() => {
       const S = MineScreen.state;
       S.y = 250; S.deep = 250; S.x = 3; S.trail = {}; S.grid = new Map();
