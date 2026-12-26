@@ -20,7 +20,7 @@ for(const width of [320,390,580]){
  atlas.clientWidth=width;atlas.clientHeight=width*3
  for(visiting of [false,true,false]){
  reroute()
- for(let p of people)assert(routes().includes(p.route))
+ for(let p of ctx.test.people)assert(routes().includes(p.route))
  let prior=[]
  for(const r of routes()){
  const footprints=[]
