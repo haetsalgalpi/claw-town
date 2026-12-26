@@ -1,7 +1,7 @@
 /* =========================================================
    castle.js — 성 화면 연결부 (방 목록·조건은 castle-data.js)
    · ENABLED=false 인 동안 지도 버튼과 화면을 만들지 않는다.
-   · 화면 점검: 로컬 주소에서만 ?castle=<캐릭터 레벨>&farm=<농사 레벨>
+   · 화면 점검: 로컬 주소에서만 ?castle=<캐릭터 레벨>&farm=·&mine=·&cook=<숙련도 레벨>
    ========================================================= */
 (function () {
   'use strict';
@@ -18,7 +18,7 @@
     var lv = function (f) { return M && M.level ? M.level(f) : 0; };
     var s = { level: L && L.level ? L.level() || 0 : 0, farm: lv('farm'), mine: lv('mine'), cook: lv('cook'),
               dex: Object.keys(st.found || {}).filter(function (k) { return st.found[k] > 0; }).length, furniture: furniture() };
-    if (preview) { s.level = Number(q.get('castle')); s.farm = Number(q.get('farm')) || s.farm; }
+    if (preview) { s.level = Number(q.get('castle')); ['farm', 'mine', 'cook'].forEach(function (f) { s[f] = Number(q.get(f)) || s[f]; }); }
     return s;
   }
   /* 기본 방 가구(무료 지급)를 뺀 보유 가구 수 */

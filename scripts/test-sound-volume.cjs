@@ -524,7 +524,7 @@ console.log('\n[3] UI · game.js · CSS · EN 번역');
     '끄기', '기본 (50)', '기본값 (50)', '0 끄기 · 50 기본 · 100 더 크게'];
   const miss = keys.filter((k) => !flat[k] || /[가-힣]/.test(flat[k]));
   eq(miss.length, 0, 'EN 번역 누락 0 (' + (miss.join(' | ') || '없음') + ')');
-  ok(EN.meta.total === 4230 && EN.meta.filled === 3911, 'i18n meta 갱신 4230/3911 (TicketsArt1)');
+  ok(EN.meta.total === 4234 && EN.meta.filled === 3915, 'i18n meta 갱신 4234/3915 (TicketsArt1)');
   n++; console.log('  ✓ UI·CSS·EN 번역·캐시버스터 검증');
 }
 

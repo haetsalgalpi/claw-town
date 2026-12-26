@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 4230, "filled": 3911
+    "total": 4234, "filled": 3915
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      188개 ---------- */
@@ -4517,6 +4517,10 @@ window.I18N_EN = {
     "광고를 끝까지 봐야 받을 수 있어요": "Watch the ad to the end to claim",
     "광고를 준비하고 있어요 · 잠시 뒤 다시 눌러 주세요": "Preparing the ad · Please try again shortly",
     "광고를 끝까지 보면 바로 받아요": "Watch the ad to the end to claim",
+    "보석 금고": "Gem Vault",
+    "연회장": "Banquet Hall",
+    "광산 Lv.{0}": "Mining Lv.{0}",
+    "요리 Lv.{0}": "Cooking Lv.{0}",
     "전시실": "Gallery",
     "기념품점": "Gift Shop",
     "성": "Castle",

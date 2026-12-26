@@ -12,6 +12,8 @@
     { id: 'hall', name: '중앙 홀', need: { level: 15 } },
     { id: 'garden', name: '정원', need: { farm: 5 }, after: 'hall' },
     { id: 'greenhouse', name: '온실', need: { farm: 20 }, after: 'garden' },
+    { id: 'vault', name: '보석 금고', need: { mine: 10 }, after: 'hall' },
+    { id: 'banquet', name: '연회장', need: { cook: 10 }, after: 'hall' },
     { id: 'gallery', name: '전시실', need: { dex: 30 }, after: 'hall' },
     { id: 'shop', name: '기념품점', need: { furniture: 10 }, after: 'hall' }
   ];

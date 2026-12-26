@@ -10,6 +10,8 @@ assert.deepStrictEqual(open({ level: 14, farm: 30 }), [], '레벨 전에는 전�
 assert.deepStrictEqual(open({ level: 15 }), ['hall']);
 assert.deepStrictEqual(open({ level: 15, farm: 5 }), ['hall', 'garden']);
 assert.deepStrictEqual(open({ level: 15, farm: 20 }), ['hall', 'garden', 'greenhouse']);
+assert.deepStrictEqual(open({ level: 15, mine: 9, cook: 9 }), ['hall']);
+assert.deepStrictEqual(open({ level: 15, mine: 10, cook: 10 }), ['hall', 'vault', 'banquet']);
 assert.deepStrictEqual(C.rooms({ level: 15 })[1].missing, ['농사 Lv.5']);
 assert.deepStrictEqual(open({ level: 15, dex: 29, furniture: 9 }), ['hall']);
 assert.deepStrictEqual(open({ level: 15, dex: 30, furniture: 10 }), ['hall', 'gallery', 'shop']);
