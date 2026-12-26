@@ -20,6 +20,7 @@ M.FIELDS.forEach(f => {
   for (let lv = 2; lv <= 30; lv++) eq(M.levelOf(f, t[lv - 1] - 0.1).level, lv - 1, f + ' 직전 ' + lv);
 });
 ok(M.TABLES.mine !== M.TABLES.cook, '표가 서로 독립');
+eq(M.FIELDS.map(f => M.TABLES[f][29]), [33000, 48000, 36000], '만렙 누적');
 ok(M.levelOf('farm', 1e9).maxed);
 eq(M.levelOf('nope', 1), null);
 eq(M.levelOf('farm', 30), { level: 5, points: 30, maxed: false, into: 0, span: 21 });
@@ -44,6 +45,7 @@ eq(run({ stars: 3, base: 500, revived: true }), 20, '부활 1★');
 eq(run({ stars: 3, base: 500, practice: true }), 0);
 eq([0, 19, 1069, 2528].map(b => run({ mode: 'endless', base: b })), [0, 0, 53, 126]);
 eq(run({ mode: 'other', base: 900 }), 0);
+eq(run({ stars: 3, base: 500, flagged: true }), 0, '이상치 0점');
 
 /* 요리 */
 eq(M.cookPoints('dish', 90, true), 7.5); eq(M.cookPoints('sandwich', 60, true), 5); eq(M.cookPoints('potato', 28, true), 7);
@@ -51,13 +53,13 @@ eq(M.cookPoints('dish', 9999, true), 12.5, '상한'); eq(M.cookPoints('dish', 90
 eq(M.cookPoints('toString', 90, true), 0); eq(M.cookPoints('dish', -5, true), 0); eq(M.cookPoints('dish', NaN, true), 0);
 
 /* 연결부: 꺼짐 = 저장·지급 0, 로컬 미리 보기만 동작 */
-function boot(host, search, game) {
+function boot(host, search, game, enabled) {
   const saved = {}, toasts = [], els = ['farm', 'mine', 'cook'].map(f => ({ hidden: true, textContent: '', getAttribute: () => f }));
   let tick = null;
   const w = { ClawMasteryData: M, GardenData: D, ClawTown: {
     storage: { get: (k, d) => (k in saved ? JSON.parse(saved[k]) : d), set: (k, v) => { saved[k] = JSON.stringify(v); } },
     game: { state: game || {}, toast: t => toasts.push(t) } } };
-  vm.runInNewContext(read('js/mastery.js'), { window: w, location: { hostname: host, search }, URLSearchParams,
+  vm.runInNewContext(read('js/mastery.js').replace('ENABLED = false', 'ENABLED = ' + !!enabled), { window: w, location: { hostname: host, search }, URLSearchParams,
     document: { querySelectorAll: () => els }, setTimeout: fn => { tick = fn; return 1; } });
   return { m: w.ClawMastery, saved, toasts, els, flush: () => tick && tick() };
 }
@@ -74,5 +76,12 @@ p.flush();
 eq(p.toasts, ['⬆️ 농사 Lv.3 · 광산 Lv.5'], '여러 레벨·여러 분야를 한 번에');
 for (let i = 0; i < 10; i++) p.m.job('sandwich', 40, true);
 eq(JSON.parse(p.saved.masteryPreview).cook, 33, '소수 누적 오차 없음');
+/* 켠 상태: 화면은 점수를 더하지 않고 서버 누적만 보여 준다 */
+const s = boot('clawtown.example', '', {}, true);
+eq(s.m.on, true); eq(s.m.harvest(4), 0); eq(s.m.job('dish', 90, true), 0);
+s.m.sync({ farm: 35, mine: 0, cook: 'x' }); s.flush();
+eq(s.els[0].textContent, '농사 Lv.5 · 5/21'); eq(s.toasts, [], '첫 동기화는 알림 없음');
+s.m.sync({ farm: 90 }); s.flush();
+eq(s.toasts, ['⬆️ 농사 Lv.7']); eq(Object.keys(s.saved).length, 0, '기기 저장 없음');
 ok(!/ENABLED = true/.test(read('js/mastery.js')), '병합 기본값은 꺼짐');
 console.log('mastery OK · ' + n + ' checks');

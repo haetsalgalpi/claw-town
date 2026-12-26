@@ -1,6 +1,7 @@
 /* =========================================================
    mastery.js — 숙련도 연결부 (수치는 mastery-data.js)
    · ENABLED=false 인 동안 저장·표시·지급이 전혀 없다. 서버 연동이 끝나면 켠다.
+   · 켠 뒤에도 점수는 서버만 정한다. 화면은 sync() 로 받은 누적 점수를 보여 줄 뿐 스스로 더하지 않는다.
    · 화면 점검: 로컬 주소(localhost·127.0.0.1)에서만 ?mastery=1 로 미리 볼 수 있다.
      미리 보기 점수는 이 기기의 별도 키에만 남고 프로필·클라우드에는 들어가지 않는다.
    ========================================================= */
@@ -60,19 +61,34 @@
   /* 일괄 수확처럼 한꺼번에 들어온 점수는 알림 하나로 묶는다. 여러 레벨을 건너뛰어도 마지막 레벨만 알린다. */
   function add(field, points) {
     points = M.r1(points);
-    if (!on || !(points > 0) || M.FIELDS.indexOf(field) < 0) return 0;
-    var before = M.levelOf(field, load()[field]).level;
-    if (pending[field] == null) pending[field] = before;
-    state[field] = M.r1(state[field] + points);
+    if (!preview || !on || !(points > 0) || M.FIELDS.indexOf(field) < 0) return 0;
+    set(field, load()[field] + points);
     persist();
     paint();
-    if (!timer) timer = setTimeout(announce, 1400);
     return points;
+  }
+  function set(field, total) {
+    if (pending[field] == null) pending[field] = M.levelOf(field, load()[field]).level;
+    state[field] = M.r1(total);
+    if (!timer) timer = setTimeout(announce, 1400);
+  }
+  /* 서버 누적 점수 반영. 첫 동기화(접속 직후)는 레벨업으로 알리지 않는다 */
+  var synced = false;
+  function sync(totals) {
+    if (!on || preview || !totals || typeof totals !== 'object') return;
+    load();
+    M.FIELDS.forEach(function (f) {
+      if (totals[f] == null || !isFinite(Number(totals[f]))) return;
+      if (synced) set(f, totals[f]); else state[f] = M.r1(totals[f]);
+    });
+    synced = true;
+    paint();
   }
 
   window.ClawMastery = {
     get on() { return on; },
     paint: paint,
+    sync: sync,
     harvest: function (seedId) { return on ? add('farm', M.farmPoints(seedId)) : 0; },
     mineRun: function (run) { return on ? add('mine', M.minePoints(run)) : 0; },
     job: function (job, baseCoins, completed) { return on ? add('cook', M.cookPoints(job, baseCoins, completed)) : 0; }
