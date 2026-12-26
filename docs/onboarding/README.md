@@ -41,9 +41,10 @@
 - **기존 계정 로그인** 링크는 기존 `ClawCloud.open('login')` 모달(로그인·회원가입·비밀번호 찾기 100% 호환)을 연다.
 - **초대 링크 `?room=닉네임` · 계정 삭제 `?account=delete` · 디버그 스위치 `?to=off`** 에서는 기존 직행 흐름을 유지한다.
 - **Google 버튼**: `GOOGLE_AUTH_ENABLED = false` (js/title-onboarding.js 상단).
-  `startGoogle()` 은 플래그보다 **먼저** 동의·연령 게이트를 탄다 — ① 동의 기록이 없으면 동의 시트를 먼저 띄우고
-  ② 만 14세 미만(`ageOk === false`)이면 OAuth 를 부르지 않고 게스트 계속 안내 토스트를 띄우며
-  ③ 게이트를 통과하고 플래그가 켜져 있을 때만 `ClawCloud.signInWithGoogle()` 을 호출한다.
+  `startGoogle()` 은 플래그보다 **먼저** 동의·연령 게이트를 탄다 — ① 만 14세 미만 **올해** 기록(`isAgeBlocked()` = `ageOk === false && checkedYear === 올해`)이면
+  OAuth 를 부르지 않고 게스트 계속 안내 토스트를 띄우며 ② 지난해 `ageOk:false` 기록(`needsAgeRecheck()`)이면 틀린 '만 14세 미만' 대신
+  올해 재확인 안내 토스트 + `openAgeRecheck()` 로 동의·연령 확인 시트를 다시 연다 ③ 동의 기록이 없으면 동의 시트를 먼저 띄우고
+  ④ 게이트를 통과하고 플래그가 켜져 있을 때만 `ClawCloud.signInWithGoogle()` 을 호출한다.
   플래그가 꺼져 있고 게이트를 통과한 상태(동의 기록 있음)에서는 기존처럼 준비 중 안내만 띄운다.
   OAuth 클라이언트 ID 발급(2026-12-30 예정) 후 `ClawCloud.signInWithGoogle()` 을 만들어 `startGoogle()` 에서 호출하면 된다.
 - **동의 기록**: `ClawTown.storage` 의 `onboardingConsentV1` (기기 기록). v2 스키마 —
@@ -52,9 +53,11 @@
   `checkedYear` 는 출생연도가 아니라 **확인한 해** — `ageOk:false` 판정은 그 해까지만 유효해 해가 바뀌면 다시 묻는다.
   `hasConsentRecord()` 는 `v`·`privacy`·`terms` 버전을 모두 비교하고 `ageOk` 가 boolean · `checkedAt` · `checkedYear` 가 있어야 참 — 문서 버전이 바뀌면 재동의 시트가 뜨고,
   `ageOk === false` 인 같은 해 기록은 게스트 재진입 무한 루프를 막기 위해 기록을 유지한다.
-  `ClawTitleOnboarding.hasConsentRecord()` / `isAgeOk()` / `isAgeBlocked()` / `consentRecord()` 공개.
-- **만 14세 미만 가입 차단 (모모 필수 1)**: `js/cloud.js` 의 `signup()` 과 회원가입 폼 제출이 `ClawTitleOnboarding.isAgeBlocked()`(`ageOk === false`)이면
-  즉시 차단하고 `만 14세 미만은 계정을 만들 수 없어요. 게스트로 플레이해 주세요.`(EN 대응) 를 보여 준다. **RPC 미호출 · 계정 미생성**.
+  `ClawTitleOnboarding.hasConsentRecord()` / `isAgeOk()` / `isAgeBlocked()` / `needsAgeRecheck()` / `openAgeRecheck()` / `consentRecord()` 공개.
+- **만 14세 미만 가입 차단 (모모 필수 1 · 의견 2)**: `isAgeBlocked()` 는 **`ageOk === false && checkedYear === 올해`** 일 때만 `true`.
+  `js/cloud.js` 의 `signup()` 과 회원가입 폼 제출이 `isAgeBlocked()` 면 즉시 차단하고 `만 14세 미만은 계정을 만들 수 없어요. 게스트로 플레이해 주세요.`(EN 대응) 를 보여 준다. **RPC 미호출 · 계정 미생성**.
+  지난해 `ageOk:false` 기록(`needsAgeRecheck() === true`)은 `ageRecheckError()` 가 `올해 연령 확인이 다시 필요해요. 생년월일 확인 화면을 열어 드릴게요.`(EN 대응) 를 안내하고
+  `openAgeRecheck()` 가 열려 있는 가입 모달을 먼저 닫은 뒤 타이틀 동의·연령 확인 시트를 다시 연다. **RPC·OAuth 미호출**. 재확인 뒤 올해 만 14세 이상이면 `ageOk:true`(올해)로 갱신된다.
   동의 기록이 아예 없는 기존 흐름(`?to=off` 등)은 `isAgeBlocked()` 가 `false` 라 막지 않는다. **`login()`·닉네임 변경·저장 경로는 이 검사를 거치지 않는다.**
   만 14세 미만은 계정 가입만 제한하고 게스트 플레이는 그대로 허용(PR #38 초안과 같은 규칙).
 - **이용약관 문서는 아직 없다** → 링크는 슬롯(버튼 "보기" → 준비 중 안내), 문구를 임의로 만들지 않았다.
@@ -68,20 +71,20 @@
 
 | 파일 | 내용 |
 |---|---|
-| `index.html` | `#screen-loading` · `#screen-title` · `#openingOverlay` 마크업 추가, `body.to-boot`, 마이룸 정적 `active` 제거, `css/title-onboarding.css` · `js/reserved-nicknames.js` · `js/title-onboarding.js` 연결 — **`.to-title-art`/`.to-arcade` 자리표시 img 제거** (town.webp 와 뽑기방 이중 노출 방지). 동의 안내 문구를 "출생연도는 만 14세 확인에만 쓰고 저장하지 않아요"로 정정. 캐시버스터 **`TitleOnboardV3`** (`title-onboarding.css`·`i18n-en.js`·`game.js`·`cloud.js`·`town-guide.js`·`title-onboarding.js`) |
+| `index.html` | `#screen-loading` · `#screen-title` · `#openingOverlay` 마크업 추가, `body.to-boot`, 마이룸 정적 `active` 제거, `css/title-onboarding.css` · `js/reserved-nicknames.js` · `js/title-onboarding.js` 연결 — **`.to-title-art`/`.to-arcade` 자리표시 img 제거** (town.webp 와 뽑기방 이중 노출 방지). 동의 안내 문구를 "출생연도는 만 14세 확인에만 쓰고 저장하지 않아요"로 정정. 캐시버스터 **`TitleOnboardV4`** (`i18n-en.js`·`cloud.js`·`title-onboarding.js` — 이번에 바뀐 JS 3개. `title-onboarding.css`·`game.js`·`town-guide.js` 는 `TitleOnboardV3` 유지) |
 | `css/title-onboarding.css` **(신규)** | 로딩·타이틀·동의 시트·임명장 봉투/종이/도장 CSS, 작은 화면(320×568)·`prefers-reduced-motion` 대응. `.to-title-bg` = `assets/ui/title-town.webp` `50% 50% / cover` + 화이트 워시(상단 .88/.46/0@37%, 하단 0@57%/.34@76%/.74@100%), `.to-title-bottom { margin-top:auto }` |
-| `js/title-onboarding.js` **(신규)** | 로딩 진행률(실측) · 타이틀 상태 전환 · 최초 동의(출생연도 미저장 · `ageOk`·`checkedAt`·`checkedYear`·문서 버전) · `hasConsentRecord()` 버전 비교 · `isAgeOk()`/`isAgeBlocked()` · Google 동의·연령 게이트 · 임명장 오프닝(나중에/Esc 세션 해제 · 재진입 재권유) · 리나 첫 인사(실패 시 `console.warn`) · `window.ClawTitleOnboarding` / `window.ClawOpening` 공개. `LOAD_IMAGES` 를 `title-town.webp` 로 교체 |
+| `js/title-onboarding.js` **(신규)** | 로딩 진행률(실측) · 타이틀 상태 전환 · 최초 동의(출생연도 미저장 · `ageOk`·`checkedAt`·`checkedYear`·문서 버전) · `hasConsentRecord()` 버전 비교 · `isAgeOk()`/`isAgeBlocked()`(올해만 차단) · `needsAgeRecheck()`/`openAgeRecheck()`(지난해 ageOk:false → 재확인 안내 + 시트 재오픈) · Google 동의·연령 게이트 · 임명장 오프닝(나중에/Esc 세션 해제 · 재진입 재권유) · 리나 첫 인사(실패 시 `console.warn`) · `window.ClawTitleOnboarding` / `window.ClawOpening` 공개. `LOAD_IMAGES` 를 `title-town.webp` 로 교체 |
 | `assets/ui/title-town.webp` **(신규)** | PR #48 `89ef2a33` `docs/opening-art/town.webp` 그대로 (720×1280, 137,788B, git blob `4c1d42cdd48a1b59b1d980887457a3621a38c2df`) |
 | `js/reserved-nicknames.js` **(신규)** | 예약어·레어닉 102개 목록(필수 52 + 레어 50), `isReserved()` 완전 일치(대소문자 무시) — 브라우저·Node 공용 |
 | `js/game.js` | `init()` 에서 온보딩이 부팅을 맡으면 `showScreen('myroom')` 대신 `ClawTitleOnboarding.boot()`; 첫 방문 배너 차단 + `claw:opening-done` · `claw:opening-deferred` 재예약 |
-| `js/cloud.js` | `signup()`·가입 폼·`changeNickname()`·닉네임 변경 폼에 예약어 차단 + **만 14세 미만 가입 차단(`ageBlockedError()` → `isAgeBlocked()`)**(PR #49 모모 필수 1), `logout`·`isReservedNickname`·`changeNickname` 공개. **`login()`·저장 경로는 그대로** |
+| `js/cloud.js` | `signup()`·가입 폼·`changeNickname()`·닉네임 변경 폼에 예약어 차단 + **만 14세 미만 가입 차단(`ageBlockedError()` → `isAgeBlocked()`)**(PR #49 모모 필수 1) + **지난해 ageOk:false 재확인(`ageRecheckError()` → `needsAgeRecheck()`, 가입 모달 닫고 `openAgeRecheck()` 시트 재오픈)**(모모 의견 2), `logout`·`isReservedNickname`·`changeNickname` 공개. **`login()`·저장 경로는 그대로** |
 | `js/resident-tour.js` | `active()` 에 오프닝 대기 중이면 비켜 두는 `ClawOpening.holdTour()` 추가, 로딩/타이틀 화면 제외, `kick()` 공개. 말풍선 높이를 `--rt-talk-h` 로 알려 주는 `ResizeObserver` 추가 |
 | `css/resident-tour.css` | 대화 말풍선이 떠 있을 때(`#residentTour:has(.rt-talk:not([hidden])):not(.rt-feature) .rt-skip`) `대화 종료`/`건너뛰기` 버튼을 말풍선 오른쪽 위 모서리 위 12px 로 — 상단 HUD 재화 칩과 겹침 0. 조작 안내(`focus` 링) 때는 기존 자리 그대로 |
 | `js/town-guide.js` | `maybeOpen()` 에 오프닝 대기 중 차단 + `claw:opening-deferred` 때 다시 시도 |
-| `js/i18n-en.js` | `titleOnboarding` 구역 — 로딩 팁·타이틀·동의(새 출생연도 미저장 문구)·만 14세 미만 가입 차단 문구·임명장·리나 첫 인사·예약어 오류 KO/EN 쌍 |
+| `js/i18n-en.js` | `titleOnboarding` 구역 — 로딩 팁·타이틀·동의(새 출생연도 미저장 문구)·만 14세 미만 가입 차단 문구·올해 연령 재확인 안내 문구·임명장·리나 첫 인사·예약어 오류 KO/EN 쌍 |
 | `docs/onboarding/reserved_nicknames_rpc_draft.sql` **(신규)** | 서버 우회 방지 SQL **초안** (목록 표 102 + `is_reserved_nickname` + `players` 트리거). **운영 DB 미실행** |
 | `scripts/test-reserved-nicknames.cjs` **(신규)** | Node 단위 검증 (이 컨테이너엔 node 없음 — 아래 Python 검증으로 대체 재현) |
-| `scripts/shoot_title_onboarding.py` **(신규/확장)** | Playwright 로컬 스크린샷 + 자동 검증. `skip_overlap()` 로 `대화 종료` 버튼 겹침 측정, 320 KO/EN 리나 인사 시나리오 G, **PR #49 신규 분기 H~M**(만 14세 미만 가입 차단 · 경계 연도 · 문서 버전 불일치 · 예약어 닉네임 변경 · 봉투 나중에 · EN 만 14세 차단) + 예약어 102개 Python+브라우저 검증 + 모든 캡처 가로 넘침 0 측정. 기본 출력 `title_onboarding_v3` |
+| `scripts/shoot_title_onboarding.py` **(신규/확장)** | Playwright 로컬 스크린샷 + 자동 검증. `skip_overlap()` 로 `대화 종료` 버튼 겹침 측정, 320 KO/EN 리나 인사 시나리오 G, **PR #49 분기 H~N**(만 14세 미만 가입 차단 · 경계 연도 · 문서 버전 불일치 · 예약어 닉네임 변경 · 봉투 나중에 · EN 만 14세 차단 · 지난해 ageOk:false 재확인) + 예약어 102개 Python+브라우저 검증 + 모든 캡처 가로 넘침 0 측정. 기본 출력 `title_onboarding_v4` |
 
 ## 3. 지피 원화 교체 슬롯 (타이틀 배경 `town.webp` 적용 완료 · 나머지는 기존 에셋 자리표시)
 
@@ -102,7 +105,7 @@
 #    (node 가 있는 환경에서는 node scripts/test-reserved-nicknames.cjs 도 그대로 사용 가능)
 
 # 2) 로컬 스크린샷 + 시나리오 검증 (Playwright, python)
-LD_LIBRARY_PATH=/workspace/browserlibs/usr/lib/x86_64-linux-gnu python3 scripts/shoot_title_onboarding.py /workspace/screenshots/title_onboarding_v3
+LD_LIBRARY_PATH=/workspace/browserlibs/usr/lib/x86_64-linux-gnu python3 scripts/shoot_title_onboarding.py /workspace/screenshots/title_onboarding_v4
 ```
 
 `shoot_title_onboarding.py` 가 확인하는 것 (2026-12-26 실측: 캡처 35장 · 오류 0 · 가로 넘침 0 · 겹침 전부 0 · 예약어 102 통과):
@@ -126,8 +129,12 @@ LD_LIBRARY_PATH=/workspace/browserlibs/usr/lib/x86_64-linux-gnu python3 scripts/
 - **L. 봉투 '나중에 볼게요'** (`23`~`25`): 닫으면 `deferred` true · `pending()`/`holdTour()` false · 첫 방문 배너 표시(`23`)
   → 봉투를 열기 전에는 마을로 나가도 리나 인사 없음 → 마이룸 재진입 시 봉투 재권유(`24`, `deferred` 해제) → 다시 '나중에' → 재진입 → 봉투 열기 → 마을로 나가면 리나 첫 인사(`25`) → `done` true
 - **M. EN 만 14세 미만** (`22`·`22b`): Google 클릭 → OAuth 미호출(`__googleCalls` 0) · 영어 차단 토스트 · 동의 시트 아님 / 가입 폼 제출 → `Under 14 can't create an account. Please play as a guest.` · RPC 0회
+- **N. 지난해 ageOk:false 재확인(연도 경계 · 모모 의견 2)** (`26`~`28`): `checkedYear=YEAR-1·ageOk:false` → `isAgeBlocked()` false · `needsAgeRecheck()` true · `isAgeOk()` false · `hasConsentRecord()` false
+  → Google 버튼: OAuth 0회 · 올해 재확인 안내 토스트 · 틀린 '만 14세 미만' 미노출 · 동의 시트 재오픈(`26`) → 취소 후 게스트도 시트 재노출 → 2002년생 동의 → 마이룸 · 올해 `ageOk:true`
+  → 인게임 회원가입 모달(작년 기록 유지): `signup_player_with_privacy` RPC 0회 · 가입 모달 닫힘 · 재확인 안내 토스트·폼 오류 · 타이틀 동의 시트 재오픈(`27`) → 동의 후 마이룸 복귀
+  → EN: 재확인 안내 토스트·폼 오류 영어(`28`) / 올해 `ageOk:false`: 기존과 동일하게 `만 14세 미만` 차단 토스트 · OAuth 0회 · `needsAgeRecheck()` false
 - **예약어 102개**: 필수 52 + 레어 50 = 102 · 중복 0 · `RESERVED_NICKNAMES_FINAL.md` 와 102개 전부 일치 · 브라우저 `isReserved` 로 102개 전수 차단(대문자·앞뒤 공백 변형 포함) · `꼴초시은`·`햇빛`·`미미`·`레몬`·`시온` 등 허용 · `ClawCloud.isReservedNickname` 대조
-- **정적 확인**: `signup()` 첫 줄 `ageBlockedError()` · 가입 폼 `ageBlockedError()` · `login()` 안에는 연령·예약어 검사 없음 · `changeNickname()`·닉네임 변경 폼 예약어 검사 · `birthYear` 저장 없음 · `startGoogle()` 가드가 플래그보다 먼저 · `NpcDialogue.show failed` warn · `claw:opening-deferred`
+- **정적 확인**: `signup()` 첫 줄 `ageBlockedError()` · 가입 폼 `ageBlockedError()` · `ageRecheckError()` 가 `signup()`·가입 폼에 연결 · `isAgeBlocked()` 가 `checkedYear === currentYear()` 확인 · `needsAgeRecheck()` 존재 · `login()` 안에는 연령·예약어 검사 없음 · `changeNickname()`·닉네임 변경 폼 예약어 검사 · `birthYear` 저장 없음 · `startGoogle()` 가드가 플래그보다 먼저 · `NpcDialogue.show failed` warn · `claw:opening-deferred`
 - 모든 캡처에서 `scrollWidth <= innerWidth` (넘침 0) · 콘솔 error · pageerror · 로컬 4xx = 0 (외부 supabase CDN 은 테스트에서 빈 스크립트로 대체)
 
 ## 5. 시은 님 복귀 후 확인·승인 필요

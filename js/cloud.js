@@ -1196,9 +1196,30 @@
     return '';
   }
 
+  /* 지난해 ageOk:false 기록 — 해가 바뀌어 올해 다시 확인이 필요한 상태(PR #49 모모 의견 2).
+     틀린 '만 14세 미만' 안내 대신 올해 재확인 안내를 띄우고 동의·연령 확인 시트를 다시 연다. */
+  var AGE_RECHECK_FALLBACK = '올해 연령 확인이 다시 필요해요. 생년월일 확인 화면을 열어 드릴게요.';
+  function ageRecheckError(){
+    try {
+      var onb = window.ClawTitleOnboarding;
+      if (onb && typeof onb.needsAgeRecheck === 'function' && onb.needsAgeRecheck()) {
+        return (typeof onb.ageRecheckMessage === 'function' && onb.ageRecheckMessage()) || AGE_RECHECK_FALLBACK;
+      }
+    } catch (e) {}
+    return '';
+  }
+  function reopenAgeRecheckSheet(){
+    try {
+      var onb = window.ClawTitleOnboarding;
+      if (onb && typeof onb.openAgeRecheck === 'function') onb.openAgeRecheck(false);
+    } catch (e) {}
+  }
+
   function signup(nick, pw, rc, consent){
     var ageBlocked = ageBlockedError();
     if (ageBlocked) return Promise.resolve({ok:false, error:ageBlocked});
+    var ageRecheck = ageRecheckError();
+    if (ageRecheck) return Promise.resolve({ok:false, error:ageRecheck});
     if (consent !== PRIVACY_VERSION) return Promise.resolve({ok:false, error:'개인정보 수집·이용에 동의해 주세요'});
     var reserved = reservedNicknameError(nick);
     if (reserved) return Promise.resolve({ok:false, error:reserved});
@@ -1935,6 +1956,8 @@
       if (mode === 'signup') {
         var ageErr = ageBlockedError();
         if (ageErr) return errEl(ageErr);
+        var recheckErr = ageRecheckError();
+        if (recheckErr) { errEl(recheckErr); reopenAgeRecheckSheet(); return; }
         if (!form.elements.privacy.checked) return errEl('개인정보 수집·이용에 동의해 주세요');
         if (!/^[가-힣a-zA-Z0-9]{2,10}$/.test(nick)) return errEl('닉네임은 2~10자 한글·영문·숫자만 가능해요');
         if (reservedNicknameError(nick)) return errEl(reservedNicknameError(nick));

@@ -4544,6 +4544,7 @@ window.I18N_EN = {
     "아니오": "No",
     "만 14세 미만은 계정을 만들 수 없어요. 대신 게스트로 계속 놀 수 있어요.": "Under 14 can't create an account, but you can keep playing as a guest.",
     "만 14세 미만은 계정을 만들 수 없어요. 게스트로 플레이해 주세요.": "Under 14 can't create an account. Please play as a guest.",
+    "올해 연령 확인이 다시 필요해요. 생년월일 확인 화면을 열어 드릴게요.": "We need to re-check your age for this year. We'll open the birth-date check for you.",
     "(필수) 개인정보처리방침에 동의해요": "(Required) I agree to the Privacy Policy",
     "(필수) 이용약관에 동의해요": "(Required) I agree to the Terms of Service",
     "보기": "View",

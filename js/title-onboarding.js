@@ -10,7 +10,9 @@
    · 동의 기록: `onboardingConsentV1` — v(스키마) · 개인정보처리방침 버전 · 이용약관 버전(초안 슬롯) ·
      ageOk(만 14세 이상 boolean) · checkedAt(ISO) · checkedYear(확인 연도 정수).
      **출생연도는 만 14세 판정에만 쓰고 저장하지 않는다**(구버전 기록의 birthYear 는 읽을 때 지운다).
-     만 14세 미만(ageOk:false)은 게스트만 — 가입(signup)·Google OAuth 를 isAgeBlocked() 로 막는다.
+     만 14세 미만(ageOk:false, checkedYear=올해)은 게스트만 — 가입(signup)·Google OAuth 를 isAgeBlocked() 로 막는다.
+     지난해 ageOk:false 기록은 needsAgeRecheck() 로 구분해 틀린 '만 14세 미만' 안내 대신
+     올해 재확인 안내 + 동의·연령 확인 시트를 다시 띄운다(openAgeRecheck).
      hasConsentRecord() 는 v·privacy·terms 버전까지 비교해 문서가 바뀌면 재동의를 띄운다.
      PR #38(개인정보처리방침 미확정 6곳)은 임의 확정하지 않고 링크·체크 UI 슬롯만 둔다.
    · Google OAuth 클라이언트 ID 는 아직 미발급(2026-12-30 예정) → GOOGLE_AUTH_ENABLED = false.
@@ -32,6 +34,8 @@
   /* [시은 님 확인 후 확정 필요] 이용약관 문서가 아직 없음 — 준비 중 슬롯만 기록한다.
      문서를 확정하면 새 버전 문자열로 올리고, hasConsentRecord() 가 전원 재동의를 띄우게 한다. */
   var TERMS_VERSION = 'terms-draft-v1';
+  var MSG_UNDER14 = '만 14세 미만은 계정을 만들 수 없어요. 게스트로 플레이해 주세요.';
+  var MSG_AGE_RECHECK = '올해 연령 확인이 다시 필요해요. 생년월일 확인 화면을 열어 드릴게요.';
   var INSIDE_MYROOM = { 'myroom':1, 'myroom-interior':1, 'myroom-fx':1, 'myroom-plush':1, 'myroom-visit':1 };
 
   /* 로딩 중 보여 주는 짧은 일상 팁(스포 없음) */
@@ -268,6 +272,30 @@
     renderTitleView();
   }
 
+  /* 작년 ageOk:false 기록을 가입 모달·Google 버튼에서 만났을 때 —
+     틀린 '만 14세 미만' 안내 대신 올해 재확인 안내를 띄우고 동의·연령 확인 시트를 다시 연다.
+     가입 모달이 열려 있으면 먼저 닫아 시트와 겹치지 않게 하고, 인게임이면 타이틀 화면으로 돌아온다. */
+  function openAgeRecheck(fromGoogle){
+    googleIntent = !!fromGoogle;
+    try { if (window.ClawCloud && typeof window.ClawCloud.close === 'function') window.ClawCloud.close(); } catch (e) {}
+    panel = 'consent';
+    consentError('');
+    if (!titleShown) {
+      showTitle();
+    } else {
+      var game = window.ClawTown && window.ClawTown.game;
+      if (game && currentScreen() !== 'title') game.showScreen('title');
+      renderTitleView();
+    }
+    var sel = $('toBirthYear');
+    if (sel) setTimeout(function(){ try { sel.focus({ preventScroll:true }); } catch (e) {} }, 80);
+    try {
+      var g = window.ClawTown && window.ClawTown.game;
+      if (g && g.toast) g.toast(tr(MSG_AGE_RECHECK));
+    } catch (e) {}
+    return MSG_AGE_RECHECK;
+  }
+
   /* 동의 기록 읽기 — 구버전(v1) 기록에 남아 있을 수 있는 birthYear·at 키는 읽는 즉시 지워 저장에서도 없앤다.
      (출생연도는 만 14세 판정에만 쓰고 저장·전송하지 않는다) */
   function readConsent(){
@@ -308,11 +336,19 @@
     return !!(rec && rec.ageOk === true && hasConsentRecord());
   }
 
-  /* 만 14세 미만으로 판정된 기록이 이 기기에 남아 있는가 — 계정 가입·OAuth 차단 조건.
+  /* 만 14세 미만으로 판정된 기록이 **올해** 것인가 — 계정 가입·OAuth 차단 조건.
+     해가 바뀐 작년 ageOk:false 기록은 올해 만 14세가 됐을 수 있으므로 차단하지 않는다(needsAgeRecheck 로 재확인).
      기록이 아예 없으면 false — 시트를 거치지 않는 기존 흐름(?to=off 등)은 막지 않는다. */
   function isAgeBlocked(){
     var rec = readConsent();
-    return !!(rec && rec.ageOk === false);
+    return !!(rec && rec.ageOk === false && rec.checkedYear === currentYear());
+  }
+
+  /* 지난해 이전에 만 14세 미만(ageOk:false)으로 판정된 기록인가 — 해가 바뀌어 올해 다시 확인이 필요하다.
+     틀린 '만 14세 미만' 안내로 막지 않고 재확인 안내 + 동의·연령 확인 시트를 다시 띄운다. */
+  function needsAgeRecheck(){
+    var rec = readConsent();
+    return !!(rec && rec.ageOk === false && rec.checkedYear !== currentYear());
   }
 
   function enterGame(){
@@ -362,13 +398,22 @@
      3) 게이트를 통과했고 플래그가 켜져 있으면 Supabase Auth Google 로그인을 호출한다.
      플래그가 꺼져 있으면 기존처럼 준비 중 안내만 띄운다. */
   function startGoogle(){
+    if (isAgeBlocked()) {
+      try { window.ClawTown.game.toast(tr(MSG_UNDER14)); } catch (e) {}
+      return;
+    }
+    if (needsAgeRecheck()) {
+      /* 작년 ageOk:false — 틀린 '만 14세 미만' 안내 대신 올해 재확인 안내 + 동의 시트 재오픈 */
+      openAgeRecheck(true);
+      return;
+    }
     if (!hasConsentRecord()) {
       googleIntent = true;
       openConsent();
       return;
     }
     if (!isAgeOk()) {
-      try { window.ClawTown.game.toast(tr('만 14세 미만은 계정을 만들 수 없어요. 게스트로 플레이해 주세요.')); } catch (e) {}
+      try { window.ClawTown.game.toast(tr(MSG_UNDER14)); } catch (e) {}
       return;
     }
     if (GOOGLE_AUTH_ENABLED) {
@@ -748,6 +793,10 @@
     hasConsentRecord: hasConsentRecord,
     isAgeOk: isAgeOk,
     isAgeBlocked: isAgeBlocked,
+    needsAgeRecheck: needsAgeRecheck,
+    openAgeRecheck: openAgeRecheck,
+    ageRecheckMessage: function(){ return MSG_AGE_RECHECK; },
+    under14Message: function(){ return MSG_UNDER14; },
     consentRecord: function(){ return readConsent(); },
     _constants: { MIN_LOADING_MS: MIN_LOADING_MS, HARD_TIMEOUT_MS: HARD_TIMEOUT_MS, GOOGLE_AUTH_ENABLED: GOOGLE_AUTH_ENABLED,
                   CONSENT_KEY: CONSENT_KEY, OPENING_PREFIX: OPENING_PREFIX,
