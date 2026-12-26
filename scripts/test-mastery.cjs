@@ -11,16 +11,17 @@ let n = 0;
 const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); n++; };
 const ok = (c, m) => { assert.ok(c, m); n++; };
 
-/* 점수표: 30칸, 0에서 시작, 단조 증가, 분야별로 서로 다른 배열 */
+/* 점수표: 농사 40칸 · 광산·요리 30칸, 0에서 시작, 단조 증가, 분야별로 서로 다른 배열 */
 M.FIELDS.forEach(f => {
   const t = M.TABLES[f];
-  eq(t.length, 30, f + ' 30칸'); eq(t[0], 0);
-  for (let i = 1; i < 30; i++) ok(t[i] > t[i - 1], f + ' Lv.' + (i + 1));
-  for (let lv = 1; lv <= 30; lv++) eq(M.levelOf(f, t[lv - 1]).level, lv, f + ' 경계 ' + lv);
-  for (let lv = 2; lv <= 30; lv++) eq(M.levelOf(f, t[lv - 1] - 0.1).level, lv - 1, f + ' 직전 ' + lv);
+  eq(t.length, f === 'farm' ? 40 : 30, f + ' 칸 수'); eq(t[0], 0);
+  for (let i = 1; i < t.length; i++) ok(t[i] > t[i - 1], f + ' Lv.' + (i + 1));
+  for (let lv = 1; lv <= t.length; lv++) eq(M.levelOf(f, t[lv - 1]).level, lv, f + ' 경계 ' + lv);
+  for (let lv = 2; lv <= t.length; lv++) eq(M.levelOf(f, t[lv - 1] - 0.1).level, lv - 1, f + ' 직전 ' + lv);
 });
 ok(M.TABLES.mine !== M.TABLES.cook, '표가 서로 독립');
-eq(M.FIELDS.map(f => M.TABLES[f][29]), [33000, 48000, 36000], '만렙 누적');
+eq(M.FIELDS.map(f => M.TABLES[f][29]), [33000, 48000, 36000], 'Lv.30 누적');
+eq(M.levelOf('farm', 33000).maxed, false); eq(M.levelOf('farm', 93500).level, 40); eq(M.levelOf('mine', 48000).maxed, true);
 ok(M.levelOf('farm', 1e9).maxed);
 eq(M.levelOf('nope', 1), null);
 eq(M.levelOf('farm', 30), { level: 5, points: 30, maxed: false, into: 0, span: 21 });
