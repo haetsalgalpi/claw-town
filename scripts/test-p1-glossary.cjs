@@ -320,7 +320,7 @@ const sql = read(sqlPath);
   const balPolish = ['css/dish.css',
     'js/dish.js', 'js/level-data.js', 'js/mine-score.js'];
   ok(/css\/renewal-v2\.css\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 css/renewal-v2.css');
-  ok(/js\/mine\.js\?v=MineHubKit1/.test(idx), '캐시버스터 MineHubKit1 js/mine.js');
+  ok(/js\/mine\.js\?v=GoldMush1/.test(idx), '캐시버스터 GoldMush1 js/mine.js');
   balPolish.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f);
   });

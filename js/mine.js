@@ -722,6 +722,9 @@
     [12, 12, 12, 2, 9, 16, 11],
     [12, 12, 12, 12, 2, 9, 11]
   ];
+  /* 스테이지(탐험·심연) 2~6지역 — 특수 칸이 황금 버섯(최대 에너지 +5)이 될 확률.
+     1지역은 POOLS 에 이미 있고, 무한모드는 바꾸지 않는다. 나머지 특수 칸끼리의 비율은 그대로다. */
+  var STAGE_GOLDEN_P = 1 / 13;
   /* ---------------- 지역 기믹 4종 (t17~t21) ---------------- */
   var GI = D.GIMMICK || {};
   var GI_ROCK = GI.rock || { maxPerRow:2, probByZone:[0, 0.03, 0.055, 0.055, 0.065, 0.075] };
@@ -966,7 +969,10 @@
         rainP = Math.min(1, rainP + (S.furn.rainbow || 0) / 100);
         a = a.map(function(t, i){
           var q2 = roll(i, j, 1), pool = POOLS[z];
-          if(q2 < 0.065) return pool[Math.floor(roll(i, j, 2) * pool.length)];
+          if(q2 < 0.065){
+            if(isStageRun() && z > 0 && roll(i, j, 78) < STAGE_GOLDEN_P) return 15;
+            return pool[Math.floor(roll(i, j, 2) * pool.length)];
+          }
           if(z >= 2 && q2 < 0.09) return 2;
           if((t === 1 && chestP && roll(i, j, 3) < chestP) || (S.perks[7] && q2 > 0.97)) return 7;
           if(t === 3 && roll(i, j, 4) < rainP) return 9;
