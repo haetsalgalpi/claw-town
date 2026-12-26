@@ -2,9 +2,19 @@
   const categories = { all:'전체', money:'재화', use:'소모품', materials:'재료', seeds:'씨앗', plans:'도안' };
   const art = key => 'assets/bag/'+key+'.webp';
   const workshop = 'workshop';
-  const destinations = {workshop:'공방', garden:'정원', lobby:'인형뽑기방', 'myroom-interior':'상점'};
-  const RESET_TICKET_IMG = 'assets/hud/claw/ticket.png?v=BagSync1';
-  const AWAKEN_TICKET_IMG = 'assets/ui/awaken-ticket.png?v=LevelRewards1';
+  const destinations = {workshop:'공방', garden:'정원', lobby:'인형뽑기방', 'myroom-interior':'상점', mine:'광산'};
+  const RESET_TICKET_IMG = 'assets/ui/tickets/reset.png?v=TicketsArt1';
+  const AWAKEN_TICKET_IMG = 'assets/ui/tickets/awaken.png?v=TicketsArt1';
+  const FURNITURE_TICKET_IMG = 'assets/ui/tickets/furniture.png?v=TicketsArt1';
+  const MINE_TICKET_IMG = 'assets/ui/tickets/mine.png?v=TicketsArt1';
+  /* 광산 입장권 단일 풀 { day, count } — 저장값을 바꾸지 않고 읽기만 한다 (ClawMineStages.getTickets 는 순수 함수) */
+  function mineTicketCount(mine){
+    const raw = (mine && mine.tickets) ? mine.tickets : null;
+    const MS = window.ClawMineStages;
+    if (MS && MS.getTickets) { try { return MS.getTickets(raw).count; } catch (e) {} }
+    const n = raw ? Number(raw.count) : 0;
+    return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+  }
   function inventory(s) {
     const items = [];
     function add(group,name,count,img,description,source,target) {
@@ -17,12 +27,23 @@
     add('money','별빛 보석',stock.gem,'assets/workshop/gem.webp','시즌 도안을 뽑을 때 사용해요.','공방 재료 교환',workshop);
     add('use','초기화 티켓',s.tickets,RESET_TICKET_IMG,'인형뽑기 기계의 인형을 새로 채워요.','소원의 분수','lobby');
     add('use','각성 티켓',s.awakenTicket,AWAKEN_TICKET_IMG,'각성 시 부족한 인형 1마리 대체 (1~4성 공용, 실패 시 소모)','레벨 보상',workshop);
+    add('use','광산 입장권',mineTicketCount(mine),MINE_TICKET_IMG,'광산 스테이지에 도전할 때 1장을 써요 · 자정에 5장 미만이면 5장으로 충전','매일 자정 충전 · 광고 보상 · 우편','mine');
     const names = { furniture_voucher:'가구 교환권', doll_voucher:'인형 교환권', title_voucher:'칭호 교환권' };
     for (const [key,v] of Object.entries(s.vouchers || {})) {
       const furniture = key === 'furniture_voucher';
-      add('use',v?.name || names[key] || key,v?.amount ?? v,art(Object.hasOwn(names,key)?key:'use'),
+      add('use',v?.name || names[key] || key,v?.amount ?? v,furniture?FURNITURE_TICKET_IMG:art(Object.hasOwn(names,key)?key:'use'),
         furniture?'교환 가능한 가구를 확인해 보세요.':'우편으로 받은 교환권이에요.','우편',furniture?'myroom-interior':null);
     }
+    const accs = (window.MineData && Array.isArray(window.MineData.ACC)) ? window.MineData.ACC : [];
+    const ownedAcc = {};
+    if (Array.isArray(mine.items)) for (const it of mine.items) {
+      const t = it && it.t;
+      if (Number.isInteger(t) && t >= 0 && t < accs.length) ownedAcc[t] = (ownedAcc[t] || 0) + 1;
+    }
+    accs.forEach((def, t) => {
+      if (!ownedAcc[t]) return;
+      add('use',def.name,ownedAcc[t],def.art,'인형에게 착용해 효과를 켜는 장신구예요 · '+def.label,'공방 장신구 제작',workshop);
+    });
     for (const [key,name] of Object.entries(WorkshopData.names)) {
       if (['gem','piece'].includes(key)) continue;
       const raw = ['cotton','thread','cloth','button'].includes(key);

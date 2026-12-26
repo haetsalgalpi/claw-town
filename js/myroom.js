@@ -1074,16 +1074,19 @@
     var on = !why;
     var lim = ads.limit(kind);
     var used = Math.min(lim, lim - ads.remaining(kind, now));
-    var act = on ? '📺 받기' : why === 'daily-limit' ? '완료' : '준비 중';
+    /* 🎁 재료 선택(item) 카드 — 광고 준비 전·한도 소진이어도 카드를 눌러 10종 목록 팝업을 열 수 있다 */
+    var picker = !!(kind === 'item' && ads.ITEM_REWARDS && ads.ITEM_REWARDS.length);
+    var act = on ? '📺 받기' : why === 'daily-limit' ? '완료' : picker ? '고르기' : '준비 중';
     var nameEn = title;
     try { if(window.I18n && window.I18n.t) nameEn = window.I18n.t(title); } catch(e){}
     var ico = slot.img
       ? '<img src="' + esc(slot.img) + '" alt="" draggable="false" decoding="async">'
       : '<span class="adgift-emoji" aria-hidden="true">' + slot.icon + '</span>';
-    return '<button type="button" class="adgift' + (on ? '' : ' is-off') + '" data-mr="ad-gift" data-v="' + kind + '"' +
-      (on ? '' : ' disabled aria-disabled="true"') + ' aria-label="' + esc(nameEn + ' · ' + used + '/' + lim) + '">' +
+    return '<button type="button" class="adgift' + (on ? '' : ' is-off') + (picker ? ' has-pick' : '') + '" data-mr="ad-gift" data-v="' + kind + '"' +
+      (on || picker ? '' : ' disabled aria-disabled="true"') + ' aria-label="' + esc(nameEn + ' · ' + used + '/' + lim) + '">' +
       '<span class="adgift-ico" aria-hidden="true">' + ico + '</span>' +
       '<span class="adgift-txt"><b>' + esc(title) + '</b></span>' +
+      (picker ? '<span class="adgift-info" aria-hidden="true">?</span>' : '') +
       '<span class="adgift-count" data-ad-count="' + kind + '">' + used + '/' + lim + '</span>' +
       '<span class="adgift-act">' + esc(act) + '</span></button>';
   }
@@ -1105,10 +1108,90 @@
       '<div class="adgift-grid">' + cards + '</div>' + note;
   }
 
+  /* 🎁 재료 선택 상자 — 상점 광고 보상 kind 'item' (10종 중 택1 · 시은 님 [#48622]).
+     · 목록·아이콘·이름은 ClawAds.ITEM_REWARDS 를 그대로 읽는다(지급표가 바뀌면 팝업도 따라간다).
+     · 광고 SDK 설정 전(웹·ID 비어 있음·준비 중)에는 목록만 보여 주고, 행을 고르거나 받기를 눌러도
+       지급하지 않고 ads.notice('item') 안내만 띄운다 — 임의 무상 지급 없음.
+     · 광고가 준비되면 고른 id 로 ads.show('item', { choice: id }) → ads.claim('item', { choice }) 로 지급. */
+  function openItemPicker(){
+    var ads = window.ClawAds, g = game();
+    if(!ads || !Array.isArray(ads.ITEM_REWARDS) || !ads.ITEM_REWARDS.length) return;
+    var list = ads.ITEM_REWARDS;
+    var now = Date.now();
+    var why = ads.blockReason('item', now);
+    var lim = ads.limit('item');
+    var dialog = document.createElement('dialog');
+    dialog.className = 'shop-detail food-detail adpick-dialog';
+    dialog.setAttribute('aria-label', '재료 선택');
+    dialog.innerHTML = '<h2>재료 선택</h2>' +
+      '<p class="adpick-sub">광고를 보면 고른 재료 1개를 받아요 · 하루 ' + lim + '번</p>' +
+      '<div class="adpick-list" role="radiogroup" aria-label="받을 재료">' +
+        list.map(function(it){
+          return '<button type="button" class="adpick-row" role="radio" aria-checked="false" data-adpick="' + esc(it.id) + '">' +
+            '<span class="adpick-ico">' + (it.img ? '<img src="' + esc(it.img) + '" alt="" draggable="false" decoding="async">' : '<em aria-hidden="true">' + (it.icon || '🎁') + '</em>') + '</span>' +
+            '<b>' + esc(it.name) + '</b></button>';
+        }).join('') +
+      '</div>' +
+      '<p class="adpick-note" hidden></p>' +
+      '<button type="button" class="btn primary adpick-go" data-adpick-go disabled>받기</button> ' +
+      '<button type="button" class="btn ghost" data-close>닫기</button>';
+    var pick = '', busy = false;
+    var note = dialog.querySelector('.adpick-note');
+    var go = dialog.querySelector('[data-adpick-go]');
+    function showNote(msg){ note.textContent = msg; note.hidden = false; }
+    function refresh(){
+      dialog.querySelectorAll('[data-adpick]').forEach(function(row){
+        row.setAttribute('aria-checked', row.getAttribute('data-adpick') === pick ? 'true' : 'false');
+      });
+      go.disabled = !pick || busy;
+    }
+    dialog.querySelectorAll('[data-adpick]').forEach(function(row){
+      row.addEventListener('click', function(){
+        pick = row.getAttribute('data-adpick');
+        refresh();
+        /* 아직 광고를 쓸 수 없으면 고르는 순간 안내한다 — 지급 없음 */
+        if(why) showNote(ads.notice('item', now));
+        else note.hidden = true;
+      });
+    });
+    go.addEventListener('click', function(){
+      if(!pick || busy) return;
+      if(why){ showNote(ads.notice('item', now)); return; }
+      var activeWhy = ads.blockReason('item');
+      if(activeWhy){ showNote(ads.notice('item')); return; }
+      busy = true; refresh();
+      ads.show('item', { choice: pick }).then(function(r){
+        busy = false;
+        if(!r.ok){
+          refresh();
+          showNote(r.reason === 'daily-limit' ? '오늘 몫은 다 받았어요 · 내일 00:00 KST'
+            : r.reason === 'not-earned' ? '광고를 끝까지 봐야 받을 수 있어요'
+            : r.reason === 'busy' ? '광고를 준비하고 있어요 · 잠시 뒤 다시 눌러 주세요'
+            : r.reason === 'pending' ? '서버 준비 중이에요'
+            : r.reason === 'choice-required' ? '받을 재료를 골라 주세요'
+            : ads.notice('item'));
+          return;
+        }
+        g.sfx && g.sfx('gotCommon');
+        toast('🎁 광고 보상 · ' + (r.itemName || '선물') + ' 받았어요');
+        dialog.close();
+        renderInterior();
+      }).catch(function(){
+        busy = false; refresh();
+        showNote('광고를 불러오지 못했어요 · 잠시 뒤 다시 시도해 주세요');
+      });
+    });
+    dialog.querySelector('[data-close]').onclick = function(){ dialog.close(); };
+    dialog.addEventListener('close', function(){ dialog.remove(); });
+    document.body.appendChild(dialog);
+    dialog.showModal();
+  }
+
   /* 광고를 재생하고 보상을 받는다 — 결과는 토스트로 알리고 화면을 다시 그린다 */
   function openAdGift(kind){
     var ads = window.ClawAds, g = game();
     if(!ads) return;
+    if(kind === 'item' && Array.isArray(ads.ITEM_REWARDS) && ads.ITEM_REWARDS.length){ openItemPicker(); return; }
     var why = ads.blockReason(kind);
     if(why){ toast(ads.notice(kind)); return; }
     var host = document.querySelector('#shopProducts .shop-adgift');
@@ -1121,6 +1204,8 @@
           : r.reason === 'not-earned' ? '광고를 끝까지 봐야 받을 수 있어요'
           : r.reason === 'busy' ? '광고를 준비하고 있어요 · 잠시 뒤 다시 눌러 주세요'
           : r.reason === 'pending' ? '서버 준비 중이에요'
+          : r.reason === 'choice-required' ? '받을 재료를 골라 주세요'
+          : r.reason === 'unavailable' ? '지금은 받을 수 없어요 · 잠시 뒤 다시 시도해 주세요'
           : ads.notice(kind));
         renderInterior();
         return;

@@ -44,7 +44,7 @@ const { chromium } = require('playwright-core'),
           { antique_room_fx: 1, antique_table: 2 },
         ),
       };
-      s.mine = { ore: 12, rainbow: 3, relic: 1, items: [], sets: [null, null, null], next: 1 };
+      s.mine = { ore: 12, rainbow: 3, relic: 1, tickets: { day: '2026-12-26', count: 29 }, items: [{ uid: 1, t: 10, lv: 2, owner: 'siamese' }, { uid: 2, t: 11, lv: 0, owner: null }, { uid: 3, t: 10, lv: 0, owner: null }], sets: [null, null, null], next: 4 };
       s.garden = { seeds: { 1: 13, 2: 6, 3: 4, 4: 1 } };
     });
     const before = await p.evaluate(() => JSON.stringify(ClawTown.game.state));
@@ -58,13 +58,22 @@ const { chromium } = require('playwright-core'),
     );
     const all = await slots();
     const has = (arr, name) => arr.some((x) => x.title.startsWith(name + ' · '));
-    ['코인', '별빛 보석', '초기화 티켓', '각성 티켓', '일반 원석', '무지개 원석', '유물',
+    ['코인', '별빛 보석', '초기화 티켓', '각성 티켓', '광산 입장권', '가구 교환권', '인형 교환권', '칭호 교환권',
+      '가넷 귀걸이', '토파즈 브로치', '일반 원석', '무지개 원석', '유물',
       '일반 씨앗', '중급 씨앗', '고급 씨앗', '희귀 씨앗', '한정 도안 조각'].forEach((n) => ok(has(all, n), '전체 탭: ' + n));
     ok(all.every((x) => x.imgW > 0), '전체 탭 이미지 깨짐 0');
     const reset = all.find((x) => x.title.startsWith('초기화 티켓 · '));
-    ok(reset && /assets\/hud\/claw\/ticket\.png\?v=BagSync1$/.test(reset.src), '초기화 티켓 = 최신 ticket.png');
+    ok(reset && /assets\/ui\/tickets\/reset\.png\?v=TicketsArt1$/.test(reset.src), '초기화 티켓 = PR #47 reset.png (TicketsArt1)');
     const aw = all.find((x) => x.title.startsWith('각성 티켓 · '));
-    ok(aw && /assets\/ui\/awaken-ticket\.png/.test(aw.src) && aw.title.includes('2'), '각성 티켓 2장 + 아이콘');
+    ok(aw && /assets\/ui\/tickets\/awaken\.png\?v=TicketsArt1$/.test(aw.src) && aw.title.includes('2'), '각성 티켓 2장 + awaken.png (TicketsArt1)');
+    const fv = all.find((x) => x.title.startsWith('가구 교환권 · '));
+    ok(fv && /assets\/ui\/tickets\/furniture\.png\?v=TicketsArt1$/.test(fv.src), '가구 교환권 = PR #47 furniture.png (TicketsArt1)');
+    const mt = all.find((x) => x.title.startsWith('광산 입장권 · '));
+    ok(mt && /assets\/ui\/tickets\/mine\.png\?v=TicketsArt1$/.test(mt.src) && /· 29$/.test(mt.title), '광산 입장권 29장(mine.tickets.count) + mine.png (TicketsArt1)');
+    const ge = all.find((x) => x.title.startsWith('가넷 귀걸이 · '));
+    ok(ge && /assets\/mine\/acc\/a10\.webp$/.test(ge.src) && /· 2$/.test(ge.title), '보유 장신구 가넷 귀걸이 2개 + a10.webp');
+    const tb = all.find((x) => x.title.startsWith('토파즈 브로치 · '));
+    ok(tb && /assets\/mine\/acc\/a11\.webp$/.test(tb.src) && /· 1$/.test(tb.title), '보유 장신구 토파즈 브로치 1개 + a11.webp');
     ok(has(all, '스테인드글라스 빛무리 도안') && has(all, '황동 다리 원형 앤티크 테이블 도안'), '골동품 도안 표시');
     ok(!all.some((x) => x.title.startsWith('별빛 단추 · ')) || true, 'sanity');
 
@@ -72,6 +81,8 @@ const { chromium } = require('playwright-core'),
     await click('[data-group=use]');
     const use = await slots();
     ok(has(use, '초기화 티켓') && has(use, '각성 티켓') && has(use, '가구 교환권'), '소모품 탭: 초기화·각성 티켓·교환권');
+    ok(has(use, '광산 입장권'), '소모품 탭: 광산 입장권');
+    ok(has(use, '가넷 귀걸이') && has(use, '토파즈 브로치'), '소모품 탭: 보유 장신구');
     // 상세: 각성 티켓
     await p.evaluate(() => {
       const b = [...document.querySelectorAll('#bagSheet .bag-grid button')].find((x) => x.title.startsWith('각성 티켓 · '));
@@ -82,6 +93,28 @@ const { chromium } = require('playwright-core'),
     ok(detail.includes('각성 티켓') && detail.includes('보유 2개') &&
       detail.includes('각성 시 부족한 인형 1마리 대체 (1~4성 공용, 실패 시 소모)') && detail.includes('획득처 · 레벨 보상') &&
       detail.includes('공방 가기'), '각성 티켓 상세 내용');
+    await click('#bagSheet section button');
+    // 상세: 광산 입장권 (단일 풀 count · 획득처 · 광산 가기)
+    await p.evaluate(() => {
+      const b = [...document.querySelectorAll('#bagSheet .bag-grid button')].find((x) => x.title.startsWith('광산 입장권 · '));
+      b.click();
+    });
+    await sleep(200);
+    const detailMt = await p.innerText('#bagSheet section');
+    ok(detailMt.includes('광산 입장권') && detailMt.includes('보유 29개') &&
+      detailMt.includes('광산 스테이지에 도전할 때 1장을 써요 · 자정에 5장 미만이면 5장으로 충전') &&
+      detailMt.includes('획득처 · 매일 자정 충전 · 광고 보상 · 우편') && detailMt.includes('광산 가기'), '광산 입장권 상세 내용');
+    await click('#bagSheet section button');
+    // 상세: 가넷 귀걸이 (보유 장신구 · 획득처 · 공방 가기)
+    await p.evaluate(() => {
+      const b = [...document.querySelectorAll('#bagSheet .bag-grid button')].find((x) => x.title.startsWith('가넷 귀걸이 · '));
+      b.click();
+    });
+    await sleep(200);
+    const detailAcc = await p.innerText('#bagSheet section');
+    ok(detailAcc.includes('가넷 귀걸이') && detailAcc.includes('보유 2개') &&
+      detailAcc.includes('인형에게 착용해 효과를 켜는 장신구예요 · 광산 경험치') &&
+      detailAcc.includes('획득처 · 공방 장신구 제작') && detailAcc.includes('공방 가기'), '가넷 귀걸이 상세 내용');
     await click('#bagSheet section button');
 
     // 재료 탭
@@ -108,11 +141,13 @@ const { chromium } = require('playwright-core'),
 
     // 0개 숨김 — 각성 티켓 0, 무지개 원석 0
     await p.keyboard.press('Escape');
-    await p.evaluate(() => { const s = ClawTown.game.state; s.awakenTicket = 0; s.mine.rainbow = 0; });
+    await p.evaluate(() => { const s = ClawTown.game.state; s.awakenTicket = 0; s.mine.rainbow = 0; s.mine.tickets = { day: '2026-12-26', count: 0 }; s.mine.items = []; });
     await click('#bagOpen');
     const all2 = await slots();
     ok(!has(all2, '각성 티켓'), '각성 티켓 0개면 숨김');
     ok(!has(all2, '무지개 원석'), '무지개 원석 0개면 숨김');
+    ok(!has(all2, '광산 입장권'), '광산 입장권 0장이면 숨김');
+    ok(!has(all2, '가넷 귀걸이') && !has(all2, '토파즈 브로치'), '보유 장신구 0종이면 숨김');
     ok(has(all2, '일반 원석') && has(all2, '유물'), '나머지 원석·유물은 유지');
 
     // 가로 오버플로 없음

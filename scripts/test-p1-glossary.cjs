@@ -306,7 +306,7 @@ const sql = read(sqlPath);
   /* 캐시버스터 — 2026-12-25 SoundVol1 로 갱신된 파일 + VoiceFix1(변경 없음) · BalPolish1 · P1Glossary1 유지 파일 */
   const soundVol = ['js/voice.js', 'js/audio.js'];
   ok(/js\/game\.js\?v=MineP3Live1/.test(idx), '캐시버스터 MineP3Live1 js/game.js');
-  ok(/js\/i18n-en\.js\?v=MineRebal1/.test(idx), '캐시버스터 MineRebal1 js/i18n-en.js (리나 대사 수정)');
+  ok(/js\/i18n-en\.js\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 js/i18n-en.js');
   soundVol.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1 ' + f);
   });
@@ -319,18 +319,19 @@ const sql = read(sqlPath);
   ok(/js\/encounter\.js\?v=MineRebal1/.test(idx) && /js\/mine-stages-data\.js\?v=MineRebal1/.test(idx), '캐시버스터 MineRebal1 js/encounter.js · js/mine-stages-data.js (리밸런싱 · 리나 대사)');
   const balPolish = ['css/dish.css',
     'js/dish.js', 'js/level-data.js', 'js/mine-score.js'];
-  ok(/css\/renewal-v2\.css\?v=MineP3Live1/.test(idx), '캐시버스터 MineP3Live1 css/renewal-v2.css');
+  ok(/css\/renewal-v2\.css\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 css/renewal-v2.css');
   ok(/js\/mine\.js\?v=MineHubKit1/.test(idx), '캐시버스터 MineHubKit1 js/mine.js');
   balPolish.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f);
   });
   ok(/css\/mine\.css\?v=MineHubKit1/.test(idx), '캐시버스터 MineHubKit1 css/mine.css');
-  const keepP1 = ['css/workshop.css', 'js/data.js', 'js/furniture-effects.js',
+  const keepP1 = ['css/workshop.css', 'js/furniture-effects.js',
     'js/mine-data.js', 'js/workshop.js', 'js/workshop-mine.js',
     'js/garden.js'];
   /* 2026-12-26 LevelTitles4 — cloud.js 는 레벨 칭호 4종 원화 연결로 갱신 */
   ok(/js\/cloud\.js\?v=LevelTitles4/.test(idx), '캐시버스터 LevelTitles4 js/cloud.js');
-  ok(/js\/myroom\.js\?v=MineP3Live1/.test(idx), '캐시버스터 MineP3Live1 js/myroom.js');
+  ok(/js\/myroom\.js\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 js/myroom.js');
+  ok(/js\/data\.js\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 js/data.js (상점 초기화 티켓 원화)');
   keepP1.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=P1Glossary1').test(idx), '캐시버스터 P1Glossary1 유지 ' + f);
   });

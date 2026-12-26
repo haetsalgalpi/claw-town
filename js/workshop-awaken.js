@@ -98,7 +98,7 @@
   function ticketCount(){
     try{ return (AW() && AW().awakenTickets) ? AW().awakenTickets() : 0; }catch(e){ return 0; }
   }
-  var TICKET_IMG = 'assets/ui/awaken-ticket.png?v=LevelRewards1';
+  var TICKET_IMG = 'assets/ui/tickets/awaken.png?v=TicketsArt1';
   function matChip(icon, label, have, need, key){
     var lack = have < need;
     return '<span class="' + (lack ? 'lack' : '') + '" data-mat="' + key + '">' +

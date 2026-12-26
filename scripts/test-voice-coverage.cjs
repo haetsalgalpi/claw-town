@@ -529,7 +529,7 @@ console.log('\n[5] index.html 캐시버스터 VoiceFix1');
     ok(new RegExp(f.replace('.', '\\.') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1: ' + f);
   });
   ok(/js\/game\.js\?v=MineP3Live1/.test(idx), '캐시버스터 MineP3Live1: js/game.js');
-  ok(/js\/i18n-en\.js\?v=MineRebal1/.test(idx), '캐시버스터 MineRebal1: js/i18n-en.js');
+  ok(/js\/i18n-en\.js\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1: js/i18n-en.js');
   ok(/js\/encounter\.js\?v=MineRebal1/.test(idx), '캐시버스터 MineRebal1: js/encounter.js (리나 대사 수정)');
   ['js/feature-guides.js'].forEach((f) => {
     ok(new RegExp(f.replace('.', '\\.') + '\\?v=VoiceFix1').test(idx), '캐시버스터 VoiceFix1 유지: ' + f);

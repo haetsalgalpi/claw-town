@@ -198,29 +198,37 @@ const wa = fs.readFileSync(path.join(ROOT, 'js', 'workshop-awaken.js'), 'utf8');
 ok(/data-wsa-ticket/.test(wa) && /각성 티켓 1장으로 대체/.test(wa), '각성 UI 티켓 대체 버튼');
 ok(!/만능 각성/.test(wa), '각성 UI 옛 이름 없음');
 ok(/spendAwakenTicket/.test(wa) && /useTicket:true/.test(wa), '각성 UI 차감 선행 → useTicket');
-ok(/assets\/ui\/awaken-ticket\.png\?v=LevelRewards1/.test(wa), '티켓 아이콘 경로');
+ok(/assets\/ui\/tickets\/awaken\.png\?v=TicketsArt1/.test(wa), '티켓 아이콘 경로 (PR #47 awaken.png · TicketsArt1)');
 const lu = fs.readFileSync(path.join(ROOT, 'js', 'level-ui.js'), 'utf8');
-ok(/assets\/ui\/awaken-ticket\.png\?v=LevelRewards1/.test(lu), '모달 티켓 아이콘');
+ok(/assets\/ui\/tickets\/awaken\.png\?v=TicketsArt1/.test(lu), '모달 티켓 아이콘 (PR #47 awaken.png · TicketsArt1)');
 ok(/data-lvl-rewards/.test(lu) && /lv-reward-btn/.test(lu), '레벨 카드 보상 버튼');
 ok(/claim_level_rewards/.test(lu) && /get_level_reward_state/.test(lu) && /spend_awaken_ticket/.test(lu), 'RPC 3종 연결');
 ok(/data-lr-claim/.test(lu) && /각성 티켓/.test(lu), '모달 수령 버튼·티켓 표기');
 ok(!/만능 각성/.test(lu), '모달 옛 이름 없음');
 ok(!/lr-note/.test(lu) && !/마일스톤마다/.test(lu) && !/모자란 인형 1마리를 대신해요/.test(lu), '모달 각주·긴 안내 제거');
-ok(/assets\/hud\/claw\/ticket\.png\?v=BagSync1/.test(lu) && !/'🎫 ' \+/.test(lu), '모달 초기화 티켓 이미지 통일');
+ok(/assets\/ui\/tickets\/reset\.png\?v=TicketsArt1/.test(lu) && !/'🎫 ' \+/.test(lu), '모달 초기화 티켓 = PR #47 reset.png (TicketsArt1)');
 const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 ['level-ui.js', 'workshop-awaken.js'].forEach(f => {
-  ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=BagSync1').test(idx), 'cache buster ' + f);
+  ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=TicketsArt1').test(idx), 'cache buster TicketsArt1 ' + f);
 });
 ok(new RegExp('js/level-data\\.js\\?v=BalPolish1').test(idx), 'cache buster level-data.js (BalPolish1 — MINE_BASE_XP 주석 정리)');
 /* 2026-12-26 LevelTitles4 — cloud.js 가 레벨 칭호 4종 연결로 갱신 (i18n-en.js: MineRebal1 · mine-link.js: MineP3Live1 유지) */
 ok(new RegExp('js/cloud\\.js\\?v=LevelTitles4').test(idx), 'cache buster cloud.js (LevelTitles4)');
-ok(new RegExp('js/i18n-en\\.js\\?v=MineRebal1').test(idx), 'cache buster i18n-en.js (MineRebal1 · 리나 대사 수정)');
+ok(new RegExp('js/i18n-en\\.js\\?v=TicketsArt1').test(idx), 'cache buster i18n-en.js (TicketsArt1)');
 ok(new RegExp('js/mine-link\\.js\\?v=MineP3Live1').test(idx), 'cache buster mine-link.js (MineP3Live1)');
 ok(/css\/cloud\.css\?v=MineScoreGuide1/.test(idx), 'cache buster cloud.css');
-ok(/js\/bag\.js\?v=BagSync1/.test(idx) && /css\/app\.css\?v=BagSync1/.test(idx) && /css\/game-shell\.css\?v=Seasons1/.test(idx), 'cache buster bag.js/app.css(BagSync1)/game-shell.css(Seasons1)');
-const png = fs.readFileSync(path.join(ROOT, 'assets/ui/awaken-ticket.png'));
-ok(png.slice(1, 4).toString() === 'PNG', 'awaken-ticket.png PNG');
-ok(png.readUInt32BE(16) === 128 && png.readUInt32BE(20) === 128 && png[25] === 6, 'awaken-ticket.png 128×128 RGBA');
+ok(/js\/bag\.js\?v=TicketsArt1/.test(idx) && /css\/app\.css\?v=BagSync1/.test(idx) && /css\/game-shell\.css\?v=Seasons1/.test(idx), 'cache buster bag.js(TicketsArt1)/app.css(BagSync1)/game-shell.css(Seasons1)');
+ok(/js\/level-ui\.js\?v=TicketsArt1/.test(idx) && /js\/ads\.js\?v=TicketsArt1/.test(idx) && /js\/data\.js\?v=TicketsArt1/.test(idx), 'cache buster TicketsArt1 level-ui/ads/data');
+ok(/assets\/ui\/tickets\/reset\.png\?v=TicketsArt1/.test(idx) && /assets\/ui\/tickets\/mine\.png\?v=TicketsArt1/.test(idx), 'index.html 티켓 원화 4종 연결 (상단바·뽑기방 HUD reset · 광산 허브 mine)');
+const png = fs.readFileSync(path.join(ROOT, 'assets/ui/tickets/awaken.png'));
+ok(png.slice(1, 4).toString() === 'PNG', 'tickets/awaken.png PNG');
+ok(png.readUInt32BE(16) === 256 && png.readUInt32BE(20) === 256 && png[25] === 6, 'tickets/awaken.png 256×256 RGBA');
+['reset', 'furniture', 'awaken', 'mine'].forEach(n => {
+  const b = fs.readFileSync(path.join(ROOT, 'assets/ui/tickets/' + n + '.png'));
+  ok(b.slice(1, 4).toString() === 'PNG' && b.readUInt32BE(16) === 256 && b.readUInt32BE(20) === 256 && b[25] === 6, 'tickets/' + n + '.png 256×256 RGBA');
+});
+/* 구 원화는 롤백용으로 유지(삭제하지 않음) */
+['assets/hud/claw/ticket.png', 'assets/hud/claw/ticket-shop.png', 'assets/ui/awaken-ticket.png', 'assets/mine/ui/icon_ticket.webp'].forEach(f => ok(fs.existsSync(path.join(ROOT, f)), '구 티켓 원화 롤백용 유지: ' + f));
 
 /* 8) level-ui 런타임 — claim_level_rewards 파라미터 · 로컬 반영 · spendAwakenTicket */
 (async () => {

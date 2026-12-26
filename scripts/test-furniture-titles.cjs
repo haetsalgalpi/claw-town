@@ -62,7 +62,7 @@ expect.forEach(t => {
 });
 ok(/TITLE_ICON_VER = 'LevelTitles4'/.test(srcCloud), 'TITLE_ICON_VER 갱신 (레벨 칭호 4종 연결)');
 /* 2026-12-25 SoundVol1 — i18n-en.js 가 사운드 볼륨 문구로 더 새 버스터로 갱신됨 */
-const BUSTER = { 'cloud.js': 'LevelTitles4', 'i18n-en.js': 'MineRebal1', 'myroom-data.js': 'A3Antique2' };
+const BUSTER = { 'cloud.js': 'LevelTitles4', 'i18n-en.js': 'TicketsArt1', 'myroom-data.js': 'A3Antique2' };
 Object.keys(BUSTER).forEach(f => {
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=' + BUSTER[f]).test(srcIndex), 'index.html 캐시버스터 ' + f);
 });

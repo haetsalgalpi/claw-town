@@ -75,20 +75,33 @@
      · img 가 있으면 실제 게임 아트(WebP/PNG)로 그리고, 없으면 icon 이모지를 쓴다
      · 이름은 카드 안에 한 줄로 들어가는 짧은 이름만 (시은 님 [#47255] "글씨가 너무 많아 상점에") */
   var SHOP_SLOTS = [
-    { kind: 'ticket',    icon: '🎫', img: '',                            name: '입장권 +1' },
+    { kind: 'ticket',    icon: '🎫', img: 'assets/ui/tickets/mine.png?v=TicketsArt1',    name: '광산 입장권 +1' },
     { kind: 'coin',      icon: '🪙', img: 'assets/ui/wish_coin.png',     name: '코인 ' + COIN_REWARD },
-    { kind: 'item',      icon: '🎁', img: 'assets/workshop/cloth.webp',  name: '재료 랜덤' },
-    { kind: 'rainbow',   icon: '🌈', img: 'assets/mine/tiles/t09.webp',  name: '무지개 +1' },
+    { kind: 'item',      icon: '🎁', img: 'assets/workshop/cloth.webp',  name: '재료 선택' },
+    { kind: 'rainbow',   icon: '🌈', img: 'assets/mine/tiles/t09.webp',  name: '무지개 원석 +1' },
     { kind: 'starlight', icon: '✨', img: 'assets/workshop/gem.webp',    name: '별빛 보석 +1' },
-    { kind: 'awaken',    icon: '💠', img: 'assets/ui/awaken-ticket.png', name: '각성 티켓 +1' }
+    { kind: 'awaken',    icon: '💠', img: 'assets/ui/tickets/awaken.png?v=TicketsArt1', name: '각성 티켓 +1' }
   ];
 
-  /* 기타 재화 — 한 번에 300코인 안팎의 '일반' 재화만 (PR #7 구조 유지 · 일반 원석·원단·초기화 티켓) */
+  /* 🎁 재료 선택 상자 — 상점 광고 보상 kind 'item' (10종 중 택1 · 시은 님 [#48622]).
+     지급은 기존 헬퍼만 쓴다 — 공방 재료·원석(MineLink().apply), 공방 재료함(giveMaterials),
+     기계 초기화 티켓(addCurrency), 정원 씨앗(giveSeed). 서버·세이브 스키마 변경 없음. */
   var ITEM_REWARDS = [
-    { id: 'ore', name: '일반 원석 5개', icon: '💎', give: function () { return MineLink().apply([0, 0, 0, 5, 0, 0]); } },
-    { id: 'cloth', name: '자투리 원단 5개', icon: '🧵', give: function () { return MineLink().apply([0, 0, 5, 0, 0, 0]); } },
-    { id: 'resetTicket', name: '기계 초기화 티켓 8장', icon: '🎟️', give: function () { game().addCurrency(0, 8, 'ad'); } }
+    { id: 'cotton',      name: '몽글솜 30개',        icon: '☁️', img: 'assets/workshop/cotton.webp', give: function () { return !!(MineLink() && MineLink().apply([30, 0, 0, 0, 0, 0])); } },
+    { id: 'thread',      name: '실타래 20개',        icon: '🧵', img: 'assets/workshop/thread.webp', give: function () { return !!(MineLink() && MineLink().apply([0, 20, 0, 0, 0, 0])); } },
+    { id: 'cloth',       name: '자투리 원단 15개',    icon: '🧶', img: 'assets/workshop/cloth.webp',  give: function () { return !!(MineLink() && MineLink().apply([0, 0, 15, 0, 0, 0])); } },
+    { id: 'ore',         name: '일반 원석 30개',      icon: '💎', img: 'assets/mine/tiles/t03.webp',  give: function () { return !!(MineLink() && MineLink().apply([0, 0, 0, 30, 0, 0])); } },
+    { id: 'wood',        name: '목재 15개',          icon: '🪵', img: 'assets/workshop/wood.webp',   give: function () { return giveMaterials({ wood: 15 }); } },
+    { id: 'fabric',      name: '패브릭 10개',         icon: '🧻', img: 'assets/workshop/fabric.webp', give: function () { return giveMaterials({ fabric: 10 }); } },
+    { id: 'paint',       name: '페인트 6개',          icon: '🎨', img: 'assets/workshop/paint.webp',  give: function () { return giveMaterials({ paint: 6 }); } },
+    { id: 'parts',       name: '장식 부품 5개',        icon: '⚙️', img: 'assets/workshop/parts.webp',  give: function () { return giveMaterials({ parts: 5 }); } },
+    { id: 'resetTicket', name: '기계 초기화 티켓 6장', icon: '🎟️', img: 'assets/ui/tickets/reset.png?v=TicketsArt1', give: function () { game().addCurrency(0, 6, 'ad'); return true; } },
+    { id: 'seed3',       name: '고급 씨앗 1개',       icon: '🌱', img: 'assets/garden/seed-violet.webp', give: function () { return giveSeed(3, 1); } }
   ];
+  function itemReward(id) {
+    for (var i = 0; i < ITEM_REWARDS.length; i++) if (ITEM_REWARDS[i].id === id) return ITEM_REWARDS[i];
+    return null;
+  }
 
   function game() { return root.ClawTown && root.ClawTown.game; }
   function state() { var g = game(); return (g && g.state) || null; }
@@ -373,15 +386,20 @@
     return true;
   }
 
-  function grant(kind) {
+  function grant(kind, opts) {
+    opts = opts || {};
     var out = { ok: true, kind: kind };
     var spec = slotSpec(kind) || {};
     if (kind === 'coin') {
       game().addCurrency(spec.amount || COIN_REWARD, 0, 'ad');
       out.coins = spec.amount || COIN_REWARD;
     } else if (kind === 'item') {
-      var pick = ITEM_REWARDS[Math.floor(Math.random() * ITEM_REWARDS.length)];
-      try { pick.give(); } catch (e) {}
+      /* 🎁 재료 선택 상자 — opts.choice 로 고른 재료 하나만 지급한다(무작위 없음) */
+      var pick = itemReward(opts.choice);
+      if (!pick) return { ok: false, kind: kind, reason: 'choice-required' };
+      var gave = false;
+      try { gave = pick.give(); } catch (e) { gave = false; }
+      if (gave === false) return { ok: false, kind: kind, reason: 'unavailable' };
       save();
       out.count = 1;
       out.item = pick.id;
@@ -441,8 +459,21 @@
       .catch(function () { return grant('ticket'); });
   }
 
-  function show(kind) {
+  /* 광고를 본 뒤 선택값과 함께 보상을 받는 단일 출구.
+     예: claim('item', { choice: 'ore' }) — 나중에 AdMob ID 만 채우면 show() 가 이 함수로 바로 내려온다.
+     한도(blockReason)를 다시 확인하고, kind 'item' 은 opts.choice 가 ITEM_REWARDS 에 있어야만 지급한다. */
+  function claim(kind, opts) {
+    opts = opts || {};
+    if (!LIMITS[kind]) return { ok: false, kind: kind, reason: 'unknown-kind' };
+    var why = blockReason(kind);
+    if (why) return { ok: false, kind: kind, reason: why };
+    return grant(kind, opts);
+  }
+
+  function show(kind, opts) {
+    opts = opts || {};
     if (!LIMITS[kind]) return Promise.resolve({ ok: false, kind: kind, reason: 'unknown-kind' });
+    if (kind === 'item' && !itemReward(opts.choice)) return Promise.resolve({ ok: false, kind: kind, reason: 'choice-required' });
     if (busy) return Promise.resolve({ ok: false, kind: kind, reason: 'busy' });
     var why = blockReason(kind);
     if (why) return Promise.resolve({ ok: false, kind: kind, reason: why });
@@ -450,7 +481,7 @@
     if (!st.ready) return Promise.resolve({ ok: false, kind: kind, reason: st.reason });
     if (SIM) {
       if (SIM.reward === false) return Promise.resolve({ ok: false, kind: kind, reason: 'not-earned' });
-      var sim = grant(kind);
+      var sim = claim(kind, opts);
       if (sim && sim.ok) sim.simulated = true;
       return Promise.resolve(sim);
     }
@@ -461,7 +492,7 @@
         busy = false;
         if (!earned) return { ok: false, kind: kind, reason: 'not-earned' };
         if (kind === 'ticket' && canServerTicket()) return ticketAdServer();
-        return grant(kind);
+        return claim(kind, opts);
       })
       .catch(function (e) {
         busy = false;
@@ -477,6 +508,8 @@
     PENDING: PENDING,
     SHOP_SLOTS: SHOP_SLOTS,
     ITEM_REWARDS: ITEM_REWARDS,
+    itemReward: itemReward,
+    claim: claim,
     COIN_REWARD: COIN_REWARD,
     DAILY_TOTAL_CAP: DAILY_TOTAL_CAP,
     dayKey: dayKey,

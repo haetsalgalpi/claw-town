@@ -606,7 +606,7 @@ const progOf = (idList, stars = 2) => {
   ok(read('js/mine.js').includes("tk.count + '/' + tk.refillTarget"), 'mine.js 허브 배지 = count/refillTarget (예: 3/5 · 5/5 · 172/5)');
   ok(!read('js/mine.js').includes('mnHubTicketBonus'), 'mine.js +N 배지 코드 제거');
   ok(idx.includes('css/mine.css?v=MineHubKit1'), 'mine.css 캐시버스터 MineHubKit1');
-  ok(idx.includes('js/mine.js?v=MineHubKit1') && idx.includes('js/mine-link.js?v=MineP3Live1') && idx.includes('js/i18n-en.js?v=MineRebal1'), 'MineHubKit1 mine.js · mine-link.js MineP3Live1 · i18n-en.js MineRebal1');
+  ok(idx.includes('js/mine.js?v=MineHubKit1') && idx.includes('js/mine-link.js?v=MineP3Live1') && idx.includes('js/i18n-en.js?v=TicketsArt1'), 'MineHubKit1 mine.js · mine-link.js MineP3Live1 · i18n-en.js TicketsArt1');
   ok(idx.includes('js/encounter.js?v=MineRebal1'), 'encounter.js 캐시버스터 MineRebal1 (리나 대사)');
   /* P2-fix 구불구불 스테이지 맵 허브 · HUD · 정산 마크업 */
   ['mnHub', 'mnHubBody', 'mnHubContinue', 'mnHubContinueRegion', 'mnHubContinueNo', 'mnHubContinueMeta', 'mnHubContinueGo',
@@ -642,7 +642,7 @@ const progOf = (idList, stars = 2) => {
   });
   ok(KIT17.length === 17 && Math.abs(kitBytes - 289740) <= 2000, 'UI 에셋 키트 17종 총 용량 ≈ 282.9KB (' + kitBytes + ' bytes)');
   ok(idx.includes('assets/mine/ui/header_sign.webp') && idx.includes('assets/mine/ui/btn_back.webp') && idx.includes('assets/mine/ui/btn_shop.webp') &&
-    idx.includes('assets/mine/ui/icon_ticket.webp') && idx.includes('assets/mine/ui/tab_explore_active.webp') && idx.includes('assets/mine/ui/tab_abyss.webp') &&
+    idx.includes('assets/ui/tickets/mine.png?v=TicketsArt1') && idx.includes('assets/mine/ui/tab_explore_active.webp') && idx.includes('assets/mine/ui/tab_abyss.webp') &&
     idx.includes('assets/mine/ui/tab_endless.webp') && idx.includes('assets/mine/ui/icon_lock.webp'), 'index.html 허브 헤더·버튼·탭 에셋');
   ok(idx.includes('class="mn-tab-rail"') && idx.includes('class="mn-hub-topbg"'), 'index.html 나무 레일 · 상단 그라데이션 레이어');
   ok(css.includes('assets/mine/ui/node_mint.webp') && css.includes('assets/mine/ui/node_pink.webp') &&
@@ -717,8 +717,8 @@ const progOf = (idList, stars = 2) => {
   /* 탭 이름은 MODE_LABELS(탐험 Explore · 심연 Abyss · 무한 Endless)로 코드가 직접 그린다 */
   eq([M.MODE_LABELS.normal.en, M.MODE_LABELS.abyss.en, M.MODE_LABELS.endless.en], ['Explore', 'Abyss', 'Endless'], 'P2 3탭 EN 이름');
   eq([M.MODE_LABELS.normal.ko, M.MODE_LABELS.abyss.ko, M.MODE_LABELS.endless.ko], ['탐험', '심연', '무한'], 'P2 3탭 KO 이름');
-  eq(global.I18N_EN.meta.total, 4200, 'i18n meta total 4200 (MineP3Live1 · 하루 총 상한 삭제)');
-  eq(global.I18N_EN.meta.filled, 3881, 'i18n meta filled 3881');
+  eq(global.I18N_EN.meta.total, 4223, 'i18n meta total 4223 (TicketsArt1 · 티켓 원화 · 재료 선택)');
+  eq(global.I18N_EN.meta.filled, 3904, 'i18n meta filled 3904');
   const guide = Object.keys(flat).find(k => k.indexOf('원석 블록을 캘 때 깊이에 따라') === 0);
   ok(!!guide && guide.includes('별빛 은하굴 30%') && flat[guide].includes('Starlit Galaxy Cave 30%'), 'i18n-en 안내 문구 교체 일치');
   /* P2-fix 신규 문구 KO→EN */

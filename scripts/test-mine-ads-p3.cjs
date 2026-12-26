@@ -26,8 +26,10 @@ function freshEnv() {
     coins: 100, tickets: 0, awakenTicket: 0,
     workshop: { stock: { cloth: 3, gem: 2 }, revision: 0 },
     mine: { tickets: { day: '2026-12-26', count: 5 } },
+    garden: { seeds: {} },
     ads: null
   };
+  calls.gardenSave = 0;
   const game = {
     state,
     addCurrency: function (c, t, src) { calls.addCurrency.push([c, t, src]); if (c) state.coins += c; if (t) state.tickets += t; },
@@ -35,8 +37,19 @@ function freshEnv() {
   };
   global.window = global;
   global.ClawTown = { game };
+  global.ClawGarden = {
+    garden: function () { if (!state.garden) state.garden = { seeds: {} }; return state.garden; },
+    save: function () { calls.gardenSave++; return true; }
+  };
   global.MineLink = {
-    apply: function (vec) { calls.apply.push(vec.slice()); if (vec[4]) state.mine.rainbow = (state.mine.rainbow || 0) + vec[4]; return true; },
+    apply: function (vec) {
+      calls.apply.push(vec.slice());
+      if (vec[0]) state.workshop.stock.cotton = (state.workshop.stock.cotton || 0) + vec[0];
+      if (vec[1]) state.workshop.stock.thread = (state.workshop.stock.thread || 0) + vec[1];
+      if (vec[2]) state.workshop.stock.cloth = (state.workshop.stock.cloth || 0) + vec[2];
+      if (vec[4]) state.mine.rainbow = (state.mine.rainbow || 0) + vec[4];
+      return true;
+    },
     /* 단일 입장권 풀 — 실제 ClawMineStages.grantBonusTickets 로 상한 없이 count 에 적립 */
     addBonusTickets: function (n) {
       calls.addTickets.push(n);
@@ -135,9 +148,9 @@ function simReady(ads, extra) {
     eq(ads.remaining('revive', now), 0, 'revive remaining 0 after 5');
     eq(ads.totalUsed(now), 15, 'revive 5회 → total used 15 (> 12)');
     r = await ads.show('revive'); eq([r.ok, r.reason], [false, 'daily-limit'], 'revive 6th → 슬롯 한도 daily-limit');
-    for (let i = 0; i < 5; i++) { r = await ads.show('item'); ok(r.ok, 'item #' + (i + 1) + ' ok (총 15회 초과 허용)'); }
+    for (let i = 0; i < 5; i++) { r = await ads.show('item', { choice: 'wood' }); ok(r.ok, 'item #' + (i + 1) + ' ok (총 15회 초과 허용)'); }
     eq(ads.totalUsed(now), 20, 'total used 20 = 슬롯별 하루 최대 합 (5+3+5+5+1+1)');
-    r = await ads.show('item'); eq([r.ok, r.reason], [false, 'daily-limit'], 'item 6th → 슬롯 한도 daily-limit');
+    r = await ads.show('item', { choice: 'wood' }); eq([r.ok, r.reason], [false, 'daily-limit'], 'item 6th → 슬롯 한도 daily-limit');
     eq(ads.totalLimit(), null, 'totalLimit null');
     eq(ads.totalRemaining(now), null, 'totalRemaining null — 하루 총 상한 없음');
     eq(ads.blockReason('item', now), 'daily-limit', 'blockReason 은 슬롯 한도만 (total-limit 없음)');
@@ -185,18 +198,55 @@ function simReady(ads, extra) {
     eq(ads.remaining('awaken', realNow + ads.weekResetIn(realNow) + 2000), 1, 'awaken resets Monday 00:00 KST');
   }
 
-  /* ========== 6) 기타 재화(item) 지급 경로 ========== */
+  /* ========== 6) 🎁 재료 선택 상자(item) — 10종 중 택1 · choice 없으면 지급 0 ========== */
   {
     const { ads, state } = freshEnv();
     simReady(ads);
     const ids = ads.ITEM_REWARDS.map(x => x.id);
-    eq(ids, ['ore', 'cloth', 'resetTicket'], 'item rewards = ore / cloth / resetTicket');
-    let seen = {};
-    for (let i = 0; i < 5; i++) { const r = await ads.show('item'); ok(r.ok, 'item #' + (i + 1) + ' ok'); seen[r.item] = (seen[r.item] || 0) + 1; }
-    ok(Object.keys(seen).every(k => ids.includes(k)), 'item picks from ITEM_REWARDS only');
-    ok(calls.apply.every(v => JSON.stringify(v) === '[0,0,0,5,0,0]' || JSON.stringify(v) === '[0,0,5,0,0,0]'), 'ore/cloth grant vec');
-    ok(calls.addCurrency.every(c => c[0] === 0 && c[1] === 8 && c[2] === 'ad'), 'resetTicket → addCurrency(0, 8, ad)');
-    ok(state.tickets === 8 * (seen.resetTicket || 0), 'reset ticket count added');
+    eq(ids, ['cotton', 'thread', 'cloth', 'ore', 'wood', 'fabric', 'paint', 'parts', 'resetTicket', 'seed3'], '재료 선택 10종 id');
+    eq(ads.ITEM_REWARDS.map(x => x.name), ['몽글솜 30개', '실타래 20개', '자투리 원단 15개', '일반 원석 30개', '목재 15개', '패브릭 10개', '페인트 6개', '장식 부품 5개', '기계 초기화 티켓 6장', '고급 씨앗 1개'], '재료 선택 10종 이름');
+    ok(ads.ITEM_REWARDS.every(x => x.img && fs.existsSync(path.join(ROOT, x.img.split('?')[0]))), '재료 선택 10종 아이콘 파일 존재');
+    ok(ads.ITEM_REWARDS.every(x => typeof x.give === 'function'), '재료 선택 10종 give 함수');
+    /* choice 없이/모르는 choice → 지급 0 · 한도 차감 0 */
+    let r = await ads.show('item');
+    eq([r.ok, r.reason], [false, 'choice-required'], 'choice 없이 show(item) → choice-required');
+    r = await ads.show('item', { choice: 'nope' });
+    eq([r.ok, r.reason], [false, 'choice-required'], '모르는 choice → choice-required');
+    eq(ads.usedCount('item'), 0, 'choice 오류는 한도 차감 0');
+    eq(state.tickets, 0, 'choice 오류는 지급 0');
+    /* 10종을 하나씩(환경 새로) 골라 지급 경로 확인 — 고른 재료 하나만 들어온다 */
+    const one = async (choice) => { const e = freshEnv(); simReady(e.ads); const rr = await e.ads.show('item', { choice }); return { e, rr }; };
+    { const { e, rr } = await one('cotton'); ok(rr.ok && rr.item === 'cotton' && rr.itemName === '몽글솜 30개', 'cotton 지급 ok'); eq(e.state.workshop.stock.cotton, 30, '몽글솜 +30'); eq(calls.apply[0], [30, 0, 0, 0, 0, 0], 'cotton → MineLink.apply([30,0,0,0,0,0])'); }
+    { const { e, rr } = await one('thread'); ok(rr.ok && e.state.workshop.stock.thread === 20, '실타래 +20'); eq(calls.apply[0], [0, 20, 0, 0, 0, 0], 'thread → MineLink.apply([0,20,0,0,0,0])'); }
+    { const { e, rr } = await one('cloth'); ok(rr.ok && e.state.workshop.stock.cloth === 18, '자투리 원단 3 → 18'); eq(calls.apply[0], [0, 0, 15, 0, 0, 0], 'cloth → MineLink.apply([0,0,15,0,0,0])'); }
+    { const { e, rr } = await one('ore'); ok(rr.ok && calls.apply[0].join(',') === '0,0,0,30,0,0', 'ore → MineLink.apply([0,0,0,30,0,0])'); }
+    { const { e, rr } = await one('wood'); ok(rr.ok && e.state.workshop.stock.wood === 15, '목재 +15'); }
+    { const { e, rr } = await one('fabric'); ok(rr.ok && e.state.workshop.stock.fabric === 10, '패브릭 +10'); }
+    { const { e, rr } = await one('paint'); ok(rr.ok && e.state.workshop.stock.paint === 6, '페인트 +6'); }
+    { const { e, rr } = await one('parts'); ok(rr.ok && e.state.workshop.stock.parts === 5, '장식 부품 +5'); }
+    { const { e, rr } = await one('resetTicket'); ok(rr.ok && rr.item === 'resetTicket', 'resetTicket 지급 ok'); eq(e.state.tickets, 6, '기계 초기화 티켓 +6'); ok(calls.addCurrency.length === 1 && calls.addCurrency[0].join(',') === '0,6,ad', 'resetTicket → addCurrency(0, 6, ad)'); }
+    { const { e, rr } = await one('seed3'); ok(rr.ok && e.state.garden.seeds[3] === 1, '고급 씨앗(seed id 3) +1'); ok(calls.gardenSave >= 1, 'giveSeed → ClawGarden.save 호출'); }
+    /* 하루 5회 한도 — 5회 받은 뒤 6번째는 차단 */
+    const lim = freshEnv(); simReady(lim.ads);
+    for (let i = 0; i < 5; i++) { const rr = await lim.ads.show('item', { choice: 'seed3' }); ok(rr.ok, 'seed3 #' + (i + 1) + ' ok'); }
+    eq(lim.state.garden.seeds[3], 5, '고급 씨앗 +1 ×5');
+    eq(lim.ads.usedCount('item'), 5, 'item 5회 사용');
+    r = await lim.ads.show('item', { choice: 'seed3' });
+    eq([r.ok, r.reason], [false, 'daily-limit'], 'item 6th → daily-limit');
+    /* claim('item', { choice }) 단일 출구 — 광고 SDK 없이도 choice 로만 지급 */
+    { const c = freshEnv(); simReady(c.ads);
+      r = c.ads.claim('item', { choice: 'ore' });
+      ok(r.ok && r.item === 'ore' && calls.apply.length === 1 && calls.apply[0].join(',') === '0,0,0,30,0,0', "claim('item', { choice: 'ore' }) 지급");
+      r = c.ads.claim('item', {});
+      eq([r.ok, r.reason], [false, 'choice-required'], 'claim choice 없음 → choice-required');
+      ok(typeof c.ads.itemReward === 'function' && c.ads.itemReward('seed3').name === '고급 씨앗 1개', 'ClawAds.itemReward 공개');
+      /* 광고 설정 전(웹) → claim 도 차단 · 지급 0 */
+      const w = freshEnv();   /* simReady 없음 = web */
+      r = w.ads.claim('item', { choice: 'ore' });
+      eq([r.ok, r.reason], [false, 'web'], '웹(준비 전) claim → web 차단');
+      eq(w.ads.usedCount('item'), 0, '웹 차단은 한도 차감 0');
+      ok(calls.apply.length === 0, '웹 차단은 지급 0');
+    }
   }
 
   /* ========== 7) 옛(PR #7 평평한) ads 모양 호환 ========== */
@@ -217,7 +267,7 @@ function simReady(ads, extra) {
     const mine = read('js/mine.js');
     const cssM = read('css/mine.css');
     const cssR = read('css/renewal-v2.css');
-    ok(idx.includes('js/ads.js?v=MineP3Live1'), 'index.html loads js/ads.js');
+    ok(idx.includes('js/ads.js?v=TicketsArt1'), 'index.html loads js/ads.js (TicketsArt1)');
     ok(idx.indexOf('js/ads.js?v=') < idx.indexOf('js/myroom.js?v=') && idx.indexOf('js/ads.js?v=') < idx.indexOf('js/mine.js?v='), 'ads.js loads before myroom.js/mine.js');
     ok(idx.includes('id="mnRevive"'), 'index.html mnRevive button in mine panel');
     ok(my.includes('shop-adgift') && my.includes('renderAdGift') && my.includes('openAdGift'), 'myroom.js shop ad reward section');
@@ -233,13 +283,23 @@ function simReady(ads, extra) {
     { const e3 = freshEnv(); for (const s of e3.ads.SHOP_SLOTS) {
         ok(!('sub' in s), 'SHOP_SLOTS ' + s.kind + ' 부제(sub) 없음');
         ok(s.name.length <= 10, 'SHOP_SLOTS ' + s.kind + ' 짧은 이름: ' + s.name);
-        if (s.img) ok(fs.existsSync(path.join(ROOT, s.img)), '아이콘 파일 존재: ' + s.img);
+        if (s.img) ok(fs.existsSync(path.join(ROOT, s.img.split('?')[0])), '아이콘 파일 존재: ' + s.img);
       }
       eq(e3.ads.SHOP_SLOTS.find(s => s.kind === 'starlight').img, 'assets/workshop/gem.webp', '별빛 보석 아이콘 = 실제 별빛 보석 아트');
       eq(e3.ads.SHOP_SLOTS.find(s => s.kind === 'starlight').name, '별빛 보석 +1', '별빛 보석 짧은 이름');
-      eq(e3.ads.SHOP_SLOTS.find(s => s.kind === 'ticket').img, '', '입장권은 전용 아트 없음 → 이모지 유지');
-      eq(e3.ads.SHOP_SLOTS.map(s => s.name), ['입장권 +1', '코인 300', '재료 랜덤', '무지개 +1', '별빛 보석 +1', '각성 티켓 +1'], '상점 광고 6종 짧은 이름');
+      eq(e3.ads.SHOP_SLOTS.find(s => s.kind === 'ticket').img, 'assets/ui/tickets/mine.png?v=TicketsArt1', '광산 입장권 아이콘 = PR #47 mine.png (TicketsArt1)');
+      eq(e3.ads.SHOP_SLOTS.find(s => s.kind === 'awaken').img, 'assets/ui/tickets/awaken.png?v=TicketsArt1', '각성 티켓 아이콘 = PR #47 awaken.png (TicketsArt1)');
+      eq(e3.ads.SHOP_SLOTS.map(s => s.name), ['광산 입장권 +1', '코인 300', '재료 선택', '무지개 원석 +1', '별빛 보석 +1', '각성 티켓 +1'], '상점 광고 6종 이름 (줄임 복구 · 재료 선택)');
+      ok(e3.ads.SHOP_SLOTS.find(s => s.kind === 'item').name === '재료 선택' && !e3.ads.SHOP_SLOTS.some(s => s.name === '재료 랜덤'), '재료 랜덤 → 재료 선택');
     }
+    /* 🎁 재료 선택 상자 — 카드(? 배지) · 10종 팝업 · 준비 전에도 목록은 열림 · 지급은 선택 후에만 */
+    ok(my.includes('function openItemPicker(') && my.includes("kind === 'item' && Array.isArray(ads.ITEM_REWARDS)"), 'myroom.js 재료 선택 팝업 진입');
+    ok(my.includes('data-adpick="') && my.includes('role="radiogroup"') && my.includes('data-adpick-go'), 'myroom.js 10종 목록 팝업 마크업');
+    ok(my.includes("ads.show('item', { choice: pick })"), 'myroom.js 고른 choice 로 ads.show(item) 호출');
+    ok(my.includes("ads.blockReason('item'") && my.includes("ads.notice('item'"), 'myroom.js 준비 전에는 안내만 (지급 없음)');
+    ok(my.includes('adgift-info') && my.includes('has-pick'), 'myroom.js 재료 선택 카드 ? 배지');
+    ok(read('js/ads.js').includes('function claim(kind, opts)') && read('js/ads.js').includes('itemReward(opts.choice)'), 'ads.js claim(kind, opts) · choice 검증');
+    ok(cssR.includes('.adgift-info') && cssR.includes('.adpick-dialog') && cssR.includes('.adpick-row[aria-checked="true"]'), 'renewal-v2.css 재료 선택 팝업 스타일');
     ok(!my.includes('광고를 끝까지 보면 바로 받아요 · 매일 00:00 KST 새로 충전'), 'myroom.js 헤더 부제 삭제');
     ok(!my.includes("act = '📺 광고 보고 받기'") && my.includes("'📺 받기'") && my.includes("'완료'") && my.includes("'준비 중'"), 'myroom.js 짧은 버튼 (📺 받기 / 완료 / 준비 중)');
     ok(!my.includes('adgift-txt"><b>\' + esc(title) + \'</b><small>'), 'myroom.js 카드 부제(small) 삭제 · 아이콘은 slot.img 우선');
@@ -273,14 +333,18 @@ function simReady(ads, extra) {
   /* ========== 9) i18n EN 키 ========== */
   {
     const en = read('js/i18n-en.js');
-    for (const k of ['📺 광고 보상', '입장권 +1', '코인 300', '재료 랜덤', '무지개 +1', '별빛 보석 +1', '각성 티켓 +1',
+    for (const k of ['📺 광고 보상', '광산 입장권 +1', '코인 300', '재료 선택', '무지개 원석 +1', '별빛 보석 +1', '각성 티켓 +1',
       '📺 받기', '완료', '준비 중', '오늘 완료', '⚡ 행동력 소진', '광고를 보면 이 자리에서 이어서 캘 수 있어요',
-      '광고 제거 패스 사용 중 — 광고 보상이 꺼져 있어요']) {
+      '광고 제거 패스 사용 중 — 광고 보상이 꺼져 있어요',
+      '고르기', '받을 재료', '받을 재료를 골라 주세요', '광고를 보면 고른 재료 1개를 받아요 · 하루 {0}번',
+      '🎁 광고 보상 · {0} 받았어요', '앱에서 이용할 수 있어요', '광고 준비 중이에요', '지금은 받을 수 없어요 · 잠시 뒤 다시 시도해 주세요',
+      '몽글솜 {0}개', '실타래 {0}개', '자투리 원단 {0}개', '일반 원석 {0}개', '기계 초기화 티켓 {0}장']) {
       ok(en.includes(JSON.stringify(k)), 'i18n-en has key ' + k);
     }
     for (const k of ['오늘 {0}', '오늘 광고는 여기까지예요 · 내일 00:00 KST',
       '광고를 끝까지 보면 바로 받아요 · 매일 00:00 KST 새로 충전', '보너스 입장권 +1장 · 하루 3번', '뽑기·상점 어디에나 · 하루 5번',
-      '원석 5 · 원단 5 · 초기화 티켓 8장 중 1', '+1개 · 하루 1번', '1장 · 주 1번', '📺 광고 보고 받기']) {
+      '원석 5 · 원단 5 · 초기화 티켓 8장 중 1', '+1개 · 하루 1번', '1장 · 주 1번', '📺 광고 보고 받기',
+      '입장권 +1', '무지개 +1', '재료 랜덤']) {
       ok(!en.includes(JSON.stringify(k)), 'i18n-en 정리된 옛 키 없음: ' + k);
     }
     ok(en.includes('mineP3Ads'), 'i18n-en mineP3Ads section');

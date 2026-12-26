@@ -289,3 +289,33 @@
   .adgift-txt b { font-size: .72rem; }
   .adgift-act { padding: 4px; font-size: .64rem; }
 }
+
+/* ---------- 🎁 재료 선택(item) 카드 — 작은 ? 배지 · 재료 선택 상자 팝업 (js/myroom.js openItemPicker) ---------- */
+.adgift.has-pick .adgift-txt b { padding-right: 14px; }
+.adgift-info {
+  position: absolute; right: 6px; top: 22px; width: 15px; height: 15px; border-radius: 50%;
+  display: grid; place-items: center; background: #e7f1fb; color: #2f6fa8;
+  font-size: .62rem; font-weight: 900; line-height: 1; border: 1px solid #9cc2e6;
+}
+[data-theme="dark"] .adgift-info { background: #2d3f52; color: #bcd8f5; border-color: #4b688a; }
+.adpick-dialog { text-align: center; }
+.adpick-dialog h2 { margin: 0 0 2px; font-size: 1.02rem; }
+.adpick-dialog .adpick-sub { margin: 0 0 8px; color: var(--renewal-muted); font-size: .72rem; line-height: 1.35; }
+.adpick-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; max-height: min(46dvh, 320px); overflow: auto; padding: 1px; text-align: left; }
+.adpick-row { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: center; gap: 6px; padding: 5px 6px; border-radius: 10px; border: 1px solid var(--renewal-border); background: var(--renewal-card); color: var(--renewal-ink); font: inherit; font-size: .72rem; font-weight: 800; text-align: left; cursor: pointer; }
+.adpick-row[aria-checked="true"] { border-color: #e7893d; box-shadow: 0 0 0 1.5px #e7893d inset; background: #fff4e6; }
+[data-theme="dark"] .adpick-row[aria-checked="true"] { background: #3a2c1e; }
+.adpick-dialog .adpick-ico { width: 30px; height: 30px; display: grid; place-items: center; }
+.adpick-dialog .adpick-ico img { width: 30px; height: 30px; object-fit: contain; display: block; }
+.adpick-dialog .adpick-ico em { font-size: 1.25rem; line-height: 1; }
+.adpick-row b { min-width: 0; line-height: 1.2; word-break: keep-all; overflow-wrap: break-word; }
+.adpick-dialog .adpick-row:focus-visible { outline: 2px solid #e7893d; outline-offset: 1px; }
+.adpick-dialog .adpick-note { margin: 8px 0 0; padding: 6px 8px; border-radius: 8px; background: #fff1dc; color: #8a4b12; font-size: .72rem; font-weight: 700; line-height: 1.35; }
+[data-theme="dark"] .adpick-dialog .adpick-note { background: #3a2c1e; color: #ffd9a8; }
+.adpick-dialog .adpick-go { margin-top: 8px; }
+@media (max-width: 360px) {
+  .adpick-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .adpick-row { grid-template-columns: 26px minmax(0, 1fr); gap: 5px; padding: 4px 5px; font-size: .66rem; }
+  .adpick-dialog .adpick-ico { width: 26px; height: 26px; }
+  .adpick-dialog .adpick-ico img { width: 26px; height: 26px; }
+}

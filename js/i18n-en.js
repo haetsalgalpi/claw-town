@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 4200, "filled": 3881
+    "total": 4223, "filled": 3904
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      188개 ---------- */
@@ -4457,10 +4457,10 @@ window.I18N_EN = {
   /* ---------- mineP3Ads — 📺 보상형 광고 확장 · 상점 광고 보상 · 광산 부활 (Phase 3) ---------- */
   "mineP3Ads": {
     "📺 광고 보상": "📺 Ad rewards",
-    "입장권 +1": "Ticket +1",
+    "광산 입장권 +1": "Mine Ticket +1",
     "코인 300": "Coins 300",
-    "재료 랜덤": "Materials",
-    "무지개 +1": "Rainbow +1",
+    "재료 선택": "Pick Material",
+    "무지개 원석 +1": "Rainbow Ore +1",
     "별빛 보석 +1": "Starlight +1",
     "각성 티켓 +1": "Awaken +1",
     "📺 받기": "📺 Claim",
@@ -4491,5 +4491,31 @@ window.I18N_EN = {
   "mineStagesP3": {
     "광산 입장권": "Mine Ticket",
     "알 수 없는 스테이지예요": "Unknown stage"
+  },
+  /* ---------- ticketsArt1 — 🎟️ 티켓 4종 원화 연결 · 가방 확장 · 🎁 재료 선택 상자 (2026-12-26) ---------- */
+  "ticketsArt1": {
+    "광산 가기": "Go to Mine",
+    "광산 스테이지에 도전할 때 1장을 써요 · 자정에 5장 미만이면 5장으로 충전": "Used 1 per mine stage challenge · Refills to 5 at midnight KST if below 5",
+    "매일 자정 충전": "Daily refill",
+    "광고 보상": "Ad rewards",
+    "인형에게 착용해 효과를 켜는 장신구예요": "Equip on a doll to turn on its effect",
+    "공방 장신구 제작": "Crafted in Workshop Accessories",
+    "몽글솜 {0}개": "Soft Fluff ×{0}",
+    "실타래 {0}개": "Yarn Ball ×{0}",
+    "자투리 원단 {0}개": "Cloth Scrap ×{0}",
+    "일반 원석 {0}개": "Regular Ore ×{0}",
+    "기계 초기화 티켓 {0}장": "Machine Reset Ticket ×{0}",
+    "고르기": "Choose",
+    "광고를 보면 고른 재료 1개를 받아요 · 하루 {0}번": "Watch an ad to get 1 chosen material · {0} times a day",
+    "받을 재료": "Material to receive",
+    "받을 재료를 골라 주세요": "Pick a material to receive",
+    "🎁 광고 보상 · {0} 받았어요": "🎁 Ad reward · {0} received",
+    "지금은 받을 수 없어요 · 잠시 뒤 다시 시도해 주세요": "Can't claim right now · Please try again shortly",
+    "앱에서 이용할 수 있어요": "Available in the app",
+    "광고 준비 중이에요": "Ads are being prepared",
+    "이 기기에서는 광고를 쓸 수 없어요": "Ads aren't available on this device",
+    "광고를 끝까지 봐야 받을 수 있어요": "Watch the ad to the end to claim",
+    "광고를 준비하고 있어요 · 잠시 뒤 다시 눌러 주세요": "Preparing the ad · Please try again shortly",
+    "광고를 끝까지 보면 바로 받아요": "Watch the ad to the end to claim",
   },
 };

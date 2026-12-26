@@ -32,8 +32,8 @@
   var REWARD_GAP = 15000;
   var reward = { accountId: null, level: 0, claimed: [], awakenTicket: 0, loaded: false, loading: false,
                  lastTry: 0, claiming: false, syncing: null };
-  var TICKET_IMG = 'assets/ui/awaken-ticket.png?v=LevelRewards1';
-  var RESET_TICKET_IMG = 'assets/hud/claw/ticket.png?v=BagSync1';
+  var TICKET_IMG = 'assets/ui/tickets/awaken.png?v=TicketsArt1';
+  var RESET_TICKET_IMG = 'assets/ui/tickets/reset.png?v=TicketsArt1';
   var SEED_NAMES = { 1: ['일반 씨앗', 'Basic Seed'], 2: ['중급 씨앗', 'Fine Seed'], 3: ['고급 씨앗', 'Premium Seed'], 4: ['희귀 씨앗', 'Rare Seed'] };
 
   function cloud(){ try { return window.ClawCloud || null; } catch (e) { return null; } }
