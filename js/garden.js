@@ -665,7 +665,9 @@
     var ready = readyCount();
     el.innerHTML = '<span>🌼 도감 ' + dexCount() + '/' + D.PLANTS.length + '</span>' +
       '<span>🌱 씨앗 ' + seedTotal() + '</span>' +
+      (window.ClawMastery?.on ? '<span data-mastery="farm"></span>' : '') +
       (ready ? '<b class="gd-ready">수확할 꽃 ' + ready + '송이</b>' : '');
+    window.ClawMastery?.paint();
   }
 
   function renderBadge() {
@@ -935,6 +937,7 @@
     /* 🌱 정원 수확 XP — 수확한 밭 정보로 서버에 청구한다(수확 결과 pushSave 는 청구 뒤에).
        서버가 아직 수확 전인 세이브의 밭 상태로 '그 씨앗이 그 시각에 심겨 있었다'를 확인한다. */
     queueHarvestXp({ plot: i, seed: p.seed, planted_at: p.plantedAt });
+    window.ClawMastery?.harvest(p.seed);
     lastSig = '';
     render();
     var parts = [];

@@ -649,6 +649,7 @@ html[data-theme="dark"] .shop:hover .shop-art img{
 .back.ghost{ background:transparent; }
 .screen-title{ font-size:20px; }
 .diner-sub{ color:var(--dim); font-size:12.5px; margin-left:auto; }
+.mastery-line{ margin:0 0 8px; font-size:12px; font-weight:800; color:var(--dim); }
 .machine-tabs{ display:flex; gap:6px; overflow-x:auto; padding:2px; scrollbar-width:none; flex:1; }
 .machine-tabs::-webkit-scrollbar{ display:none; }
 .mtab{

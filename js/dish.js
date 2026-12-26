@@ -832,6 +832,7 @@
        완료 횟수(dishShifts·shiftsCompleted)·알바 XP 는 쌓지 않는다(quit=true). */
     var complete = reason === 'time';
     recordRun(complete);
+    window.ClawMastery?.job('dish', G.base, complete);
     var fx = settleFx();
     var total = G.base + G.comboBonus + fx.extra;
     G.total = total;
