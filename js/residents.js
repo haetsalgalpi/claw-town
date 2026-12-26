@@ -766,60 +766,70 @@ if(typeof module!=='undefined' && module.exports && typeof document==='undefined
 }
 const style=document.createElement('style');
 style.textContent=`
-#ct-chat{position:fixed;inset:0;margin:auto;padding:18px;width:min(340px,90vw);height:fit-content;background:#fffaf2;color:#55353c;border:2px solid #ebc5b9;box-shadow:0 9px 34px #48273633;border-radius:25px;font:inherit;text-align:left;word-break:keep-all}
-#ct-chat:not([open]){display:none}
-#ct-chat::backdrop{background:#38213247}
-#ct-chat header,#ct-chat footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#ct-chat strong{font-size:19px;margin-right:auto}
-#ct-chat p{font-size:17px;line-height:1.65;margin:12px 0 18px;min-height:3.3em;cursor:pointer}
-#ct-chat button{cursor:pointer;color:white;background:#93475f;font:inherit;border:none;border-radius:24px;padding:10px 17px;min-height:44px}
-#ct-chat header button{background:#fae7e1;color:#683841;font-size:20px;padding:0;width:44px}
-#ct-chat small{font:14px system-ui;color:#805764;letter-spacing:0}
-#ct-chat span{display:block;width:62px;height:62px;background-size:400% 1800%;background-repeat:no-repeat}
+#ct-speech{position:absolute;z-index:9;box-sizing:border-box;width:max-content;max-width:min(230px,calc(100% - 16px));margin:0;padding:9px 13px;border:1px solid #e5bbae;border-radius:16px;background:#fffaf1;color:#51343a;box-shadow:0 3px 10px #643e4726;font:inherit;font-size:14px;line-height:1.45;text-align:center;word-break:keep-all;overflow-wrap:anywhere;pointer-events:none;transition:opacity .18s}
+#ct-speech[hidden]{display:none}
+#ct-speech::after{content:"";position:absolute;width:10px;height:10px;left:var(--tip);bottom:-6px;background:inherit;border:solid #e5bbae;border-width:0 1px 1px 0;transform:translateX(-50%) rotate(45deg)}
+#ct-speech.below::after{bottom:auto;top:-6px;transform:translateX(-50%) rotate(225deg)}
+@media(prefers-reduced-motion:reduce){#ct-speech{transition:none}}
 #screen-map .ct-citizen{position:absolute;z-index:1;width:48px;height:48px;min-width:0;margin:0;padding:0;transform:translate(-50%,-95%);border:0;background:none;box-shadow:none;cursor:pointer;touch-action:pan-y;pointer-events:auto}
 .ct-citizen span{display:block;pointer-events:none;width:100%;height:100%;background-size:400% 1800%;background-repeat:no-repeat}
 .ct-citizen:focus-visible{outline:2px solid #9f4162;border-radius:12px}
 `;
 document.head.append(style);
 const sheet=window.ctPreviewSheet||'assets/residents/residents-v2.webp';
-const box=document.createElement('dialog');
-box.id='ct-chat';box.setAttribute('aria-labelledby','ct-name');box.setAttribute('aria-describedby','ct-text');
-box.innerHTML='<header><span aria-hidden="true"></span><strong id="ct-name"></strong><button type="button" aria-label="대화 닫기">×</button></header><p id="ct-text" aria-live="polite"></p><footer><small></small><button type="button">한마디 더</button></footer>';
-document.body.append(box);
-const el=s=>box.querySelector(s);
-let who;
+const box=document.createElement('div');
+box.id='ct-speech';
+box.setAttribute('role','status');
+box.setAttribute('aria-live','polite');
+box.hidden=true;
+let people=[],speaker=null,fadeTimer,hideTimer;
+function dismiss(){
+  clearTimeout(fadeTimer);
+  clearTimeout(hideTimer);
+  box.hidden=true;
+  speaker=null;
+}
+function position(){
+  if(!speaker)return;
+  const host=box.parentElement;
+  const area=host.getBoundingClientRect(), target=speaker.getBoundingClientRect();
+  const viewport=host.closest('.village-scroll')?.getBoundingClientRect();
+  const center=target.left+target.width/2-area.left;
+  const left=Math.max(8,Math.min(center-box.offsetWidth/2,host.clientWidth-box.offsetWidth-8));
+  const below=target.top-box.offsetHeight-12<Math.max(0,viewport?.top||0);
+  box.classList.toggle('below',below);
+  box.style.left=left+'px';
+  box.style.top=(below?target.bottom+9:target.top-9-box.offsetHeight)-area.top+'px';
+  box.style.setProperty('--tip',Math.max(14,Math.min(box.offsetWidth-14,center-left))+'px');
+}
+function open(id,anchor){
+  if(!ids.includes(id))return;
+  const button=anchor||people.find(p=>p.id===id)?.b;
+  if(!button)return;
+  dismiss();
+  speaker=button;
+  const line=draw(id,window.ClawLevelUI?.level?.());
+  const host=button.parentElement;
+  if(box.parentElement!==host)host.append(box);
+  box.hidden=false;
+  box.style.opacity='1';
+  box.textContent=line;
+  position();
+  const duration=Math.min(5800,Math.max(3000,1400+line.length*85));
+  fadeTimer=setTimeout(()=>{box.style.opacity='0'},duration);
+  hideTimer=setTimeout(dismiss,duration+190);
+}
+window.addEventListener('resize',position);
+window.ClawResidentTalk={open,isOpen:()=>!!speaker};
 function sprite(node,row,frame){
   node.style.backgroundImage='url("'+sheet+'")';
   node.style.backgroundPosition=(frame*100/3)+'% '+(row*100/17)+'%';
 }
-function more(){
-  const level=window.ClawLevelUI?.level?.();
-  const line=draw(who,level);
-  el('p').textContent=line;
-  if(!cast[who].lines.includes(line)){
-    el('small').textContent='성 이야기';
-    return;
-  }
-  const bag=bags.get(who);
-  el('small').textContent=(bag.total-bag.queue.length)+' / '+bag.total;
-}
-function open(id){
-  if(!ids.includes(id))return;
-  who=id;
-  sprite(el('span'),ids.indexOf(id),1);
-  el('strong').textContent=cast[id].name;
-  more();
-  if(!box.open)box.showModal();
-}
-el('header button').onclick=()=>box.close();
-el('p').onclick=el('footer button').onclick=more;
-box.onclick=e=>{if(e.target===box){const r=box.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)box.close()}};
-window.ClawResidentTalk={open,isOpen:()=>box.open};
 const screen=document.getElementById('screen-map'),atlas=screen?.querySelector('.atlas');
 if(!atlas)return;
 const paths=[[[41,51],[50,51]],[[46,55],[39,57],[39,60],[47,63]],[[56,67],[70,66.4],[84,67]],[[29,78],[38,81],[32,84],[24,87]]];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let deck=[],people=[],last=0,raf=0;
+let deck=[],last=0,raf=0;
 function populate(){
   const count=3+Math.floor(Math.random()*2);
   for(const route of paths.slice(0,count)){
@@ -830,7 +840,7 @@ function populate(){
     b.append(art);atlas.append(b);
     const person={id,b,art,route,row:ids.indexOf(id),t:Math.random()*(route.length-1),dir:1,dist:0};
     people.push(person);
-    b.onclick=e=>{e.stopPropagation();open(id)};
+    b.onclick=e=>{e.stopPropagation();open(id,b)};
     place(person,0);
   }
 }
@@ -849,21 +859,20 @@ function place(p,dt){
 }
 function tick(now){
   const dt=last?Math.min(.08,(now-last)/1000):0;last=now;
-  for(const p of people)if(!p.b.matches(":focus-visible"))place(p,dt);
+  for(const p of people)if(p.b!==speaker&&!p.b.matches(":focus-visible"))place(p,dt);
   raf=requestAnimationFrame(tick);
 }
 function sync(){
   cancelAnimationFrame(raf);last=0;
   if(!screen.classList.contains('active')){
-    if(people.length&&box.open)box.close();
+    dismiss();
     people.forEach(p=>p.b.remove());people=[];return;
   }
   if(!people.length)populate();
-  if(!document.hidden&&!box.open&&!reduced.matches)raf=requestAnimationFrame(tick);
+  if(document.hidden)dismiss();
+  if(!document.hidden&&!reduced.matches)raf=requestAnimationFrame(tick);
 }
-box.addEventListener('close',sync);
-box.addEventListener('click',()=>{if(box.open)cancelAnimationFrame(raf)});
-atlas.addEventListener('click',e=>{if(e.target.closest('.ct-citizen'))cancelAnimationFrame(raf)},true);
+atlas.closest('.village-scroll')?.addEventListener('scroll',position,{passive:true});
 document.addEventListener('visibilitychange',sync);
 reduced.addEventListener('change',sync);
 new MutationObserver(sync).observe(screen,{attributes:true,attributeFilter:['class']});
