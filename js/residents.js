@@ -771,8 +771,9 @@ style.textContent=`
 #ct-speech::after{content:"";position:absolute;width:10px;height:10px;left:var(--tip);bottom:-6px;background:inherit;border:solid #e5bbae;border-width:0 1px 1px 0;transform:translateX(-50%) rotate(45deg)}
 #ct-speech.below::after{bottom:auto;top:-6px;transform:translateX(-50%) rotate(225deg)}
 @media(prefers-reduced-motion:reduce){#ct-speech{transition:none}}
-#screen-map .ct-citizen{position:absolute;z-index:1;width:48px;height:48px;min-width:0;margin:0;padding:0;transform:translate(-50%,-95%);border:0;background:none;box-shadow:none;cursor:pointer;touch-action:pan-y;pointer-events:auto}
+#screen-map .ct-citizen{position:absolute;z-index:1;width:min(13vw,75.4px);height:min(13vw,75.4px);width:13cqw;height:13cqw;min-width:0;margin:0;padding:0;transform:translate(-50%,-95%);border:0;background:none;box-shadow:none;cursor:pointer;touch-action:pan-y;pointer-events:auto}
 .ct-citizen span{display:block;pointer-events:none;width:100%;height:100%;background-size:400% 1800%;background-repeat:no-repeat}
+.ct-citizen .ct-label{position:absolute;top:100%;left:50%;transform:translateX(-50%);border-radius:1em;background:#fff9f0f5;color:#673d45;box-shadow:0 1px 3px #754c5340;padding:1px 4px;white-space:nowrap;font-size:10px;font-size:clamp(9px,2.4cqw,11px);line-height:1.2;pointer-events:none}
 .ct-citizen:focus-visible{outline:2px solid #9f4162;border-radius:12px}
 `;
 document.head.append(style);
@@ -799,7 +800,7 @@ function position(){
   const below=target.top-box.offsetHeight-12<Math.max(0,viewport?.top||0);
   box.classList.toggle('below',below);
   box.style.left=left+'px';
-  box.style.top=(below?target.bottom+9:target.top-9-box.offsetHeight)-area.top+'px';
+  box.style.top=(below?target.bottom+(speaker.querySelector(".ct-label")?.offsetHeight||0)+9:target.top-9-box.offsetHeight)-area.top+'px';
   box.style.setProperty('--tip',Math.max(14,Math.min(box.offsetWidth-14,center-left))+'px');
 }
 function open(id,anchor){
@@ -827,18 +828,42 @@ function sprite(node,row,frame){
 }
 const screen=document.getElementById('screen-map'),atlas=screen?.querySelector('.atlas');
 if(!atlas)return;
-const paths=[[[41,51],[50,51]],[[46,55],[39,57],[39,60],[47,63]],[[56,67],[70,66.4],[84,67]],[[29,78],[38,81],[32,84],[24,87]]];
+// Feet in % of the 1:3 village atlas. Reserve the four visiting-doll lanes
+// when #50 is mounted. Keep resident taps separate even in reduced motion.
+const walkways={
+  garden:[[45,26.4],[49,27.1],[53,27.6],[56,28]],
+  pond:[[44,34.6],[50,34.9],[58,35],[65,34.5]],
+  steps:[[34,19.5],[41,19.8],[48,20.1],[54,19.7]],
+  mineGate:[[52,96.4],[56,96.1],[61,96],[66,95.7]],
+  plaza:[[42,50.6],[42,52],[41.4,55],[39,55.7],[35.6,55.2]],
+  field:[[54,66.4],[62,67],[70,66.3],[78,66.9],[85,66.5]],
+  lower:[[28,77.4],[30.2,78.8],[30.6,80.4],[30.9,82],[30.2,83.6],[28.4,85],[26,86.4],[24,87.8],[23.2,89.4],[24.6,90.8],[27.2,92],[29.4,93.2]]
+};
+function routes(){
+  const w=walkways;
+  return atlas.querySelector('.dv-doll') ?
+    [w.garden,w.pond,w.mineGate,w.steps] : [w.garden,w.plaza,w.field,w.lower];
+}
+const labels=new Set(['rina_sd','ethan_sd','paco_sd']);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let deck=[],last=0,raf=0;
 function populate(){
   const count=3+Math.floor(Math.random()*2);
-  for(const route of paths.slice(0,count)){
+  for(const route of routes().slice(0,count)){
     if(!deck.length)deck=ids.filter(id=>!people.some(p=>p.id===id));
     const id=deck.splice(Math.floor(Math.random()*deck.length),1)[0];
     const b=document.createElement('button'),art=document.createElement('span');
     b.type='button';b.className='ct-citizen';b.setAttribute('aria-label',cast[id].name+'에게 말 걸기');
-    b.append(art);atlas.append(b);
-    const person={id,b,art,route,row:ids.indexOf(id),t:Math.random()*(route.length-1),dir:1,dist:0};
+    b.append(art);
+    if(labels.has(id)){
+      const tag=document.createElement('b');
+      tag.className='ct-label';
+      tag.textContent=cast[id].name;
+      tag.setAttribute('aria-hidden','true');
+      b.append(tag);
+    }
+    atlas.append(b);
+    const person={id,b,art,route,facing:1,row:ids.indexOf(id),t:Math.random()*(route.length-1),dir:1,dist:0};
     people.push(person);
     b.onclick=e=>{e.stopPropagation();open(id,b)};
     place(person,0);
@@ -854,9 +879,23 @@ function place(p,dt){
   k=Math.min(end-1,Math.floor(p.t));a=r[k];b=r[k+1];
   p.b.style.left=a[0]+(b[0]-a[0])*(p.t-k)+'%';
   p.b.style.top=a[1]+(b[1]-a[1])*(p.t-k)+'%';
-  p.art.style.transform='scaleX('+(p.dir*Math.sign(b[0]-a[0]))+')';
+  if(b[0]!==a[0])p.facing=p.dir*Math.sign(b[0]-a[0]);
+  p.art.style.transform='scaleX('+p.facing+')';
   sprite(p.art,p.row,Math.floor(p.dist/5)%4);
 }
+function reroute(){
+  if(!people.length)return;
+  const paths=routes();
+  people.forEach((p,i)=>{
+    if(paths[i]===p.route)return;
+    if(speaker===p.b)dismiss();
+    p.t=p.t/(p.route.length-1)*(paths[i].length-1);
+    p.route=paths[i];
+    place(p,0);
+  });
+}
+// Visiting dolls load asynchronously and may be removed via the visitor toggle.
+new MutationObserver(reroute).observe(atlas,{subtree:true,childList:true});
 function tick(now){
   const dt=last?Math.min(.08,(now-last)/1000):0;last=now;
   for(const p of people)if(p.b!==speaker&&!p.b.matches(":focus-visible"))place(p,dt);
