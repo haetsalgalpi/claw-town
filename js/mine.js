@@ -1508,7 +1508,7 @@
     var SC = window.ClawMineScore;
     if(!window.ClawMastery || !window.ClawMastery.on || !SC || !d) return;
     window.ClawMastery.mineRun({
-      mode:d.mode, stars:d.stars, revived:d.revived, practice:d.practice,
+      mode:d.mode, stars:d.stars, practice:d.practice,
       base:SC.baseScore(SC.fromMineSummary(d)),
       firstTarget:d.stage && d.stage.targets ? d.stage.targets[0] : 0
     });

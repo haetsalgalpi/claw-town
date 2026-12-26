@@ -41,7 +41,7 @@ const run = o => M.minePoints(Object.assign({ mode: 'normal', stars: 0, base: 0,
 eq([1, 2, 3].map(s => run({ stars: s, base: 500 })), [20, 28, 40]);
 eq([1, 2, 3].map(s => run({ mode: 'abyss', stars: s, base: 500 })), [24, 34, 48]);
 eq(run({ base: 17 }), 0, '시작 직후 종료'); eq(run({ base: 18 }), 10);
-eq(run({ stars: 3, base: 500, revived: true }), 20, '부활 1★');
+eq(run({ stars: 1, base: 500, revived: true }), 20, '부활 판도 확정된 별대로');
 eq(run({ stars: 3, base: 500, practice: true }), 0);
 eq([0, 19, 1069, 2528].map(b => run({ mode: 'endless', base: b })), [0, 0, 53, 126]);
 eq(run({ mode: 'other', base: 900 }), 0);
