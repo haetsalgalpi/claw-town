@@ -731,18 +731,33 @@ function take(bag,lines,blocked=-1){
   bag.last=bag.queue.pop();
   return lines[bag.last];
 }
-// Keep the everyday deck intact across level changes. Only the active chapter speaks.
+// Shared cadence across the whole village. Changing speakers must not restart the countdown.
+let activeChapter=0, sinceStory=0;
+function interval(level){return Math.max(4,19-Math.floor(level))}
+function story(bag,id,stage){
+  const pool=cast[id].castle.slice(0,stage).flat();
+  if(!bag.chapters[stage]){
+    // Newest pair first, then shuffle the full pool on subsequent rounds.
+    const q=pool.map((_,i)=>i),end=q.length-1;
+    if(Math.random()<0.5)[q[end],q[end-1]]=[q[end-1],q[end]];
+    for(let i=end-2;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [q[i],q[j]]=[q[j],q[i]];
+    }
+    bag.chapters[stage]={queue:q,last:-1,blocked:-1};
+  }
+  return take(bag.chapters[stage],pool);
+}
 function draw(id,level){
   const stage=stageOf(level);
   if(!bags.has(id))bags.set(id,{queue:[],last:-1,chapters:{}});
   const bag=bags.get(id);
-  if(stage){
-    const chapter=bag.chapters[stage]??={queue:[],last:-1,wait:0};
-    if(chapter.wait===0){
-      chapter.wait=3+Math.floor(Math.random()*3);
-      return take(chapter,cast[id].castle[stage-1]);
-    }
-    chapter.wait--;
+  const entered=activeChapter!==stage;
+  activeChapter=stage;
+  if(!stage)sinceStory=0;
+  else if(entered||++sinceStory>=interval(level)){
+    sinceStory=0;
+    return story(bag,id,stage);
   }
   return take(bag,cast[id].lines,stage?-1:earlyLocks[id]);
 }
