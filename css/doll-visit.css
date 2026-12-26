@@ -1,0 +1,157 @@
+/* =========================================================
+   doll-visit.css — 🐾 단짝 인형 마실 V1
+   ---------------------------------------------------------
+   마을 지도(#screen-map .atlas) 위에 놀러 온 다른 마을 단짝 인형 ·
+   아주 작은 닉네임 태그 · 인형을 누르면 열리는 작은 카드(팝업)
+   · 설정 시트의 '마을 손님' 토글 표시.
+   크기 단위 cqw = .atlas 가로폭의 1% (.atlas{container-type:inline-size}).
+   ========================================================= */
+
+/* ---------- 레이어 ---------- */
+.dv-layer{
+  position:absolute; inset:0; z-index:2;
+  pointer-events:none;
+  font-family:inherit;
+}
+.dv-layer[hidden]{ display:none !important; }
+
+/* 모달 · 대화상자 · 튜토리얼 · 안내서가 열리면 포인터·노출 차단 (배경 탭 방지) */
+body:has(.modal.on) .dv-layer,
+body:has(dialog[open]) .dv-layer,
+body:has(#residentTour:not([hidden])) .dv-layer{
+  visibility:hidden; pointer-events:none;
+}
+
+/* ---------- 놀러 온 단짝 인형 ---------- */
+.dv-doll{
+  position:absolute; left:0; top:0; margin:0; padding:0; border:0; background:none;
+  display:block; width:max-content; height:auto; line-height:1;
+  cursor:pointer; pointer-events:auto;
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  font-family:inherit;
+  will-change:transform;
+}
+.dv-doll:focus-visible{ outline:none; }
+.dv-doll:focus-visible .dv-doll-tag{ outline:2px solid #ff8fbc; outline-offset:2px; }
+
+/* 발밑 접지 그림자 */
+.dv-doll::before{
+  content:''; position:absolute; left:50%; top:100%; width:9cqw; height:2.2cqw;
+  transform:translate(-50%,-55%); border-radius:50%;
+  background:radial-gradient(ellipse at 50% 50%, rgba(70,40,60,.30) 0%, rgba(70,40,60,.14) 52%, rgba(70,40,60,0) 76%);
+  pointer-events:none;
+}
+
+.dv-doll-art{
+  display:block; position:relative; z-index:1;
+  animation:dv-bob 1.2s ease-in-out infinite alternate;
+  transform-origin:50% 100%;
+}
+.dv-doll-art img{
+  display:block; height:13cqw; width:auto; max-width:none;
+  pointer-events:none; user-select:none; -webkit-user-drag:none;
+}
+.dv-doll.is-left .dv-doll-art img{ transform:scaleX(-1); }
+.dv-doll:hover .dv-doll-tag{ border-color:#ffa9c6; background:#fff8fb; }
+@keyframes dv-bob{
+  from{ transform:translateY(0); }
+  to{ transform:translateY(-4%); }
+}
+
+/* 아주 작고 깔끔한 닉네임 태그 — 인형 발아래 */
+.dv-doll-tag{
+  position:absolute; left:50%; top:100%; transform:translate(-50%, .7cqw);
+  max-width:30cqw; padding:.35cqw 1.5cqw .45cqw; border-radius:99px;
+  background:rgba(255,251,244,.92); border:1px solid rgba(226,170,196,.9);
+  color:#7a4459; font-size:clamp(8.5px, 2.35cqw, 10.5px); font-weight:800;
+  letter-spacing:-.02em; line-height:1.25;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  box-shadow:0 1px 3px rgba(120,70,95,.2);
+  pointer-events:none;
+}
+.dv-doll.is-open .dv-doll-tag{ border-color:#ff9fbe; background:#fff3f8; }
+
+/* ---------- 인형을 누르면 열리는 작은 카드 ---------- */
+.dv-pop{
+  position:absolute; left:50%; top:50%; width:min(62cqw, 250px); z-index:3;
+  box-sizing:border-box; padding:3.1cqw 3.3cqw 3cqw; border-radius:4.6cqw;
+  transform:translateX(-50%);
+  background:linear-gradient(180deg,#fffdf9 0%,#fff2f7 100%);
+  border:2px solid #ffd2e2;
+  box-shadow:0 4cqw 10cqw rgba(120,60,90,.26), 0 1cqw 2.2cqw rgba(120,60,90,.14);
+  color:#6d3f52; text-align:left; pointer-events:auto;
+  animation:dv-pop-in .18s ease-out;
+}
+.dv-pop[hidden]{ display:none !important; }
+/* 말꼬리 — 인형 쪽을 가리킨다 */
+.dv-pop::after{
+  content:''; position:absolute; left:calc(50% + var(--tail, 0px)); bottom:-2.1cqw;
+  width:3.8cqw; height:3.8cqw; transform:translateX(-50%) rotate(45deg); border-radius:0 0 .9cqw 0;
+  background:#fff2f7; border-right:2px solid #ffd2e2; border-bottom:2px solid #ffd2e2;
+}
+.dv-pop.is-below::after{ bottom:auto; top:-2.1cqw; transform:translateX(-50%) rotate(225deg); }
+@keyframes dv-pop-in{
+  from{ opacity:0; }
+  to{ opacity:1; }
+}
+
+.dv-pop-top{ display:flex; align-items:center; gap:2.4cqw; padding-right:4.8cqw; }
+.dv-pop-art{
+  flex:none; width:11.5cqw; height:11.5cqw; display:grid; place-items:center; overflow:hidden;
+  border-radius:3.2cqw; border:1.5px solid #ffe0c9;
+  background:radial-gradient(circle at 50% 42%, #fff8ee 0%, #ffe9d8 100%);
+}
+.dv-pop-art img{ height:10cqw; width:auto; max-width:100%; display:block; }
+.dv-pop-who{ min-width:0; display:flex; flex-direction:column; gap:.7cqw; }
+.dv-pop-name{
+  display:block; font-size:clamp(12px, 3.5cqw, 15px); font-weight:900; letter-spacing:-.02em;
+  color:#6b3a44; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.dv-pop-line{
+  display:block; font-size:clamp(10px, 2.7cqw, 12px); font-weight:800; line-height:1.32;
+  color:#a2607c; letter-spacing:-.02em; word-break:keep-all;
+}
+.dv-pop-intro{
+  margin:2.2cqw 0 0; padding:1.5cqw 2.4cqw; border-radius:2.6cqw;
+  background:#fff8ec; border:1px solid #f4dcc9; color:#7a5a63;
+  font-size:clamp(10px, 2.55cqw, 11.5px); font-weight:700; line-height:1.36;
+  word-break:break-word; overflow-wrap:anywhere;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.dv-pop-intro[hidden]{ display:none; }
+
+.dv-pop-close{
+  position:absolute; right:1.8cqw; top:1.8cqw; width:6.4cqw; height:6.4cqw; min-width:24px; min-height:24px;
+  padding:0; border-radius:50%; border:1.5px solid #f2c9d7; background:#fffaf3; color:#a5647f;
+  font-size:11px; font-weight:900; line-height:1; cursor:pointer; display:grid; place-items:center;
+}
+.dv-pop-close:focus-visible{ outline:2px solid #ffaecb; outline-offset:1px; }
+
+.dv-pop-acts{ display:flex; align-items:center; gap:2cqw; margin-top:2.6cqw; }
+.dv-btn-room{
+  flex:1; min-width:0; min-height:34px; padding:.9cqw 2cqw; border-radius:3cqw;
+  border:1.6px solid #ff9fbe; background:linear-gradient(180deg,#ffb7d2,#ff8db4);
+  color:#fff; font-family:inherit; font-size:clamp(11px, 2.85cqw, 12.5px); font-weight:900;
+  letter-spacing:-.02em; cursor:pointer; white-space:nowrap;
+  box-shadow:0 2px 6px rgba(210,90,130,.28);
+}
+.dv-btn-room:active{ transform:scale(.97); }
+.dv-btn-room:focus-visible{ outline:2px solid #c2477a; outline-offset:2px; }
+.dv-btn-report{
+  flex:none; min-height:34px; padding:.9cqw 2.2cqw; border-radius:3cqw;
+  border:1.5px solid #e9c9c0; background:#fffaf5; color:#a06b70;
+  font-family:inherit; font-size:clamp(10px, 2.5cqw, 11.5px); font-weight:800;
+  cursor:pointer; white-space:nowrap;
+}
+.dv-btn-report:focus-visible{ outline:2px solid #e0a08a; outline-offset:2px; }
+
+/* ---------- 설정 시트 토글 (작은 버튼 하나) ---------- */
+.sheet-grid #dvToggle[aria-pressed="false"]{ opacity:.5; }
+.sheet-grid #dvToggle[aria-pressed="false"] span:last-child{ text-decoration:line-through; }
+
+/* ---------- 움직임 줄이기 — 걷지 않고 자리에 서 있기만 ---------- */
+@media (prefers-reduced-motion: reduce){
+  .dv-doll-art{ animation:none; }
+  .dv-pop{ animation:none; }
+  .dv-doll, .dv-doll *{ transition:none !important; }
+}
