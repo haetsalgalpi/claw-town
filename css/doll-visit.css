@@ -21,6 +21,9 @@ body:has(dialog[open]) .dv-layer,
 body:has(#residentTour:not([hidden])) .dv-layer{
   visibility:hidden; pointer-events:none;
 }
+/* :has() 미지원 WebView 폴백 — js/doll-visit.js 의 MutationObserver 가 같은 상태를 보고
+   #dollVisitLayer 에 .dv-obscured 를 토글한다(:has() 를 지원해도 클래스는 함께 붙는다). */
+#dollVisitLayer.dv-obscured{ visibility:hidden; pointer-events:none; }
 
 /* ---------- 놀러 온 단짝 인형 ---------- */
 .dv-doll{
@@ -154,4 +157,62 @@ body:has(#residentTour:not([hidden])) .dv-layer{
   .dv-doll-art{ animation:none; }
   .dv-pop{ animation:none; }
   .dv-doll, .dv-doll *{ transition:none !important; }
+}
+
+/* ---------- cqw 미지원 WebView 폴백 (Chrome 104 이하 · Safari 15 이하 등) ----------
+   .atlas 가로폭의 1% = min(1vw, 5.8px) (atlas{width:min(100%,580px)} 기준) 로 같은 비율을 px 로 계산한다.
+   @supports not (width:1cqw) 이면 위쪽 cqw 선언은 통째로 무시된다. */
+@supports not (width: 1cqw){
+  .dv-layer{ --dv-u: min(1vw, 5.8px); }
+  .dv-doll::before{ width:calc(var(--dv-u) * 9); height:calc(var(--dv-u) * 2.2); }
+  .dv-doll-art img{ height:calc(var(--dv-u) * 13); }
+  .dv-doll-tag{
+    transform:translate(-50%, calc(var(--dv-u) * .7));
+    max-width:calc(var(--dv-u) * 30);
+    padding:calc(var(--dv-u) * .35) calc(var(--dv-u) * 1.5) calc(var(--dv-u) * .45);
+    font-size:clamp(8.5px, calc(var(--dv-u) * 2.35), 10.5px);
+  }
+  .dv-pop{
+    width:min(calc(var(--dv-u) * 62), 250px);
+    padding:calc(var(--dv-u) * 3.1) calc(var(--dv-u) * 3.3) calc(var(--dv-u) * 3);
+    border-radius:calc(var(--dv-u) * 4.6);
+    box-shadow:0 calc(var(--dv-u) * 4) calc(var(--dv-u) * 10) rgba(120,60,90,.26),
+               0 var(--dv-u) calc(var(--dv-u) * 2.2) rgba(120,60,90,.14);
+  }
+  .dv-pop::after{
+    bottom:calc(var(--dv-u) * -2.1);
+    width:calc(var(--dv-u) * 3.8); height:calc(var(--dv-u) * 3.8);
+    border-radius:0 0 calc(var(--dv-u) * .9) 0;
+  }
+  .dv-pop.is-below::after{ top:calc(var(--dv-u) * -2.1); }
+  .dv-pop-top{ gap:calc(var(--dv-u) * 2.4); padding-right:calc(var(--dv-u) * 4.8); }
+  .dv-pop-art{
+    width:calc(var(--dv-u) * 11.5); height:calc(var(--dv-u) * 11.5);
+    border-radius:calc(var(--dv-u) * 3.2);
+  }
+  .dv-pop-art img{ height:calc(var(--dv-u) * 10); }
+  .dv-pop-who{ gap:calc(var(--dv-u) * .7); }
+  .dv-pop-name{ font-size:clamp(12px, calc(var(--dv-u) * 3.5), 15px); }
+  .dv-pop-line{ font-size:clamp(10px, calc(var(--dv-u) * 2.7), 12px); }
+  .dv-pop-intro{
+    margin:calc(var(--dv-u) * 2.2) 0 0;
+    padding:calc(var(--dv-u) * 1.5) calc(var(--dv-u) * 2.4);
+    border-radius:calc(var(--dv-u) * 2.6);
+    font-size:clamp(10px, calc(var(--dv-u) * 2.55), 11.5px);
+  }
+  .dv-pop-close{
+    right:calc(var(--dv-u) * 1.8); top:calc(var(--dv-u) * 1.8);
+    width:calc(var(--dv-u) * 6.4); height:calc(var(--dv-u) * 6.4);
+  }
+  .dv-pop-acts{ gap:calc(var(--dv-u) * 2); margin-top:calc(var(--dv-u) * 2.6); }
+  .dv-btn-room{
+    padding:calc(var(--dv-u) * .9) calc(var(--dv-u) * 2);
+    border-radius:calc(var(--dv-u) * 3);
+    font-size:clamp(11px, calc(var(--dv-u) * 2.85), 12.5px);
+  }
+  .dv-btn-report{
+    padding:calc(var(--dv-u) * .9) calc(var(--dv-u) * 2.2);
+    border-radius:calc(var(--dv-u) * 3);
+    font-size:clamp(10px, calc(var(--dv-u) * 2.5), 11.5px);
+  }
 }

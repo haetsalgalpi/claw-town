@@ -12,7 +12,12 @@
    · 오류 · 오프라인 · 0명이면 조용히 숨김(가짜 닉네임 없음). DB 쓰기 · RPC 추가 0건.
    · 신규 원화 0장: 기존 assets/dolls/*.png 만 재사용한다.
    · prefers-reduced-motion 이면 움직이지 않고 자리에 서 있기만 한다.
-   · 튜토리얼 · 모달 · 대화상자가 열리면 CSS(:has) + JS 가드로 포인터·노출을 막는다.
+   · 튜토리얼 · 모달 · 대화상자가 열리면 CSS(:has) + JS(.dv-obscured 클래스) 로 포인터·노출을 막는다.
+     (:has() 미지원 WebView 폴백 — MutationObserver 가 열림 상태를 보고 .dv-obscured 를 토글)
+   · 요청·이미지 로드가 매달리지 않게 get_public_myroom · new Image() 에 4.5초 타임아웃.
+   · 레인은 인형 버튼(13cqw 정사각 기준)이 건물 핀(.map-pin 버튼 박스)·이름표(span)와 겹치지 않도록
+     잡았다 — 겹치면 레이어가 핀보다 뒤 DOM(같은 z-index 2)이라 건물 탭을 가로챌 수 있다.
+     (scripts/check_doll_visit_v1.py 가 전 레인 경로를 실측 검사)
    ========================================================= */
 (function(){
   'use strict';
@@ -26,20 +31,27 @@
   var MAX_CANDIDATES = 24;                   /* 후보 조회 상한 (2묶음) */
   var STALE_MS = 10 * 60 * 1000;             /* 10분 지나면 다시 뽑는다 */
   var NICK_MAX = 24;                         /* 비정상적으로 긴 닉네임은 거른다 */
-  var INTRO_MAX = 60;                        /* 한 줄 소개 표시 길이 상한 (XSS 안전: textContent) */
+  var INTRO_MAX = 60;                        /* 한 줄 소개 표시 길이 상한 — 코드포인트 기준 (XSS 안전: textContent) */
+  var ROOM_TIMEOUT_MS = 4500;                /* get_public_myroom 응답 대기 상한 */
+  var IMG_TIMEOUT_MS = 4500;                 /* 인형 이미지 로드 대기 상한 */
+  /* 방향 제어문자 — 좌우 반전(RLO 등)으로 닉네임·소개를 위장하지 못하게 걷어낸다 */
+  var BIDI_RE = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 
   /* ---------- 산책 구역 (마을 지도 atlas 좌표 %, x:0~100 · y:0~100) ----------
-     무대(aspect 1:3)의 바닥 · 강길 · 광장 위를 지나가도록 4갈래 길을 둔다.
-     건물·핀 라벨·배너 위로는 되도록 올라가지 않는다. */
+     무대(aspect 1:3)의 바닥 · 길 · 광장 위를 지나가도록 4갈래 길을 둔다.
+     ★ 인형 버튼(높이 13cqw = y 4.33%, 폭 13cqw = x ±6.5%)이 건물 핀(.map-pin 버튼 박스)과
+       이름표(.map-pin span — KO/EN·320/390 중 가장 넓은 것)에 닿지 않도록 좌표를 잡았다 (exact 기준 최소 여유 0.48%).
+       건물 핀 박스는 건물 그림 영역 전체라, 겹치면 레이어가 핀보다 뒤 DOM(같은 z-index 2)이라
+       인형이 건물 탭을 가로챈다. 레인을 옮길 때는 check_doll_visit_v1.py 의 핀 겹침 검사를 꼭 돌린다. */
   var LANES = [
-    /* 광장 — 상점 앞 벽돌 바닥. 상점 간판(43.3~45.5%)을 가리지 않게 그 아래를 지난다 */
-    { id: 'plaza', pts: [[40.9,50.0],[43.4,49.88],[46.2,50.12],[48.9,49.9],[49.8,50.08],[47.0,50.2],[44.0,50.12],[41.9,50.06]] },
-    /* 마을 길 — 광장에서 공방 왼편을 돌아 분수(명예의 전당) 옆을 지나 다리까지 */
-    { id: 'road',  pts: [[56,51.4],[52,53.2],[48,55.2],[42,56.8],[38.5,57.3],[38,59.4],[40,61.2],[46,62.8],[50,64.8],[51.5,66.8],[49,68.7],[44,70.3],[38,71.8],[31,73.2],[25,74.5],[20,76],[16,77.3]] },
+    /* 광장 — 상점 이름표 아래(41~43%)에서 뽑기방 오른편 사이를 따라 내려가 분수 위쪽 길을 돌아오는 작은 고리 */
+    { id: 'plaza', pts: [[42.0,50.6],[42.6,52.0],[42.1,53.5],[41.4,55.0],[39.0,55.7],[36.4,55.8],[35.6,55.2],[37.7,54.4],[40.6,54.3],[41.7,53.2],[41.6,51.6],[42.0,50.6]] },
+    /* 마을 길 — 광장에서 왼쪽 길로 빠져 분수(명예의 전당) 왼편을 따라 내려가 다리로 */
+    { id: 'road',  pts: [[42.0,50.6],[42.5,52.0],[42.0,53.4],[41.2,54.8],[41.0,56.2],[39.0,57.2],[35.5,57.6],[31.0,57.8],[26.0,58.0],[21.0,58.2],[16.0,58.3],[12.0,58.5],[9.4,58.8],[7.8,60.2],[7.5,62.2],[7.5,64.4],[7.4,66.6],[7.6,68.4],[7.6,70.0],[7.9,71.3],[9.8,72.2],[12.5,73.3],[15.5,74.4],[18.6,75.5],[20.8,76.6],[22.2,77.9],[23.2,79.2]] },
     /* 동쪽 눈밭 — 분수 오른편 울타리 아래 빈 들 */
     { id: 'field', pts: [[54,66.4],[62,67],[70,66.3],[78,66.9],[85,66.5]] },
-    /* 다리 밑 오솔길 — 광산 왼편을 돌아 내려가는 길 */
-    { id: 'lower', pts: [[28.5,77.4],[33,78.6],[37,79.7],[39.5,81],[37.5,82.6],[33,84],[28,85.4],[24.5,87],[23,88.8],[25,90.3],[28.8,91.7],[33.5,93]] }
+    /* 다리 밑 오솔길 — 광산 핀 박스(왼쪽 38.5%)를 피해 그 왼편 바위 옆을 따라 내려가는 길 */
+    { id: 'lower', pts: [[28.0,77.4],[30.2,78.8],[30.6,80.4],[30.9,82.0],[30.2,83.6],[28.4,85.0],[26.0,86.4],[24.0,87.8],[23.2,89.4],[24.6,90.8],[27.2,92.0],[29.4,93.2]] }
   ];
   /* 5번째 손님은 가장 긴 'road' 길을 함께 쓴다 (광장 길이 짧아 겹치지 않게) */
   var LANE_FOR = [0, 1, 2, 3, 1];
@@ -118,23 +130,33 @@
     return a;
   }
 
-  /* 후보 닉네임 — 공개 랭킹(get_level_ranking) 우선, 실패하면 get_rankings 목록들에서 */
+  /* 공개 랭킹(get_level_ranking) 우선. 실패·빈 목록뿐 아니라
+     본인·시장·긴 닉네임 필터 뒤 유효 후보가 0명일 때도 get_rankings 폴백을 탄다. */
+  function rankingFallbackNicks(){
+    var cc = cloud();
+    if (!cc || !cc.rpc) return Promise.resolve([]);
+    return cc.rpc('get_rankings', { p_kind: 'dex' }).then(function(r){
+      if (!r || r.ok === false) return [];
+      var out = [];
+      ['dex', 'coins', 'likes', 'dolls', 'alba', 'potato', 'mine', 'awaken'].forEach(function(k){
+        if (Array.isArray(r[k])) r[k].forEach(function(row){ if (row && row.nickname) out.push(row); });
+      });
+      return pickCandidates(out);
+    }).catch(function(){ return []; });
+  }
+
   function fetchCandidates(){
     var cc = cloud();
-    if (!cc || !cc.rpcRaw) return Promise.resolve([]);
+    if (!cc || (!cc.rpcRaw && !cc.rpc)) return Promise.resolve([]);
+    if (!cc.rpcRaw) return rankingFallbackNicks();
     return Promise.resolve().then(function(){
       return cc.rpcRaw('get_level_ranking', { p_limit: FETCH_LIMIT });
     }).then(function(res){
-      if (res && res.ok && Array.isArray(res.data) && res.data.length) return res.data;
-      return cc.rpc('get_rankings', { p_kind: 'dex' }).then(function(r){
-        if (!r || r.ok === false) return [];
-        var out = [];
-        ['dex', 'coins', 'likes', 'dolls', 'alba', 'potato', 'mine', 'awaken'].forEach(function(k){
-          if (Array.isArray(r[k])) r[k].forEach(function(row){ if (row && row.nickname) out.push(row); });
-        });
-        return out;
-      });
-    }).catch(function(){ return []; });
+      var rows = (res && res.ok && Array.isArray(res.data)) ? res.data : [];
+      var picked = pickCandidates(rows);
+      if (picked.length) return picked;
+      return rankingFallbackNicks();
+    }).catch(function(){ return rankingFallbackNicks(); });
   }
 
   /* 본인 · 운영자 제외 + 중복 제거 + 랜덤 섞기 */
@@ -154,24 +176,38 @@
     return shuffle(out);
   }
 
+  /* 기다리다 매달린 요청·이미지를 끊는다 — 상한을 넘기면 fallback 으로 resolve */
+  function withTimeout(promise, ms, fallback){
+    return new Promise(function(resolve){
+      var done = false, timer = 0;
+      function finish(v){ if (done) return; done = true; clearTimeout(timer); resolve(v); }
+      timer = setTimeout(function(){ finish(fallback); }, ms);
+      Promise.resolve(promise).then(function(v){ finish(v); }, function(){ finish(fallback); });
+    });
+  }
+
   function loadRoom(nick){
     var cc = cloud();
     if (!cc || !cc.rpc) return Promise.resolve(null);
     var acc = cc.account;
-    return Promise.resolve().then(function(){
+    var req = Promise.resolve().then(function(){
       return cc.rpc('get_public_myroom', {
         p_nickname: nick,
         p_viewer_nickname: (acc && acc.nickname) || null
       });
     }).catch(function(){ return null; });
+    return withTimeout(req, ROOM_TIMEOUT_MS, null);
   }
 
-  /* 한 줄 소개 정리 — 제어문자 제거 · 공백 접기 · 길이 제한 (표시는 textContent 로만) */
+  /* 한 줄 소개 정리 — 제어문자·방향 제어문자 제거 · 공백 접기 · 코드포인트 기준 60자 (표시는 textContent 로만)
+     Array.from 으로 코드포인트 단위로 잘라 이모지(서로게이트 쌍)가 반으로 끊기지 않게 한다. */
   function cleanIntro(s){
     if (typeof s !== 'string') return '';
-    var t = s.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+    var t = s.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(BIDI_RE, '').replace(/\s+/g, ' ').trim();
     if (!t) return '';
-    return t.length > INTRO_MAX ? t.slice(0, INTRO_MAX).trim() + '…' : t;
+    var cps = Array.from(t);
+    if (cps.length > INTRO_MAX) return cps.slice(0, INTRO_MAX).join('').trim() + '…';
+    return t;
   }
 
   /* 인형이 지금 공개 화면에 보여도 되는지 — 기존 인형 + 이미지 경로 + 오픈 전 시즌 가림 */
@@ -248,38 +284,41 @@
 
   function verifyImage(src){
     return new Promise(function(resolve){
+      var done = false, timer = 0;
+      function finish(ok){ if (done) return; done = true; clearTimeout(timer); resolve(!!ok); }
+      timer = setTimeout(function(){ finish(false); }, IMG_TIMEOUT_MS);   /* 매달린 이미지는 실패로 */
       try {
         var im = new Image();
-        im.onload = function(){ resolve(im.naturalWidth > 0 && im.naturalHeight > 0); };
-        im.onerror = function(){ resolve(false); };
+        im.onload = function(){ finish(im.naturalWidth > 0 && im.naturalHeight > 0); };
+        im.onerror = function(){ finish(false); };
         im.src = src;
-      } catch(e){ resolve(false); }
+      } catch(e){ finish(false); }
     });
   }
 
-  /* 후보 묶음 → 최대 5명의 유효한 손님 (인형 이미지가 실제로 열리는지까지 확인) */
+  /* 후보 묶음 → 최대 5명의 유효한 손님 (인형 이미지가 실제로 열리는지까지 병렬 확인) */
   function sampleFrom(cands){
     if (!cands.length) return Promise.resolve([]);
     return Promise.all(cands.map(loadRoom)).then(function(rooms){
-      var out = [];
-      var chain = Promise.resolve();
+      var vs = [];
       rooms.forEach(function(res, idx){
-        chain = chain.then(function(){
-          if (out.length >= MAX_VISITORS) return;
-          var v = visitorFromRoom(res, cands[idx]);
-          if (!v) return;
-          return verifyImage(v.dollImg).then(function(ok){
-            if (ok && out.length < MAX_VISITORS) out.push(v);
-          });
-        });
+        var v = visitorFromRoom(res, cands[idx]);
+        if (v) vs.push(v);
       });
-      return chain.then(function(){ return out; });
+      if (!vs.length) return [];
+      return Promise.all(vs.map(function(v){
+        return verifyImage(v.dollImg).then(function(ok){ return ok ? v : null; });
+      })).then(function(list){
+        var out = [];
+        for (var i = 0; i < list.length && out.length < MAX_VISITORS; i++) if (list[i]) out.push(list[i]);
+        return out;
+      });
     }).catch(function(){ return []; });
   }
 
   function fetchVisitors(){
-    return fetchCandidates().then(function(rows){
-      var cands = pickCandidates(rows).slice(0, MAX_CANDIDATES);
+    return fetchCandidates().then(function(cands){
+      cands = cands.slice(0, MAX_CANDIDATES);
       if (!cands.length) return [];
       return sampleFrom(cands.slice(0, BATCH_SIZE)).then(function(first){
         if (first.length >= MAX_VISITORS || cands.length <= BATCH_SIZE) return first;
@@ -389,7 +428,8 @@
 
   /* ---------- 산책 루프 (비동기 연출) ---------- */
   function running(){
-    return enabled && !!layer && !layer.hidden && isMapActive() && !document.hidden && !prefersReduced();
+    return enabled && !!layer && !layer.hidden && isMapActive() && !document.hidden && !prefersReduced()
+      && !layer.classList.contains('dv-obscured');
   }
   function stop(){ if (raf) { cancelAnimationFrame(raf); raf = 0; } }
   function kick(){
@@ -430,6 +470,20 @@
     return false;
   }
 
+  /* :has() 미지원 WebView 폴백 — 모달 · 대화상자 · #residentTour 가 열리면 레이어에 .dv-obscured 를 토글한다.
+     CSS body:has(...) 와 같은 상태를 JS(MutationObserver)로도 반영해, :has() 가 없어도
+     뒤에 깔린 인형이 보이거나 탭을 받지 않는다. */
+  var obscured = false, mo = null;
+  function syncObscured(){
+    if (!layer) return;
+    var obsc = overlayOpen();
+    if (obsc === obscured && layer.classList.contains('dv-obscured') === obsc) return;
+    obscured = obsc;
+    layer.classList.toggle('dv-obscured', obsc);
+    if (obsc) { closePop(); stop(); }      /* 안열림 상태로 돌아가면 카드도 닫고 산책 멈춤 */
+    else { paintAll(); kick(); }
+  }
+
   function ensurePop(){
     if (popEl && popEl.parentNode === layer) return popEl;
     popEl = document.createElement('div');
@@ -465,7 +519,7 @@
   }
 
   function openPop(v, el){
-    if (!enabled || !layer || overlayOpen()) return;
+    if (!enabled || !layer || overlayOpen() || layer.classList.contains('dv-obscured')) return;
     ensurePop();
     popVisitor = v;
     popImg.src = v.dollImg;
@@ -543,12 +597,21 @@
   function onReport(){
     var v = popVisitor;
     if (!v) return;
-    /* 🚩 [PR #38 연동 지점]
-       PR #38(feat/privacy-age-gate-draft)의 supabase/migrations/2026-12-22_player_reports_draft.sql 이
-       라이브 DB에 적용되면 이 버튼을 아래 RPC 호출로 바꾼다 —
-         ClawCloud.rpc('report_player', { p_player_id: me.id, p_secret: me.token,
-             p_target_nickname: v.nickname, p_reason: '...', p_detail: null, p_context: 'town_visit' })
-       그 전까지는 접수(쓰기) 0건 — 준비 중 안내 토스트만 띄운다. */
+    /* 🚩 [PR #38 연동 지점 — 아직 호출하지 않는다. 접수(쓰기) 0건]
+       PR #38(feat/privacy-age-gate-draft) 초안 supabase/migrations/2026-12-22_player_reports_draft.sql 의
+       report_player(p_player_id, p_secret, p_target_nickname, p_reason, p_detail default null, p_context default 'other')
+       와 인자 이름·순서는 같다. 다만 그 초안의 p_context 허용값 · player_reports.context CHECK 제약은
+       ('myroom','ranking','other') 뿐이어서, 지금 이 자리에서 'town_visit' 을 보내면 오류가 아니라 조용히 'other' 로 바뀌어 저장된다.
+       → PR #38 을 병합할 때 허용값 목록과 CHECK 제약에 'town_visit' 을 함께 추가하는 것을 추천한다
+         (추가하지 않으면 마을에서 들어온 신고라는 구분이 사라지고 'other' 로 저장됨을 감수해야 한다).
+       그리고 연동은 아래 한 줄 치환이 아니라 이것들이 한 세트다:
+         ① p_reason 5종 — 'nickname' | 'profile' | 'harassment' | 'spam' | 'other' 중 하나만 통과
+            (그 밖은 '신고 사유를 선택해 주세요.'). → 사유 선택 UI 필요
+         ② 게스트 — _auth 가 빈 행을 돌려줘 '로그인이 필요해요.' 가 온다 → 비로그인 차단 안내 필요
+         ③ 응답 오류 문구 — 이미 신고한 닉네임(24시간 중복) · 하루 10건 초과 · 300자 초과 등 error 를 그대로 안내
+         ④ 계정 필드 — ClawCloud.account(= 내부 me) 는 { id: r.player_id, token: r.session_token, nickname, title_id }
+            (js/cloud.js signup/login) → me.id / me.token 은 실제 필드와 일치한다(또는 ClawCloud.account.id / .token).
+       그때까지 이 버튼은 접수(쓰기) 0건 — 준비 중 안내 토스트만 띄운다. */
     toast('🚩 신고 기능은 준비 중이에요 · 지금은 운영자 메일(haetsalgalpi@gmail.com)로 알려 주세요');
   }
 
@@ -612,6 +675,15 @@
     var tgl = document.getElementById('dvToggle');
     if (tgl) tgl.addEventListener('click', function(){ setEnabled(!enabled); });
 
+    /* 모달 · dialog[open] · #residentTour · .modal.on 변화를 지켜 .dv-obscured 를 맞춘다 (:has() 폴백) */
+    if (window.MutationObserver) {
+      try {
+        mo = new MutationObserver(function(){ syncObscured(); });
+        mo.observe(document.body, { attributes: true, attributeFilter: ['class', 'open', 'hidden', 'style'], subtree: true, childList: true });
+      } catch(e){ mo = null; }
+    }
+    syncObscured();
+
     document.addEventListener('claw:screen', function(e){
       var name = e && e.detail && e.detail.name;
       if (name === 'map') { onEnterMap(); return; }
@@ -673,6 +745,7 @@
   window.ClawDollVisit = {
     get enabled(){ return enabled; },
     isEnabled: function(){ return enabled; },
+    isObscured: function(){ return !!(layer && layer.classList.contains('dv-obscured')); },
     setEnabled: setEnabled,
     refresh: refresh,
     closePop: closePop,
