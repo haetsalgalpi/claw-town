@@ -29,6 +29,13 @@ assert.ok(c.any());
 let r = c.jobPay(100); assert.deepStrictEqual([r.pct, r.extra, r.label], [10, 10, '🍳 조리도구 효과']);
 r = globalThis.FurnitureFX.ctx([], { effect: '01', value: 10 }).jobPay(100);
 assert.deepStrictEqual([r.pct, r.extra, r.label], [20, 20, '🍲 음식·조리도구 효과']);
+/* 합산 상한: 알바 보상 +90% · 2배 확률 50%p */
+const FX = globalThis.FurnitureFX;
+const tot = (e, v) => ({ list: [{ e: e, value: v }] });
+assert.deepStrictEqual([79, 80, 81].map(v => FX.ctx(tot('01', v), null).jobPay(1000).pct), [89, 90, 90]);
+assert.strictEqual(FX.ctx(tot('01', 80), { effect: '01', value: 15 }).jobPay(1000).pct, 90, '음식까지 더해도 90');
+assert.strictEqual(FX.ctx(tot('02', 45), { effect: '02', value: 10 }).prob('02'), 50);
 globalThis.ClawMastery.on = false;
+assert.strictEqual(FX.ctx(tot('01', 66), { effect: '01', value: 15 }).jobPay(1000).pct, 81, '지금 최대 +81%는 그대로');
 assert.ok(!globalThis.FurnitureFX.ctx([], null).any()); assert.strictEqual(c.jobPay(100).extra, 0);
 console.log('tools OK');

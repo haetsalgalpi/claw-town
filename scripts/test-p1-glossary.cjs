@@ -325,7 +325,7 @@ const sql = read(sqlPath);
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f);
   });
   ok(/css\/mine\.css\?v=MineHubKit1/.test(idx), '캐시버스터 MineHubKit1 css/mine.css');
-  ok(idx.includes('js/furniture-effects.js?v=Tools1'), '캐시버스터 Tools1 js/furniture-effects.js');
+  ok(idx.includes('js/furniture-effects.js?v=Tools2'), '캐시버스터 Tools1 js/furniture-effects.js');
   const keepP1 = ['css/workshop.css',
     'js/mine-data.js', 'js/workshop.js', 'js/workshop-mine.js'];
   ['js/dish.js', 'js/garden.js'].forEach(f => ok(idx.includes(f + '?v=Mastery2'), '캐시버스터 Mastery2 ' + f));
