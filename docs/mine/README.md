@@ -681,9 +681,9 @@ if(luck && luck.extra && roll(i, j, 91) < luck.extra){ gain += 1; out.luck = tru
 - `work/mine-stages-plan/stage_table.json` 도 같은 energy·targets 로 갱신(`meta.rebalance_20261226` 에 교체 전 60행 원본 보관). 표의 `pass`·`pass_tiers`·`dist`·`target_rule` 은 교체 전(12-25) 시뮬 값이라 새 목표 기준 통과율이 아니다.
 - 검증 — `node scripts/test-mine-stages.cjs` (2,514 checks) · `test-mine-p3-live.cjs` (77) · `test-mine-ads-p3.cjs` (213) · `verify-mine-stage-seed.cjs` (954) · `test-voice-coverage.cjs` (147) PASS · 라이브 게스트 스모크 스크린샷 `/workspace/screenshots/mine_rebalance_20261226/`.
 
-## 스테이지 황금 버섯 보정 (2026-12-27 · `GoldMush1`)
+## 스테이지 황금 버섯 보정 (2026-12-27 · `GoldMush2`)
 
-- 탐험·심연 2~6지역에도 황금 버섯(최대 에너지 +5)이 나온다. 특수 칸 13칸 중 1칸꼴(전체 칸의 약 0.5%).
-- 1지역은 원래 나오므로 그대로, 무한모드도 그대로다.
+- 탐험·심연 2~6지역에도 황금 버섯(최대 에너지 +5)이 나온다. 뒤로 갈수록 귀하다: 2지역 0.75% · 3지역 0.60% · 4지역 0.45% · 5지역 0.30% · 6지역 0.15% (전체 칸 기준).
+- 1지역은 원래 약 0.93% 나오므로 그대로, 무한모드도 그대로다.
 - 일반 버섯은 원래 모든 지역에서 나오므로 바꾸지 않았다.
 - 목표 점수·시작 에너지는 바꾸지 않았다.
