@@ -32,3 +32,13 @@ html[data-lang="en"] #bagSheet nav {font-size:2.9cqw; letter-spacing:-.03em;}
 #bagSheet section button + button {background:#547349;color:white}
 #bagSheet .bag-grid button.plan-slot img {height:53%;top:4%}
 #bagSheet .plan-slot small {position:absolute; top:54%; width:94%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font:bold 2.65cqw/1.1 sans-serif}
+/* 장비 탭 — 지금 걸린 효과 모아 보기 */
+#bagSheet section.bag-gear:not([hidden]) {display:block; font-size:3.4cqw; text-align:left}
+#bagSheet .bag-gear h3 {display:flex; justify-content:space-between; align-items:center; margin:1.5cqw 0 1cqw; font-size:3.9cqw}
+#bagSheet .bag-gear h3 button {margin:0; padding:1.4cqw 3.4cqw; font-size:3.1cqw}
+#bagSheet .bag-gear ul {list-style:none; margin:0 0 2.5cqw; padding:0; display:grid; gap:1.2cqw}
+#bagSheet .bag-gear li {display:flex; align-items:center; gap:2cqw; padding:1.4cqw 2.4cqw; border-radius:3cqw; background:#fff8e6cc}
+#bagSheet .bag-gear li > :is(img,i) {flex:none; width:8cqw; height:8cqw; object-fit:contain; font-style:normal; font-size:5.4cqw; line-height:8cqw; text-align:center}
+#bagSheet .bag-gear li div {flex:1; min-width:0; display:grid}
+#bagSheet .bag-gear small {font-size:2.9cqw; opacity:.8}
+#bagSheet .bag-gear em {flex:none; font-style:normal; font-weight:bold; color:#843c1b}

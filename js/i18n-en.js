@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 4223, "filled": 3904
+    "total": 4235, "filled": 3916
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      188개 ---------- */
@@ -4517,5 +4517,17 @@ window.I18N_EN = {
     "광고를 끝까지 봐야 받을 수 있어요": "Watch the ad to the end to claim",
     "광고를 준비하고 있어요 · 잠시 뒤 다시 눌러 주세요": "Preparing the ad · Please try again shortly",
     "광고를 끝까지 보면 바로 받아요": "Watch the ad to the end to claim",
+    "매일": "daily",
+    "상한": "capped",
+    "−{0}칸": "−{0} tiles",
+    "장비": "Gear",
+    "내 도구": "My tools",
+    "광산 효과": "Mine",
+    "켜진 효과가 없어요": "No active effects",
+    "성장 속도 ×{0}": "Growth ×{0}",
+    "다음 ×{0}": "Next ×{0}",
+    "다음 ×{0} · 농사 Lv.{1}": "Next ×{0} · Farming Lv.{1}",
+    "최고 레벨": "Max level",
+    "음식": "Food",
   },
 };

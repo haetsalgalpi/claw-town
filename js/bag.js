@@ -1,8 +1,8 @@
 (() => {
-  const categories = { all:'전체', money:'재화', use:'소모품', materials:'재료', seeds:'씨앗', plans:'도안' };
+  const categories = { all:'전체', money:'재화', use:'소모품', materials:'재료', seeds:'씨앗', plans:'도안', gear:'장비' };
   const art = key => 'assets/bag/'+key+'.webp';
   const workshop = 'workshop';
-  const destinations = {workshop:'공방', garden:'정원', lobby:'인형뽑기방', 'myroom-interior':'상점', mine:'광산'};
+  const destinations = {workshop:'공방', garden:'정원', lobby:'인형뽑기방', 'myroom-interior':'상점', mine:'광산', myroom:'마이룸'};
   const RESET_TICKET_IMG = 'assets/ui/tickets/reset.png?v=TicketsArt1';
   const AWAKEN_TICKET_IMG = 'assets/ui/tickets/awaken.png?v=TicketsArt1';
   const FURNITURE_TICKET_IMG = 'assets/ui/tickets/furniture.png?v=TicketsArt1';
@@ -111,8 +111,41 @@
       node('span',item.description),node('span','획득처 · '+item.source),controls);
     back.focus();
   }
+  /* 장비 탭 — 지금 걸린 효과 모아 보기 (js/gear-summary.js) */
+  function gearRow(row) {
+    const li=node('li');
+    li.append(row.img ? icon(row.img) : node('i',row.icon));
+    const text=node('div');
+    const name=node('b',row.name);
+    if(row.level) name.append(' Lv.'+row.level);
+    text.append(name,node('small',row.sub));
+    li.append(text);
+    if(row.value) li.append(node('em',row.value));
+    return li;
+  }
+  function gear() {
+    const g=GearSummary.read();
+    detail.className='bag-gear';
+    detail.replaceChildren();
+    detail.hidden=false;
+    grid.hidden=true;
+    detail.scrollTop=0;
+    const block=(title,rows,target,empty)=>{
+      const head=node('h3',title), go=node('button',destinations[target]);
+      go.onclick=()=>{ dialog.close(); ClawTown.game.showScreen(target); };
+      head.append(go);
+      const ul=node('ul');
+      ul.append(...(rows.length ? rows.map(gearRow) : [node('li',empty)]));
+      detail.append(head,ul);
+    };
+    block('내 도구',g.tools.map(t=>({img:t.img,name:t.name,level:t.level,sub:t.next,value:t.effect})),'garden','');
+    block('생활 효과',g.life.map(r=>({icon:r.icon,name:r.name,sub:r.from,value:r.value})),'myroom','켜진 효과가 없어요');
+    block('광산 효과',g.mine.map(r=>({img:r.img,name:r.name,sub:r.from,value:r.value})),'mine','켜진 효과가 없어요');
+  }
   function list(group) {
     for(const btn of tabs.children) btn.setAttribute('aria-pressed',btn.dataset.group===group);
+    if(group==='gear') return gear();
+    detail.className='';
     detail.hidden=true;
     grid.hidden=false;
     grid.replaceChildren();
@@ -140,7 +173,7 @@
   for(const [key,label] of Object.entries(categories)){
     const btn=node('button',label);
     btn.dataset.group=key;
-    btn.prepend(icon(art(key)));
+    btn.prepend(icon(key==='gear' ? 'assets/garden/can-cream.webp' : art(key)));
     btn.onclick=()=>list(key);
     tabs.append(btn);
   }
