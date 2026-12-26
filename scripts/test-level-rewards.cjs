@@ -95,6 +95,13 @@ ok(/id:'level_10', name:'동네 꼬마', emoji:'🐤'/.test(cloud), 'cloud TITLE
 ok(/id:'level_30', name:'마을의 단골손님', emoji:'🏡'/.test(cloud), 'cloud TITLES level_30');
 ok(/id:'level_40', name:'골목길이 외운 얼굴', emoji:'🏮'/.test(cloud), 'cloud TITLES level_40');
 ok(/id:'level_50', name:'마을이 기억하는 이름', emoji:'🌟'/.test(cloud), 'cloud TITLES level_50');
+/* 2026-12-26 PR #46 — 레벨 칭호 4종 원화 연결 (assets/titles/level_{10,30,40,50}.png) */
+ok(/id:'level_10', name:'동네 꼬마', emoji:'🐤', icon:'level_10\.png'/.test(cloud) &&
+   /id:'level_30', name:'마을의 단골손님', emoji:'🏡', icon:'level_30\.png'/.test(cloud) &&
+   /id:'level_40', name:'골목길이 외운 얼굴', emoji:'🏮', icon:'level_40\.png'/.test(cloud) &&
+   /id:'level_50', name:'마을이 기억하는 이름', emoji:'🌟', icon:'level_50\.png'/.test(cloud), 'cloud TITLES 레벨 칭호 4종 icon 연결');
+[10, 30, 40, 50].forEach(lv => ok(fs.existsSync(path.join(ROOT, 'assets', 'titles', 'level_' + lv + '.png')), 'level_' + lv + '.png 존재'));
+ok(/TITLE_ICON_VER = 'LevelTitles4'/.test(cloud), 'TITLE_ICON_VER LevelTitles4');
 ok(/category:'level'/.test(cloud) && /t\.category === 'level'/.test(cloud), 'level 카테고리 progressOf');
 ok(/markers\.awakenTicket/.test(cloud) && /st\.game\.awakenTicket/.test(cloud), 'adoptServerGrants awakenTicket');
 
@@ -205,8 +212,8 @@ const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=BagSync1').test(idx), 'cache buster ' + f);
 });
 ok(new RegExp('js/level-data\\.js\\?v=BalPolish1').test(idx), 'cache buster level-data.js (BalPolish1 — MINE_BASE_XP 주석 정리)');
-/* 2026-12-25 SoundVol1 — i18n-en.js·game-shell.css 가 사운드 볼륨으로 갱신 (cloud.js: P1Glossary1 유지 · mine-link.js: CitrineMat1 유지) */
-ok(new RegExp('js/cloud\\.js\\?v=P1Glossary1').test(idx), 'cache buster cloud.js (P1Glossary1)');
+/* 2026-12-26 LevelTitles4 — cloud.js 가 레벨 칭호 4종 연결로 갱신 (i18n-en.js: MineRebal1 · mine-link.js: MineP3Live1 유지) */
+ok(new RegExp('js/cloud\\.js\\?v=LevelTitles4').test(idx), 'cache buster cloud.js (LevelTitles4)');
 ok(new RegExp('js/i18n-en\\.js\\?v=MineRebal1').test(idx), 'cache buster i18n-en.js (MineRebal1 · 리나 대사 수정)');
 ok(new RegExp('js/mine-link\\.js\\?v=MineP3Live1').test(idx), 'cache buster mine-link.js (MineP3Live1)');
 ok(/css\/cloud\.css\?v=MineScoreGuide1/.test(idx), 'cache buster cloud.css');

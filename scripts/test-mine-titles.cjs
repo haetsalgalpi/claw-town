@@ -59,9 +59,9 @@ ok(srcLink.includes("'bestRunRainbow'") && srcLink.includes('bestRunRainbow: m.b
   ok(colorType === 6, f + ' RGBA(6) (' + colorType + ')');
   ok(buf.length > 20000 && buf.length < 400000, f + ' 크기 적정 (' + buf.length + 'B)');
 });
-ok(/TITLE_ICON_VER = '20261224MoonCloudFix'/.test(srcCloud), 'TITLE_ICON_VER 갱신');
+ok(/TITLE_ICON_VER = 'LevelTitles4'/.test(srcCloud), 'TITLE_ICON_VER 갱신 (레벨 칭호 4종 연결)');
 /* 2026-12-24 CitrineMat1 — 황수정 귀걸이 재료 판매 보너스·용어 통일로 mine.js · mine-link.js · i18n-en.js 갱신 (cloud.js: MoonlightFix1) */
-const MINE_TITLE_BUSTER = { 'cloud.js': 'P1Glossary1', 'hidden-titles.js': 'MineTitles1', 'mine-link.js': 'MineP3Live1', 'mine.js': 'MineHubKit1', 'i18n-en.js': 'MineRebal1' };
+const MINE_TITLE_BUSTER = { 'cloud.js': 'LevelTitles4', 'hidden-titles.js': 'MineTitles1', 'mine-link.js': 'MineP3Live1', 'mine.js': 'MineHubKit1', 'i18n-en.js': 'MineRebal1' };
 Object.keys(MINE_TITLE_BUSTER).forEach(f => {
   ok(new RegExp('js/' + f.replace('.', '\\.') + '\\?v=' + MINE_TITLE_BUSTER[f]).test(srcIndex), 'index.html 캐시버스터 ' + f);
 });

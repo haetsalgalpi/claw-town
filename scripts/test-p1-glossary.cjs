@@ -326,8 +326,10 @@ const sql = read(sqlPath);
   });
   ok(/css\/mine\.css\?v=MineHubKit1/.test(idx), '캐시버스터 MineHubKit1 css/mine.css');
   const keepP1 = ['css/workshop.css', 'js/data.js', 'js/furniture-effects.js',
-    'js/mine-data.js', 'js/cloud.js', 'js/workshop.js', 'js/workshop-mine.js',
+    'js/mine-data.js', 'js/workshop.js', 'js/workshop-mine.js',
     'js/garden.js'];
+  /* 2026-12-26 LevelTitles4 — cloud.js 는 레벨 칭호 4종 원화 연결로 갱신 */
+  ok(/js\/cloud\.js\?v=LevelTitles4/.test(idx), '캐시버스터 LevelTitles4 js/cloud.js');
   ok(/js\/myroom\.js\?v=MineP3Live1/.test(idx), '캐시버스터 MineP3Live1 js/myroom.js');
   keepP1.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=P1Glossary1').test(idx), '캐시버스터 P1Glossary1 유지 ' + f);

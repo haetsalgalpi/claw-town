@@ -41,7 +41,7 @@
      rarity   : common | uncommon | rare | legendary */
   var TITLE_ICON_PATH = 'assets/titles/';
   /* 아이콘 파일을 갈아 끼울 때 브라우저 캐시가 옛 그림을 보여 주지 않도록 붙이는 버전 */
-  var TITLE_ICON_VER = '20261224MoonCloudFix';
+  var TITLE_ICON_VER = 'LevelTitles4';
   var RARITY = {
     common:    { label:'일반', cls:'r-common' },
     uncommon:  { label:'고급', cls:'r-uncommon' },
@@ -92,17 +92,17 @@
       desc:'350m 깊은 곳까지 내려갔다가 등불을 든 수호천사의 손에 이끌려 무사히 돌아왔어요.' },
     /* ── 레벨 마일스톤 전용 칭호 (Lv.10 · 30 · 40 · 50) ──
        레벨 보상(claim_level_rewards)을 받으면 서버가 state.game.mailTitles 에 적어 해금한다.
-       임시 깔끔 이모지 아이콘(icon:'') — 원화가 나오면 icon 파일명만 넣으면 된다. */
-    { id:'level_10', name:'동네 꼬마', emoji:'🐤', icon:'', category:'level', rarity:'common', levelGoal:10,
+       아이콘: assets/titles/level_{10,30,40,50}.png (시은 승인 별핀 소녀 성장 원화, PR #46). */
+    { id:'level_10', name:'동네 꼬마', emoji:'🐤', icon:'level_10.png', category:'level', rarity:'common', levelGoal:10,
       cond:'Lv.10 달성 · 레벨 보상 받기',
       desc:'마을을 처음 걸어 다니던 발걸음이 이제 제법 익숙해졌어요.' },
-    { id:'level_30', name:'마을의 단골손님', emoji:'🏡', icon:'', category:'level', rarity:'uncommon', levelGoal:30,
+    { id:'level_30', name:'마을의 단골손님', emoji:'🏡', icon:'level_30.png', category:'level', rarity:'uncommon', levelGoal:30,
       cond:'Lv.30 달성 · 레벨 보상 받기',
       desc:'이 골목 저 가게, 인사 나눌 얼굴이 하나둘 늘었어요. 마을이 당신을 단골로 기억해요.' },
-    { id:'level_40', name:'골목길이 외운 얼굴', emoji:'🏮', icon:'', category:'level', rarity:'rare', levelGoal:40,
+    { id:'level_40', name:'골목길이 외운 얼굴', emoji:'🏮', icon:'level_40.png', category:'level', rarity:'rare', levelGoal:40,
       cond:'Lv.40 달성 · 레벨 보상 받기',
       desc:'해 질 녘 골목마다 불이 켜지면, 마을 사람들이 먼저 손을 흔들어요.' },
-    { id:'level_50', name:'마을이 기억하는 이름', emoji:'🌟', icon:'', category:'level', rarity:'legendary', levelGoal:50,
+    { id:'level_50', name:'마을이 기억하는 이름', emoji:'🌟', icon:'level_50.png', category:'level', rarity:'legendary', levelGoal:50,
       cond:'Lv.50 달성 · 레벨 보상 받기',
       desc:'만렙에 닿은 당신의 이름은 이제 마을의 이야기 속에 오래오래 남습니다.' },
     /* ── 마이룸 (내 방 꾸미기) ──
