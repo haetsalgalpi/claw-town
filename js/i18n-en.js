@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 4236, "filled": 3917
+    "total": 4239, "filled": 3920
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      188개 ---------- */
@@ -4517,6 +4517,9 @@ window.I18N_EN = {
     "광고를 끝까지 봐야 받을 수 있어요": "Watch the ad to the end to claim",
     "광고를 준비하고 있어요 · 잠시 뒤 다시 눌러 주세요": "Preparing the ad · Please try again shortly",
     "광고를 끝까지 보면 바로 받아요": "Watch the ad to the end to claim",
+    "🍳 조리도구 효과 +{0} 코인": "🍳 Cookware bonus +{0} coins",
+    "곡괭이": "Pickaxe",
+    "조리도구": "Cookware",
     "농사 Lv.{0}에 강화할 수 있어요": "Upgrade at Farming Lv.{0}",
     "농사 Lv.{0}에 열 수 있어요": "Opens at Farming Lv.{0}",
     "광산 Lv.{0}에 들어갈 수 있어요": "Opens at Mining Lv.{0}",

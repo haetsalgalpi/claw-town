@@ -506,7 +506,8 @@
     /* 알바 보상 — 01 증가 후 02 확률이면 2배 */
     function jobPay(base){
       base = Math.max(0, Math.round(Number(base) || 0));
-      var p = up('01');
+      var tool = root.ClawTools ? root.ClawTools.jobPct() : 0;   /* 조리도구 — 가구·장신구·음식과 더한다 */
+      var p = up('01') + tool;
       var add = (p && base) ? Math.round(base * p / 100) : 0;
       var doubled = chance('02');
       var total = (base + add) * (doubled ? 2 : 1);
@@ -514,7 +515,9 @@
       var s2 = doubled ? sourceOf('02') : { fx:false, food:false };
       var src = { fx: !!(s1.fx || s2.fx), food: !!(s1.food || s2.food), acc: !!(s1.acc || s2.acc) };
       return { base: base, pct: p, add: add, doubled: doubled, total: total, extra: total - base,
-        src: src, mark: srcMark(src), label: srcMark(src) + ' ' + srcName(src) };
+        src: src, mark: srcMark(src),
+        label: !tool ? srcMark(src) + ' ' + srcName(src)
+          : src.fx || src.food || src.acc ? srcMark(src) + ' ' + srcName(src).replace(' 효과', '·조리도구 효과') : '🍳 조리도구 효과' };
     }
     /* 상점 가격 — 05 할인(상한 50%, 0원 제외 최소 1코인) */
     function price(base){
@@ -535,7 +538,7 @@
       return out;
     }
     return { totals: t, list: t.list, daily: t.daily || {}, dailyList: t.dailyList || [],
-        any: function(){ return t.list.length > 0 || !!(food && EFFECTS[food.effect]); },
+        any: function(){ return t.list.length > 0 || !!(food && EFFECTS[food.effect]) || !!(root.ClawTools && root.ClawTools.jobPct()); },
         sourceOf: sourceOf, fxLabel: fxLabel, srcMark: srcMark, srcName: srcName,
         food: food && EFFECTS[food.effect] ? food : null,
         value: val, up: up, cut: cut, prob: prob, chance: chance,
