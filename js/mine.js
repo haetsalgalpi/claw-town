@@ -722,9 +722,10 @@
     [12, 12, 12, 2, 9, 16, 11],
     [12, 12, 12, 12, 2, 9, 11]
   ];
-  /* 스테이지(탐험·심연) 2~6지역 — 한 칸이 황금 버섯(최대 에너지 +5)이 될 확률. 뒤로 갈수록 귀하다.
-     1지역은 POOLS 로 이미 약 0.93% 나오고(그래서 0), 무한모드는 바꾸지 않는다. */
+  /* 2지역부터 한 칸이 황금 버섯(최대 에너지 +5)이 될 확률. 뒤로 갈수록 귀하다.
+     1지역은 POOLS 로 이미 약 0.93% 나와서 0. 무한모드는 149m 까지만 드물게 나온다. */
   var STAGE_GOLDEN_P = [0, 0.0075, 0.006, 0.0045, 0.003, 0.0015];
+  var ENDLESS_GOLDEN_P = [0, 0.004, 0.002, 0, 0, 0];
   /* ---------------- 지역 기믹 4종 (t17~t21) ---------------- */
   var GI = D.GIMMICK || {};
   var GI_ROCK = GI.rock || { maxPerRow:2, probByZone:[0, 0.03, 0.055, 0.055, 0.065, 0.075] };
@@ -969,7 +970,7 @@
         rainP = Math.min(1, rainP + (S.furn.rainbow || 0) / 100);
         a = a.map(function(t, i){
           var q2 = roll(i, j, 1), pool = POOLS[z];
-          if(isStageRun() && roll(i, j, 78) < STAGE_GOLDEN_P[z]) return 15;
+          if(roll(i, j, 78) < (isStageRun() ? STAGE_GOLDEN_P : ENDLESS_GOLDEN_P)[z]) return 15;
           if(q2 < 0.065) return pool[Math.floor(roll(i, j, 2) * pool.length)];
           if(z >= 2 && q2 < 0.09) return 2;
           if((t === 1 && chestP && roll(i, j, 3) < chestP) || (S.perks[7] && q2 > 0.97)) return 7;

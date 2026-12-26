@@ -606,7 +606,7 @@ const progOf = (idList, stars = 2) => {
   ok(read('js/mine.js').includes("tk.count + '/' + tk.refillTarget"), 'mine.js 허브 배지 = count/refillTarget (예: 3/5 · 5/5 · 172/5)');
   ok(!read('js/mine.js').includes('mnHubTicketBonus'), 'mine.js +N 배지 코드 제거');
   ok(idx.includes('css/mine.css?v=MineHubKit1'), 'mine.css 캐시버스터 MineHubKit1');
-  ok(idx.includes('js/mine.js?v=GoldMush2') && idx.includes('js/mine-link.js?v=MineP3Live1') && idx.includes('js/i18n-en.js?v=TicketsArt1'), 'MineHubKit1 mine.js · mine-link.js MineP3Live1 · i18n-en.js TicketsArt1');
+  ok(idx.includes('js/mine.js?v=GoldMush3') && idx.includes('js/mine-link.js?v=MineP3Live1') && idx.includes('js/i18n-en.js?v=TicketsArt1'), 'MineHubKit1 mine.js · mine-link.js MineP3Live1 · i18n-en.js TicketsArt1');
   ok(idx.includes('js/encounter.js?v=MineRebal1'), 'encounter.js 캐시버스터 MineRebal1 (리나 대사)');
   /* P2-fix 구불구불 스테이지 맵 허브 · HUD · 정산 마크업 */
   ['mnHub', 'mnHubBody', 'mnHubContinue', 'mnHubContinueRegion', 'mnHubContinueNo', 'mnHubContinueMeta', 'mnHubContinueGo',
@@ -939,7 +939,7 @@ const progOf = (idList, stars = 2) => {
     eq([end.y, end.waiting, end.restOpen], [50, true, true], '무한: 50m 에서 기존대로 쉼터 열림');
   }
 
-  /* ── 10-4b) 스테이지 2~6지역 황금 버섯 (GoldMush2) ── */
+  /* ── 10-4b) 스테이지 2~6지역 황금 버섯 (GoldMush3) ── */
   {
     const mush = (opts, fromJ, toJ) => {
       let gold = 0, plain = 0, cells = 0;
@@ -959,7 +959,12 @@ const progOf = (idList, stars = 2) => {
       ok(r.plain > 1.5, m + z + ' 일반 버섯 ' + r.plain.toFixed(2) + '%');
       line.push(m + z + ' ' + r.gold.toFixed(2) + '/' + r.plain.toFixed(2));
     }
-    eq(mush({ mode: 'endless' }, 50, 299).gold, 0, '무한 2~6지역 황금 버섯은 그대로 0');
+    [[4, 49, 0.93], [50, 99, 0.40], [100, 149, 0.20]].forEach(([a, b, want]) => {
+      const g = mush({ mode: 'endless' }, a, b).gold;
+      ok(Math.abs(g - want) < 0.12, '무한 ' + a + '~' + b + 'm 황금 버섯 ' + g.toFixed(2) + '% (목표 ' + want + ')');
+      line.push('무한' + a + 'm ' + g.toFixed(2));
+    });
+    eq(mush({ mode: 'endless' }, 150, 320).gold, 0, '무한 150m부터 황금 버섯 없음');
     console.log('  버섯 황금/일반(%): ' + line.join(' · '));
   }
 
