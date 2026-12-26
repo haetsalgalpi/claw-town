@@ -4518,4 +4518,20 @@ window.I18N_EN = {
     "광고를 준비하고 있어요 · 잠시 뒤 다시 눌러 주세요": "Preparing the ad · Please try again shortly",
     "광고를 끝까지 보면 바로 받아요": "Watch the ad to the end to claim",
   },
+
+  /* ---------- dollVisit1 — 🐾 단짝 인형 마실 V1 (2026-12-26) ----------
+     마을 지도에 놀러 오는 다른 마을 단짝 인형 · 닉네임 태그 · 작은 카드 · 설정 토글 */
+  "dollVisit1": {
+    "{0}님 마을에서 놀러 왔어요!": "Visiting from {0}'s town!",
+    "{0}님 마을에서 놀러 온 단짝 인형 — 눌러서 인사하기": "A buddy visiting from {0}'s town — tap to say hi",
+    "다른 마을에서 놀러 온 단짝 인형": "Buddy dolls visiting from other towns",
+    "놀러 온 친구에게 인사": "Say hi to a visiting friend",
+    "마이룸 구경하기": "Visit their room",
+    "🚩 신고": "🚩 Report",
+    "이 친구 신고": "Report this friend",
+    "🚩 신고 기능은 준비 중이에요 · 지금은 운영자 메일(haetsalgalpi@gmail.com)로 알려 주세요": "🚩 Reporting is coming soon · For now, please let us know at haetsalgalpi@gmail.com",
+    "마을 손님": "Town visitors",
+    "← 마을로": "← Back to town"
+  }
+
 };
