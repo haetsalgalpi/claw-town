@@ -5,6 +5,8 @@ assert.equal(new Set(Object.values(current.cast).flatMap(v=>[...v.lines,...v.cas
 const pins=[[76.5193,30.2026,26.7956,8.4254],[24.9309,35.6814,23.0663,6.4917],[75.0691,48.849,33.8398,9.6685],[20.2348,49.1252,27.4862,9.5764],[46.547,44.4291,24.8619,7.5967],[65.884,58.6096,31.768,9.3002],[26.3812,65.2394,15.4696,5.7551],[62.8453,91,48.6188,11.6]]
 // Visiting doll paths from PR #50 at 4956ff8c, available before the two branches are merged.
 const lanes=[{"id":"plaza","pts":[[42,50.6],[42.6,52],[42.1,53.5],[41.4,55],[39,55.7],[36.4,55.8],[35.6,55.2],[37.7,54.4],[40.6,54.3],[41.7,53.2],[41.6,51.6],[42,50.6]]},{"id":"road","pts":[[42,50.6],[42.5,52],[42,53.4],[41.2,54.8],[41,56.2],[39,57.2],[35.5,57.6],[31,57.8],[26,58],[21,58.2],[16,58.3],[12,58.5],[9.4,58.8],[7.8,60.2],[7.5,62.2],[7.5,64.4],[7.4,66.6],[7.6,68.4],[7.6,70],[7.9,71.3],[9.8,72.2],[12.5,73.3],[15.5,74.4],[18.6,75.5],[20.8,76.6],[22.2,77.9],[23.2,79.2]]},{"id":"field","pts":[[54,66.4],[62,67],[70,66.3],[78,66.9],[85,66.5]]},{"id":"lower","pts":[[28,77.4],[30.2,78.8],[30.6,80.4],[30.9,82],[30.2,83.6],[28.4,85],[26,86.4],[24,87.8],[23.2,89.4],[24.6,90.8],[27.2,92],[29.4,93.2]]}]
+// Building labels (.map-pin span), widest of 320/390/412/580 px, and the marquee edge at the end of the scroll.
+const labelsOnMap=[[70.5,29.1,82.6,31.3],[19.4,34.6,30.5,36.8],[66.3,47.7,83.9,50],[13.3,48,27.2,50.2],[41,43.3,52,45.6],[60.4,57.5,71.4,59.7],[16.1,64.1,36.7,66.4],[57.2,89.9,68.5,92.1]],marqueeTop=92.5
 let visiting=false,active=true,ctx,assertions=0
 function node(){return {style:{},children:[],matches:()=>false,closest:()=>null,querySelector:q=>q==='.dv-doll'?visiting:null,append(el){el.parent=this;this.children.push(el)},remove(){this.parent.children=this.parent.children.filter(x=>x!==this)},setAttribute(){},addEventListener(){}}}
 const atlas=Object.assign(node(),{clientWidth:390,clientHeight:1170}),screen={querySelector:()=>atlas,classList:{contains:()=>active}}
@@ -18,13 +20,15 @@ for(const width of [320,390,580]){
  atlas.clientWidth=width;atlas.clientHeight=width*3
  for(visiting of [false,true,false]){
  reroute()
- for(let p of people)assert(routes().includes(p.route))
+ for(let p of ctx.test.people)assert(routes().includes(p.route))
  let prior=[]
  for(const r of routes()){
  const footprints=[]
  for(let [x,y] of samples(r)){
  const bounds=[x-6.5,y-4.12,x+6.5,y+1.7]
  for(let [cx,b,w,h] of pins)assert(!intersects(bounds,[cx-w/2,b-h,cx+w/2,b]),JSON.stringify({x,y,cx,b}))
+ for(const o of labelsOnMap)assert(!intersects(bounds,o),'label '+JSON.stringify({x,y,o}))
+ assert(bounds[3]<=marqueeTop,'marquee '+y)
  if(visiting)assert(!occupied.some(o=>intersects(bounds,o)))
  assert(!prior.some(o=>intersects(bounds,o)))
  footprints.push(bounds);assertions++
@@ -41,6 +45,9 @@ for(let i=0;i<200;i++){
  for(let p of people){seen.add(p.id);assert.equal(p.b.children.length,['rina_sd','paco_sd','ethan_sd'].includes(p.id)?2:1)}
 }
 assert.equal(seen.size,18)
+// A fourth resident leaves when dolls arrive, and nobody keeps a stale route.
+for(let i=0;i<30;i++){visiting=false;active=false;sync();active=true;sync();visiting=true;reroute();people=ctx.test.people;assert.equal(people.length,3);people.forEach((p,k)=>assert.equal(p.route,routes()[k]))}
+visiting=false
 console.log('PASS',assertions,'positions, 200 entries, 18 characters, 468 unique lines')
 
 for(const width of [320,390,580]){
