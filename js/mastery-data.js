@@ -7,15 +7,15 @@
 (function (global) {
   'use strict';
 
+  var MAX_LEVEL = 30;
   var FIELDS = ['farm', 'mine', 'cook'];
   var NAMES = { farm: '농사', mine: '광산', cook: '요리' };
 
-  /* 누적 점수 · index 0 = Lv.1 · 만렙은 표 길이 (농사 40, 광산·요리 30) */
+  /* 누적 점수 · index 0 = Lv.1 */
   var TABLES = {
     /* 농사는 밭 3칸으로 시작하므로 초반이 낮다 */
     farm: [0, 3, 9, 18, 30, 51, 81, 120, 171, 234, 370, 580, 850, 1160, 1500,
-           1950, 2490, 3130, 3900, 4830, 5930, 7250, 8830, 10720, 12990, 15690, 18930, 22810, 27450, 33000,
-           38600, 44300, 50100, 56000, 62000, 68100, 74300, 80600, 87000, 93500],
+           1950, 2490, 3130, 3900, 4830, 5930, 7250, 8830, 10720, 12990, 15690, 18930, 22810, 27450, 33000],
     /* 광산은 입장권이 제한이라 판 수 기준 — Lv.5 약 2판, Lv.10 약 12판 */
     mine: [0, 5, 13, 25, 40, 75, 125, 195, 290, 400, 520, 680, 890, 1160, 1500,
            2050, 2770, 3720, 4970, 6570, 8620, 11040, 13510, 16400, 19790, 23780, 28460, 33960, 40420, 48000],
@@ -82,13 +82,13 @@
     var t = TABLES[field];
     if (!t) return null;
     var p = r1(points), lv = 1;
-    while (lv < t.length && p >= t[lv]) lv++;
-    var maxed = lv >= t.length, from = t[lv - 1];
+    while (lv < MAX_LEVEL && p >= t[lv]) lv++;
+    var maxed = lv >= MAX_LEVEL, from = t[lv - 1];
     return { level: lv, points: p, maxed: maxed,
              into: maxed ? 0 : r1(p - from), span: maxed ? 0 : t[lv] - from };
   }
 
-  var api = { FIELDS: FIELDS, NAMES: NAMES, TABLES: TABLES, FARM_SEED: FARM_SEED,
+  var api = { MAX_LEVEL: MAX_LEVEL, FIELDS: FIELDS, NAMES: NAMES, TABLES: TABLES, FARM_SEED: FARM_SEED,
               FARM_RETRO: FARM_RETRO, MINE_STARS: MINE_STARS, ENDLESS_DIV: ENDLESS_DIV, COOK: COOK, r1: r1,
               farmPoints: farmPoints, farmRetro: farmRetro, minePoints: minePoints,
               cookPoints: cookPoints, levelOf: levelOf };
