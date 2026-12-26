@@ -807,10 +807,15 @@ function position(){
   if(!speaker)return;
   const host=box.parentElement;
   const area=host.getBoundingClientRect(), target=speaker.getBoundingClientRect();
+  // Visible band between the event banner and the marquee, both drawn above the map.
   const viewport=host.closest('.village-scroll')?.getBoundingClientRect();
+  const top=Math.max(0,viewport?.top||0,document.getElementById('mapTop')?.getBoundingClientRect().bottom||0);
+  const bottom=Math.min(viewport?.bottom||innerHeight,document.querySelector('.map-bottom')?.getBoundingClientRect().top||Infinity);
   const center=target.left+target.width/2-area.left;
   const left=Math.max(8,Math.min(center-box.offsetWidth/2,host.clientWidth-box.offsetWidth-8));
-  const below=target.top-box.offsetHeight-12<Math.max(0,viewport?.top||0);
+  const above=target.top-box.offsetHeight-12-top;
+  const under=bottom-target.bottom-(speaker.querySelector(".ct-label")?.offsetHeight||0)-box.offsetHeight-12;
+  const below=above<0&&under>above;
   box.classList.toggle('below',below);
   box.style.left=left+'px';
   box.style.top=(below?target.bottom+(speaker.querySelector(".ct-label")?.offsetHeight||0)+9:target.top-9-box.offsetHeight)-area.top+'px';
@@ -856,20 +861,19 @@ function sprite(node,row,frame,view){
 const screen=document.getElementById('screen-map'),atlas=screen?.querySelector('.atlas');
 if(!atlas)return;
 // Feet in % of the 1:3 village atlas. Reserve the four visiting-doll lanes
-// when #50 is mounted. Keep resident taps separate even in reduced motion.
+// when #50 is mounted: only three lanes stay clear of dolls, building labels and the bottom marquee. Keep resident taps separate even in reduced motion.
 const walkways={
   garden:[[45,26.4],[49,27.1],[53,27.6],[56,28]],
-  pond:[[44,34.6],[50,34.9],[58,35],[65,34.5]],
+  east:[[74,36.6],[80,36.9],[86,37],[91.5,36.6]],
   steps:[[34,19.5],[41,19.8],[48,20.1],[54,19.7]],
-  mineGate:[[52,96.4],[56,96.1],[61,96],[66,95.7]],
   plaza:[[42,50.6],[42,52],[41.4,55],[39,55.7],[35.6,55.2]],
   field:[[54,66.4],[62,67],[70,66.3],[78,66.9],[85,66.5]],
-  lower:[[28,77.4],[30.2,78.8],[30.6,80.4],[30.9,82],[30.2,83.6],[28.4,85],[26,86.4],[24,87.8],[23.2,89.4],[24.6,90.8],[27.2,92],[29.4,93.2]]
+  lower:[[28,77.4],[30.2,78.8],[30.6,80.4],[30.9,82],[30.2,83.6],[28.4,85],[26,86.4],[24,87.8],[23.2,89.4],[24.6,90.7]]
 };
 function routes(){
   const w=walkways;
   return atlas.querySelector('.dv-doll') ?
-    [w.garden,w.pond,w.mineGate,w.steps] : [w.garden,w.plaza,w.field,w.lower];
+    [w.garden,w.east,w.steps] : [w.garden,w.plaza,w.field,w.lower];
 }
 const labels=new Set(['rina_sd','ethan_sd','paco_sd']);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -919,6 +923,12 @@ function place(p,dt){
 function reroute(){
   if(!people.length)return;
   const paths=routes();
+  people=people.filter((p,i)=>{
+    if(paths[i])return true;
+    if(speaker===p.b)dismiss();
+    p.b.remove();
+    return false;
+  });
   people.forEach((p,i)=>{
     if(paths[i]===p.route)return;
     if(speaker===p.b)dismiss();
