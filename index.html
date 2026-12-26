@@ -70,7 +70,7 @@
 <link rel="stylesheet" href="css/game-shell.css?v=Seasons1">
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
 <link rel="stylesheet" href="css/dish.css?v=BalPolish1">
-<link rel="stylesheet" href="css/resident-tour.css?v=GuidedPlay2">
+<link rel="stylesheet" href="css/resident-tour.css?v=TitleOnboardV2">
 <link rel="stylesheet" href="css/encounter.css?v=VoiceEnc1">
 <link rel="stylesheet" href="css/workshop.css?v=P1Glossary1">
 <link rel="stylesheet" href="css/atelier.css?v=Atelier1">
@@ -80,9 +80,10 @@
 <link rel="stylesheet" href="css/mine.css?v=MineHubKit1">
 <link rel="stylesheet" href="css/arcade-lobby.css?v=ArcadeLobby2">
 <link rel="stylesheet" href="css/typography.css?v=TownType1">
+<link rel="stylesheet" href="css/title-onboarding.css?v=TitleOnboardV5">
 <script src="js/seasons.js?v=Seasons1"></script>
 </head>
-<body>
+<body class="to-boot">
 <header class="game-hud">  <button id="btnProfile" class="prof-btn" type="button" aria-label="로그인 / 회원가입" title="내 정보" data-i18n-skip>
     <span class="prof-ico" aria-hidden="true">
       <img id="profileFallback" class="prof-face" src="assets/ui/ico-profile.png" width="240" height="251" alt="" decoding="async" />
@@ -119,6 +120,73 @@
   <span class="chip" title="가구 교환권"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#voucher"/></svg><b id="hudVoucher">0</b></span></div>
   <span id="hudFood" class="hud-food" hidden></span><button type="button" id="btnSound" class="sound-btn" aria-label="소리 끄기" title="소리 끄기" aria-pressed="true"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#sound"/></svg><span class="snd-bar" aria-hidden="true"></span></button><button type="button" data-sheet="settingsSheet" aria-label="게임 메뉴"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#menu"/></svg><span></span></button></header>
 <main id="app">
+  <!-- ================= 로딩 화면 (feat/title-onboarding-v1) — 로딩 → 타이틀 → 시작(마이룸) ================= -->
+  <section id="screen-loading" class="screen to-screen to-loading active" aria-label="클로 타운을 불러오는 중">
+    <div class="to-load-inner">
+      <div class="to-logo to-load-logo" aria-hidden="true">
+        <span class="to-logo-main">클로 타운</span>
+        <span class="to-logo-sub">CLAW TOWN</span>
+      </div>
+      <div class="to-load-stage" aria-hidden="true">
+        <svg class="to-claw" viewBox="0 0 100 160" fill="none" stroke="#bf7b46" stroke-linecap="round" stroke-width="8">
+          <path d="M50 0V86"/>
+          <path class="to-claw-arm" d="M42 88Q0 116 34 148"/>
+          <path class="to-claw-arm" d="M58 88Q100 116 66 148"/>
+          <circle cx="50" cy="86" r="15" fill="#ffd67d"/>
+        </svg>
+        <img class="to-load-doll" src="assets/dolls/mist_chinchilla.png" alt="" width="320" height="320" decoding="async">
+      </div>
+      <p class="to-load-tip" id="toLoadTip"></p>
+      <div class="to-load-barwrap">
+        <div class="to-load-bar" id="toLoadBar" role="progressbar" aria-label="불러오는 중" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="toLoadFill"></i></div>
+        <p class="to-load-status"><span id="toLoadStatus">마을 문을 여는 중…</span><b id="toLoadPct">0%</b></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 타이틀 화면 — 로그인/회원가입 · 최초 동의 · 로그인 유지 ================= -->
+  <section id="screen-title" class="screen to-screen to-title" aria-label="클로 타운 타이틀 화면">
+    <div class="to-title-bg" aria-hidden="true"></div>
+    <button type="button" class="to-lang" id="toLangBtn" aria-label="언어 바꾸기">EN</button>
+    <header class="to-title-head">
+      <div class="to-logo" aria-hidden="true">
+        <span class="to-logo-main">클로 타운</span>
+        <span class="to-logo-sub">CLAW TOWN</span>
+      </div>
+      <p class="to-tagline">인형 뽑기 마을에 온 걸 환영해요!</p>
+    </header>
+    <div class="to-title-bottom">
+      <!-- 비로그인: Google(플래그 OFF 안내) · 게스트 즉시 시작 · 기존 계정 로그인 -->
+      <div class="to-view" id="toViewHome">
+        <button type="button" class="to-btn to-btn-google" id="toBtnGoogle"><span class="to-btn-g" aria-hidden="true">G</span><span>Google로 시작하기</span></button>
+        <button type="button" class="to-btn to-btn-guest" id="toBtnGuest">게스트로 시작하기</button>
+        <p class="to-note to-google-note" id="toGoogleNote" role="status" hidden>Google 로그인은 곧 열려요! 지금은 게스트로 바로 시작하거나 기존 계정으로 로그인해 주세요.</p>
+        <button type="button" class="to-link-btn" id="toBtnLogin">기존 계정 로그인</button>
+      </div>
+      <!-- 로그인 유지: 닉네임 인사 배지 + 시작 + 계정 전환 -->
+      <div class="to-view" id="toViewReturn" hidden>
+        <div class="to-greet"><span class="to-greet-ico" aria-hidden="true">🎪</span><span>안녕하세요, <b id="toGreetNick"></b>님!</span></div>
+        <button type="button" class="to-btn to-btn-start" id="toBtnStart">시작</button>
+        <button type="button" class="to-link-btn" id="toBtnSwitch">계정 전환 / 로그아웃</button>
+      </div>
+    </div>
+      <!-- 최초 동의 (PR #38 호환 슬롯): 만 14세 이상 출생연도 + 개인정보처리방침·이용약관 체크 -->
+      <div class="to-view to-consent" id="toViewConsent" hidden>
+        <h2 class="to-consent-title">시작하기 전에 확인해 주세요</h2>
+        <label class="to-field"><span>출생연도</span><select id="toBirthYear"><option value="">출생연도 선택</option></select></label>
+        <p class="to-note">계정은 만 14세 이상부터 만들 수 있어요. 출생연도는 만 14세 확인에만 쓰고 저장하지 않아요.</p>
+        <div class="to-consent-q" id="toBirthdayAsk" hidden>
+          <label class="to-field"><span>올해 생일이 지났나요?</span><select id="toBirthdayPassed"><option value="">선택해 주세요</option><option value="yes">예</option><option value="no">아니오</option></select></label>
+        </div>
+        <p class="to-age-young" id="toAgeYoung" hidden>만 14세 미만은 계정을 만들 수 없어요. 대신 게스트로 계속 놀 수 있어요.</p>
+        <div class="to-check"><input type="checkbox" id="toAgreePrivacy"><label for="toAgreePrivacy">(필수) 개인정보처리방침에 동의해요</label><a class="to-check-link" href="privacy.html" target="_blank" rel="noopener">보기</a></div>
+        <div class="to-check"><input type="checkbox" id="toAgreeTerms"><label for="toAgreeTerms">(필수) 이용약관에 동의해요</label><button type="button" class="to-check-link" id="toTermsLink">보기</button></div>
+        <p class="to-err" id="toConsentErr" role="alert"></p>
+        <button type="button" class="to-btn to-btn-guest" id="toConsentSubmit">동의하고 시작하기</button>
+        <button type="button" class="to-link-btn" id="toConsentCancel">돌아가기</button>
+      </div>
+  </section>
+
   <!-- ================= 마을 ================= -->
   <section id="screen-town" class="screen tw-screen">
 
@@ -630,7 +698,7 @@
     </div>
   </section>
 
-<section id="screen-myroom" class="screen active mr-screen" aria-label="마이룸"><div class="mr-stage-wrap"><div class="mr-stage" id="mrStageMain"></div></div><div class="room-name"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg><h1>마이룸</h1><span id="mrOwnLikes" hidden></span><span class="room-intro" id="mrRoomIntro" hidden data-i18n-skip></span></div>
+<section id="screen-myroom" class="screen mr-screen" aria-label="마이룸"><div class="mr-stage-wrap"><div class="mr-stage" id="mrStageMain"></div></div><div class="room-name"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg><h1>마이룸</h1><span id="mrOwnLikes" hidden></span><span class="room-intro" id="mrRoomIntro" hidden data-i18n-skip></span></div>
 <nav class="quick-menu" aria-label="마이룸 메뉴">
 <button type="button" id="btnMail"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#mail"/></svg><span>우편함</span><b class="claim-count" id="mailBadge" hidden></b></button>
 <button type="button" id="bagOpen" aria-haspopup="dialog"><img class="game-icon" src="assets/bag/main.webp" alt=""><span>내 가방</span></button>
@@ -1090,6 +1158,30 @@
   </div>
 </div>
 
+<!-- 신규 유저 오프닝: 성 관리인 임명장 봉투 → 종이 → 도장 (feat/title-onboarding-v1) -->
+<div id="openingOverlay" class="to-opening" hidden aria-hidden="true">
+  <div class="to-opening-dim"></div>
+  <div class="to-envelope-wrap">
+    <button type="button" class="to-envelope" id="toEnvelope" aria-label="시장님이 보낸 편지 열기">
+      <span class="to-env-flap" aria-hidden="true"></span>
+      <span class="to-env-seal" aria-hidden="true">🐾</span>
+      <span class="to-env-to" aria-hidden="true">클로 타운의 새 이웃에게</span>
+    </button>
+    <p class="to-envelope-hint" id="toEnvelopeHint">시장님이 보낸 첫 편지예요<br><b>탭해서 열어 보세요</b></p>
+    <button type="button" class="to-link-btn to-envelope-later" id="toEnvelopeLater">나중에 볼게요</button>
+  </div>
+  <article class="to-letter" id="toLetter" hidden aria-labelledby="toLetterTitle">
+    <div class="to-letter-paper">
+      <h2 id="toLetterTitle">성 관리인 임명장</h2>
+      <p class="to-letter-body">클로 타운의 새 이웃을<br>성 관리인으로 임명합니다.</p>
+      <p class="to-letter-body">첫 임무는 마을 한 바퀴입니다.<br>저도 첫날엔 길을 잃었거든요.</p>
+      <b class="to-letter-sign">클로 타운 시장</b>
+      <span class="to-stamp" aria-hidden="true"><span>시장</span></span>
+    </div>
+    <button type="button" class="to-btn to-btn-start" id="toLetterDone">알겠어요!</button>
+  </article>
+</div>
+
 <dialog id="townGuide" class="town-guide" aria-labelledby="townGuideTitle">
   <div class="town-guide-body"></div>
   <footer class="town-guide-footer">
@@ -1098,7 +1190,7 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=TicketsArt1"></script>
+<script src="js/i18n-en.js?v=TitleOnboardV4"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
 <script src="js/ads.js?v=TicketsArt1"></script>
@@ -1124,7 +1216,7 @@
 <script src="js/voice-data.js?v=Sfx1"></script>
 <script src="js/workshop-data.js?v=PresetOreEx1"></script>
 <script src="js/workshop-core.js?v=PresetOreEx1"></script>
-<script src="js/game.js?v=MineP3Live1"></script>
+<script src="js/game.js?v=TitleOnboardV3"></script>
 <script src="js/myroom-data.js?v=A3Antique2"></script>
 <script src="js/furniture-effects.js?v=P1Glossary1"></script>
 <script src="js/partner-dialogues.js?v=MineScoreGuide1"></script>
@@ -1139,14 +1231,15 @@
 <script src="js/dish.js?v=BalPolish1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261212Dock1"></script>
-<script src="js/cloud.js?v=LevelTitles4"></script>
+<script src="js/reserved-nicknames.js?v=TitleOnboardV1"></script>
+<script src="js/cloud.js?v=TitleOnboardV4"></script>
 <script src="js/level-ui.js?v=TicketsArt1"></script>
 <script src="js/myroom-share.js?v=A3Antique1"></script>
 <script src="js/mailbox.js?v=MineP3Live1"></script>
 <script src="js/wish-fountain.js?v=SyncFix1"></script>
 <script src="js/push-screen.js?v=Paco1"></script>
-<script src="js/town-guide.js?v=Replay1"></script>
-<script src="js/resident-tour.js?v=Replay3"></script>
+<script src="js/town-guide.js?v=TitleOnboardV3"></script>
+<script src="js/resident-tour.js?v=TitleOnboardV2"></script>
 <script src="js/game-shell.js?v=Village10c"></script>
 <script src="js/paco.js?v=PacoPhotoDedup1"></script>
 <script src="js/workshop-practice.js?v=A3Antique1"></script>
@@ -1163,5 +1256,6 @@
 <script src="js/ethan.js?v=Replay3"></script>
 <script src="js/android.js?v=VibeToggle1"></script>
 <script src="js/village-effects.js?v=Seasons1"></script>
+<script src="js/title-onboarding.js?v=TitleOnboardV5"></script>
 </body>
 </html>

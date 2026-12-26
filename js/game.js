@@ -1119,6 +1119,8 @@
   }
   function tryShowDailyBanner(){
     if(window.ResidentTour?.active()) return;
+    /* feat/title-onboarding-v1 — 신규 유저 임명장·리나 첫 인사가 끝나기 전에는 비켜 둔다 */
+    if(window.ClawOpening?.pending && window.ClawOpening.pending()) return;
     if(dailyOpen || dailyBannerSeen() || !bannerList().length) return;
     if(currentScreen !== 'myroom') return;
     if(otherWindowOpen()) return;
@@ -1159,6 +1161,10 @@
       else if(dailyOpen) closeDailyBanner();
     });
     document.addEventListener('claw:account-closed', function(){ if(!dailyOpen) tryShowDailyBanner(); });
+    /* 임명장·첫 인사가 끝나면 그때 첫 방문 배너를 다시 예약한다 */
+    document.addEventListener('claw:opening-done', function(){ if(currentScreen === 'myroom') scheduleDailyBanner(); });
+    /* 봉투를 '나중에 볼게요'/Esc로 닫은 세션 — 그 세션에서는 배너를 막지 않는다(PR #49 모모 선택 개선) */
+    document.addEventListener('claw:opening-deferred', function(){ if(currentScreen === 'myroom') scheduleDailyBanner(); });
     /* 마을 안내서 같은 <dialog>가 닫히면 바로 다시 시도한다 */
     document.addEventListener('close', function(){ if(!dailyOpen && !dailyBannerSeen()) tryShowDailyBanner(); }, true);
   }
@@ -5641,9 +5647,16 @@
     /* 도감·방문 기록 */
     var invitedRoom = '';
     try { invitedRoom = new URLSearchParams(location.search).get('room') || ''; } catch(e){}
-    showScreen(invitedRoom.trim() ? 'myroom-visit' : 'myroom');
-    /* 오늘 처음 들어왔으면 가운데 큰 이벤트 배너 팝업을 띄운다 */
-    scheduleDailyBanner();
+    if(document.body.classList.contains('to-boot')) document.body.classList.remove('to-boot');
+    /* feat/title-onboarding-v1: 로딩 → 타이틀(로그인·동의) → 시작(마이룸) 이 기본 루트다.
+       초대 링크(?room=)·계정 삭제(?account=delete)·디버그 스위치(?to=off)에서는 기존 직행 흐름을 유지한다. */
+    if(window.ClawTitleOnboarding && window.ClawTitleOnboarding.handlesBoot()){
+      window.ClawTitleOnboarding.boot();
+    } else {
+      showScreen(invitedRoom.trim() ? 'myroom-visit' : 'myroom');
+      /* 오늘 처음 들어왔으면 가운데 큰 이벤트 배너 팝업을 띄운다 */
+      scheduleDailyBanner();
+    }
     updateCollectionBadges();
     startRoomLoop();
     setTimeout(function(){ if(currentScreen === 'room') resize(); }, 100);
