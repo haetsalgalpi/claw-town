@@ -58,13 +58,13 @@
     return sum;
   }
 
-  /* run: { mode, stars, base, firstTarget, flagged } — 별 0개는 1★ 목표의 절반을 넘겨야 받는다(시작 직후 종료 방지) */
+  /* 부활한 판의 별 상한은 별 판정(mine-stages-data.js)이 정한 값을 그대로 쓴다.
+     run: { mode, stars, base, firstTarget, flagged } — 별 0개는 1★ 목표의 절반을 넘겨야 받는다(시작 직후 종료 방지) */
   function minePoints(run) {
     if (!run || run.practice || run.flagged) return 0;
     var base = n0(run.base), t = MINE_STARS[run.mode];
     if (t) {
       var s = Math.max(0, Math.min(3, Math.floor(n0(run.stars))));
-      if (run.revived) s = Math.min(1, s);
       if (s === 0 && !(base > 0 && base * 2 >= n0(run.firstTarget))) return 0;
       return t[s];
     }
