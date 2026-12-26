@@ -864,7 +864,7 @@ if(!atlas)return;
 // when #50 is mounted: only three lanes stay clear of dolls, building labels and the bottom marquee. Keep resident taps separate even in reduced motion.
 const walkways={
   garden:[[45,26.4],[49,27.1],[53,27.6],[56,28]],
-  east:[[74,36.6],[80,36.9],[86,37],[91.5,36.6]],
+  east:[[79,35.5],[84,35.6],[89,35.9],[93,36.3]],
   steps:[[34,19.5],[41,19.8],[48,20.1],[54,19.7]],
   plaza:[[42,50.6],[42,52],[41.4,55],[39,55.7],[35.6,55.2]],
   field:[[54,66.4],[62,67],[70,66.3],[78,66.9],[85,66.5]],
