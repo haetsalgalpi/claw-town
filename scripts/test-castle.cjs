@@ -8,7 +8,7 @@ assert.strictEqual(C.canEnter({ level: 15 }), true);
 assert.strictEqual(C.canEnter(null), false);
 assert.deepStrictEqual(open({ level: 14, farm: 30 }), [], '레벨 전에는 전부 잠김');
 assert.deepStrictEqual(open({ level: 15 }), ['hall']);
-assert.deepStrictEqual(open({ level: 15, farm: 5 }), ['hall', 'garden']);
+assert.deepStrictEqual(open({ level: 15, farm: 10 }), ['hall', 'garden']);
 assert.deepStrictEqual(open({ level: 15, farm: 20 }), ['hall', 'garden', 'greenhouse']);
 assert.deepStrictEqual(open({ level: 15, mine: 14, cook: 11 }), ['hall']);
 assert.deepStrictEqual(open({ level: 15, mine: 15, cook: 12 }), ['hall', 'vault', 'banquet']);
