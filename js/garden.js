@@ -1022,6 +1022,8 @@
     var g = G();
     if (i < g.unlocked) return false;
     if (i !== g.unlocked) { say('앞쪽 밭부터 차례로 열 수 있어요'); return false; }
+    var lv = window.ClawMastery?.need('plot', i) || 0;
+    if (lv) { say('농사 Lv.' + lv + '에 열 수 있어요'); return false; }
     var cost = D.PLOT_UNLOCK_COSTS[i - D.FREE_PLOTS];
     if (coinNow() < cost) { say('코인이 모자라요 · ' + fmt(cost) + '코인 필요'); sound('clawMiss'); return false; }
     if (!spend(cost)) return false;
@@ -1258,11 +1260,11 @@
       openSheet('gdUnlockSheet');
       return;
     }
-    var cost = D.PLOT_UNLOCK_COSTS[i - D.FREE_PLOTS];
+    var cost = D.PLOT_UNLOCK_COSTS[i - D.FREE_PLOTS], lv = window.ClawMastery?.need('plot', i) || 0;
     body.innerHTML = '<div class="gd-unlock-art">' + imgOr(D.ASSETS.plot.locked) + plotFallbackArt('locked') + '</div>' +
       '<p class="gd-unlock-sub"><b>' + (i + 1) + '번 밭</b>을 열면 꽃을 한 송이 더 심을 수 있어요.<br>' +
       '지금 ' + g.unlocked + '칸 → ' + (g.unlocked + 1) + '칸</p>' +
-      '<button type="button" class="gd-big" id="gdUnlockBuy"' + (coinNow() < cost ? ' disabled' : '') + '>밭 열기 · ' + fmt(cost) + '🪙</button>';
+      '<button type="button" class="gd-big" id="gdUnlockBuy"' + (lv || coinNow() < cost ? ' disabled' : '') + '>' + (lv ? '🔒 농사 Lv.' + lv : '밭 열기 · ' + fmt(cost) + '🪙') + '</button>';
     openSheet('gdUnlockSheet');
     var buy = $('gdUnlockBuy');
     if (buy) buy.addEventListener('click', function () { unlockPlot(i); }, { once: true });
