@@ -210,6 +210,16 @@
     lastRun;
   let guest = null;
   const skip = $('.rt-skip');
+  /*
+    대화 상자(말풍선) 높이가 바뀌면 건너뛰기 버튼을 그 오른쪽 위 모서리 위에 붙인다
+    (resident-tour.css `#residentTour:has(.rt-talk:not([hidden])):not(.rt-feature) .rt-skip`).
+    줄바꿈·글자 크기로 상자가 커져도 항상 12px 위에 뜨도록 ResizeObserver 로 잡는다.
+  */
+  if (window.ResizeObserver)
+    new ResizeObserver(() => {
+      if (talk.hidden) return;
+      root.style.setProperty('--rt-talk-h', talk.offsetHeight + 'px');
+    }).observe(talk);
   function closeGuest(complete) {
     const previous = guest;
     if (!previous) return;

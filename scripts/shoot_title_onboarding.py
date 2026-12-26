@@ -1,7 +1,8 @@
 """타이틀·로딩·임명장 오프닝 — 로컬 스크린샷 & 자동 검증 (feat/title-onboarding-v1)
 
 usage: python3 scripts/shoot_title_onboarding.py [출력폴더]
-기본 출력: /workspace/screenshots/title_onboarding_v1
+기본 출력: /workspace/screenshots/title_onboarding_v2
+(Linux 에서 chromium 공유 라이브러리: LD_LIBRARY_PATH=/workspace/browserlibs/usr/lib/x86_64-linux-gnu)
 
 검증하는 흐름
   A. 390×844 KO (게스트 신규): 로딩 → 타이틀(비로그인) → 최초 동의 → 마이룸 → 임명장 봉투 → 개봉(도장)
@@ -10,7 +11,10 @@ usage: python3 scripts/shoot_title_onboarding.py [출력폴더]
   C. 390×844 EN: 타이틀 / 임명장 개봉 (영어 문구)
   D. 390×844 KO (기존 계정 로그인 유지, 튜토리얼 완료 · 꼴초시은): 인사 배지 → 시작 → 임명장 없음
   E. 390×844 KO (신규 로그인 계정): 임명장 → 리나 첫 인사 → 기존 리나 튜토리얼(arrival 2번째 줄) 연결
+  F. 390×844 KO (기존 게스트 세이브): 최초 동의 → 마이룸, 임명장 없음
+  G. 320×568 KO/EN 리나 첫 인사: '대화 종료' 버튼이 HUD·대화 상자와 겹침 0
   + Google 버튼 준비 중 안내 · 기존 계정 로그인 모달 · 예약어 차단(시은/라라/admin/ADMIN), 꼴초시은 허용
+  + 리나 첫 인사 '대화 종료' 버튼 겹침(390·320 KO/EN, 튜토리얼 연결 후) = 0
   + 콘솔 error / pageerror / 로컬 4xx 0
 """
 import functools, json, os, sys, threading
@@ -18,7 +22,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = sys.argv[1] if len(sys.argv) > 1 else '/workspace/screenshots/title_onboarding_v1'
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/workspace/screenshots/title_onboarding_v2'
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -124,6 +128,32 @@ def in_view(r, w, h, tol=0.6):
     return bool(r and r['vis'] and r['x'] >= -tol and r['y'] >= -tol and r['right'] <= w + tol and r['bottom'] <= h + tol)
 
 
+def skip_overlap(pg):
+    """'대화 종료' 버튼(.rt-skip)이 상단 HUD(재화 칩·소리·메뉴)나 대화 상자·리나 그림과 겹치는 면적(px²).
+    0 이면 겹침 없음. 390×844 · 320×568 KO/EN 모두 0 이어야 한다."""
+    return pg.evaluate("""() => {
+      const box = e => { if (!e) return null; const b = e.getBoundingClientRect();
+        return b.width && b.height ? {x:b.x, y:b.y, r:b.right, b:b.bottom, w:b.width, h:b.height} : null; };
+      const inter = (a, b) => a && b ? Math.max(0, Math.min(a.r, b.r) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.y, b.y)) : 0;
+      const skip = box(document.querySelector('.rt-skip'));
+      if (!skip) return {missing: true};
+      const sels = {hud:'.game-hud', profile:'#btnProfile', coin:'.game-hud .chip.coin', ticket:'.game-hud .chip.ticket',
+        voucher:'.game-hud .wallet .chip:not(.coin):not(.ticket)', sound:'#btnSound', menu:'.game-hud button[data-sheet]',
+        talk:'.rt-talk', art:'.rt-art'};
+      const out = {skip:[Math.round(skip.x), Math.round(skip.y), Math.round(skip.w), Math.round(skip.h)]};
+      let total = 0;
+      for (const [k, sel] of Object.entries(sels)) {
+        const e = document.querySelector(sel);
+        const cs = e && getComputedStyle(e);
+        const a = e && cs.display !== 'none' && cs.visibility !== 'hidden' ? Math.round(inter(skip, box(e))) : 0;
+        out['ov_' + k] = a; total += a;
+      }
+      out.total = total;
+      out.in_view = skip.x >= -0.6 && skip.x + skip.w <= innerWidth + 0.6 && skip.y >= -0.6 && skip.y + skip.h <= innerHeight + 0.6;
+      return out;
+    }""")
+
+
 def wait_title(pg):
     pg.wait_for_selector('#screen-title.active', timeout=12000)
     pg.wait_for_timeout(250)
@@ -221,6 +251,8 @@ def scenario_guest_390(browser):
     pg.wait_for_timeout(900)
     chk['rina_greeting_text'] = pg.evaluate("document.querySelector('.rt-line').textContent")
     shot(pg, '05_390_ko_rina_greeting.png')
+    so = skip_overlap(pg); chk['390_ko_greeting_skip_overlap'] = so
+    chk['390_ko_greeting_skip_no_hud_overlap'] = (so.get('total') == 0 and so.get('in_view') is True)
     # 인사 마치기 (첫 탭에 닫히면 두 번째 탭은 건너뛴다)
     pg.click('.rt-talk'); pg.wait_for_timeout(250)
     if pg.locator('.rt-talk').is_visible():
@@ -302,6 +334,8 @@ def scenario_guest_en(browser):
     pg.wait_for_timeout(700)
     chk['en_rina_greeting'] = pg.evaluate("document.querySelector('.rt-line').textContent")
     shot(pg, '11_390_en_rina_greeting.png')
+    so = skip_overlap(pg); chk['390_en_greeting_skip_overlap'] = so
+    chk['390_en_greeting_skip_no_hud_overlap'] = (so.get('total') == 0 and so.get('in_view') is True)
     chk['console_errors_guest390en'] = errs
     ctx.close()
 
@@ -387,6 +421,8 @@ def scenario_return_new_account(browser):
     chk['newacc_tour_line_text'] = pg.evaluate("document.querySelector('.rt-line')?.textContent || ''")
     chk['newacc_tour_talk_visible'] = pg.evaluate("!document.getElementById('residentTour').hidden && !document.querySelector('.rt-talk').hidden")
     shot(pg, '17_390_ko_newacc_tour_connected.png')
+    so = skip_overlap(pg); chk['390_ko_tour_connected_skip_overlap'] = so
+    chk['390_ko_tour_connected_skip_no_hud_overlap'] = (so.get('total') == 0 and so.get('in_view') is True)
     chk['console_errors_newacc'] = errs
     ctx.close()
 
@@ -414,10 +450,42 @@ def scenario_existing_guest(browser):
     ctx.close()
 
 
+# ------------------------------------------------------------------ G. 320×568 KO/EN 리나 첫 인사 — '대화 종료' 버튼 겹침 0
+def _small_greeting(browser, lang, tag):
+    ctx = new_ctx(browser, 320, 568, lang=lang)
+    pg = ctx.new_page()
+    errs = watch(pg, 'greet320' + lang)
+    pg.goto(BASE, wait_until='domcontentloaded')
+    wait_title(pg)
+    pg.click('#toBtnGuest'); pg.wait_for_selector('#toViewConsent:not([hidden])')
+    pg.select_option('#toBirthYear', '2002'); pg.check('#toAgreePrivacy'); pg.check('#toAgreeTerms')
+    pg.click('#toConsentSubmit')
+    pg.wait_for_selector('#openingOverlay:not([hidden])', timeout=5000)
+    pg.wait_for_timeout(300)
+    pg.locator('#toEnvelope').click(force=True); pg.wait_for_timeout(950)
+    pg.click('#toLetterDone'); pg.wait_for_timeout(400)
+    pg.click('.game-dock [data-go="map"]')
+    pg.wait_for_selector('.rt-talk', state='visible', timeout=4000)
+    pg.wait_for_timeout(900)
+    chk = report['checks']
+    chk[tag + '_greeting_text'] = pg.evaluate("document.querySelector('.rt-line').textContent")
+    chk[tag + '_scroll_w'] = pg.evaluate("document.documentElement.scrollWidth")
+    shot(pg, tag + '_rina_greeting.png')
+    so = skip_overlap(pg); chk[tag + '_skip_overlap'] = so
+    chk[tag + '_skip_no_hud_overlap'] = (so.get('total') == 0 and so.get('in_view') is True)
+    chk['console_errors_' + tag] = errs
+    ctx.close()
+
+
+def scenario_small_greetings(browser):
+    _small_greeting(browser, 'ko', '18_320_ko')
+    _small_greeting(browser, 'en', '19_320_en')
+
+
 def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        for fn in (scenario_guest_390, scenario_guest_320, scenario_guest_en, scenario_return_existing, scenario_return_new_account, scenario_existing_guest):
+        for fn in (scenario_guest_390, scenario_guest_320, scenario_guest_en, scenario_return_existing, scenario_return_new_account, scenario_existing_guest, scenario_small_greetings):
             try:
                 fn(browser)
             except Exception as e:

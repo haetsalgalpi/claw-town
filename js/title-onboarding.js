@@ -40,8 +40,7 @@
   ];
   /* 타이틀 화면에서 미리 받아 두는 그림 — 진행률 바가 실제 로딩 결과를 반영한다 */
   var LOAD_IMAGES = [
-    'assets/ui/town-bg-day.jpg',
-    'assets/village/arcade.webp',
+    'assets/ui/title-town.webp',
     'assets/dolls/mist_chinchilla.png',
     'assets/rina/guide.webp'
   ];

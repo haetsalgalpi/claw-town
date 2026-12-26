@@ -1,10 +1,10 @@
 /* =========================================================
    title-onboarding.css — 로딩 · 타이틀 · 최초 동의 · 임명장 오프닝 (feat/title-onboarding-v1)
    ---------------------------------------------------------
-   · 배경·상자 모양은 지피 원화 시안(PR #48 docs/opening-art) 오기 전까지
-     기존 에셋(assets/ui/town-bg-day.jpg · assets/village/arcade.webp ·
-     assets/dolls/mist_chinchilla.png · assets/rina/guide.webp)으로 자리표시한다.
-   · 원화가 오면 아래 "자리표시" 주석 위치의 파일/배경만 갈아 끼우면 된다.
+   · 타이틀 배경은 지피 원화 assets/ui/title-town.webp (PR #48 town.webp, 720×1280) 를 쓴다.
+     임명장 카드·도장·봉투·로딩 친칠라·집게는 아직 기존 CSS/기존 에셋
+     (assets/dolls/mist_chinchilla.png · assets/rina/guide.webp) 자리표시다.
+   · 지피 원화가 더 오면 아래 "자리표시" 주석 위치의 파일/배경만 갈아 끼우면 된다.
    ========================================================= */
 
 /* 부팅 전(로딩 화면이 뜨기 전) 첫 프레임에 마이룸이 비치지 않게 */
@@ -123,19 +123,21 @@ body[data-screen="title"] #app > .screen:not(#screen-title) { display: none !imp
 
 /* =========================================================
    타이틀 화면
-   자리표시 배경: 상단 25% 로고 여백 · 중앙 분홍 뽑기방 · 아래 30% 버튼 여백
-   → 지피 타이틀 원화(세로 풀블리드)가 오면 .to-title-bg 의 url 만 교체
+   배경: 지피 타이틀 원화 assets/ui/title-town.webp (720×1280, PR #48 89ef2a33 town.webp)
+   상단 25% 하늘·벚꽃 로고 여백 · 중앙 분홍 뽑기방·삼색 고양이·성 · 아래 30% 도로 버튼 여백
+   (자리표시 town-bg-day.jpg + arcade.webp 는 제거 — 뽑기방 이중 노출 없음)
    ========================================================= */
 #screen-title { background: #ffe9f2; color: #5d3a4a; }
 .to-title-bg {
   position: absolute; inset: 0; z-index: 0;
-  background: #ffe9f2 url(../assets/ui/town-bg-day.jpg) center bottom / cover no-repeat;
+  background: #ffe9f2 url(../assets/ui/title-town.webp) 50% 50% / cover no-repeat;
 }
+/* 로고·버튼 글자 가독성용 화이트 워시. 벚꽃·도로 질감이 살아 있게 PR #48 검수 제안보다 약하게 */
 .to-title-bg::after {
   content: ''; position: absolute; inset: 0;
   background: linear-gradient(180deg,
-    rgba(255, 247, 251, .92) 0%, rgba(255, 247, 251, .52) 20%, rgba(255, 247, 251, 0) 38%,
-    rgba(255, 241, 247, 0) 56%, rgba(255, 241, 247, .62) 74%, rgba(255, 241, 247, .96) 100%);
+    rgba(255, 247, 251, .88) 0%, rgba(255, 247, 251, .46) 20%, rgba(255, 247, 251, 0) 37%,
+    rgba(255, 241, 247, 0) 57%, rgba(255, 241, 247, .34) 76%, rgba(255, 241, 247, .74) 100%);
 }
 .to-lang {
   position: absolute; z-index: 5; top: calc(10px + env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
@@ -152,20 +154,9 @@ body[data-screen="title"] #app > .screen:not(#screen-title) { display: none !imp
   margin: 10px 0 0; font-size: 13px; font-weight: 800; color: #7c4a63;
   text-shadow: 0 1px 0 rgba(255, 255, 255, .9);
 }
-.to-title-art {
-  position: relative; z-index: 1; flex: 1 1 auto; min-height: 0;
-  display: flex; align-items: center; justify-content: center;
-  pointer-events: none;
-}
-.to-title-art .to-arcade {
-  width: min(54%, 220px); max-height: 92%; height: auto; object-fit: contain; display: block;
-  filter: drop-shadow(0 10px 12px rgba(110, 50, 84, .3));
-  animation: toFloat 3.8s ease-in-out infinite;
-}
-@keyframes toFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-
 .to-title-bottom {
   position: relative; z-index: 3; flex: none;
+  margin-top: auto;
   padding: 6px max(18px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
 }
 .to-view {
@@ -384,7 +375,6 @@ body[data-screen="title"] #app > .screen:not(#screen-title) { display: none !imp
   .to-logo-sub { font-size: 10px; margin-top: 4px; }
   .to-title-head { padding-top: calc(10px + env(safe-area-inset-top)); }
   .to-tagline { margin-top: 6px; font-size: 12px; }
-  .to-title-art .to-arcade { width: min(46%, 168px); }
   .to-title-bottom { padding-top: 2px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
   .to-view { gap: 5px; }
   .to-btn { min-height: 43px; font-size: 15px; padding: 8px 14px; }
@@ -408,7 +398,7 @@ body[data-screen="title"] #app > .screen:not(#screen-title) { display: none !imp
 @media (prefers-reduced-motion: reduce) {
   #screen-loading.is-playing .to-claw { animation: none !important; opacity: 0; }
   #screen-loading.is-playing .to-load-doll { animation: none !important; }
-  .to-title-art .to-arcade, .to-envelope { animation: none !important; }
+  .to-envelope { animation: none !important; }
   .to-letter-paper { animation: none !important; opacity: 1; transform: none; }
   .to-letter.is-stamped .to-stamp { animation: none !important; opacity: 1; transform: rotate(-14deg) scale(1); }
   .to-consent { animation: none !important; }
