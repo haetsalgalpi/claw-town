@@ -199,7 +199,7 @@ PR #38(`feat/privacy-age-gate-draft`, head `aa598c3`)의 초안과 **같은 문�
 | `guest` (비로그인) | 계정 없이도 5마리 표시 · 오류 0 |
 
 - 모든 시나리오에서 **console error 0 · pageerror 0 · 로컬 4xx 0 · 실패 요청 0**.
-- 스크린샷: `/workspace/screenshots/doll_visit_v1/` (390 KO 카드 전/후 · EN 카드 · 320 카드 · 설정 토글 · reduced · XSS 카드 · 0명/오류 화면 · 스크롤 중/하단)
+- 스크린샷·리포트: 환경변수 `DOLL_VISIT_OUT` (기본 `/tmp/doll_visit_v1_shots`) — 390 KO 카드 전/후 · EN 카드 · 320 카드 · 설정 토글 · reduced · XSS 카드 · 0명/오류 화면 · 스크롤 중/하단
 
 ---
 
