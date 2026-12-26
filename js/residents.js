@@ -733,24 +733,49 @@ function take(bag,lines){
   return lines[bag.last];
 }
 // Shared cadence across the whole village. Changing speakers must not restart the countdown.
-let activeChapter=0, sinceStory=0;
-function interval(level){return Math.max(4,19-Math.floor(level))}
-function draw(id,level){
-  const stage=stageOf(level);
-  const entered=activeChapter!==stage;
-  activeChapter=stage;
-  let chapter=0;
-  if(!stage)sinceStory=0;
-  else if(entered||++sinceStory>=interval(level)){
-    sinceStory=0;
-    chapter=stage;
+// Story progress belongs to this account on this device, independent of quest eligibility.
+const histories=new Map();
+function historyForPlayer(){
+  const account=globalThis.window?.ClawCloud?.account?.id;
+  const key='residentStory:v1:'+(account==null?'guest':'user:'+account);
+  if(!histories.has(key)){
+    let saved;
+    try{saved=globalThis.window?.ClawTown?.storage?.get(key,null)}catch{}
+    const valid=(value,max)=>Number.isInteger(value)&&value>=0&&value<=max?value:0;
+    const first=valid(saved?.first,3);
+    histories.set(key,{key,first,second:first===3?valid(saved?.second,3):0,
+      lastStage:valid(saved?.lastStage,3),since:valid(saved?.since,7)});
   }
-  const key=id+'-'+chapter;
+  return histories.get(key);
+}
+function persist({key,first,second,lastStage,since}){
+  try{globalThis.window?.ClawTown?.storage?.set(key,{first,second,lastStage,since})}catch{}
+}
+function interval(level){return Math.max(4,19-Math.floor(level))}
+function chooseChapter(stage,state,roll){
+  if(stage===1||state.first<3)return 1;
+  if(stage===2||state.second<3)return roll<.4?1:2;
+  return roll<.2?1:roll<.5?2:3;
+}
+function draw(id,level){
+  const stage=stageOf(level),state=historyForPlayer();
+  let chapter=0;
+  if(stage){
+    if(state.lastStage!==stage||++state.since>=interval(level)){
+      state.since=0;
+      chapter=chooseChapter(stage,state,Math.random());
+      if(chapter===1)state.first=Math.min(3,state.first+1);
+      if(chapter===2)state.second=Math.min(3,state.second+1);
+    }
+    state.lastStage=stage;
+    persist(state);
+  }
+  const key=state.key+'|'+id+'-'+chapter;
   if(!bags.has(key))bags.set(key,{queue:[],last:-1});
   return take(bags.get(key),pools.get(id)[chapter]);
 }
 if(typeof module!=='undefined' && module.exports && typeof document==='undefined'){
-  module.exports={cast,draw}; return;
+  module.exports={cast,draw,chooseChapter}; return;
 }
 const style=document.createElement('style');
 style.textContent=`
