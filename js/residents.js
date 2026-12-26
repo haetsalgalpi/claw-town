@@ -822,8 +822,22 @@ function open(id,anchor){
 }
 window.addEventListener('resize',position);
 window.ClawResidentTalk={open,isOpen:()=>!!speaker};
-function sprite(node,row,frame){
-  node.style.backgroundImage='url("'+sheet+'")';
+const sheets={side:sheet};
+const loading=[];
+function prepareWalk(){
+  if(loading.length)return;
+  for(const key of ['front','back']){
+    const image=new Image();
+    loading.push(image);
+    image.onload=()=>{
+      sheets[key]=image.src;
+      for(const person of people)place(person,0);
+    };
+    image.src='assets/residents/residents-'+key+'.webp';
+  }
+}
+function sprite(node,row,frame,view){
+  node.style.backgroundImage='url("'+(sheets[view]||sheet)+'")';
   node.style.backgroundPosition=(frame*100/3)+'% '+(row*100/17)+'%';
 }
 const screen=document.getElementById('screen-map'),atlas=screen?.querySelector('.atlas');
@@ -848,6 +862,7 @@ const labels=new Set(['rina_sd','ethan_sd','paco_sd']);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let deck=[],last=0,raf=0;
 function populate(){
+  prepareWalk();
   const count=3+Math.floor(Math.random()*2);
   for(const route of routes().slice(0,count)){
     if(!deck.length)deck=ids.filter(id=>!people.some(p=>p.id===id));
@@ -875,13 +890,18 @@ function place(p,dt){
   const length=Math.hypot((b[0]-a[0])*atlas.clientWidth/100,(b[1]-a[1])*atlas.clientHeight/100);
   const step=dt*23;
   p.t+=p.dir*step/Math.max(1,length);p.dist+=step;
-  if(p.t>=end||p.t<=0){p.t=Math.max(0,Math.min(end,p.t));p.dir*=-1}
+  if(step>0&&(p.t>=end||p.t<=0)){p.t=Math.max(0,Math.min(end,p.t));p.dir*=-1}
   k=Math.min(end-1,Math.floor(p.t));a=r[k];b=r[k+1];
   p.b.style.left=a[0]+(b[0]-a[0])*(p.t-k)+'%';
   p.b.style.top=a[1]+(b[1]-a[1])*(p.t-k)+'%';
-  if(b[0]!==a[0])p.facing=p.dir*Math.sign(b[0]-a[0]);
+  // Waypoints use percentages; compare the actual screen-space vector.
+  const dx=p.dir*(b[0]-a[0])*atlas.clientWidth;
+  const dy=p.dir*(b[1]-a[1])*atlas.clientHeight;
+  p.view=Math.abs(dy)>Math.abs(dx)?(dy>0?'front':'back'):'side';
+  p.facing=p.view==='side'&&dx<0?-1:1;
   p.art.style.transform='scaleX('+p.facing+')';
-  sprite(p.art,p.row,Math.floor(p.dist/5)%4);
+  const stride=Math.max(3,atlas.clientWidth*.013);
+  sprite(p.art,p.row,Math.floor(p.dist/stride)%4,p.view);
 }
 function reroute(){
   if(!people.length)return;

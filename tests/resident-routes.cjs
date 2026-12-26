@@ -8,7 +8,7 @@ const lanes=[{"id":"plaza","pts":[[42,50.6],[42.6,52],[42.1,53.5],[41.4,55],[39,
 let visiting=false,active=true,ctx,assertions=0
 function node(){return {style:{},children:[],matches:()=>false,closest:()=>null,querySelector:q=>q==='.dv-doll'?visiting:null,append(el){el.parent=this;this.children.push(el)},remove(){this.parent.children=this.parent.children.filter(x=>x!==this)},setAttribute(){},addEventListener(){}}}
 const atlas=Object.assign(node(),{clientWidth:390,clientHeight:1170}),screen={querySelector:()=>atlas,classList:{contains:()=>active}}
-ctx={clearTimeout,document:{head:node(),createElement:node,getElementById:()=>screen,addEventListener(){}},window:node(),matchMedia:()=>({...node(),matches:true}),MutationObserver:class{observe(){}},cancelAnimationFrame(){},requestAnimationFrame(){}}
+ctx={Image:class{set src(s){this.url=s;this.onload()}get src(){return this.url}},clearTimeout,document:{head:node(),createElement:node,getElementById:()=>screen,addEventListener(){}},window:node(),matchMedia:()=>({...node(),matches:true}),MutationObserver:class{observe(){}},cancelAnimationFrame(){},requestAnimationFrame(){}}
 vm.runInNewContext(source.replace('sync();\n})();','sync();globalThis.test={routes,place,get people(){return people},reroute,sync,labels};})();'),ctx)
 let {routes,place,people,reroute,sync,labels}=ctx.test
 const intersects=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]
@@ -42,3 +42,23 @@ for(let i=0;i<200;i++){
 }
 assert.equal(seen.size,18)
 console.log('PASS',assertions,'positions, 200 entries, 18 characters, 468 unique lines')
+
+for(const width of [320,390,580]){
+  atlas.clientWidth=width;atlas.clientHeight=width*3;
+  for(const [dx,dy,view,flip] of [[0,1,'front',1],[0,-1,'back',1],[1,0,'side',1],[-1,0,'side',-1],[2,-1,'back',1],[-4,1,'side',-1]]){
+    for(let row=0;row<18;row++){
+      for(let frame=0;frame<4;frame++){
+        const p={route:[[50,50],[50+dx,50+dy]],t:.5,dir:1,dist:(frame+.1)*width*.013,art:node(),b:node(),row};
+        place(p,0);
+        assert.equal(p.view,view);
+        assert.equal(p.art.style.transform,'scaleX('+flip+')');
+        assert(p.art.style.backgroundImage.includes('residents-'+(view==='side'?'v2':view)+'.webp'));
+        assert.equal(p.art.style.backgroundPosition,(frame*100/3)+'% '+(row*100/17)+'%');
+        p.t=1;place(p,.05);assert.equal(p.dir,-1);
+        assert.equal(p.view,view==='front'?'back':view==='back'?'front':'side');
+        place(p,0);assert.equal(p.dir,-1);
+      }
+    }
+  }
+}
+console.log('PASS 1296 direction and reversal checks');
