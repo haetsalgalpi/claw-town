@@ -11,7 +11,9 @@ assert.deepStrictEqual(open({ level: 15 }), ['hall']);
 assert.deepStrictEqual(open({ level: 15, farm: 5 }), ['hall', 'garden']);
 assert.deepStrictEqual(open({ level: 15, farm: 20 }), ['hall', 'garden', 'greenhouse']);
 assert.deepStrictEqual(C.rooms({ level: 15 })[1].missing, ['농사 Lv.5']);
-assert.ok(C.rooms({ level: 50, dex: 999, furniture: 999 }).every(r => !C.ROOMS.find(x => x.id === r.id).draft), '미정 방은 숨김');
+assert.deepStrictEqual(open({ level: 15, dex: 29, furniture: 9 }), ['hall']);
+assert.deepStrictEqual(open({ level: 15, dex: 30, furniture: 10 }), ['hall', 'gallery', 'shop']);
+assert.deepStrictEqual(C.rooms({ level: 50 }, [{ id: 'x', name: 'x', need: {}, draft: true }]), [], '미정 방은 숨김');
 const ids = C.ROOMS.map(r => r.id);
 assert.strictEqual(new Set(ids).size, ids.length);
 C.ROOMS.forEach((r, i) => {

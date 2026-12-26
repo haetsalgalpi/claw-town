@@ -2,6 +2,7 @@
    castle-data.js — 성 방 목록과 입장 조건 (화면·저장 없음)
    · 방을 늘릴 때는 ROOMS 에 한 줄만 추가한다.
    · need: { level: 캐릭터 레벨, farm·mine·cook: 숙련도 레벨, dex: 도감 종 수, furniture: 보유 가구 수 }
+     가구는 상점 구매·공방 제작·보상을 모두 세고, 처음에 무료로 받는 기본 가구는 뺀다
    · after: 먼저 열려 있어야 하는 방 · draft: 조건이 정해지지 않아 화면에 나오지 않는 방
    ========================================================= */
 (function (global) {
@@ -11,8 +12,8 @@
     { id: 'hall', name: '중앙 홀', need: { level: 15 } },
     { id: 'garden', name: '정원', need: { farm: 5 }, after: 'hall' },
     { id: 'greenhouse', name: '온실', need: { farm: 20 }, after: 'garden' },
-    { id: 'gallery', name: '전시실', need: { dex: 0 }, after: 'hall', draft: true },
-    { id: 'shop', name: '기념품점', need: { furniture: 0 }, after: 'hall', draft: true }
+    { id: 'gallery', name: '전시실', need: { dex: 30 }, after: 'hall' },
+    { id: 'shop', name: '기념품점', need: { furniture: 10 }, after: 'hall' }
   ];
   var LABEL = {
     level: function (n) { return 'Lv.' + n; },

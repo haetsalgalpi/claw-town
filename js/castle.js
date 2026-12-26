@@ -17,9 +17,14 @@
     var L = window.ClawLevelUI, M = window.ClawMastery;
     var lv = function (f) { return M && M.level ? M.level(f) : 0; };
     var s = { level: L && L.level ? L.level() || 0 : 0, farm: lv('farm'), mine: lv('mine'), cook: lv('cook'),
-              dex: Object.keys(st.found || {}).filter(function (k) { return st.found[k] > 0; }).length, furniture: 0 };
+              dex: Object.keys(st.found || {}).filter(function (k) { return st.found[k] > 0; }).length, furniture: furniture() };
     if (preview) { s.level = Number(q.get('castle')); s.farm = Number(q.get('farm')) || s.farm; }
     return s;
+  }
+  /* 기본 방 가구(무료 지급)를 뺀 보유 가구 수 */
+  function furniture() {
+    var R = window.MyRoom, D = window.MyRoomData, own = (R && R.state && R.state.owned) || {};
+    return ((D && D.ROOM_ITEMS) || []).filter(function (it) { return it.theme !== 'starter_room' && own[it.id]; }).length;
   }
   function build() {
     var atlas = document.querySelector('#screen-map .atlas'), map = document.getElementById('screen-map');
