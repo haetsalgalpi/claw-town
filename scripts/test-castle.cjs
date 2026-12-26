@@ -1,0 +1,22 @@
+/* 성 뼈대 검증 — 실행: node scripts/test-castle.cjs */
+'use strict';
+const assert = require('assert');
+const C = require('../js/castle-data.js');
+const open = s => C.rooms(s).filter(r => r.open).map(r => r.id);
+assert.strictEqual(C.canEnter({ level: 14 }), false);
+assert.strictEqual(C.canEnter({ level: 15 }), true);
+assert.strictEqual(C.canEnter(null), false);
+assert.deepStrictEqual(open({ level: 14, farm: 30 }), [], '레벨 전에는 전부 잠김');
+assert.deepStrictEqual(open({ level: 15 }), ['hall']);
+assert.deepStrictEqual(open({ level: 15, farm: 5 }), ['hall', 'garden']);
+assert.deepStrictEqual(open({ level: 15, farm: 20 }), ['hall', 'garden', 'greenhouse']);
+assert.deepStrictEqual(C.rooms({ level: 15 })[1].missing, ['농사 Lv.5']);
+assert.ok(C.rooms({ level: 50, dex: 999, furniture: 999 }).every(r => !C.ROOMS.find(x => x.id === r.id).draft), '미정 방은 숨김');
+const ids = C.ROOMS.map(r => r.id);
+assert.strictEqual(new Set(ids).size, ids.length);
+C.ROOMS.forEach((r, i) => {
+  Object.keys(r.need).forEach(k => assert.ok(C.LABEL[k], r.id + ' ' + k));
+  if (r.after) assert.ok(ids.indexOf(r.after) >= 0 && ids.indexOf(r.after) < i, r.id + ' 순서');
+});
+assert.ok(/var ENABLED = false/.test(require('fs').readFileSync(__dirname + '/../js/castle.js', 'utf8')), '기본 꺼짐');
+console.log('castle OK');
