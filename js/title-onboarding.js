@@ -7,7 +7,11 @@
    ---------------------------------------------------------
    · 기존 계정(튜토리얼 완료·복귀 투어·플레이 기록 있음)은 임명장 오프닝을 다시 보지 않는다.
    · 상태 저장: ClawTown.storage 의 `openingV1:<accountId|guest>` (서버 state.game 화이트리스트와 무관한 기기 기록).
-   · 동의 기록: `onboardingConsentV1` — 만 14세 이상 출생연도 · 개인정보처리방침 · 이용약관(초안 슬롯).
+   · 동의 기록: `onboardingConsentV1` — v(스키마) · 개인정보처리방침 버전 · 이용약관 버전(초안 슬롯) ·
+     ageOk(만 14세 이상 boolean) · checkedAt(ISO) · checkedYear(확인 연도 정수).
+     **출생연도는 만 14세 판정에만 쓰고 저장하지 않는다**(구버전 기록의 birthYear 는 읽을 때 지운다).
+     만 14세 미만(ageOk:false)은 게스트만 — 가입(signup)·Google OAuth 를 isAgeBlocked() 로 막는다.
+     hasConsentRecord() 는 v·privacy·terms 버전까지 비교해 문서가 바뀌면 재동의를 띄운다.
      PR #38(개인정보처리방침 미확정 6곳)은 임의 확정하지 않고 링크·체크 UI 슬롯만 둔다.
    · Google OAuth 클라이언트 ID 는 아직 미발급(2026-12-30 예정) → GOOGLE_AUTH_ENABLED = false.
    · LORE_V0_1.md §8 비공개 설정은 쓰지 않는다(임명장 문구는 평범·유쾌한 공문 톤).
@@ -23,9 +27,11 @@
   var GOOGLE_AUTH_ENABLED = false;/* Google OAuth 클라이언트 발급 전까지 OFF — 버튼은 준비 중 안내 */
   var CONSENT_KEY = 'onboardingConsentV1';
   var OPENING_PREFIX = 'openingV1:';
-  var CONSENT_VERSION = 1;
+  var CONSENT_VERSION = 2;                   /* v1(출생연도 저장) 기록은 재동의 — 버전 비교 대상 */
   var PRIVACY_VERSION = 'claw-privacy-v1';   /* js/cloud.js PRIVACY_VERSION 과 같은 값 */
-  var TERMS_VERSION_DRAFT = 'terms-draft-v1';/* [시은 님 확인 후 확정] 이용약관 문서가 아직 없음 — 슬롯만 기록 */
+  /* [시은 님 확인 후 확정 필요] 이용약관 문서가 아직 없음 — 준비 중 슬롯만 기록한다.
+     문서를 확정하면 새 버전 문자열로 올리고, hasConsentRecord() 가 전원 재동의를 띄우게 한다. */
+  var TERMS_VERSION = 'terms-draft-v1';
   var INSIDE_MYROOM = { 'myroom':1, 'myroom-interior':1, 'myroom-fx':1, 'myroom-plush':1, 'myroom-visit':1 };
 
   /* 로딩 중 보여 주는 짧은 일상 팁(스포 없음) */
@@ -172,14 +178,16 @@
      ========================================================= */
   var panel = 'home';      /* home | consent */
   var titleBound = false;
+  var googleIntent = false; /* Google 버튼에서 동의 시트를 연 것인지 — 동의 뒤 OAuth 로 이어 간다 */
 
+  function currentYear(){ return new Date().getFullYear(); }
   function birthYearOptions(){
-    var now = new Date().getFullYear();
+    var now = currentYear();
     var html = '';
     for (var y = now; y >= 1930; y--) html += '<option value="' + y + '">' + y + '</option>';
     return html;
   }
-  function boundaryYear(){ return new Date().getFullYear() - 14; }
+  function boundaryYear(){ return currentYear() - 14; }
   /* 'none' 연도 미선택 · 'ask' 경계 연도(올해-14)인데 생일 여부 미선택 · 'young' 만 14세 미만 · 'ok' 계정 가능 */
   function ageStatus(year, passed){
     if (!year) return 'none';
@@ -255,13 +263,56 @@
     if (sel) setTimeout(function(){ try { sel.focus({ preventScroll:true }); } catch (e) {} }, 80);
   }
   function closeConsent(){
+    googleIntent = false;
     panel = 'home';
     renderTitleView();
   }
 
-  function hasConsentRecord(){
+  /* 동의 기록 읽기 — 구버전(v1) 기록에 남아 있을 수 있는 birthYear·at 키는 읽는 즉시 지워 저장에서도 없앤다.
+     (출생연도는 만 14세 판정에만 쓰고 저장·전송하지 않는다) */
+  function readConsent(){
     var rec = Store.get(CONSENT_KEY, null);
-    return !!(rec && typeof rec === 'object' && rec.v === CONSENT_VERSION);
+    if (!rec || typeof rec !== 'object') return null;
+    if (Object.prototype.hasOwnProperty.call(rec, 'birthYear') || Object.prototype.hasOwnProperty.call(rec, 'at')) {
+      var cleaned = {};
+      for (var k in rec) {
+        if (!Object.prototype.hasOwnProperty.call(rec, k)) continue;
+        if (k === 'birthYear' || k === 'at') continue;
+        cleaned[k] = rec[k];
+      }
+      try { Store.set(CONSENT_KEY, cleaned); } catch (e) {}
+      rec = cleaned;
+    }
+    return rec;
+  }
+
+  /* 시트를 다시 띄울지(재동의 필요) 판단 — 게스트 재진입 무한 루프 방지용.
+     v · privacy · terms 버전이 모두 지금 값과 같고 ageOk 가 boolean 이어야 유효.
+     ageOk === false 인 기록은 그 해까지만 유효 — 해가 바뀌면 만 14세가 됐을 수 있으니 다시 묻는다. */
+  function hasConsentRecord(){
+    var rec = readConsent();
+    if (!rec) return false;
+    if (rec.v !== CONSENT_VERSION) return false;
+    if (rec.privacy !== PRIVACY_VERSION) return false;
+    if (rec.terms !== TERMS_VERSION) return false;
+    if (typeof rec.ageOk !== 'boolean') return false;
+    if (typeof rec.checkedAt !== 'string' || !rec.checkedAt) return false;
+    if (typeof rec.checkedYear !== 'number') return false;
+    if (rec.ageOk === false && rec.checkedYear !== currentYear()) return false;
+    return true;
+  }
+
+  /* 만 14세 이상으로 확인된 유효한 기록인가 — Google OAuth 등 계정 가입 게이트 통과 조건 */
+  function isAgeOk(){
+    var rec = readConsent();
+    return !!(rec && rec.ageOk === true && hasConsentRecord());
+  }
+
+  /* 만 14세 미만으로 판정된 기록이 이 기기에 남아 있는가 — 계정 가입·OAuth 차단 조건.
+     기록이 아예 없으면 false — 시트를 거치지 않는 기존 흐름(?to=off 등)은 막지 않는다. */
+  function isAgeBlocked(){
+    var rec = readConsent();
+    return !!(rec && rec.ageOk === false);
   }
 
   function enterGame(){
@@ -283,19 +334,43 @@
       return consentError('필수 항목에 모두 동의해 주세요');
     }
     consentError('');
-    /* 출생연도는 나이 확인용으로만 이 기기에 적고 서버로 보내지 않는다.
+    var ok = status === 'ok';
+    /* 출생연도는 만 14세 여부 판정에만 쓰고 **저장하지 않는다**(서버로도 보내지 않는다).
+       남기는 것은 판정 결과(ageOk) · 확인 시점(checkedAt·checkedYear) · 동의한 문서 버전뿐이다.
        만 14세 미만이어도 게스트 플레이는 그대로 허용(계정 가입만 제한 — PR #38 초안과 같은 규칙). */
     Store.set(CONSENT_KEY, {
-      v: CONSENT_VERSION, birthYear: year,
-      ageOk: status === 'ok',
+      v: CONSENT_VERSION,
       privacy: PRIVACY_VERSION,
-      terms: TERMS_VERSION_DRAFT,      /* [시은 님 확인 후 확정] 이용약관 문서 버전 슬롯 */
-      at: Date.now()
+      terms: TERMS_VERSION,           /* [시은 님 확인 후 확정] 이용약관 문서 버전 슬롯 */
+      ageOk: ok,
+      checkedAt: new Date().toISOString(),
+      checkedYear: currentYear()      /* 확인 연도(출생연도 아님) — 만 14세 미만 판정은 그 해까지만 유효 */
     });
+    var wantGoogle = googleIntent;
+    googleIntent = false;
+    if (wantGoogle && ok && GOOGLE_AUTH_ENABLED && window.ClawCloud && typeof window.ClawCloud.signInWithGoogle === 'function') {
+      /* Google 버튼에서 동의 시트를 거쳐 온 경우 — 동의·연령 통과 뒤 OAuth [2026-12-30 실연결 시 확인] */
+      window.ClawCloud.signInWithGoogle();
+      return;
+    }
     enterGame();
   }
 
+  /* Google 버튼 — GOOGLE_AUTH_ENABLED 보다 먼저 동의·연령 게이트를 둔다.
+     1) 동의 기록이 없으면 동의 시트를 먼저 띄운다(동의하면 그때 OAuth).
+     2) 만 14세 미만(ageOk:false)이면 OAuth 를 부르지 않고 게스트 계속만 안내한다.
+     3) 게이트를 통과했고 플래그가 켜져 있으면 Supabase Auth Google 로그인을 호출한다.
+     플래그가 꺼져 있으면 기존처럼 준비 중 안내만 띄운다. */
   function startGoogle(){
+    if (!hasConsentRecord()) {
+      googleIntent = true;
+      openConsent();
+      return;
+    }
+    if (!isAgeOk()) {
+      try { window.ClawTown.game.toast(tr('만 14세 미만은 계정을 만들 수 없어요. 게스트로 플레이해 주세요.')); } catch (e) {}
+      return;
+    }
     if (GOOGLE_AUTH_ENABLED) {
       /* [2026-12-30 Google OAuth 클라이언트 발급 후] Supabase Auth Google 로그인 연결 자리.
          cloud.js 에 signInWithGoogle 이 생기면 여기서 바로 호출한다. */
@@ -372,6 +447,9 @@
   var letterOpen = false;
   var greetingOpen = false;
   var greetTimer = null;
+  /* 봉투를 '나중에 볼게요'/Esc 로 닫은 세션 — 그 세션에서는 배너·안내서를 막지 않는다.
+     다음 마이룸 재진입 때 false 로 돌아오고, 봉투를 다시 보여 준다. */
+  var deferredThisSession = false;
 
   function ownerId(){
     var acc = account();
@@ -456,14 +534,16 @@
     return rec;
   }
 
-  /* 임명장·첫 인사가 끝나기 전까지는 기존 리나 튜토리얼·첫 방문 배너·안내서를 잠시 비켜 둔다 */
+  /* 임명장·첫 인사가 끝나기 전까지는 기존 리나 튜토리얼·첫 방문 배너·안내서를 잠시 비켜 둔다.
+     단 사용자가 봉투를 명시적으로 '나중에'(또는 Esc) 닫은 세션에서는 막지 않는다 —
+     영영 봉투를 열지 않는 유저가 배너·안내서를 영구히 못 보는 일을 막기 위함(PR #49 모모 선택 개선). */
   function openingPending(){
     var rec = activeOpening();
-    return !!(rec && !rec.done);
+    return !!(rec && !rec.done && !deferredThisSession);
   }
   function holdTour(){
     var rec = activeOpening();
-    return !!(rec && !rec.done);
+    return !!(rec && !rec.done && !deferredThisSession);
   }
 
   function openLetter(rec){
@@ -525,6 +605,14 @@
         window.ClawTown.game.toast(tr('임명장을 받았어요! 마을로 나가 볼까요?'));
         window.ClawTown.game.sfx('gotCommon');
       } catch (e) {}
+    } else if (rec && !rec.letterOpened && !rec.done) {
+      /* '나중에 볼게요'/Esc — 이 세션에서는 배너·안내서를 막지 않고 다음 마이룸 재진입 때 다시 권한다.
+         리나 첫 인사는 봉투를 실제로 열어 임명장을 받은 뒤(letterOpened)에만 연결된다. */
+      deferredThisSession = true;
+      rec.deferredAt = Date.now();
+      rec.deferredCount = (rec.deferredCount || 0) + 1;
+      writeOpening(rec);
+      try { document.dispatchEvent(new CustomEvent('claw:opening-deferred')); } catch (e) {}
     }
   }
 
@@ -548,14 +636,26 @@
     var line = '어? 처음 보는 얼굴이네? 이사 왔어?';
     greetingOpen = true;
     var shown = false;
-    if (window.NpcDialogue && typeof window.NpcDialogue.show === 'function') {
-      shown = window.NpcDialogue.show(
-        { id:'rina', name:'리나' }, 'opening',
-        [['wave', line]],
-        function(){ greetingOpen = false; finishGreeting(rec); }
-      );
+    var hasShow = !!(window.NpcDialogue && typeof window.NpcDialogue.show === 'function');
+    if (hasShow) {
+      try {
+        shown = window.NpcDialogue.show(
+          { id:'rina', name:'리나' }, 'opening',
+          [['wave', line]],
+          function(){ greetingOpen = false; finishGreeting(rec); }
+        );
+      } catch (e) {
+        console.warn('[title-onboarding] NpcDialogue.show failed', e);
+        shown = false;
+      }
     }
-    if (!shown) { greetingOpen = false; finishGreeting(rec); }
+    if (!shown) {
+      /* 조용히 완료 처리하되 최소 콘솔 흔적은 남긴다 */
+      if (!hasShow) console.warn('[title-onboarding] NpcDialogue.show unavailable — completing first greeting without dialogue');
+      else console.warn('[title-onboarding] NpcDialogue.show returned falsy — completing first greeting without dialogue');
+      greetingOpen = false;
+      finishGreeting(rec);
+    }
   }
 
   function finishGreeting(rec){
@@ -589,6 +689,8 @@
     var name = e.detail && e.detail.name;
     if (!name || name === 'loading' || name === 'title') return;
     if (name === 'myroom') {
+      /* 마이룸 재진입 — '나중에' 로 닫았던 봉투를 다시 권한다 */
+      deferredThisSession = false;
       setTimeout(maybeShowLetter, 70);
       return;
     }
@@ -625,6 +727,7 @@
           if (!account()) panel = panel === 'consent' ? 'consent' : 'home';
           renderTitleView();
         } else if (currentScreen() === 'myroom') {
+          deferredThisSession = false;
           setTimeout(maybeShowLetter, 90);
         }
       });
@@ -641,8 +744,14 @@
     titleShown: function(){ return titleShown; },
     ageStatus: ageStatus,
     boundaryYear: boundaryYear,
+    /* 동의 기록·연령 게이트 — cloud.js signup()/회원가입 폼과 startGoogle() 이 쓴다 */
+    hasConsentRecord: hasConsentRecord,
+    isAgeOk: isAgeOk,
+    isAgeBlocked: isAgeBlocked,
+    consentRecord: function(){ return readConsent(); },
     _constants: { MIN_LOADING_MS: MIN_LOADING_MS, HARD_TIMEOUT_MS: HARD_TIMEOUT_MS, GOOGLE_AUTH_ENABLED: GOOGLE_AUTH_ENABLED,
-                  CONSENT_KEY: CONSENT_KEY, OPENING_PREFIX: OPENING_PREFIX }
+                  CONSENT_KEY: CONSENT_KEY, OPENING_PREFIX: OPENING_PREFIX,
+                  CONSENT_VERSION: CONSENT_VERSION, PRIVACY_VERSION: PRIVACY_VERSION, TERMS_VERSION: TERMS_VERSION }
   };
   window.ClawOpening = {
     pending: openingPending,
@@ -651,7 +760,8 @@
     activeOpening: activeOpening,
     ownerId: ownerId,
     hasPlayedBefore: hasPlayedBefore,
-    closeLetter: closeLetter
+    closeLetter: closeLetter,
+    deferred: function(){ return deferredThisSession; }
   };
 
   if (document.readyState === 'loading') {

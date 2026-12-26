@@ -125,6 +125,8 @@
     maybeOpen();
   });
   document.addEventListener('claw:account-closed', maybeOpen);
+  /* 봉투를 '나중에 볼게요'/Esc로 닫은 세션 — 그 세션에서는 안내서를 막지 않는다(PR #49 모모 선택 개선) */
+  document.addEventListener('claw:opening-deferred', maybeOpen);
   window.ClawTownGuide = {open:function(){ open(true); }, close:finish, pending:pending};
   document.addEventListener('DOMContentLoaded', maybeOpen);
 })();

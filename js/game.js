@@ -1163,6 +1163,8 @@
     document.addEventListener('claw:account-closed', function(){ if(!dailyOpen) tryShowDailyBanner(); });
     /* 임명장·첫 인사가 끝나면 그때 첫 방문 배너를 다시 예약한다 */
     document.addEventListener('claw:opening-done', function(){ if(currentScreen === 'myroom') scheduleDailyBanner(); });
+    /* 봉투를 '나중에 볼게요'/Esc로 닫은 세션 — 그 세션에서는 배너를 막지 않는다(PR #49 모모 선택 개선) */
+    document.addEventListener('claw:opening-deferred', function(){ if(currentScreen === 'myroom') scheduleDailyBanner(); });
     /* 마을 안내서 같은 <dialog>가 닫히면 바로 다시 시도한다 */
     document.addEventListener('close', function(){ if(!dailyOpen && !dailyBannerSeen()) tryShowDailyBanner(); }, true);
   }

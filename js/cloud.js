@@ -1183,7 +1183,22 @@
     return '';
   }
 
+  /* 만 14세 미만 게스트 계정 가입 차단 — PR #49 모모 필수 1.
+     title-onboarding 동의 기록의 ageOk === false 일 때만 막는다(기록이 아예 없는 ?to=off 등 기존 흐름은 그대로).
+     **login()·닉네임 변경·저장 경로는 이 검사를 거치지 않는다.** */
+  function ageBlockedError(){
+    try {
+      var onb = window.ClawTitleOnboarding;
+      if (onb && typeof onb.isAgeBlocked === 'function' && onb.isAgeBlocked()) {
+        return '만 14세 미만은 계정을 만들 수 없어요. 게스트로 플레이해 주세요.';
+      }
+    } catch (e) {}
+    return '';
+  }
+
   function signup(nick, pw, rc, consent){
+    var ageBlocked = ageBlockedError();
+    if (ageBlocked) return Promise.resolve({ok:false, error:ageBlocked});
     if (consent !== PRIVACY_VERSION) return Promise.resolve({ok:false, error:'개인정보 수집·이용에 동의해 주세요'});
     var reserved = reservedNicknameError(nick);
     if (reserved) return Promise.resolve({ok:false, error:reserved});
@@ -1918,6 +1933,8 @@
 
       if (!nick) return errEl('닉네임을 입력해 주세요');
       if (mode === 'signup') {
+        var ageErr = ageBlockedError();
+        if (ageErr) return errEl(ageErr);
         if (!form.elements.privacy.checked) return errEl('개인정보 수집·이용에 동의해 주세요');
         if (!/^[가-힣a-zA-Z0-9]{2,10}$/.test(nick)) return errEl('닉네임은 2~10자 한글·영문·숫자만 가능해요');
         if (reservedNicknameError(nick)) return errEl(reservedNicknameError(nick));
@@ -2950,6 +2967,7 @@
     /* 타이틀 화면(feat/title-onboarding-v1)에서 계정 전환/로그아웃에 쓴다 */
     logout: logout,
     isReservedNickname: function(nick){ return !!reservedNicknameError(nick); },
+    changeNickname: changeNickname,   /* 닉네임 변경 폼과 같은 함수(예약어 차단 포함) — 검증용 공개 */
     openRankings: openRankings, closeRankings: closeRankings,
     /* 우편함 등 어디서든 '그 사람 마이룸 구경'으로 이동 */
     visitMyRoom: function(nickname, opts){ showRoom(nickname, opts); },

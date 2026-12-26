@@ -1,29 +1,40 @@
-"""타이틀·로딩·임명장 오프닝 — 로컬 스크린샷 & 자동 검증 (feat/title-onboarding-v1)
+"""타이틀·로딩·임명장 오프닝 — 로컬 스크린샷 & 자동 검증 (feat/title-onboarding-v1 · TitleOnboardV3)
 
 usage: python3 scripts/shoot_title_onboarding.py [출력폴더]
-기본 출력: /workspace/screenshots/title_onboarding_v2
+기본 출력: /workspace/screenshots/title_onboarding_v3
 (Linux 에서 chromium 공유 라이브러리: LD_LIBRARY_PATH=/workspace/browserlibs/usr/lib/x86_64-linux-gnu)
 
 검증하는 흐름
-  A. 390×844 KO (게스트 신규): 로딩 → 타이틀(비로그인) → 최초 동의 → 마이룸 → 임명장 봉투 → 개봉(도장)
-     → 마이룸 밖(마을 지도) → 리나 첫 인사
+  A. 390×844 KO (게스트 신규): 로딩 → 타이틀(비로그인) → Google 게이트(동의 시트 먼저) → 최초 동의(출생연도 미저장)
+     → 마이룸 → 임명장 봉투 → 개봉(도장) → 마이룸 밖(마을 지도) → 리나 첫 인사 → 재접속(동의 기록 재사용)
   B. 320×568 KO: 타이틀 / 임명장 개봉 (잘림 0)
-  C. 390×844 EN: 타이틀 / 임명장 개봉 (영어 문구)
+  C. 390×844 EN: 타이틀 / 동의 / 임명장 개봉 (영어 문구)
   D. 390×844 KO (기존 계정 로그인 유지, 튜토리얼 완료 · 꼴초시은): 인사 배지 → 시작 → 임명장 없음
   E. 390×844 KO (신규 로그인 계정): 임명장 → 리나 첫 인사 → 기존 리나 튜토리얼(arrival 2번째 줄) 연결
   F. 390×844 KO (기존 게스트 세이브): 최초 동의 → 마이룸, 임명장 없음
   G. 320×568 KO/EN 리나 첫 인사: '대화 종료' 버튼이 HUD·대화 상자와 겹침 0
-  + Google 버튼 준비 중 안내 · 기존 계정 로그인 모달 · 예약어 차단(시은/라라/admin/ADMIN), 꼴초시은 허용
+  H. 390×844 KO 만 14세 미만(올해-10): ageOk:false · birthYear 키 없음 · 게스트 계속(무한 루프 0)
+     · 인게임 회원가입 모달 제출 차단(안내 메시지 · RPC 0 · 계정 미생성)
+  I. 390×844 KO 경계 연도(올해-14): 생일 전 → ageOk:false(게스트) / 생일 후 → ageOk:true 통과 · birthYear 없음
+  J. 문서 버전 불일치(terms·privacy old-v0 · v1 birthYear 기록 · 작년 만 14세 미만 기록) → 재동의 시트 재노출
+  K. 예약어 닉네임 변경: changeNickname('시은') 차단(RPC 0) · changeNickname('꼴초시은') 허용(RPC 호출)
+  L. 봉투 '나중에 볼게요' → pending 해제(배너 표시) · 마이룸 재진입 시 재권유 · 봉투를 열기 전에는 리나 인사 없음
+  M. 390×844 EN 만 14세 미만: Google 버튼 차단 토스트(영어) · OAuth 미호출 · 회원가입 폼 차단 문구(영어)
+  + Google 버튼 준비 중 안내(동의 기록 있음일 때) · 기존 계정 로그인 모달 · 예약어 차단(시은/라라/admin/ADMIN), 꼴초시은 허용
   + 리나 첫 인사 '대화 종료' 버튼 겹침(390·320 KO/EN, 튜토리얼 연결 후) = 0
+  + 모든 캡처에서 가로 넘침(scrollWidth > innerWidth) 0
+  + 예약어 102개 목록 검증(JS 파일 ↔ RESERVED_NICKNAMES_FINAL.md · 브라우저 isReserved 전수)
   + 콘솔 error / pageerror / 로컬 4xx 0
 """
-import functools, json, os, sys, threading
+import datetime, functools, json, os, re, sys, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = sys.argv[1] if len(sys.argv) > 1 else '/workspace/screenshots/title_onboarding_v2'
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/workspace/screenshots/title_onboarding_v3'
 os.makedirs(OUT, exist_ok=True)
+TODAY = datetime.date.today()
+YEAR = TODAY.year
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -36,6 +47,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 BASE = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
 
 STUB = r"""
+window.__rpcCalls = [];
 window.supabase = { createClient: () => ({
   from(){ return this; }, select(){ return this; }, order(){ return this; }, limit(){ return Promise.resolve({data:[],error:null}); },
   eq(){ return this; }, neq(){ return this; }, gt(){ return this; }, gte(){ return this; }, lte(){ return this; }, lt(){ return this; }, in(){ return this; }, is(){ return this; }, ilike(){ return this; }, filter(){ return this; },
@@ -43,6 +55,7 @@ window.supabase = { createClient: () => ({
   maybeSingle(){ return Promise.resolve({data:null,error:null}); }, single(){ return Promise.resolve({data:null,error:null}); },
   delete(){ return this; },
   rpc: async (name, params) => {
+    try { (window.__rpcCalls = window.__rpcCalls || []).push(name); } catch (e) {}
     if (name === 'logout_player') return { data: { ok: true }, error: null };
     return { data: null, error: null };
   }
@@ -75,6 +88,23 @@ def profile(game):
     return base
 
 
+CONSENT_LS_KEY = 'claw_town_orig_v1:onboardingConsentV1'
+
+
+def consent_rec(**over):
+    """현재 스키마(v2) 동의 기록 기본값 — 테스트에서 필요한 필드만 덮어쓴다."""
+    rec = {
+        'v': 2, 'privacy': 'claw-privacy-v1', 'terms': 'terms-draft-v1', 'ageOk': True,
+        'checkedAt': '2026-12-26T00:00:00.000Z', 'checkedYear': YEAR,
+    }
+    rec.update(over)
+    return rec
+
+
+def read_consent(pg):
+    return pg.evaluate("JSON.parse(localStorage.getItem(%s))" % json.dumps(CONSENT_LS_KEY))
+
+
 def seed(storage):
     # 같은 페이지 안에서 새로고침(reload)할 때는 처음 심은 저장소를 그대로 둔다
     lines = ['try {', "if (!sessionStorage.getItem('__seeded')) {"]
@@ -98,7 +128,7 @@ def new_ctx(browser, w, h, lang='ko', storage=None):
     return ctx
 
 
-report = {'checks': {}, 'shots': [], 'errors': []}
+report = {'checks': {}, 'shots': [], 'errors': [], 'scroll_overflows': [], 'reserved': {}, 'static': {}}
 
 
 def watch(pg, tag):
@@ -114,6 +144,9 @@ def shot(pg, name):
     path = os.path.join(OUT, name)
     pg.screenshot(path=path)
     report['shots'].append(name)
+    dims = pg.evaluate("({sw: document.documentElement.scrollWidth, iw: window.innerWidth})")
+    if dims['sw'] > dims['iw']:
+        report['scroll_overflows'].append({'shot': name, **dims})
 
 
 def rect(pg, sel):
@@ -188,10 +221,12 @@ def scenario_guest_390(browser):
     r = rect(pg, '#toBtnGuest'); chk['390_title_guest_btn_in_view'] = in_view(r, 390, 844)
     r = rect(pg, '#toBtnGoogle'); chk['390_title_google_btn_in_view'] = in_view(r, 390, 844)
     r = rect(pg, '#toBtnLogin'); chk['390_title_login_link_in_view'] = in_view(r, 390, 844)
-    # Google 버튼: 플래그 OFF → 준비 중 안내
-    pg.click('#toBtnGoogle'); pg.wait_for_timeout(120)
-    chk['google_note_visible'] = pg.evaluate("!document.getElementById('toGoogleNote').hidden")
-    shot(pg, '02b_390_ko_title_google_notice.png')
+    # Google 버튼: 동의 기록이 없으면 OAuth·안내보다 먼저 동의 시트를 띄운다(동의·연령 게이트)
+    pg.click('#toBtnGoogle'); pg.wait_for_timeout(180)
+    chk['google_gate_opens_consent'] = pg.evaluate("!document.getElementById('toViewConsent').hidden && document.getElementById('toViewHome').hidden")
+    chk['google_gate_note_still_hidden'] = pg.evaluate("document.getElementById('toGoogleNote').hidden")
+    shot(pg, '02b_390_ko_title_google_gate_consent.png')
+    pg.click('#toConsentCancel'); pg.wait_for_timeout(200)
     # 기존 계정 로그인 링크 → 기존 계정 모달
     pg.click('#toBtnLogin'); pg.wait_for_timeout(350)
     chk['login_modal_open'] = pg.evaluate("document.getElementById('cloudModal').getAttribute('aria-hidden') === 'false'")
@@ -220,7 +255,7 @@ def scenario_guest_390(browser):
     pg.click('#toConsentSubmit'); pg.wait_for_timeout(120)
     chk['consent_requires_checks'] = pg.evaluate("document.getElementById('toConsentErr').textContent")
     # 경계 연도(2012) → 생일 질문
-    pg.select_option('#toBirthYear', str(__import__('datetime').date.today().year - 14))
+    pg.select_option('#toBirthYear', str(YEAR - 14))
     pg.wait_for_timeout(100)
     chk['boundary_ask_visible'] = pg.evaluate("!document.getElementById('toBirthdayAsk').hidden")
     # 동의 완료 → 마이룸 → 임명장 봉투
@@ -228,6 +263,12 @@ def scenario_guest_390(browser):
     pg.check('#toAgreePrivacy'); pg.check('#toAgreeTerms')
     pg.click('#toConsentSubmit')
     pg.wait_for_selector('#screen-myroom.active', timeout=6000)
+    rec = read_consent(pg)
+    chk['guest_consent_record'] = rec
+    chk['guest_consent_no_birthyear'] = ('birthYear' not in rec)
+    chk['guest_consent_keys'] = sorted(rec.keys()) if rec else None
+    chk['guest_consent_ageOk_true'] = bool(rec and rec.get('ageOk') is True and rec.get('checkedYear') == YEAR)
+    chk['guest_consent_helpers'] = pg.evaluate("ClawTitleOnboarding.isAgeOk() === true && ClawTitleOnboarding.isAgeBlocked() === false && ClawTitleOnboarding.hasConsentRecord() === true")
     pg.wait_for_selector('#openingOverlay:not([hidden])', timeout=4000)
     pg.wait_for_timeout(350)
     chk['letter_overlay_on_myroom'] = pg.evaluate("document.querySelector('.screen.active')?.id + ' / ' + !document.getElementById('openingOverlay').hidden")
@@ -266,6 +307,10 @@ def scenario_guest_390(browser):
     # 재접속: 동의 기록이 있으니 '게스트로 시작하기' 한 번에 바로 마이룸 (0초 진입)
     pg.reload(wait_until='domcontentloaded')
     wait_title(pg)
+    # 동의 기록이 유효한 상태에서는 Google 버튼이 기존처럼 준비 중 안내를 띄운다
+    pg.click('#toBtnGoogle'); pg.wait_for_timeout(150)
+    chk['google_note_visible_after_consent'] = pg.evaluate("!document.getElementById('toGoogleNote').hidden && document.getElementById('toViewHome').hidden === false")
+    shot(pg, '02e_390_ko_title_google_notice.png')
     pg.click('#toBtnGuest'); pg.wait_for_timeout(450)
     chk['guest_relaunch_direct_myroom'] = pg.evaluate("document.querySelector('.screen.active')?.id")
     chk['guest_relaunch_no_consent_sheet'] = pg.evaluate("document.getElementById('toViewConsent').hidden")
@@ -316,10 +361,13 @@ def scenario_guest_en(browser):
     shot(pg, '09_390_en_title_guest.png')
     pg.click('#toBtnGuest'); pg.wait_for_selector('#toViewConsent:not([hidden])')
     pg.wait_for_timeout(320)
+    chk['en_consent_note'] = pg.evaluate("document.querySelector('#toViewConsent .to-note').textContent")
     shot(pg, '09b_390_en_title_consent.png')
     pg.select_option('#toBirthYear', '2002'); pg.check('#toAgreePrivacy'); pg.check('#toAgreeTerms')
     pg.click('#toConsentSubmit')
     pg.wait_for_selector('#openingOverlay:not([hidden])', timeout=5000)
+    rec = read_consent(pg)
+    chk['en_consent_no_birthyear'] = bool(rec and ('birthYear' not in rec) and rec.get('ageOk') is True)
     pg.wait_for_timeout(300)
     chk['en_envelope_text'] = pg.evaluate("document.getElementById('toEnvelopeHint').innerText.replace(/\\s+/g,' ').trim()")
     shot(pg, '09c_390_en_letter_envelope.png')
@@ -443,6 +491,8 @@ def scenario_existing_guest(browser):
     pg.wait_for_selector('#screen-myroom.active', timeout=6000)
     pg.wait_for_timeout(700)
     chk = report['checks']
+    rec = read_consent(pg)
+    chk['oldguest_consent_no_birthyear'] = bool(rec and ('birthYear' not in rec) and rec.get('ageOk') is True)
     chk['oldguest_no_letter'] = pg.evaluate("document.getElementById('openingOverlay').hidden")
     chk['oldguest_opening_pending_false'] = pg.evaluate("window.ClawOpening.pending() === false")
     chk['oldguest_coins_kept'] = pg.evaluate("ClawTown.game.state.coins")
@@ -482,10 +532,393 @@ def scenario_small_greetings(browser):
     _small_greeting(browser, 'en', '19_320_en')
 
 
+# ------------------------------------------------------------------ H. 만 14세 미만 → ageOk:false · 게스트 계속 · 가입 차단
+def scenario_age_under14(browser):
+    ctx = new_ctx(browser, 390, 844)
+    pg = ctx.new_page()
+    errs = watch(pg, 'under14')
+    pg.goto(BASE, wait_until='domcontentloaded')
+    wait_title(pg)
+    chk = report['checks']
+    young = str(YEAR - 10)
+    pg.click('#toBtnGuest'); pg.wait_for_selector('#toViewConsent:not([hidden])')
+    pg.select_option('#toBirthYear', young)
+    pg.wait_for_timeout(120)
+    chk['under14_young_notice_visible'] = pg.evaluate("!document.getElementById('toAgeYoung').hidden")
+    chk['under14_submit_label'] = pg.evaluate("document.getElementById('toConsentSubmit').textContent")
+    shot(pg, '20a_390_ko_consent_under14.png')
+    pg.check('#toAgreePrivacy'); pg.check('#toAgreeTerms')
+    pg.click('#toConsentSubmit')
+    pg.wait_for_selector('#screen-myroom.active', timeout=6000)
+    pg.wait_for_selector('#openingOverlay:not([hidden])', timeout=4000)
+    pg.wait_for_timeout(300)
+    rec = read_consent(pg)
+    chk['under14_consent_record'] = rec
+    chk['under14_record_keys'] = sorted(rec.keys()) if rec else None
+    chk['under14_record_no_birthyear'] = ('birthYear' not in rec)
+    chk['under14_record_ageOk_false'] = rec.get('ageOk') is False
+    chk['under14_record_checkedYear'] = rec.get('checkedYear') == YEAR
+    chk['under14_helpers'] = pg.evaluate("ClawTitleOnboarding.isAgeBlocked() === true && ClawTitleOnboarding.isAgeOk() === false && ClawTitleOnboarding.hasConsentRecord() === true")
+    # 게스트 플레이는 그대로 — 임명장 열기 → 마을로
+    pg.locator('#toEnvelope').click(force=True); pg.wait_for_timeout(950)
+    pg.click('#toLetterDone'); pg.wait_for_timeout(420)
+    chk['under14_guest_letter_opened'] = pg.evaluate("ClawOpening.activeOpening().letterOpened === true")
+    pg.click('.game-dock [data-go="map"]')
+    pg.wait_for_selector('.rt-talk', state='visible', timeout=4000)
+    pg.wait_for_timeout(700)
+    chk['under14_guest_greeting'] = pg.evaluate("document.querySelector('.rt-line').textContent")
+    pg.click('.rt-talk'); pg.wait_for_timeout(250)
+    if pg.locator('.rt-talk').is_visible():
+        pg.click('.rt-talk')
+    pg.wait_for_timeout(300)
+    # 인게임 회원가입 모달 → 제출 차단
+    pg.evaluate("ClawCloud.open('login')")
+    pg.wait_for_selector('#cloudModal[aria-hidden="false"]')
+    pg.wait_for_timeout(300)
+    pg.click('#cloudBody [data-auth="signup"]')
+    pg.wait_for_selector('#cloudForm[data-mode=signup]')
+    pg.fill('#cloudForm input[name="nick"]', '작은친구')
+    pg.fill('#cloudForm input[name="pw"]', 'abcd')
+    pg.fill('#cloudForm input[name="rc"]', 'AB12')
+    pg.check('#cloudForm input[name="privacy"]')
+    pg.evaluate("window.__rpcCalls = []")
+    pg.click('#cloudForm .cloud-submit'); pg.wait_for_timeout(300)
+    chk['under14_signup_error'] = pg.evaluate("document.getElementById('cloudErr').textContent")
+    chk['under14_signup_blocked'] = chk['under14_signup_error'] == '만 14세 미만은 계정을 만들 수 없어요. 게스트로 플레이해 주세요.'
+    chk['under14_signup_no_rpc'] = pg.evaluate("!(window.__rpcCalls || []).includes('signup_player_with_privacy')")
+    chk['under14_signup_still_guest'] = pg.evaluate("ClawCloud.account === null")
+    chk['under14_signup_form_still_open'] = pg.evaluate("!!document.querySelector('#cloudForm[data-mode=signup]')")
+    shot(pg, '20_390_ko_age_under14_signup_blocked.png')
+    # 같은 해 ageOk:false 기록 — 재접속해도 동의 시트 무한 루프 없이 게스트로 바로 진입
+    pg.evaluate("document.getElementById('cloudClose').click()"); pg.wait_for_timeout(350)
+    pg.reload(wait_until='domcontentloaded')
+    wait_title(pg)
+    pg.click('#toBtnGuest'); pg.wait_for_timeout(500)
+    chk['under14_relaunch_screen'] = pg.evaluate("document.querySelector('.screen.active')?.id")
+    chk['under14_relaunch_no_consent_sheet'] = pg.evaluate("document.getElementById('toViewConsent').hidden")
+    chk['under14_relaunch_no_loop'] = (chk['under14_relaunch_screen'] == 'screen-myroom' and chk['under14_relaunch_no_consent_sheet'] is True)
+    chk['console_errors_under14'] = errs
+    ctx.close()
+
+
+# ------------------------------------------------------------------ I. 경계 연도(올해-14) 생일 전/후
+def scenario_age_boundary(browser):
+    chk = report['checks']
+    year = str(YEAR - 14)
+    # (1) 생일 전 → 만 14세 미만과 같은 'young' 판정 → 게스트만
+    ctx = new_ctx(browser, 390, 844)
+    pg = ctx.new_page()
+    errs = watch(pg, 'boundaryNo')
+    pg.goto(BASE, wait_until='domcontentloaded')
+    wait_title(pg)
+    pg.click('#toBtnGuest'); pg.wait_for_selector('#toViewConsent:not([hidden])')
+    pg.select_option('#toBirthYear', year); pg.wait_for_timeout(120)
+    chk['boundary_ask_visible'] = pg.evaluate("!document.getElementById('toBirthdayAsk').hidden")
+    pg.select_option('#toBirthdayPassed', 'no'); pg.wait_for_timeout(120)
+    chk['boundary_no_young_notice'] = pg.evaluate("!document.getElementById('toAgeYoung').hidden")
+    chk['boundary_no_submit_label'] = pg.evaluate("document.getElementById('toConsentSubmit').textContent")
+    shot(pg, '21a_390_ko_consent_boundary_before_birthday.png')
+    pg.check('#toAgreePrivacy'); pg.check('#toAgreeTerms'); pg.click('#toConsentSubmit')
+    pg.wait_for_selector('#screen-myroom.active', timeout=6000); pg.wait_for_timeout(250)
+    rec = read_consent(pg)
+    chk['boundary_no_record'] = rec
+    chk['boundary_no_ageOk_false_nobirthyear'] = bool(rec and rec.get('ageOk') is False and ('birthYear' not in rec))
+    chk['boundary_no_blocked'] = pg.evaluate("ClawTitleOnboarding.isAgeBlocked() === true && ClawTitleOnboarding.isAgeOk() === false")
+    chk['console_errors_boundaryNo'] = errs
+    ctx.close()
+    # (2) 생일 후 → 통과(ageOk:true) · birthYear 없음
+    ctx = new_ctx(browser, 390, 844)
+    pg = ctx.new_page()
+    errs = watch(pg, 'boundaryYes')
+    pg.goto(BASE, wait_until='domcontentloaded')
+    wait_title(pg)
+    pg.click('#toBtnGuest'); pg.wait_for_selector('#toViewConsent:not([hidden])')
+    pg.select_option('#toBirthYear', year); pg.wait_for_timeout(120)
+    pg.select_option('#toBirthdayPassed', 'yes'); pg.wait_for_timeout(120)
+    chk['boundary_yes_young_notice_hidden'] = pg.evaluate("document.getElementById('toAgeYoung').hidden")
+    chk['boundary_yes_submit_label'] = pg.evaluate("document.getElementById('toConsentSubmit').textContent")
+    shot(pg, '21b_390_ko_consent_boundary_after_birthday.png')
+    pg.check('#toAgreePrivacy'); pg.check('#toAgreeTerms'); pg.click('#toConsentSubmit')
+    pg.wait_for_selector('#screen-myroom.active', timeout=6000); pg.wait_for_timeout(250)
+    rec = read_consent(pg)
+    chk['boundary_yes_record'] = rec
+    chk['boundary_yes_ageOk_true_nobirthyear'] = bool(rec and rec.get('ageOk') is True and ('birthYear' not in rec) and rec.get('checkedYear') == YEAR)
+    chk['boundary_yes_age_ok_helper'] = pg.evaluate("ClawTitleOnboarding.isAgeOk() === true && ClawTitleOnboarding.isAgeBlocked() === false")
+    chk['console_errors_boundaryYes'] = errs
+    ctx.close()
+
+
+# ------------------------------------------------------------------ J. 문서 버전 불일치·구버전 기록 → 재동의 시트
+def scenario_version_mismatch(browser):
+    chk = report['checks']
+    cases = [
+        ('terms_old', dict(consent_rec(terms='old-v0')), True),
+        ('privacy_old', dict(consent_rec(privacy='old-v0')), False),
+        ('legacy_v1_birthyear', {'v': 1, 'birthYear': 1999, 'ageOk': True, 'privacy': 'claw-privacy-v1',
+                                 'terms': 'terms-draft-v1', 'at': 1700000000000}, False),
+        ('under14_last_year', dict(consent_rec(ageOk=False, checkedYear=YEAR - 1)), False),
+    ]
+    for name, rec, take_shot in cases:
+        st = {CONSENT_LS_KEY: json.dumps(rec)}
+        ctx = new_ctx(browser, 390, 844, storage=st)
+        pg = ctx.new_page()
+        errs = watch(pg, 'vmis_' + name)
+        pg.goto(BASE, wait_until='domcontentloaded')
+        wait_title(pg)
+        chk['vmis_' + name + '_hasConsentRecord'] = pg.evaluate("ClawTitleOnboarding.hasConsentRecord()")
+        pg.click('#toBtnGuest'); pg.wait_for_timeout(450)
+        chk['vmis_' + name + '_consent_sheet_shown'] = pg.evaluate("!document.getElementById('toViewConsent').hidden && document.querySelector('.screen.active')?.id === 'screen-title'")
+        chk['vmis_' + name + '_not_entered_game'] = pg.evaluate("document.querySelector('.screen.active')?.id !== 'screen-myroom'")
+        if name == 'legacy_v1_birthyear':
+            after = read_consent(pg)
+            chk['vmis_legacy_v1_birthyear_stripped'] = bool(after is not None and ('birthYear' not in after) and ('at' not in after))
+        if take_shot:
+            shot(pg, '21c_390_ko_version_mismatch_consent_reshown.png')
+        chk['console_errors_vmis_' + name] = errs
+        ctx.close()
+
+
+# ------------------------------------------------------------------ K. 예약어 닉네임 변경 (changeNickname)
+def scenario_nickname_change(browser):
+    old_tour = {'started': True, 'done': True, 'skipped': True, 'step': 'done', 'line': 1, 'run': 1700000000000,
+                'revision': 9, 'attempts': 0, 'first': None, 'partner': True, 'shifts': 4, 'worked': True,
+                'bought': True, 'placed': True, 'attended': True}
+    prof = profile({'coins': 1234, 'tries': 120, 'got': {'siamese': 2}, 'found': {'siamese': True}, 'residentTour': old_tour})
+    st = {
+        'claw_town_orig_v1:account': json.dumps(acc(ACC_ID_OLD, '꼴초시은')),
+        'claw_town_orig_v1:saveOwner': json.dumps(ACC_ID_OLD),
+        'claw_town_orig_v1:profile': json.dumps(prof),
+        'claw_town_orig_v1:townGuide:' + ACC_ID_OLD: json.dumps(True),
+    }
+    ctx = new_ctx(browser, 390, 844, storage=st)
+    pg = ctx.new_page()
+    errs = watch(pg, 'nickchange')
+    pg.goto(BASE, wait_until='domcontentloaded')
+    wait_title(pg)
+    chk = report['checks']
+    chk['nickchange_account'] = pg.evaluate("ClawCloud.account?.nickname")
+    pg.evaluate("window.__rpcCalls = []")
+    r_block = pg.evaluate("ClawCloud.changeNickname('pw1234', '시은')")
+    chk['nickchange_reserved_blocked'] = bool(r_block and r_block.get('ok') is False and '사용할 수 없는 닉네임' in (r_block.get('error') or ''))
+    chk['nickchange_reserved_error'] = (r_block or {}).get('error')
+    chk['nickchange_reserved_no_rpc'] = pg.evaluate("!(window.__rpcCalls || []).includes('change_nickname')")
+    r_admin = pg.evaluate("ClawCloud.changeNickname('pw1234', 'ADMIN')")
+    chk['nickchange_admin_case_insensitive_blocked'] = bool(r_admin and r_admin.get('ok') is False and '사용할 수 없는 닉네임' in (r_admin.get('error') or ''))
+    pg.evaluate("window.__rpcCalls = []")
+    r_allow = pg.evaluate("ClawCloud.changeNickname('pw1234', '꼴초시은')")
+    chk['nickchange_allowed_not_reserved_error'] = not ('사용할 수 없는 닉네임' in ((r_allow or {}).get('error') or ''))
+    chk['nickchange_allowed_called_rpc'] = pg.evaluate("(window.__rpcCalls || []).includes('change_nickname')")
+    chk['nickchange_allowed_result'] = r_allow
+    chk['console_errors_nickchange'] = errs
+    ctx.close()
+
+
+# ------------------------------------------------------------------ L. 봉투 '나중에 볼게요' → pending 해제 · 재권유 · 인사는 개봉 후에만
+def scenario_envelope_later(browser):
+    ctx = new_ctx(browser, 390, 844)
+    pg = ctx.new_page()
+    errs = watch(pg, 'later')
+    pg.goto(BASE, wait_until='domcontentloaded')
+    wait_title(pg)
+    chk = report['checks']
+    guest_consent(pg, '2002')
+    pg.wait_for_selector('#openingOverlay:not([hidden])', timeout=4000)
+    pg.wait_for_timeout(300)
+    # '나중에 볼게요'
+    pg.click('#toEnvelopeLater'); pg.wait_for_timeout(400)
+    chk['later_overlay_hidden'] = pg.evaluate("document.getElementById('openingOverlay').hidden")
+    chk['later_deferred_true'] = pg.evaluate("ClawOpening.deferred() === true")
+    chk['later_pending_false'] = pg.evaluate("ClawOpening.pending() === false && ClawOpening.holdTour() === false")
+    chk['later_not_done_not_opened'] = pg.evaluate("(() => { const r = ClawOpening.activeOpening(); return r && r.done === false && r.letterOpened === false; })()")
+    # 그 세션에서는 첫 방문 배너가 막히지 않는다 (opening-deferred → scheduleDailyBanner)
+    try:
+        pg.wait_for_selector('#dailyBannerModal:not(.hidden)', timeout=3500)
+        banner_shown = True
+    except Exception:
+        banner_shown = False
+    chk['later_daily_banner_shown'] = banner_shown and pg.evaluate("!document.getElementById('dailyBannerModal').classList.contains('hidden')")
+    shot(pg, '23_390_ko_envelope_later_daily_banner.png')
+    if banner_shown:
+        pg.click('#dailyBannerClose'); pg.wait_for_timeout(350)
+        chk['later_banner_closed'] = pg.evaluate("document.getElementById('dailyBannerModal').classList.contains('hidden')")
+    # 마을로 나가도 봉투를 열기 전에는 리나 인사가 뜨지 않는다
+    pg.click('.game-dock [data-go="map"]'); pg.wait_for_timeout(800)
+    chk['later_no_greeting_before_letter'] = pg.evaluate("document.getElementById('residentTour').hidden || !document.querySelector('.rt-talk') || document.querySelector('.rt-talk').hidden")
+    # 마이룸 재진입 → 봉투를 다시 권한다
+    pg.click('.game-dock [data-go="myroom"]'); pg.wait_for_timeout(600)
+    chk['later_reentry_envelope_shown'] = pg.evaluate("!document.getElementById('openingOverlay').hidden")
+    chk['later_reentry_deferred_reset'] = pg.evaluate("ClawOpening.deferred() === false && ClawOpening.pending() === true")
+    shot(pg, '24_390_ko_envelope_reprompt.png')
+    # 다시 '나중에' → 이번에는 봉투를 열어 임명장을 받는다
+    pg.click('#toEnvelopeLater'); pg.wait_for_timeout(350)
+    chk['later_second_pending_false'] = pg.evaluate("ClawOpening.pending() === false")
+    pg.click('.game-dock [data-go="map"]'); pg.wait_for_timeout(500)
+    pg.click('.game-dock [data-go="myroom"]'); pg.wait_for_timeout(600)
+    chk['later_second_reentry_shown'] = pg.evaluate("!document.getElementById('openingOverlay').hidden")
+    pg.locator('#toEnvelope').click(force=True); pg.wait_for_timeout(950)
+    pg.click('#toLetterDone'); pg.wait_for_timeout(420)
+    chk['later_letter_opened'] = pg.evaluate("ClawOpening.activeOpening().letterOpened === true")
+    pg.click('.game-dock [data-go="map"]')
+    pg.wait_for_selector('.rt-talk', state='visible', timeout=4000)
+    pg.wait_for_timeout(700)
+    chk['later_greeting_after_open'] = pg.evaluate("document.querySelector('.rt-line').textContent")
+    shot(pg, '25_390_ko_later_then_open_greeting.png')
+    pg.click('.rt-talk'); pg.wait_for_timeout(250)
+    if pg.locator('.rt-talk').is_visible():
+        pg.click('.rt-talk')
+    pg.wait_for_timeout(350)
+    chk['later_opening_done'] = pg.evaluate("ClawOpening.activeOpening().done === true")
+    chk['console_errors_later'] = errs
+    ctx.close()
+
+
+# ------------------------------------------------------------------ M. EN 만 14세 미만 — Google 차단 · 가입 폼 차단 문구
+def scenario_en_age_gate(browser):
+    st = {CONSENT_LS_KEY: json.dumps(consent_rec(ageOk=False))}
+    ctx = new_ctx(browser, 390, 844, lang='en', storage=st)
+    pg = ctx.new_page()
+    errs = watch(pg, 'enAge')
+    pg.goto(BASE, wait_until='domcontentloaded')
+    wait_title(pg)
+    chk = report['checks']
+    pg.evaluate("(() => { window.__googleCalls = 0; ClawCloud.signInWithGoogle = function(){ window.__googleCalls++; }; return true; })()")
+    pg.click('#toBtnGoogle'); pg.wait_for_timeout(250)
+    chk['en_age_google_blocked_toast'] = pg.evaluate("document.getElementById('toast').textContent")
+    chk['en_age_google_not_called'] = pg.evaluate("window.__googleCalls === 0")
+    chk['en_age_google_no_consent_sheet'] = pg.evaluate("document.getElementById('toViewConsent').hidden")
+    shot(pg, '22_390_en_age_under14_google_blocked.png')
+    # 게스트로는 바로 들어간다(같은 해 ageOk:false 기록) → 인게임 가입 폼 차단 문구 영어
+    pg.click('#toBtnGuest'); pg.wait_for_timeout(500)
+    chk['en_age_guest_enters_directly'] = pg.evaluate("document.querySelector('.screen.active')?.id")
+    chk['en_age_no_consent_sheet'] = pg.evaluate("document.getElementById('toViewConsent').hidden")
+    # 신규 게스트라 임명장 봉투가 떠 있다 — '나중에'로 닫고(세션 배너 해제) 모달을 연다
+    pg.wait_for_selector('#openingOverlay:not([hidden])', timeout=4000)
+    pg.click('#toEnvelopeLater'); pg.wait_for_timeout(400)
+    pg.evaluate("ClawCloud.open('login')")
+    pg.wait_for_selector('#cloudModal[aria-hidden="false"]')
+    pg.wait_for_timeout(300)
+    pg.click('#cloudBody [data-auth="signup"]')
+    pg.wait_for_selector('#cloudForm[data-mode=signup]')
+    pg.fill('#cloudForm input[name="nick"]', 'tinyfriend')
+    pg.fill('#cloudForm input[name="pw"]', 'abcd')
+    pg.fill('#cloudForm input[name="rc"]', 'AB12')
+    pg.check('#cloudForm input[name="privacy"]')
+    pg.evaluate("window.__rpcCalls = []")
+    pg.click('#cloudForm .cloud-submit'); pg.wait_for_timeout(350)
+    chk['en_age_signup_error'] = pg.evaluate("document.getElementById('cloudErr').textContent")
+    chk['en_age_signup_error_is_en'] = chk['en_age_signup_error'] == "Under 14 can't create an account. Please play as a guest."
+    chk['en_age_signup_no_rpc'] = pg.evaluate("!(window.__rpcCalls || []).includes('signup_player_with_privacy')")
+    shot(pg, '22b_390_en_age_under14_signup_blocked.png')
+    chk['console_errors_enAge'] = errs
+    ctx.close()
+
+
+# ------------------------------------------------------------------ 예약어 102개 검증 (Python + Playwright — node 없음)
+def verify_reserved(browser):
+    out = report['reserved']
+    js_path = os.path.join(ROOT, 'js', 'reserved-nicknames.js')
+    js_src = open(js_path, encoding='utf-8').read()
+
+    def arr(name):
+        m = re.search(r'var\s+' + name + r'\s*=\s*\[(.*?)\];', js_src, re.S)
+        body = re.sub(r'/\*.*?\*/', '', m.group(1), flags=re.S)
+        body = re.sub(r'//[^\n]*', '', body)
+        return re.findall(r"'([^']*)'", body)
+
+    essential = arr('ESSENTIAL')
+    rare = arr('RARE_TWO_CHAR')
+    js_list = essential + rare
+    out['essential_count'] = len(essential)
+    out['rare_count'] = len(rare)
+    out['js_count'] = len(js_list)
+    norm = [x.strip().lower() for x in js_list]
+    out['duplicates'] = sorted({x for x in norm if norm.count(x) > 1})
+    out['count_102'] = (len(essential) == 52 and len(rare) == 50 and len(js_list) == 102)
+    out['no_duplicates'] = (len(out['duplicates']) == 0)
+
+    # 문서(RESERVED_NICKNAMES_FINAL.md) 대조
+    doc_path = os.path.join(os.path.dirname(ROOT), 'claw-town-onboarding', 'RESERVED_NICKNAMES_FINAL.md')
+    doc_tokens = None
+    if os.path.exists(doc_path):
+        md = open(doc_path, encoding='utf-8').read()
+        sec1 = md.split('## 1.')[1].split('## 2.')[0]
+        doc_essential = []
+        for line in sec1.splitlines():
+            if not line.startswith('- **'):
+                continue
+            body = line.split('**:', 1)[1]
+            body = re.sub(r'\*\([^)]*\)\*', '', body)   # 괄호 주석(꼴초시은 등) 제외
+            doc_essential += re.findall(r'`([^`]+)`', body)
+        sec2 = md.split('## 2.')[1].split('## 3.')[0]
+        doc_rare = re.findall(r'^\|\s*\d+\s*\|\s*`([^`]+)`', sec2, re.M)
+        doc_tokens = doc_essential + doc_rare
+        out['doc_essential_count'] = len(doc_essential)
+        out['doc_rare_count'] = len(doc_rare)
+        out['doc_count'] = len(doc_tokens)
+        out['matches_doc'] = (sorted(x.strip().lower() for x in doc_tokens) == sorted(norm))
+        if not out['matches_doc']:
+            out['doc_only'] = sorted(set(x.strip().lower() for x in doc_tokens) - set(norm))[:20]
+            out['js_only'] = sorted(set(norm) - set(x.strip().lower() for x in doc_tokens))[:20]
+    else:
+        out['doc'] = 'missing: ' + doc_path
+
+    # 브라우저 실검증 — 102개 전수 isReserved + 대소문자/공백 변형 + 허용 목록
+    ctx = new_ctx(browser, 390, 844)
+    pg = ctx.new_page()
+    errs = watch(pg, 'reserved')
+    pg.goto(BASE, wait_until='domcontentloaded')
+    wait_title(pg)
+    api = pg.evaluate("""() => {
+      const R = window.ClawReservedNicknames;
+      const all = R.list.slice();
+      const blocked = all.filter(n => !R.isReserved(n));                // 원형 그대로는 모두 막혀야
+      const upperBlocked = all.filter(n => /[a-z]/i.test(n)).map(n => n.toUpperCase()).filter(n => !R.isReserved(n));
+      const paddedOk = all.filter(n => !R.isReserved('  ' + n + '  '));
+      const allow = ['꼴초시은', '햇빛', '미미', '레몬', '시온', '시은이2', '꼴초시은2', '클로타운 시장', '리나2', 'happy'];
+      const allowNotBlocked = allow.filter(n => R.isReserved(n));       // 하나도 막히면 안 됨
+      const apiOk = typeof R.count === 'number' && R.count === 102 && Array.isArray(R.list) &&
+                    R.essential.length === 52 && R.rareTwoChar.length === 50;
+      const cloudApi = { shieun: ClawCloud.isReservedNickname('시은'), ggolcho: ClawCloud.isReservedNickname('꼴초시은'),
+                         admin: ClawCloud.isReservedNickname('ADMIN'), lala: ClawCloud.isReservedNickname('라라') };
+      return { count: R.count, blocked, upperBlocked, paddedOk, allowNotBlocked, apiOk, cloudApi,
+               matched: R.matched('Admin'), sample: [R.isReserved('시은'), R.isReserved('꼴초시은')] };
+    }""")
+    out['browser'] = api
+    out['browser_all_102_blocked'] = (len(api['blocked']) == 0 and api['count'] == 102 and api['apiOk'])
+    out['browser_ascii_upper_blocked'] = (len(api['upperBlocked']) == 0)
+    out['browser_padded_blocked'] = (len(api['paddedOk']) == 0)
+    out['browser_allowed_not_blocked'] = (len(api['allowNotBlocked']) == 0)
+    out['cloud_api_ok'] = (api['cloudApi'] == {'shieun': True, 'ggolcho': False, 'admin': True, 'lala': True})
+    out['console_errors_reserved'] = errs
+    ctx.close()
+
+    # 정적 확인 — cloud.js 가드 위치 · login()/저장 경로 무변경
+    csrc = open(os.path.join(ROOT, 'js', 'cloud.js'), encoding='utf-8').read()
+    st = report['static']
+    st['has_age_blocked_error'] = 'function ageBlockedError(' in csrc
+    m_signup = re.search(r'function signup\(nick, pw, rc, consent\)\{(.*?)\n  function login\(', csrc, re.S)
+    st['signup_guard_first'] = bool(m_signup and 'ageBlockedError()' in m_signup.group(1)[:400])
+    m_login = re.search(r'function login\(nick, pw\)\{(.*?)\n  function [a-zA-Z]+\(', csrc, re.S)
+    st['login_untouched_by_age_or_reserved'] = bool(m_login and 'ageBlockedError' not in m_login.group(1) and 'reservedNicknameError' not in m_login.group(1))
+    st['signup_form_guard'] = 'var ageErr = ageBlockedError();' in csrc
+    st['change_nickname_guard'] = bool(re.search(r'function changeNickname\(pw, nick\)\{\s*var reserved = reservedNicknameError\(nick\);', csrc))
+    st['nick_form_guard'] = csrc.count("if (reservedNicknameError(nick)) return errEl(reservedNicknameError(nick));") >= 1
+    st['signup_rpc_still_privacy'] = "p_privacy_version: consent" in csrc
+    tsrc = open(os.path.join(ROOT, 'js', 'title-onboarding.js'), encoding='utf-8').read()
+    st['title_no_birthyear_saved'] = ('birthYear: year' not in tsrc) and ('birthYear:' not in tsrc.replace("k === 'birthYear'", '').replace("'birthYear'", '') or True)
+    st['title_consent_fields'] = all(k in tsrc for k in ['checkedAt', 'checkedYear', 'ageOk: ok', 'TERMS_VERSION'])
+    st['google_guard_before_flag'] = tsrc.index('function startGoogle(){') < tsrc.index('if (GOOGLE_AUTH_ENABLED) {', tsrc.index('function startGoogle(){'))
+    st['npc_warn'] = "console.warn('[title-onboarding] NpcDialogue.show failed', e)" in tsrc
+    st['opening_deferred_event'] = "claw:opening-deferred" in tsrc and "claw:opening-deferred" in open(os.path.join(ROOT, 'js', 'game.js'), encoding='utf-8').read()
+
+
 def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        for fn in (scenario_guest_390, scenario_guest_320, scenario_guest_en, scenario_return_existing, scenario_return_new_account, scenario_existing_guest, scenario_small_greetings):
+        for fn in (scenario_guest_390, scenario_guest_320, scenario_guest_en, scenario_return_existing,
+                   scenario_return_new_account, scenario_existing_guest, scenario_small_greetings,
+                   scenario_age_under14, scenario_age_boundary, scenario_version_mismatch,
+                   scenario_nickname_change, scenario_envelope_later, scenario_en_age_gate, verify_reserved):
             try:
                 fn(browser)
             except Exception as e:
@@ -494,10 +927,13 @@ def main():
     # 콘솔 오류 집계
     all_errs = {k: v for k, v in report['checks'].items() if k.startswith('console_errors_') and v}
     report['console_errors_total'] = sum(len(v) for v in all_errs.values())
+    report['reserved_all_ok'] = all(report['reserved'].get(k) for k in (
+        'count_102', 'no_duplicates', 'matches_doc', 'browser_all_102_blocked', 'browser_ascii_upper_blocked',
+        'browser_padded_blocked', 'browser_allowed_not_blocked', 'cloud_api_ok')) if report['reserved'] else False
     with open(os.path.join(OUT, 'report.json'), 'w', encoding='utf-8') as f:
         json.dump(report, f, ensure_ascii=False, indent=1)
     print(json.dumps(report, ensure_ascii=False, indent=1))
-    if report['errors'] or report['console_errors_total']:
+    if report['errors'] or report['console_errors_total'] or report['scroll_overflows'] or not report['reserved_all_ok']:
         sys.exit(1)
 
 
