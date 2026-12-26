@@ -2,7 +2,7 @@
    title-onboarding.js — 클로 타운 부팅 개편 (feat/title-onboarding-v1)
    ---------------------------------------------------------
    흐름: 로딩(#screen-loading) → 타이틀(#screen-title: Google[플래그 OFF] · 게스트 · 기존 계정 로그인 · 최초 동의)
-         → 시작 → 마이룸 → [신규 유저] 성 관리인 임명장 봉투 → 종이 + 시장 도장 '톡'
+         → 시작 → 마이룸 → [신규 유저] 성 관리인 임명장 봉투 → 종이(지피 letter.webp) + 시장 도장 '톡'
          → 마이룸 밖으로 나가면 리나 첫 인사 → 기존 리나 튜토리얼(ResidentTour) 연결
    ---------------------------------------------------------
    · 기존 계정(튜토리얼 완료·복귀 투어·플레이 기록 있음)은 임명장 오프닝을 다시 보지 않는다.
@@ -51,6 +51,7 @@
   /* 타이틀 화면에서 미리 받아 두는 그림 — 진행률 바가 실제 로딩 결과를 반영한다 */
   var LOAD_IMAGES = [
     'assets/ui/title-town.webp',
+    'assets/ui/opening-letter.webp',   /* 임명장 편지지(PR #48 715f63f letter.webp, TitleOnboardV5) — 봉투 열 때 로딩 멈춤 없게 미리 받는다 */
     'assets/dolls/mist_chinchilla.png',
     'assets/rina/guide.webp'
   ];
@@ -624,13 +625,17 @@
     rec.letterOpenedAt = Date.now();
     writeOpening(rec);
     try { window.ClawTown.game.sfx('tap'); } catch (e) {}
-    /* 종이가 올라온(380ms) 뒤에 시장 도장이 '톡' 찍힌다 */
-    setTimeout(function(){
+    /* 종이가 올라온(380ms) 뒤에 시장 도장이 '톡' 찍힌다 — 동작 줄이기 설정이면 기다리지 않고 바로 보여 준다 */
+    var stampNow = function(){
       if (!letterOpen) return;
       letter.classList.add('is-stamped');
       try { window.ClawTown.game.sfx('tok'); } catch (e) {}
       try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) {}
-    }, 430);
+    };
+    var reducedMotion = false;
+    try { reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+    if (reducedMotion) stampNow();
+    else setTimeout(stampNow, 430);
     setTimeout(function(){
       var b = $('toLetterDone');
       try { if (b) b.focus({ preventScroll:true }); } catch (e) {}

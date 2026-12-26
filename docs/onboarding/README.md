@@ -71,10 +71,11 @@
 
 | 파일 | 내용 |
 |---|---|
-| `index.html` | `#screen-loading` · `#screen-title` · `#openingOverlay` 마크업 추가, `body.to-boot`, 마이룸 정적 `active` 제거, `css/title-onboarding.css` · `js/reserved-nicknames.js` · `js/title-onboarding.js` 연결 — **`.to-title-art`/`.to-arcade` 자리표시 img 제거** (town.webp 와 뽑기방 이중 노출 방지). 동의 안내 문구를 "출생연도는 만 14세 확인에만 쓰고 저장하지 않아요"로 정정. 캐시버스터 **`TitleOnboardV4`** (`i18n-en.js`·`cloud.js`·`title-onboarding.js` — 이번에 바뀐 JS 3개. `title-onboarding.css`·`game.js`·`town-guide.js` 는 `TitleOnboardV3` 유지) |
-| `css/title-onboarding.css` **(신규)** | 로딩·타이틀·동의 시트·임명장 봉투/종이/도장 CSS, 작은 화면(320×568)·`prefers-reduced-motion` 대응. `.to-title-bg` = `assets/ui/title-town.webp` `50% 50% / cover` + 화이트 워시(상단 .88/.46/0@37%, 하단 0@57%/.34@76%/.74@100%), `.to-title-bottom { margin-top:auto }` |
-| `js/title-onboarding.js` **(신규)** | 로딩 진행률(실측) · 타이틀 상태 전환 · 최초 동의(출생연도 미저장 · `ageOk`·`checkedAt`·`checkedYear`·문서 버전) · `hasConsentRecord()` 버전 비교 · `isAgeOk()`/`isAgeBlocked()`(올해만 차단) · `needsAgeRecheck()`/`openAgeRecheck()`(지난해 ageOk:false → 재확인 안내 + 시트 재오픈) · Google 동의·연령 게이트 · 임명장 오프닝(나중에/Esc 세션 해제 · 재진입 재권유) · 리나 첫 인사(실패 시 `console.warn`) · `window.ClawTitleOnboarding` / `window.ClawOpening` 공개. `LOAD_IMAGES` 를 `title-town.webp` 로 교체 |
+| `index.html` | `#screen-loading` · `#screen-title` · `#openingOverlay` 마크업 추가, `body.to-boot`, 마이룸 정적 `active` 제거, `css/title-onboarding.css` · `js/reserved-nicknames.js` · `js/title-onboarding.js` 연결 — **`.to-title-art`/`.to-arcade` 자리표시 img 제거** (town.webp 와 뽑기방 이중 노출 방지). 동의 안내 문구를 "출생연도는 만 14세 확인에만 쓰고 저장하지 않아요"로 정정. 캐시버스터 **`TitleOnboardV5`** — 이번에 바뀐 `css/title-onboarding.css` 와 `js/title-onboarding.js` 참조만 V5 로 올렸고 `i18n-en.js`·`cloud.js` 는 `TitleOnboardV4` · `game.js`·`town-guide.js` 는 `TitleOnboardV3` 유지 |
+| `css/title-onboarding.css` **(신규)** | 로딩·타이틀·동의 시트·임명장 봉투/종이/도장 CSS, 작은 화면(320×568)·`prefers-reduced-motion` 대응. `.to-title-bg` = `assets/ui/title-town.webp` `50% 50% / cover` + 화이트 워시(상단 .88/.46/0@37%, 하단 0@57%/.34@76%/.74@100%), `.to-title-bottom { margin-top:auto }`. **임명장 편지지(TitleOnboardV5)** `.to-letter-paper` = `aspect-ratio:4/5` + `url(../assets/ui/opening-letter.webp) center/100% 100%` (padding `15% 9.5% 9%`, CSS 종이 배경·점선 테두리 제거), `.to-letter` `container-type:inline-size` 로 도장·글자가 종이 폭에 비례해 축소, `.to-stamp` `left:83.5%; top:85.8%; width:17%; aspect-ratio:1; transform:translate(-50%,-50%) rotate(-9deg)` (MAYOR 는 2.85cqw · 안쪽 원 80%) |
+| `js/title-onboarding.js` **(신규)** | 로딩 진행률(실측) · 타이틀 상태 전환 · 최초 동의(출생연도 미저장 · `ageOk`·`checkedAt`·`checkedYear`·문서 버전) · `hasConsentRecord()` 버전 비교 · `isAgeOk()`/`isAgeBlocked()`(올해만 차단) · `needsAgeRecheck()`/`openAgeRecheck()`(지난해 ageOk:false → 재확인 안내 + 시트 재오픈) · Google 동의·연령 게이트 · 임명장 오프닝(나중에/Esc 세션 해제 · 재진입 재권유) · 리나 첫 인사(실패 시 `console.warn`) · `window.ClawTitleOnboarding` / `window.ClawOpening` 공개. `LOAD_IMAGES` = `title-town.webp` · **`opening-letter.webp`(TitleOnboardV5 미리 받기)** · `mist_chinchilla.png` · `guide.webp`. 임명장 도장: 종이 380ms 뒤 430ms 에 `tok` 소리·진동과 함께 찍히고(prefers-reduced-motion 이면 430ms 를 기다리지 않고 바로 표시) |
 | `assets/ui/title-town.webp` **(신규)** | PR #48 `89ef2a33` `docs/opening-art/town.webp` 그대로 (720×1280, 137,788B, git blob `4c1d42cdd48a1b59b1d980887457a3621a38c2df`) |
+| `assets/ui/opening-letter.webp` **(신규 · TitleOnboardV5)** | PR #48 `715f63f` `docs/opening-art/letter.webp` 그대로 — **꽃 인장 제거본** (720×900 RGBA, 117,548B, git blob `ef673e297bf6d22735e75b678dcd9fca779c6b43`, sha256 `811b2fb9…7544578`). 안쪽 이중 선 x 34~44 / 674~684 (안쪽 선 674→93.6%), y 84~93 / 854~864, 꼭대기 성 그림 y≈19~98, 모서리 장식·붉은 잉크는 인장 자리(540~670×710~838)와 안쪽 프레임에 0 |
 | `js/reserved-nicknames.js` **(신규)** | 예약어·레어닉 102개 목록(필수 52 + 레어 50), `isReserved()` 완전 일치(대소문자 무시) — 브라우저·Node 공용 |
 | `js/game.js` | `init()` 에서 온보딩이 부팅을 맡으면 `showScreen('myroom')` 대신 `ClawTitleOnboarding.boot()`; 첫 방문 배너 차단 + `claw:opening-done` · `claw:opening-deferred` 재예약 |
 | `js/cloud.js` | `signup()`·가입 폼·`changeNickname()`·닉네임 변경 폼에 예약어 차단 + **만 14세 미만 가입 차단(`ageBlockedError()` → `isAgeBlocked()`)**(PR #49 모모 필수 1) + **지난해 ageOk:false 재확인(`ageRecheckError()` → `needsAgeRecheck()`, 가입 모달 닫고 `openAgeRecheck()` 시트 재오픈)**(모모 의견 2), `logout`·`isReservedNickname`·`changeNickname` 공개. **`login()`·저장 경로는 그대로** |
@@ -84,15 +85,15 @@
 | `js/i18n-en.js` | `titleOnboarding` 구역 — 로딩 팁·타이틀·동의(새 출생연도 미저장 문구)·만 14세 미만 가입 차단 문구·올해 연령 재확인 안내 문구·임명장·리나 첫 인사·예약어 오류 KO/EN 쌍 |
 | `docs/onboarding/reserved_nicknames_rpc_draft.sql` **(신규)** | 서버 우회 방지 SQL **초안** (목록 표 102 + `is_reserved_nickname` + `players` 트리거). **운영 DB 미실행** |
 | `scripts/test-reserved-nicknames.cjs` **(신규)** | Node 단위 검증 (이 컨테이너엔 node 없음 — 아래 Python 검증으로 대체 재현) |
-| `scripts/shoot_title_onboarding.py` **(신규/확장)** | Playwright 로컬 스크린샷 + 자동 검증. `skip_overlap()` 로 `대화 종료` 버튼 겹침 측정, 320 KO/EN 리나 인사 시나리오 G, **PR #49 분기 H~N**(만 14세 미만 가입 차단 · 경계 연도 · 문서 버전 불일치 · 예약어 닉네임 변경 · 봉투 나중에 · EN 만 14세 차단 · 지난해 ageOk:false 재확인) + 예약어 102개 Python+브라우저 검증 + 모든 캡처 가로 넘침 0 측정. 기본 출력 `title_onboarding_v4` |
+| `scripts/shoot_title_onboarding.py` **(신규/확장)** | Playwright 로컬 스크린샷 + 자동 검증. `skip_overlap()` 로 `대화 종료` 버튼 겹침 측정, 320 KO/EN 리나 인사 시나리오 G, **PR #49 분기 H~N**(만 14세 미만 가입 차단 · 경계 연도 · 문서 버전 불일치 · 예약어 닉네임 변경 · 봉투 나중에 · EN 만 14세 차단 · 지난해 ageOk:false 재확인), **TitleOnboardV5 분기 O~P**(임명장 원화 `letter_art_check()` — `letter.webp` 720×900 로드 · 꽃 인장 잔재 0 · 도장 좌표/여유 · 본문 여백 · 320×568 EN · 동작 줄이기 즉시 표시) + 예약어 102개 Python+브라우저 검증 + 모든 캡처 가로 넘침 0 측정. 기본 출력 `title_onboarding_v5` |
 
-## 3. 지피 원화 교체 슬롯 (타이틀 배경 `town.webp` 적용 완료 · 나머지는 기존 에셋 자리표시)
+## 3. 지피 원화 교체 슬롯 (타이틀 배경 `town.webp` · 임명장 편지지 `letter.webp` 적용 완료 · 나머지는 기존 에셋 자리표시)
 
 | 자리 | 지금 상태 | 원화 오면 갈아 끼울 곳 |
 |---|---|---|
 | 타이틀 배경(720×1280 세로 풀블리드, 상단 25% 로고 여백·하단 30% 버튼 여백, 중앙 분홍 뽑기방·멀리 성) | ✅ **적용 완료** — `assets/ui/title-town.webp`(PR #48 `town.webp` 원본, 137,788B) `.to-title-bg` `50% 50% / cover` (390은 좌우 각 8.9% 크롭, 320은 무크롭). 자리표시 `town-bg-day.jpg`·`arcade.webp`·`.to-title-art` 제거 | 새 원화가 오면 `css/title-onboarding.css` `.to-title-bg` 의 url/position/cover 만 교체 |
 | 타이틀 로고 | 텍스트 `.to-logo-main`("클로 타운") | `.to-logo-main` 을 이미지 배경으로 바꾸거나 `<img>` 로 교체 (KO/EN 겸용이면 텍스트 유지 권장) |
-| 임명장 카드 프레임(공문 + 시장 도장) | ⏳ **CSS 종이(`.to-letter-paper`) + CSS 도장(`.to-stamp` "시장") 유지** — 시은 님이 빨간 `시장` 인장 확정. PR #48 `letter.webp` 는 우하단 꽃 인장이 있어 CSS 도장과 이중으로 겹치므로 보류, 지피에게 **꽃 인장(554,723–683,843) 뺀 `letter.webp`** 를 AI 사무실 `id=228` 로 요청함 | 인장 제거본이 오면 `.to-letter-paper` 를 `aspect-ratio:4/5; padding:0; background:url(...) center/100% 100%` 로 바꾸고 `.to-stamp` 를 꽃 인장 자리(중심 85.9%/87.0%, 61px@340·50px@282)로 옮기거나 CSS 도장을 제거. 문구는 HTML 그대로(KO/EN 분리) |
+| 임명장 카드 프레임(공문 + 시장 도장) | ✅ **적용 완료(TitleOnboardV5)** — `assets/ui/opening-letter.webp` = PR #48 `715f63f` `docs/opening-art/letter.webp` 꽃 인장 제거본(720×900, 117,548B, blob `ef673e29…`). `.to-letter-paper` `aspect-ratio:4/5` + `center/100% 100%`, 글자는 안쪽 프레임(안쪽 선 x 44~674 · y 93~854, ✦ 꼭대기 성 그림 y≈98 아래) 안에만. **시장/MAYOR 도장 = CSS `.to-stamp`** (시은 님 확정: 빨간 `시장` 인장) — 지피 권장(PR #48 `id=239`): 중심 `(83.5%, 85.8%)` · 폭 `17%` · `translate(-50%,-50%) rotate(-9deg)` · 종이 380ms 뒤 **430ms** 찍힘(동작 줄이기면 즉시). 원 지름 75~92% → 오른쪽 안쪽 선(674→93.6%, 지피 표기 94%)과 원 여유 5.3~5.8px(340·282 폭), 회전 바운딩박스도 1.1~1.3px 안쪽 | 도장 문구·위치는 `css/title-onboarding.css` `.to-stamp` / `index.html` `.to-stamp span`, 문구는 HTML 그대로(KO `시장` / EN `MAYOR`) |
 | 봉투 | CSS 봉투(`.to-envelope`) | `.to-envelope` background-image 로 교체 가능 (탭 영역·크기 유지) |
 | 로딩 친칠라·집게 | `assets/dolls/mist_chinchilla.png` + 인라인 SVG 집게 | `index.html` 의 `.to-load-doll` src / `.to-claw` SVG |
 
@@ -105,10 +106,10 @@
 #    (node 가 있는 환경에서는 node scripts/test-reserved-nicknames.cjs 도 그대로 사용 가능)
 
 # 2) 로컬 스크린샷 + 시나리오 검증 (Playwright, python)
-LD_LIBRARY_PATH=/workspace/browserlibs/usr/lib/x86_64-linux-gnu python3 scripts/shoot_title_onboarding.py /workspace/screenshots/title_onboarding_v4
+LD_LIBRARY_PATH=/workspace/browserlibs/usr/lib/x86_64-linux-gnu python3 scripts/shoot_title_onboarding.py /workspace/screenshots/title_onboarding_v5
 ```
 
-`shoot_title_onboarding.py` 가 확인하는 것 (2026-12-26 실측: 캡처 35장 · 오류 0 · 가로 넘침 0 · 겹침 전부 0 · 예약어 102 통과):
+`shoot_title_onboarding.py` 가 확인하는 것 (2026-12-26 실측: 캡처 40장 · 오류 0 · 가로 넘침 0 · 겹침 전부 0 · 예약어 102 통과 · 임명장 원화 점검 5/5 통과):
 - **390×844 KO**: 로딩 → 타이틀(비로그인) → Google 버튼 → 동의 기록이 없으면 동의 시트 먼저(`02b`) → 기존 계정 로그인 모달 → 회원가입 예약어 차단('시은' 차단·'꼴초시은' 통과)
   → 최초 동의(체크 누락·경계 연도 질문, 저장 기록에 `birthYear` 키 없음·`ageOk:true`) → 마이룸 → 임명장 봉투 → 개봉(도장 opacity 1) → 마을 지도 → 리나 첫 인사 → 인사 완료 → 재입장 시 반복 없음
   → 새로고침 후: Google 버튼 준비 중 안내(`02e`) → 게스트 한 번에 마이룸 직행
@@ -135,6 +136,9 @@ LD_LIBRARY_PATH=/workspace/browserlibs/usr/lib/x86_64-linux-gnu python3 scripts/
   → EN: 재확인 안내 토스트·폼 오류 영어(`28`) / 올해 `ageOk:false`: 기존과 동일하게 `만 14세 미만` 차단 토스트 · OAuth 0회 · `needsAgeRecheck()` false
 - **예약어 102개**: 필수 52 + 레어 50 = 102 · 중복 0 · `RESERVED_NICKNAMES_FINAL.md` 와 102개 전부 일치 · 브라우저 `isReserved` 로 102개 전수 차단(대문자·앞뒤 공백 변형 포함) · `꼴초시은`·`햇빛`·`미미`·`레몬`·`시온` 등 허용 · `ClawCloud.isReservedNickname` 대조
 - **정적 확인**: `signup()` 첫 줄 `ageBlockedError()` · 가입 폼 `ageBlockedError()` · `ageRecheckError()` 가 `signup()`·가입 폼에 연결 · `isAgeBlocked()` 가 `checkedYear === currentYear()` 확인 · `needsAgeRecheck()` 존재 · `login()` 안에는 연령·예약어 검사 없음 · `changeNickname()`·닉네임 변경 폼 예약어 검사 · `birthYear` 저장 없음 · `startGoogle()` 가드가 플래그보다 먼저 · `NpcDialogue.show failed` warn · `claw:opening-deferred`
+- **O. 임명장 원화 `letter.webp` (TitleOnboardV5 — 390 KO `04` · 390 EN `10` · 320 KO `08` · 320 EN `29` · 동작 줄이기 `30`)**: `letter_art_check()` 가 화면마다 확인 — ① 배경 `assets/ui/opening-letter.webp` 로드 성공(`naturalWidth 720` · `naturalHeight 900` · 4xx 0) ② 꽃 인장 잔재 0 — 원화를 캔버스에 그려 인장 자리(554~670 × 710~838, 오른쪽 안쪽 선·모서리 장식 제외)와 안쪽 프레임(70~670 × 115~838)의 붉은 잉크 픽셀 0 ③ 도장 위치 — 회전 전 레이아웃 박스 중심 `(83.5%, 85.8%)`(측정 83.45~83.53 / 85.80~85.88) · 폭 `17%`(17.05~17.06%) ④ 오른쪽 안쪽 선과 겹침 0 — 원 오른쪽 여유 5.28px@390 · 4.6px@320(안쪽 선 `674/720 = 93.6%`, 지피 표기 `94%` 기준으로도 여유), 회전 사각 바운딩박스도 1.32px@390 · 1.1px@320 안쪽, 스크린샷에서 잡힌 빨간 도장 잉크의 오른쪽 끝은 선보다 5.78px@390 · 5.3px@320 왼쪽(선을 넘는 픽셀 0) ⑤ 본문(h2·두 문단·서명) 실제 글자 범위가 안쪽 프레임 안(왼쪽·오른쪽·위·아래 여유 전부 양수) · h2 가 꼭대기 성 그림(y≈98) 아래 · 도장과 서명/본문 겹침 0 · 종이 넘침 0 · 인장 글자가 안쪽 원을 넘지 않음(시장 31.78px < 38px@390 · 25.18px < 30px@320 · MAYOR 33.32px < 41px@390 · 29.98px < 33px@320)
+- **P. 동작 줄이기 (`30_390_ko_letter_reduced_motion.png`)**: `prefers-reduced-motion: reduce` 에서 봉투를 누르고 80ms 만에 `is-stamped` · 도장 opacity 1 (430ms 대기 없음) · 도장·종이 `animationName: none` · 종이 opacity 1
+- **정적 확인 (V5 추가)**: `css/title-onboarding.css?v=TitleOnboardV5` · `js/title-onboarding.js?v=TitleOnboardV5` (V3/V4 옛 참조 없음, `cloud.js`·`i18n-en.js` V4 유지) · `assets/ui/opening-letter.webp` 존재 · CSS `url(../assets/ui/opening-letter.webp)` · `aspect-ratio: 4 / 5` · `left: 83.5%; top: 85.8%` · `width: 17%; aspect-ratio: 1 / 1` · `container-type: inline-size` · `LOAD_IMAGES` 에 `opening-letter.webp` · JS `matchMedia('(prefers-reduced-motion: reduce)')` 즉시 표시
 - 모든 캡처에서 `scrollWidth <= innerWidth` (넘침 0) · 콘솔 error · pageerror · 로컬 4xx = 0 (외부 supabase CDN 은 테스트에서 빈 스크립트로 대체)
 
 ## 5. 시은 님 복귀 후 확인·승인 필요
@@ -147,6 +151,6 @@ LD_LIBRARY_PATH=/workspace/browserlibs/usr/lib/x86_64-linux-gnu python3 scripts/
 3. **PR #38 개인정보처리방침 미확정 6곳**: 초안 문구를 확정하지 않았다. 동의 시트의 개인정보처리방침 링크는 `privacy.html`, 이용약관 "보기"는 준비 중 슬롯.
 4. **예약어 SQL 적용**: `docs/onboarding/reserved_nicknames_rpc_draft.sql` 검토 → 운영 DB 적용 여부·관리자/시은 님 우회 화이트리스트 여부 결정 (미적용 상태에서도 클라이언트 차단은 동작).
 5. **`main` 병합**: 이 브랜치는 `main` 무변경. 검수 후 병합 승인.
-6. **지피 원화(PR #48 `gipi/opening-art-v1`)**: `town.webp` 는 `assets/ui/title-town.webp` 로 적용 완료. `letter.webp` 는 우하단 꽃 인장과 CSS `시장` 도장의 이중 겹침 때문에 **꽃 인장 제거본 대기**(AI 사무실 `id=228` 요청). PR #48 은 건드리지 않았다.
+6. **지피 원화(PR #48 `gipi/opening-art-v1`)**: `town.webp` 는 `assets/ui/title-town.webp` 로 적용 완료. `letter.webp` 는 꽃 인장 제거본(`715f63f`, AI 사무실 `id=239`)을 `assets/ui/opening-letter.webp` 로 가져와 적용 완료(TitleOnboardV5 — 빨간 `시장`/`MAYOR` CSS 도장을 지피 권장 좌표·타이밍으로 연결). PR #48 은 건드리지 않았고 병합·배포 보류(draft).
 7. **모모가 시은 님께 물은 추가 결정** (이번 코드 변경에서 임의로 정하지 않음): ① 로그인 유지 기존 계정도 최초 1회 동의 시트를 거칠지(현재는 게스트 첫 시작 기준) ② 게스트 동의 후 가입 모달에서 개인정보 동의를 또 받는 이중 동의 정리.
 8. **범위 밖(다음 단계 후보)**: 게스트도 리나 투어 전체를 보게 하는 것(현재 `ResidentTour.active()` 는 계정 필요), 가입 폼에서 비번·복구코드 분리, '오늘의 할 일 3', 파코·에단 투어 날짜 분산.

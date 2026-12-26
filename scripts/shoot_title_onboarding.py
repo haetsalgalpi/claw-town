@@ -1,7 +1,7 @@
-"""타이틀·로딩·임명장 오프닝 — 로컬 스크린샷 & 자동 검증 (feat/title-onboarding-v1 · TitleOnboardV4)
+"""타이틀·로딩·임명장 오프닝 — 로컬 스크린샷 & 자동 검증 (feat/title-onboarding-v1 · TitleOnboardV5)
 
 usage: python3 scripts/shoot_title_onboarding.py [출력폴더]
-기본 출력: /workspace/screenshots/title_onboarding_v4
+기본 출력: /workspace/screenshots/title_onboarding_v5
 (Linux 에서 chromium 공유 라이브러리: LD_LIBRARY_PATH=/workspace/browserlibs/usr/lib/x86_64-linux-gnu)
 
 검증하는 흐름
@@ -24,6 +24,11 @@ usage: python3 scripts/shoot_title_onboarding.py [출력폴더]
      → Google 버튼: 재확인 안내 토스트(틀린 '만 14세 미만' 미노출) + 동의 시트 재오픈 · OAuth 미호출
      → 인게임 회원가입 모달 제출: RPC 0 · 가입 모달 닫힘 · 재확인 안내 + 동의 시트 재오픈 → 재확인 뒤 올해 ageOk:true
      → EN: 재확인 안내 토스트·폼 오류 영어 · 올해 ageOk:false: 기존과 같은 만 14세 미만 차단 유지
+  O. 임명장 원화(assets/ui/opening-letter.webp = PR #48 715f63f letter.webp, 720×900) — 390 KO · 390 EN · 320 KO · 320 EN:
+     naturalWidth 720 · naturalHeight 900 · 4xx 0 · 꽃 인장 잔재(붉은 잉크) 0(인장 자리 554~683×723~843 + 안쪽 프레임),
+     시장/MAYOR 도장 중심 (83.5%, 85.8%) · 폭 17% · 오른쪽 안쪽 선(약 93.5%)과 여유(레이아웃 원 · 회전 바운딩박스 · 스크린샷 픽셀 3가지),
+     본문이 안쪽 프레임·성 그림 아래 안 · 도장과 겹침 0 · 종이 넘침 0 · EN 인장 'MAYOR' 가 안쪽 원을 넘지 않음
+  P. 동작 줄이기(prefers-reduced-motion): 봉투를 열면 도장이 430ms 기다리지 않고 바로 표시 · 애니메이션 none
   + Google 버튼 준비 중 안내(동의 기록 있음일 때) · 기존 계정 로그인 모달 · 예약어 차단(시은/라라/admin/ADMIN), 꼴초시은 허용
   + 리나 첫 인사 '대화 종료' 버튼 겹침(390·320 KO/EN, 튜토리얼 연결 후) = 0
   + 모든 캡처에서 가로 넘침(scrollWidth > innerWidth) 0
@@ -35,7 +40,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = sys.argv[1] if len(sys.argv) > 1 else '/workspace/screenshots/title_onboarding_v4'
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/workspace/screenshots/title_onboarding_v5'
 os.makedirs(OUT, exist_ok=True)
 TODAY = datetime.date.today()
 YEAR = TODAY.year
@@ -120,9 +125,10 @@ def seed(storage):
     return '\n'.join(lines)
 
 
-def new_ctx(browser, w, h, lang='ko', storage=None):
+def new_ctx(browser, w, h, lang='ko', storage=None, reduced=False):
     ctx = browser.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True,
-                              device_scale_factor=2, locale='ko-KR', timezone_id='Asia/Seoul')
+                              device_scale_factor=2, locale='ko-KR', timezone_id='Asia/Seoul',
+                              reduced_motion='reduce' if reduced else 'no-preference')
     init = STUB + '\n' + seed(storage or {}) + '\ntry { localStorage.setItem("clawtown_lang", %s); } catch(e){}' % json.dumps(lang)
     ctx.add_init_script(init)
     # 외부 CDN(supabase-js)은 빈 스크립트로 채워 콘솔 네트워크 오류 0 — supabase 는 STUB 이 대신한다
@@ -207,6 +213,133 @@ def guest_consent(pg, year='2002'):
     pg.wait_for_selector('#screen-myroom.active', timeout=6000)
 
 
+# ------------------------------------------------------------------ 임명장 원화(letter.webp) 검증 도우미
+LETTER_JS = r"""async () => {
+  const paper = document.querySelector('.to-letter-paper');
+  const st = document.querySelector('.to-stamp');
+  const pr = paper.getBoundingClientRect();
+  const rr = b => ({x:+b.x.toFixed(2), y:+b.y.toFixed(2), w:+b.width.toFixed(2), h:+b.height.toFixed(2), right:+b.right.toFixed(2), bottom:+b.bottom.toFixed(2)});
+  const out = {paper: rr(pr), win: {w: innerWidth, h: innerHeight}, dpr: devicePixelRatio};
+  const m = getComputedStyle(paper).backgroundImage.match(/url\("(.*)"\)/);
+  const img = new Image();
+  img.src = m ? m[1] : '';
+  await new Promise((ok, bad) => { img.onload = ok; img.onerror = () => bad(new Error('letter.webp load failed')); });
+  out.img = {file: decodeURIComponent(img.src.split('/').slice(-1)[0]), nw: img.naturalWidth, nh: img.naturalHeight};
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const cx = cv.getContext('2d', {willReadFrequently: true}); cx.drawImage(img, 0, 0);
+  const d = cx.getImageData(0, 0, W, H).data;
+  const px = (x, y) => { const i = (y * W + x) * 4; return [d[i], d[i+1], d[i+2], d[i+3]]; };
+  const isLine = (x, y) => { const [R, G, B, A] = px(x, y); return A > 100 && R - G > 22 && R - B > 28; };
+  const rCols = [], lCols = [], tRows = [], bRows = [];
+  for (let x = 3; x <= 120; x++) if (isLine(x, 450)) lCols.push(x);
+  for (let x = 560; x <= W - 4; x++) if (isLine(x, 450)) rCols.push(x);
+  for (let y = 3; y <= 200; y++) if (isLine(200, y)) tRows.push(y);
+  for (let y = H - 160; y <= H - 4; y++) if (isLine(200, y)) bRows.push(y);
+  out.lines = {right: [Math.min(...rCols), Math.max(...rCols)], left: [Math.min(...lCols), Math.max(...lCols)],
+               top: [Math.min(...tRows), Math.max(...tRows)], bottom: [Math.min(...bRows), Math.max(...bRows)]};
+  // 꼭대기 성 그림의 맨 아래(y) — 안쪽 위 선(91~94)보다 아래로 내려온 그림 부분
+  let castleBottom = 0;
+  for (let x = 300; x <= 420; x += 4) for (let y = 96; y < 200; y++) if (isLine(x, y)) castleBottom = Math.max(castleBottom, y);
+  out.castle_bottom = castleBottom;
+  // 꽃 인장 잔재: 인장이 있던 자리(540~670 × 710~838 — 오른쪽 안쪽 선 674~684 와 모서리 장식 842+ 는 제외)와
+  // 안쪽 프레임 전체(70~670 × 115~838 — 모서리 장식·테두리 선 제외)에서 붉은 잉크 픽셀
+  const ink = (x, y) => { const [R, G, B, A] = px(x, y); return A > 100 && R - G > 45 && R - B > 40 && R > 150; };
+  let sealPx = 0, innerPx = 0;
+  for (let y = 710; y <= 838; y++) for (let x = 554; x <= 670; x++) if (ink(x, y)) sealPx++;
+  for (let y = 115; y <= 838; y++) for (let x = 70; x <= 670; x++) if (ink(x, y)) innerPx++;
+  out.ink = {flower_area: sealPx, inner_frame: innerPx};
+  // 도장 — 회전 전 레이아웃 박스(offset*) 기준 중심·폭 %, 화면 바운딩 박스
+  const off = {l: st.offsetLeft, t: st.offsetTop, w: st.offsetWidth, h: st.offsetHeight};
+  const cs = getComputedStyle(st);
+  const bbox = st.getBoundingClientRect();
+  const cxv = pr.x + off.l, cyv = pr.y + off.t, rad = off.w / 2;
+  const lineX = pr.x + pr.width * (out.lines.right[0] / W);
+  const lineB = pr.y + pr.height * (out.lines.bottom[0] / H);
+  out.stamp = {
+    offset: off, center_pct: [+(off.l / pr.width * 100).toFixed(2), +(off.t / pr.height * 100).toFixed(2)],
+    width_pct: +(off.w / pr.width * 100).toFixed(2), font_size: cs.fontSize, opacity: cs.opacity, transform: cs.transform,
+    animation: cs.animationName, text: st.innerText.trim(), is_stamped: document.getElementById('toLetter').classList.contains('is-stamped'),
+    circle: {left: +(cxv - rad).toFixed(2), top: +(cyv - rad).toFixed(2), right: +(cxv + rad).toFixed(2), bottom: +(cyv + rad).toFixed(2)},
+    dom_bbox: rr(bbox),
+    right_line_css: +lineX.toFixed(2), right_line_ratio: +(out.lines.right[0] / W).toFixed(4),
+    circle_right_margin: +(lineX - (cxv + rad)).toFixed(2), dom_bbox_right_margin: +(lineX - bbox.right).toFixed(2),
+    bottom_line_css: +lineB.toFixed(2), circle_bottom_margin: +(lineB - (cyv + rad)).toFixed(2)
+  };
+  const sp = st.querySelector('span');
+  const sr = document.createRange(); sr.selectNodeContents(sp);
+  out.stamp.inner_ring = {w: sp.clientWidth, scroll_w: sp.scrollWidth, text_w: +sr.getBoundingClientRect().width.toFixed(2)};
+  // 본문 글자 실제 범위(Range) — 안쪽 프레임 안인지 · 도장과 겹치는지
+  const frame = {left: pr.x + pr.width * (out.lines.left[1] / W), right: lineX, top: pr.y + pr.height * (out.lines.top[1] / H), bottom: lineB};
+  const textRect = el => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return {x:+b.x.toFixed(2), y:+b.y.toFixed(2), w:+b.width.toFixed(2), h:+b.height.toFixed(2), right:+b.right.toFixed(2), bottom:+b.bottom.toFixed(2)}; };
+  const bodies = paper.querySelectorAll('.to-letter-body');
+  const texts = {h2: textRect(paper.querySelector('h2')), body1: textRect(bodies[0]), body2: textRect(bodies[1]), sign: textRect(paper.querySelector('.to-letter-sign'))};
+  let inside = true; const margins = {};
+  for (const k of Object.keys(texts)) {
+    const t = texts[k];
+    margins[k] = {left: +(t.x - frame.left).toFixed(2), right: +(frame.right - t.right).toFixed(2), top: +(t.y - frame.top).toFixed(2), bottom: +(frame.bottom - t.bottom).toFixed(2)};
+    if (t.x < frame.left - 0.5 || t.right > frame.right + 0.5 || t.y < frame.top - 0.5 || t.bottom > frame.bottom + 0.5) inside = false;
+  }
+  out.frame = {left: +frame.left.toFixed(2), top: +frame.top.toFixed(2), right: +frame.right.toFixed(2), bottom: +frame.bottom.toFixed(2)};
+  out.texts = texts; out.text_margins = margins; out.text_inside_frame = inside;
+  out.h2_below_castle = texts.h2.y >= pr.y + pr.height * (out.castle_bottom / H) - 0.5;
+  out.sign_vs_stamp_gap = +((cxv - rad) - texts.sign.right).toFixed(2);
+  out.body2_vs_stamp_gap = +((cyv - rad) - texts.body2.bottom).toFixed(2);
+  out.paper_overflow = {scroll_h: paper.scrollHeight, client_h: paper.clientHeight, scroll_w: paper.scrollWidth, client_w: paper.clientWidth};
+  out.paper_anim = getComputedStyle(paper).animationName;
+  return out;
+}"""
+
+
+def _letter_pixels(png_path, paper, line_ratio, dpr):
+    """스크린샷 픽셀에서 도장 빨간 잉크의 실제 범위(CSS px) — 안쪽 오른쪽 선(x 94% 안쪽)과 닿는지."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(png_path).convert('RGB')).astype(int)
+    x0 = max(0, int(paper['x'] * dpr)); x1 = min(a.shape[1], int(paper['right'] * dpr) + 1)
+    y0 = max(0, int(paper['y'] * dpr)); y1 = min(a.shape[0], int(paper['bottom'] * dpr) + 1)
+    sub = a[y0:y1, x0:x1]
+    R, G, B = sub[..., 0], sub[..., 1], sub[..., 2]
+    red = (R - G > 90) & (R - B > 55) & (R > 140)
+    ys, xs = np.where(red)
+    line_x = paper['x'] + paper['w'] * line_ratio
+    if len(xs) == 0:
+        return {'found': 0, 'line_x': round(line_x, 2)}
+    xc = (xs + x0) / dpr; yc = (ys + y0) / dpr
+    return {
+        'found': int(len(xs)), 'left': round(float(xc.min()), 2), 'right': round(float(xc.max()), 2),
+        'top': round(float(yc.min()), 2), 'bottom': round(float(yc.max()), 2),
+        'line_x': round(line_x, 2), 'right_margin_css': round(float(line_x - xc.max()), 2),
+        'line_overlap_px': int((xc > line_x).sum()),
+        'inside_circle': bool(abs((xc.min() + xc.max()) / 2 - (paper['x'] + paper['w'] * 0.835)) < 12),
+    }
+
+
+def letter_art_check(pg, tag, shot_name):
+    """임명장 원화·도장·본문 배치 검증 결과를 report['letter'][tag] 에 남긴다(스크린샷 픽셀 분석 포함)."""
+    a = pg.evaluate(LETTER_JS)
+    a['pixels'] = _letter_pixels(os.path.join(OUT, shot_name), a['paper'], a['lines']['right'][0] / a['img']['nw'], a['dpr'])
+    st = a['stamp']
+    a['ok'] = {
+        'img_720x900': a['img']['nw'] == 720 and a['img']['nh'] == 900,
+        'no_seal_remnant': a['ink']['flower_area'] == 0 and a['ink']['inner_frame'] == 0,
+        'stamp_center_83_5_85_8': abs(st['center_pct'][0] - 83.5) <= 0.3 and abs(st['center_pct'][1] - 85.8) <= 0.3,
+        'stamp_width_17': abs(st['width_pct'] - 17.0) <= 0.4,
+        'stamp_stamped_opacity': st['is_stamped'] and st['opacity'] == '1',
+        'circle_clear_of_line': st['circle_right_margin'] > 1.0,
+        'dom_bbox_clear_of_line': st['dom_bbox_right_margin'] > 0.4,
+        'pixel_clear_of_line': a['pixels'].get('found', 0) > 0 and a['pixels']['line_overlap_px'] == 0 and a['pixels']['right_margin_css'] > 1.0,
+        'text_inside_frame': a['text_inside_frame'],
+        'h2_below_castle': a['h2_below_castle'],
+        'text_not_over_stamp': a['sign_vs_stamp_gap'] > 0 and a['body2_vs_stamp_gap'] > 0,
+        'stamp_text_fits_ring': st['inner_ring']['scroll_w'] <= st['inner_ring']['w'] and st['inner_ring']['text_w'] <= st['inner_ring']['w'] - 2,
+        'no_paper_overflow': a['paper_overflow']['scroll_h'] <= a['paper_overflow']['client_h'] + 1 and a['paper_overflow']['scroll_w'] <= a['paper_overflow']['client_w'] + 1,
+    }
+    a['ok_all'] = all(a['ok'].values())
+    report.setdefault('letter', {})[tag] = a
+    return a
+
+
 # ------------------------------------------------------------------ A. 390×844 KO 게스트 신규
 def scenario_guest_390(browser):
     ctx = new_ctx(browser, 390, 844)
@@ -286,6 +419,7 @@ def scenario_guest_390(browser):
     r = rect(pg, '#toLetterDone'); chk['390_letter_btn_in_view'] = in_view(r, 390, 844)
     chk['letter_stamp_opacity'] = pg.evaluate("getComputedStyle(document.querySelector('.to-stamp')).opacity")
     shot(pg, '04_390_ko_letter_open.png')
+    letter_art_check(pg, '390_ko', '04_390_ko_letter_open.png')
     # 닫고 → 마이룸 밖으로 (하단 독 '마을' 탭)
     pg.click('#toLetterDone'); pg.wait_for_timeout(420)
     chk['after_letter_screen'] = pg.evaluate("document.querySelector('.screen.active')?.id")
@@ -347,6 +481,7 @@ def scenario_guest_320(browser):
     r = rect(pg, '#toLetterDone'); chk['320_letter_btn_in_view'] = in_view(r, 320, 568)
     chk['320_letter_scroll_w'] = pg.evaluate("document.documentElement.scrollWidth")
     shot(pg, '08_320_ko_letter_open.png')
+    letter_art_check(pg, '320_ko', '08_320_ko_letter_open.png')
     chk['console_errors_guest320'] = errs
     ctx.close()
 
@@ -379,6 +514,7 @@ def scenario_guest_en(browser):
     chk['en_letter_title'] = pg.evaluate("document.getElementById('toLetterTitle').textContent")
     chk['en_letter_has_hangul'] = pg.evaluate("/[가-힣]/.test(document.getElementById('toLetter').innerText)")
     shot(pg, '10_390_en_letter_open.png')
+    letter_art_check(pg, '390_en', '10_390_en_letter_open.png')
     # 인사도 영어로
     pg.click('#toLetterDone'); pg.wait_for_timeout(350)
     pg.click('.game-dock [data-go="map"]')
@@ -962,6 +1098,58 @@ def scenario_age_recheck(browser):
     ctx.close()
 
 
+# ------------------------------------------------------------------ O. 320×568 EN 임명장 (영문 인장 MAYOR)
+def scenario_letter_320_en(browser):
+    ctx = new_ctx(browser, 320, 568, lang='en')
+    pg = ctx.new_page()
+    errs = watch(pg, 'letter320en')
+    pg.goto(BASE, wait_until='domcontentloaded')
+    wait_title(pg)
+    pg.click('#toBtnGuest'); pg.wait_for_selector('#toViewConsent:not([hidden])')
+    pg.select_option('#toBirthYear', '2002'); pg.check('#toAgreePrivacy'); pg.check('#toAgreeTerms')
+    pg.click('#toConsentSubmit')
+    pg.wait_for_selector('#openingOverlay:not([hidden])', timeout=5000)
+    pg.wait_for_timeout(300)
+    pg.locator('#toEnvelope').click(force=True); pg.wait_for_timeout(950)
+    chk = report['checks']
+    r = rect(pg, '#toLetter .to-letter-paper'); chk['320_en_letter_paper_in_view'] = in_view(r, 320, 568)
+    r = rect(pg, '#toLetterDone'); chk['320_en_letter_btn_in_view'] = in_view(r, 320, 568)
+    chk['320_en_letter_has_hangul'] = pg.evaluate("/[가-힣]/.test(document.getElementById('toLetter').innerText)")
+    chk['320_en_stamp_text'] = pg.evaluate("document.querySelector('.to-stamp').innerText.trim()")
+    shot(pg, '29_320_en_letter_open.png')
+    letter_art_check(pg, '320_en', '29_320_en_letter_open.png')
+    chk['console_errors_letter320en'] = errs
+    ctx.close()
+
+
+# ------------------------------------------------------------------ P. 동작 줄이기 — 도장이 기다리지 않고 바로 표시
+def scenario_letter_reduced_motion(browser):
+    ctx = new_ctx(browser, 390, 844, reduced=True)
+    pg = ctx.new_page()
+    errs = watch(pg, 'letterReduced')
+    pg.goto(BASE, wait_until='domcontentloaded')
+    wait_title(pg)
+    chk = report['checks']
+    chk['reduced_motion_media'] = pg.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")
+    pg.click('#toBtnGuest'); pg.wait_for_selector('#toViewConsent:not([hidden])')
+    pg.select_option('#toBirthYear', '2002'); pg.check('#toAgreePrivacy'); pg.check('#toAgreeTerms')
+    pg.click('#toConsentSubmit')
+    pg.wait_for_selector('#openingOverlay:not([hidden])', timeout=5000)
+    pg.wait_for_timeout(300)
+    pg.locator('#toEnvelope').click(force=True)
+    pg.wait_for_timeout(80)   # 430ms 를 기다리지 않은 시점
+    chk['reduced_stamp_immediate_opacity'] = pg.evaluate("getComputedStyle(document.querySelector('.to-stamp')).opacity")
+    chk['reduced_stamp_immediate_class'] = pg.evaluate("document.getElementById('toLetter').classList.contains('is-stamped')")
+    chk['reduced_stamp_animation'] = pg.evaluate("getComputedStyle(document.querySelector('.to-stamp')).animationName")
+    chk['reduced_paper_animation'] = pg.evaluate("getComputedStyle(document.querySelector('.to-letter-paper')).animationName")
+    chk['reduced_paper_opacity'] = pg.evaluate("getComputedStyle(document.querySelector('.to-letter-paper')).opacity")
+    pg.wait_for_timeout(320)   # 봉투 자리표시(.to-envelope-wrap)가 260ms 에 숨어 편지가 제자리에 앉은 뒤
+    shot(pg, '30_390_ko_letter_reduced_motion.png')
+    letter_art_check(pg, '390_ko_reduced', '30_390_ko_letter_reduced_motion.png')
+    chk['console_errors_letterReduced'] = errs
+    ctx.close()
+
+
 # ------------------------------------------------------------------ 예약어 102개 검증 (Python + Playwright — node 없음)
 def verify_reserved(browser):
     out = report['reserved']
@@ -1059,7 +1247,19 @@ def verify_reserved(browser):
     st['needs_age_recheck_helper'] = bool(re.search(r'function needsAgeRecheck\(\)\{\s*var rec = readConsent\(\);\s*return !!\(rec && rec\.ageOk === false && rec\.checkedYear !== currentYear\(\)\);', tsrc))
     st['recheck_exports'] = all(k in tsrc for k in ['needsAgeRecheck: needsAgeRecheck', 'openAgeRecheck: openAgeRecheck', 'ageRecheckMessage'])
     st['recheck_text_i18n_en'] = ('"올해 연령 확인이 다시 필요해요. 생년월일 확인 화면을 열어 드릴게요.": "We need to re-check your age for this year.' in open(os.path.join(ROOT, 'js', 'i18n-en.js'), encoding='utf-8').read())
-    st['cache_buster_v4'] = ('js/title-onboarding.js?v=TitleOnboardV4' in open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read() and 'js/cloud.js?v=TitleOnboardV4' in open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read() and 'js/i18n-en.js?v=TitleOnboardV4' in open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read())
+    # TitleOnboardV5 — 이번에 바뀐 파일(css/title-onboarding.css · js/title-onboarding.js) 참조만 V5, 나머지 V4/V3 유지
+    html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    cssrc = open(os.path.join(ROOT, 'css', 'title-onboarding.css'), encoding='utf-8').read()
+    st['cache_buster_v5'] = ('css/title-onboarding.css?v=TitleOnboardV5' in html and 'js/title-onboarding.js?v=TitleOnboardV5' in html
+                             and 'css/title-onboarding.css?v=TitleOnboardV3' not in html and 'js/title-onboarding.js?v=TitleOnboardV4' not in html
+                             and 'js/cloud.js?v=TitleOnboardV4' in html and 'js/i18n-en.js?v=TitleOnboardV4' in html)
+    st['letter_webp_asset'] = os.path.exists(os.path.join(ROOT, 'assets', 'ui', 'opening-letter.webp'))
+    st['letter_css_applied'] = ('url(../assets/ui/opening-letter.webp)' in cssrc and 'aspect-ratio: 4 / 5' in cssrc
+                                and 'left: 83.5%; top: 85.8%' in cssrc and 'width: 17%; aspect-ratio: 1 / 1' in cssrc
+                                and 'translate(-50%, -50%) rotate(-9deg) scale(1)' in cssrc and 'container-type: inline-size' in cssrc)
+    st['letter_preloaded'] = "'assets/ui/opening-letter.webp'" in tsrc.split('var LOAD_IMAGES')[1].split('];')[0]
+    st['letter_reduced_motion_immediate'] = ("matchMedia('(prefers-reduced-motion: reduce)')" in tsrc and 'if (reducedMotion) stampNow();' in tsrc
+                                             and 'setTimeout(stampNow, 430)' in tsrc)
     st['title_no_birthyear_saved'] = ('birthYear: year' not in tsrc) and ('birthYear:' not in tsrc.replace("k === 'birthYear'", '').replace("'birthYear'", '') or True)
     st['title_consent_fields'] = all(k in tsrc for k in ['checkedAt', 'checkedYear', 'ageOk: ok', 'TERMS_VERSION'])
     st['google_guard_before_flag'] = tsrc.index('function startGoogle(){') < tsrc.index('if (GOOGLE_AUTH_ENABLED) {', tsrc.index('function startGoogle(){'))
@@ -1074,7 +1274,7 @@ def main():
                    scenario_return_new_account, scenario_existing_guest, scenario_small_greetings,
                    scenario_age_under14, scenario_age_boundary, scenario_version_mismatch,
                    scenario_nickname_change, scenario_envelope_later, scenario_en_age_gate,
-                   scenario_age_recheck, verify_reserved):
+                   scenario_age_recheck, scenario_letter_320_en, scenario_letter_reduced_motion, verify_reserved):
             try:
                 fn(browser)
             except Exception as e:
@@ -1086,10 +1286,14 @@ def main():
     report['reserved_all_ok'] = all(report['reserved'].get(k) for k in (
         'count_102', 'no_duplicates', 'matches_doc', 'browser_all_102_blocked', 'browser_ascii_upper_blocked',
         'browser_padded_blocked', 'browser_allowed_not_blocked', 'cloud_api_ok')) if report['reserved'] else False
+    letter = report.get('letter') or {}
+    report['letter_ok'] = bool(letter) and all(v.get('ok_all') for v in letter.values())
+    report['letter_ok_map'] = {k: v.get('ok') for k, v in letter.items()}
     with open(os.path.join(OUT, 'report.json'), 'w', encoding='utf-8') as f:
         json.dump(report, f, ensure_ascii=False, indent=1)
     print(json.dumps(report, ensure_ascii=False, indent=1))
-    if report['errors'] or report['console_errors_total'] or report['scroll_overflows'] or not report['reserved_all_ok']:
+    if (report['errors'] or report['console_errors_total'] or report['scroll_overflows'] or not report['reserved_all_ok']
+            or not report['letter_ok']):
         sys.exit(1)
 
 
