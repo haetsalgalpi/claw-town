@@ -87,6 +87,7 @@
 
   window.ClawMastery = {
     get on() { return on; },
+    level: function (field) { return on && M.TABLES[field] ? M.levelOf(field, load()[field]).level : 0; },
     paint: paint,
     sync: sync,
     harvest: function (seedId) { return on ? add('farm', M.farmPoints(seedId)) : 0; },

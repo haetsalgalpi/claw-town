@@ -82,6 +82,6 @@ eq(s.m.on, true); eq(s.m.harvest(4), 0); eq(s.m.job('dish', 90, true), 0);
 s.m.sync({ farm: 35, mine: 0, cook: 'x' }); s.flush();
 eq(s.els[0].textContent, '농사 Lv.5 · 5/21'); eq(s.toasts, [], '첫 동기화는 알림 없음');
 s.m.sync({ farm: 90 }); s.flush();
-eq(s.toasts, ['⬆️ 농사 Lv.7']); eq(Object.keys(s.saved).length, 0, '기기 저장 없음');
+eq(s.toasts, ['⬆️ 농사 Lv.7']); eq(s.m.level('farm'), 7); eq(s.m.level('nope'), 0); eq(Object.keys(s.saved).length, 0, '기기 저장 없음');
 ok(!/ENABLED = true/.test(read('js/mastery.js')), '병합 기본값은 꺼짐');
 console.log('mastery OK · ' + n + ' checks');
