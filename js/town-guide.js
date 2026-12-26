@@ -92,6 +92,8 @@
 
   function maybeOpen(){
     if(window.ResidentTour?.active()) return;
+    /* feat/title-onboarding-v1 — 임명장·리나 첫 인사가 끝나기 전에는 안내서를 덮지 않는다 */
+    if(window.ClawOpening?.pending && window.ClawOpening.pending()) return;
     if(!waitingForVisit && pending() && document.querySelector('#screen-myroom.active') &&
        !document.querySelector('.modal.on, #cloudModal[aria-hidden="false"]')) open(false);
   }

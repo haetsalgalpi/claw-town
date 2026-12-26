@@ -12,7 +12,9 @@
   const shifts = () => game.state.shiftsCompleted;
   const roomState = () => storage.get('myroom', {}) || {};
   const active = () =>
-    !!(account() && tour()?.started && !tour().done && (tour().returning || !storage.get('townGuide:' + account().id, false)));
+    !!(account() && tour()?.started && !tour().done && (tour().returning || !storage.get('townGuide:' + account().id, false)) &&
+      /* feat/title-onboarding-v1 — 신규 유저의 임명장·리나 첫 인사가 끝나기 전에는 리나 투어를 비켜 둔다 */
+      !(window.ClawOpening?.holdTour && window.ClawOpening.holdTour()));
   const free = () => active() && tour().step === 'pull' && !tour().first;
   const poses = {
     wave: 0,
@@ -182,7 +184,9 @@
   function worked() {
     if (active() && tour().step === 'work') change('payday', { worked: true }, false);
   }
-  window.ResidentTour = { create, start, active, free, reserve, miss, won, worked, replay };
+  window.ResidentTour = { create, start, active, free, reserve, miss, won, worked, replay,
+    /* 임명장 오프닝이 끝난 뒤 기존 튜토리얼을 바로 다시 깨우는 신호(타이틀 개편) */
+    kick: function(){ syncPoll(); refresh(); } };
 
   const root = document.createElement('div');
   root.id = 'residentTour';
@@ -664,7 +668,7 @@
       if (!active()) return clear();
       const t = tour(),
         screen = $('.screen.active')?.id.slice(7);
-      if (!screen || screen === 'myroom-visit' || $('.modal[aria-hidden="false"], #townGuide[open]'))
+      if (!screen || screen === 'myroom-visit' || screen === 'loading' || screen === 'title' || $('.modal[aria-hidden="false"], #townGuide[open]'))
         return clear();
       if (lastRun !== t.run) {
         lastRun = t.run;
