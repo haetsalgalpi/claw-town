@@ -598,7 +598,8 @@
       if (!next) { btn.textContent = 'MAX'; btn.classList.add('is-max'); btn.disabled = true; }
       else {
         btn.disabled = false; btn.classList.remove('is-max');
-        btn.innerHTML = '강화<i>' + fmt(next.coins) + (next.gems ? ' · 💎' + next.gems : '') + '</i>';
+        var lock = window.ClawMastery?.need('can', g.can) || 0;
+        btn.innerHTML = '강화<i>' + (lock ? '🔒 농사 Lv.' + lock : fmt(next.coins) + (next.gems ? ' · 💎' + next.gems : '')) + '</i>';
       }
     }
   }
@@ -1002,6 +1003,8 @@
   function upgradeCan() {
     var g = G(), next = g.can < 10 ? D.canByLevel(g.can + 1) : null;
     if (!next) { say('물뿌리개는 이미 최고 레벨이에요'); return false; }
+    var lv = window.ClawMastery?.need('can', g.can) || 0;
+    if (lv) { say('농사 Lv.' + lv + '에 강화할 수 있어요'); return false; }
     var coins = coinNow(), gems = stockOf('gem');
     if (coins < next.coins) { say('코인이 모자라요 · ' + fmt(next.coins) + '코인 필요'); sound('clawMiss'); return false; }
     if (gems < next.gems) { say('별빛 보석이 모자라요 · 💎' + next.gems + ' 필요 (도감 보상·공방)'); sound('clawMiss'); return false; }
@@ -1231,7 +1234,7 @@
     var g = G(), body = $('gdCanBody');
     if (!body) return;
     var lv = g.can, cur = D.canByLevel(lv), next = lv < 10 ? D.canByLevel(lv + 1) : null;
-    var coins = coinNow(), gems = stockOf('gem');
+    var coins = coinNow(), gems = stockOf('gem'), lock = next ? window.ClawMastery?.need('can', lv) || 0 : 0;
     body.innerHTML = '<div class="gd-cannow">' +
       '<span class="gd-cannow-art">' + imgOr(cur.img) + canArt(lv) + '</span>' +
       '<div><b>' + cur.name + ' Lv.' + lv + '</b><small>물을 주면 남은 성장 시간 ÷ ' + cur.mul + '</small></div></div>' +
@@ -1239,7 +1242,7 @@
         ? '<p class="gd-cannext">다음 <b>Lv.' + (lv + 1) + '</b> · ' + next.name +
           '<br>물 주면 성장 ×' + next.mul + ' (지금 ×' + cur.mul + ')' +
           '<br>비용 ' + fmt(next.coins) + '🪙' + (next.gems ? ' + 💎' + next.gems + ' (보유 💎' + fmt(gems) + ')' : '') + '</p>' +
-          '<button type="button" class="gd-big" id="gdCanBuy"' + (coins < next.coins || gems < next.gems ? ' disabled' : '') + '>강화하기</button>'
+          '<button type="button" class="gd-big" id="gdCanBuy"' + (lock || coins < next.coins || gems < next.gems ? ' disabled' : '') + '>' + (lock ? '🔒 농사 Lv.' + lock : '강화하기') + '</button>'
         : '<p class="gd-cannext is-max">최고 레벨이에요 ✨</p>') +
       '<div class="gd-canlooks">' + [1, 3, 5, 7, 9].map(function (base) {
         var l = D.canByLevel(base);

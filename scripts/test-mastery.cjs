@@ -54,8 +54,9 @@ eq(M.cookPoints('toString', 90, true), 0); eq(M.cookPoints('dish', -5, true), 0)
 
 /* 해금 조건 */
 Object.keys(M.GATES).forEach(k => M.GATES[k].need.forEach((n, i, a) => ok(n >= 0 && n <= 30 && (!i || n >= a[i - 1]), k + ' ' + i)));
-eq([M.GATES.plot.need.length, M.GATES.region.need.length], [9, 6]);
-eq([M.gateNeed('plot', 3), M.gateNeed('region', 2), M.gateNeed('region', 9), M.gateNeed('x', 1)], [3, 5, 0, 0]);
+eq([M.GATES.plot.need.length, M.GATES.can.need.length, M.GATES.region.need.length], [9, 10, 6]);
+D.SEEDS.forEach(s => ok(M.gateNeed('can', s.reqCanLv - 1) <= 14, s.name + ' 도달 가능'));
+eq([M.gateNeed('plot', 3), M.gateNeed('can', 2), M.gateNeed('region', 9), M.gateNeed('x', 1)], [3, 3, 0, 0]);
 eq(M.mineRetro({ n1_1: { stars: 3 }, n1_2: 1, h1_1: { stars: 2 }, x: 3, n1_3: null }), 40 + 20 + 34);
 eq(M.openRegion({ n1_5: { stars: 1 }, n2_5: 2, n4_5: 3 }), 2); eq(M.openRegion(null), 0);
 
@@ -90,7 +91,9 @@ s.m.sync({ farm: 35, mine: 0, cook: 'x' }); s.flush();
 eq(s.els[0].textContent, '농사 Lv.5 · 5/21'); eq(s.toasts, [], '첫 동기화는 알림 없음');
 s.m.sync({ farm: 90 }); s.flush();
 eq(s.toasts, ['⬆️ 농사 Lv.7']); eq(s.m.level('farm'), 7); eq(s.m.level('nope'), 0);
-eq([s.m.need('plot', 5), s.m.need('plot', 6), s.m.need('region', 2)], [0, 10, 5]);
-s.m.sync({ region: 3 }); eq([s.m.need('region', 3), s.m.need('region', 4)], [0, 12], '이미 열린 지역 유지'); s.flush(); eq(Object.keys(s.saved).length, 0, '기기 저장 없음');
+eq([s.m.need('plot', 5), s.m.need('plot', 6), s.m.need('can', 6), s.m.need('region', 5)], [0, 10, 9, 0]);
+M.GATES.region.need = [0, 0, 5, 8, 12, 15];
+s.m.sync({ region: 3 }); eq([s.m.need('region', 3), s.m.need('region', 4)], [0, 12], '조건을 넣어도 이미 열린 지역 유지'); s.flush();
+M.GATES.region.need = [0, 0, 0, 0, 0, 0]; eq(Object.keys(s.saved).length, 0, '기기 저장 없음');
 ok(!/ENABLED = true/.test(read('js/mastery.js')), '병합 기본값은 꺼짐');
 console.log('mastery OK · ' + n + ' checks');
