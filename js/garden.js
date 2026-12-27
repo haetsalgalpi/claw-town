@@ -1180,6 +1180,32 @@
      · 답을 못 받으면 같은 번호로 다시 보내서 두 번 팔지 않는다
      · 기다리는 사이 로그아웃하거나 계정이 바뀌면 요청하지 않고, 늦은 답도 쓰지 않는다 */
   var selling = false, saleRefs = {};
+  /* 팔렸지만 바뀐 보유량을 아직 못 받은 판매 { id, token, seq } — 받을 때까지 재료를 더 팔지 않는다. 계정이 바뀌면 상관없다 */
+  var saleWait = null;
+  function saleBehind() {
+    var a = saleAccount(), w = saleWait;
+    if (w && a && a.id === w.id && a.token === w.token && Number(a.save_seq) < w.seq) return true;
+    if (!w || a) saleWait = null;
+    return false;
+  }
+  function saleRender() {
+    render();
+    if ($('gdSellSheet') && $('gdSellSheet').open) renderSellSheet();
+  }
+  /* 새로 받기만 한다. 판매 요청은 다시 보내지 않는다 */
+  function saleCatchUp() {
+    var w = saleWait;
+    selling = true;
+    return window.ClawCloud.refresh().catch(function () {}).then(function () {
+      var a = saleAccount();
+      selling = false;
+      if (!a || a.id !== w.id || a.token !== w.token) return 0;
+      if (saleBehind()) { sound('clawMiss'); say('판매는 끝났어요 · 보유량을 아직 못 받았어요. 연결을 확인해 주세요'); }
+      else say('보유량을 새로 받았어요. 확인하고 다시 팔아 주세요');
+      saleRender();
+      return 0;
+    });
+  }
   function saleAccount() { var c = window.ClawCloud; return (c && c.rpcRaw && c.account) || null; }
   function sellOnServer(key, qty, m) {
     var c = window.ClawCloud, seller = saleAccount(), id = seller.id, token = seller.token, slot = id + ':' + key + ':' + qty;
@@ -1202,6 +1228,10 @@
         return same() && Number(a.save_seq) < Number(d.save_seq) ? c.refresh() : null;
       }).then(function () {
         if (!same()) return 0;
+        if (d.ok === true) {
+          saleWait = { id: id, token: token, seq: Number(d.save_seq) };
+          if (saleBehind()) { say('판매는 끝났어요 · 보유량을 아직 못 받았어요. 연결을 확인해 주세요'); return 0; }
+        }
         if (d.ok !== true) { sound('clawMiss'); say('보유량이 바뀌었어요. 다시 확인해 주세요.'); return 0; }
         if (d.duplicate) { say('이미 판매됐어요 · 보유량을 확인해 주세요'); return 0; }
         soldOut(m, qty, Number(d.coins), Number(d.pct));
@@ -1209,8 +1239,7 @@
       });
     }).catch(function () { if (same()) say('연결을 확인한 뒤 다시 시도해 주세요'); return 0; }).then(function (gain) {
       selling = false;
-      render();
-      if ($('gdSellSheet') && $('gdSellSheet').open) renderSellSheet();
+      saleRender();
       return gain;
     });
   }
@@ -1224,6 +1253,7 @@
   function sellMaterial(key, qty) {
     var m = sellMat(key), price = sellPrice(key);
     if (!m || !price || selling) return 0;
+    if (saleAccount() && saleBehind()) return saleCatchUp();
     var isMine = MINE_SELL_KEYS.indexOf(key) >= 0;
     var bag = isMine ? null : workshopBag(false);
     var have = stockOf(key);

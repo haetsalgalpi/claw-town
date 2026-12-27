@@ -25,6 +25,7 @@ function sell(a) {
   return { ok: true, item: a.p_item, qty: a.p_qty, pct: 0, coins, save_seq: db.seq };
 }
 function handle(name, a) {
+  if (name === 'get_player' && db.mode === 'noread') throw new Error('down');
   if (name === 'get_player') return { ok: true, player: player(), coupons_used: 0 };
   if (name === 'save_player') {
     if (a.p_base_seq !== db.seq) return { ok: false, conflict: true, server_seq: db.seq, player: player() };
@@ -86,11 +87,25 @@ function handle(name, a) {
     /* 6) 다른 기기가 같은 재료를 먼저 다 팔았으면 이 기기에서는 팔리지 않고 최신 개수로 바뀐다 */
     db.state.game.workshop.stock.cloth = 0; db.state.game.workshop.revision++; db.coins += 108; db.state.game.coins = db.coins; db.seq++;
     eq(await go('cloth', 9), 0); await check('cloth', [74274, 0], '두 기기');
+    /* 6-2) 팔린 뒤 새로 받기가 실패 → 성공했다고 하지 않고, 받을 때까지 더 팔지 않는다. 재조회만으로 풀린다 */
+    db.mode = 'noread'; calls = db.calls.length;
+    eq(await go('ore', 4), 0, '못 받음'); eq(db.calls.length, calls + 1); eq(await now('ore'), [74274, 30], '아직 옛 보유량');
+    eq([await go('ore', 4), await go('thread', 1)], [0, 0], '받기 전 재판매'); eq(db.calls.length, calls + 1, '판매 요청을 다시 보내지 않는다');
+    db.mode = ''; eq(await go('ore', 4), 0, '이번에는 받기만'); eq(db.calls.length, calls + 1); await check('ore', [74290, 26], '재조회로 복구');
+    eq(await go('ore', 1), 4, '그다음부터 판매'); await check('ore', [74294, 25], '복구 뒤');
+    /* 6-3) 못 받은 채 계정이 바뀌면 새 계정은 막히지 않는다 */
+    db.mode = 'noread'; eq(await go('ore', 1), 0);
+    eq(await p.evaluate(() => { const c = window.ClawCloud, d = { id: 'p2', token: 'x', save_seq: 1 }, push = c.pushSave, raw = c.rpcRaw, ref = c.refresh, own = Object.getOwnPropertyDescriptor(c, 'account'); let sent = null;
+      Object.defineProperty(c, 'account', { configurable: true, get: () => d }); c.pushSave = () => Promise.resolve({ ok: true }); c.refresh = () => { d.save_seq = 2; return Promise.resolve(); };
+      c.rpcRaw = (n, a) => { sent = a.p_player_id; return Promise.resolve({ ok: true, data: { ok: true, coins: 4, pct: 0, save_seq: 2 } }); };
+      return ClawGarden.sell('ore', 1).then(g => { Object.assign(c, { pushSave: push, rpcRaw: raw, refresh: ref }); Object.defineProperty(c, 'account', own); return [g, sent]; });
+    }), [4, 'p2'], '새 계정');
+    db.mode = ''; await p.evaluate(() => ClawTown.cloud.refresh()); await check('ore', [74298, 24], '원래 계정');
     /* 7) 실제 화면 — 상점 판매 탭 */
     await p.evaluate(() => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); MyRoom.openInterior ? MyRoom.openInterior('sell') : ClawTown.game.showScreen('myroom-interior'); });
     await p.waitForTimeout(400);
     if (!await p.locator('[data-sell-mat="ore"]').count()) await p.evaluate(() => { const t = [...document.querySelectorAll('[data-mr][data-v="sell"]')][0]; if (t) t.click(); });
-    await p.locator('[data-sell-mat="ore"] .shop-qty-input').fill('30');
+    await p.locator('[data-sell-mat="ore"] .shop-qty-input').fill('24');
     await p.locator('[data-sell-mat="ore"] .shop-sell-go').click();
     await p.waitForFunction(() => /보유 0개/.test(document.querySelector('[data-sell-mat="ore"]').innerText));
     await check('ore', [74394, 0], '상점');
@@ -105,7 +120,8 @@ function handle(name, a) {
 
     eq(await p.evaluate(() => __said.filter(m => /팔아|판매|보유량|연결|오늘은/.test(m))), [
       '🪙 몽글솜 14614개를 팔아 73,070코인을 받았어요', '🪙 일반 원석 10개를 팔아 40코인을 받았어요', '연결을 확인한 뒤 다시 시도해 주세요', '보유량이 바뀌었어요. 다시 확인해 주세요.', '연결을 확인한 뒤 다시 시도해 주세요', '이미 판매됐어요 · 보유량을 확인해 주세요',
-      '연결을 확인한 뒤 다시 시도해 주세요', '오늘은 재료를 1,200코인어치까지 더 팔 수 있어요', '보유량이 바뀌었어요. 다시 확인해 주세요.', '🪙 일반 원석 30개를 팔아 120코인을 받았어요', '🪙 실타래 5개를 팔아 40코인을 받았어요'], '안내');
+      '연결을 확인한 뒤 다시 시도해 주세요', '오늘은 재료를 1,200코인어치까지 더 팔 수 있어요', '보유량이 바뀌었어요. 다시 확인해 주세요.', '판매는 끝났어요 · 보유량을 아직 못 받았어요. 연결을 확인해 주세요', '판매는 끝났어요 · 보유량을 아직 못 받았어요. 연결을 확인해 주세요', '판매는 끝났어요 · 보유량을 아직 못 받았어요. 연결을 확인해 주세요',
+      '보유량을 새로 받았어요. 확인하고 다시 팔아 주세요', '🪙 일반 원석 1개를 팔아 4코인을 받았어요', '판매는 끝났어요 · 보유량을 아직 못 받았어요. 연결을 확인해 주세요', '🪙 일반 원석 1개를 팔아 4코인을 받았어요', '🪙 일반 원석 24개를 팔아 96코인을 받았어요', '🪙 실타래 5개를 팔아 40코인을 받았어요'], '안내');
     eq(errors, []); console.log('material sale OK');
   } finally { await b.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
