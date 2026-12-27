@@ -194,10 +194,11 @@ body[data-screen="myroom"] .room-name { top:calc(65px + env(safe-area-inset-top)
   flex:1 1 0; max-width:110px; min-height:49px; padding:2px 0; font:700 12px/1.2 system-ui;
   color:#735c62; background:transparent; border:0; border-radius:13px;
 }
-.game-dock button[aria-current],
+/* 프로필 창이 열린 동안에는 프로필 탭만 표시한다 */
+body:not(:has(#cloudModal[aria-hidden="false"])) .game-dock button[aria-current],
 body:has(#cloudModal[aria-hidden="false"]) #tabProfile { background:#f6d5d0; color:#6d394b; }
 /* 지금 탭 — 아래 짧은 밑줄 */
-.game-dock button[aria-current]::after,
+body:not(:has(#cloudModal[aria-hidden="false"])) .game-dock button[aria-current]::after,
 body:has(#cloudModal[aria-hidden="false"]) #tabProfile::after {
   content:""; position:absolute; bottom:1px; left:50%; width:22px; height:3px; margin-left:-11px;
   border-radius:3px; background:#d9657c;

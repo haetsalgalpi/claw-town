@@ -26,6 +26,7 @@
     if (!tab) return;
     if (window.ClawAudio) window.ClawAudio.sfx('tab');
     tab.classList.remove('is-pop');
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     void tab.offsetWidth;
     tab.classList.add('is-pop');
   });
