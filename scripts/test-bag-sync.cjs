@@ -141,7 +141,7 @@ const { chromium } = require('playwright-core'),
 
     // 0개 숨김 — 각성 티켓 0, 무지개 원석 0
     await p.keyboard.press('Escape');
-    await p.evaluate(() => { const s = ClawTown.game.state; s.awakenTicket = 0; s.mine.rainbow = 0; s.mine.tickets = { day: '2026-12-26', count: 0 }; s.mine.items = []; });
+    await p.evaluate(() => { const s = ClawTown.game.state; s.awakenTicket = 0; s.mine.rainbow = 0; s.mine.tickets = { day: ClawMineStages.kstDay(), count: 0 }; s.mine.items = []; });
     await click('#bagOpen');
     const all2 = await slots();
     ok(!has(all2, '각성 티켓'), '각성 티켓 0개면 숨김');
