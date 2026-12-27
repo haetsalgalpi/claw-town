@@ -1,0 +1,72 @@
+/* 도구 화면 — 스탯 찍기 · 강화 · 초기화 (js/tool-sheet.js) */
+#toolSheet { width:min(430px,100vw); max-width:none; max-height:min(700px,94dvh); margin:auto auto 0; padding:0; border:0; border-radius:26px 26px 0 0; background:#fff6ea; color:#5b3a29; overflow:hidden; }
+#toolSheet[open] { display:flex; }
+#toolSheet::backdrop { background:#2d1c3a8c; }
+#toolSheet :is(h2,h3,p,ol,ul) { margin:0; padding:0; list-style:none; }
+#toolSheet button { border:0; font:inherit; font-weight:800; color:inherit; cursor:pointer; }
+#toolSheet button:disabled { cursor:default; }
+#toolSheet button:focus-visible { outline:3px solid #995429; outline-offset:2px; }
+#toolSheet small { font-size:12.5px; color:#7a5742; font-weight:700; }
+.ts-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:11px; padding:14px 16px calc(16px + env(safe-area-inset-bottom)); overflow-y:auto; }
+.ts-body header { display:flex; gap:8px; }
+.ts-tabs { flex:1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding:4px; border-radius:18px; background:#f3dfc6; }
+.ts-tabs button { min-width:0; height:44px; padding:0 2px; border-radius:14px; background:none; font-size:14px; line-height:1.1; }
+.ts-tabs [aria-pressed=true] { background:#fffdf8; color:#8a3f1f !important; }
+.ts-close { flex:none; align-self:center; width:44px; height:44px; padding:0; border-radius:50%; background:#c04c40; color:#fff !important; font-size:18px !important; }
+.ts-hero { display:flex; align-items:center; gap:14px; }
+.ts-hero > div { flex:1; min-width:0; display:grid; gap:4px; }
+.ts-hero h2 { font-size:25px; line-height:1.1; }
+.ts-art { flex:none; width:116px; height:90px; object-fit:contain; font:normal 62px/90px sans-serif; text-align:center; }
+.ts-bar { display:grid; grid-template-columns:repeat(10,1fr); gap:3px; }
+.ts-bar i, .ts-pips i { height:8px; border-radius:4px; background:#ecd9c0; }
+.ts-bar .is-on, .ts-pips .is-on { background:#d9698c; }
+.ts-pips .is-new { background:#6f9a5f; }
+.ts-looks { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; }
+.ts-looks li { display:grid; justify-items:center; padding:3px 0; border-radius:14px; }
+.ts-looks .is-now { background:#ffe9b8; box-shadow:0 0 0 2px #cf9142; }
+.ts-looks .is-later .ts-look { opacity:.45; }
+.ts-look { width:44px; height:34px; object-fit:contain; font:normal 25px/34px sans-serif; text-align:center; }
+.ts-head { display:flex; align-items:center; gap:8px; min-height:44px; margin-bottom:-6px; }
+.ts-head h3 { font-size:16px; }
+.ts-head button { margin-left:auto; height:44px; padding:0 6px; background:none; color:#8a3f1f; font-size:14px; text-decoration:underline; text-underline-offset:4px; }
+.ts-head button:disabled { color:#8f7765; text-decoration:none; }
+.ts-left { padding:3px 10px; border-radius:12px; background:#f0e2cd; color:#6d4a35; font-size:13px; font-weight:800; }
+.ts-left.is-on { background:#f7d3de; color:#8c2747; }
+.ts-stats { display:grid; gap:7px; }
+.ts-stats li { display:flex; align-items:center; gap:7px; min-height:56px; padding:0 7px 0 13px; border-radius:17px; background:#fffdf8; box-shadow:0 0 0 1.5px #ecd3b0; font-size:14px; }
+.ts-stats li > div { flex:1; min-width:0; }
+.ts-stats span { color:#8a3f1f; font-weight:800; }
+.ts-stats em { color:#3f6b34; font-style:normal; font-weight:800; }
+.ts-pips { display:grid; grid-template-columns:repeat(var(--n),minmax(0,22px)); gap:4px; margin-top:5px; }
+#toolSheet .ts-stats button { flex:none; width:44px; height:44px; padding:0; border-radius:14px; background:#f3dfc6; font:800 24px/1 sans-serif; }
+#toolSheet .ts-stats .ts-add:not(:disabled) { background:#a63c5f; color:#fff; }
+#toolSheet .ts-stats button:disabled { opacity:.45; }
+.ts-body footer { display:grid; gap:9px; margin-top:auto; min-height:113px; align-content:end; padding-top:10px; border-top:2px dashed #e6c79c; }
+.ts-next, .ts-next > div:last-child { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.ts-next > div:first-child { display:grid; font-size:14px; white-space:nowrap; }
+.ts-next > div:last-child { flex-wrap:wrap; justify-content:flex-end; }
+.ts-next small { color:#3f6b34 !important; }
+.ts-cost { display:flex; align-items:center; gap:4px; padding:4px 9px 4px 6px; border-radius:13px; background:#f6e6cf; font-size:13px; font-weight:800; white-space:nowrap; }
+.ts-cost img { width:20px; height:20px; object-fit:contain; }
+.ts-cost.is-short { background:#fbdcd8; color:#9c2b22; }
+.ts-main { width:100%; min-height:52px; padding:6px 10px; border-radius:19px; background:#4c6b41; color:#fff !important; font-size:16.5px !important; }
+.ts-main small { display:block; color:inherit !important; }
+.ts-main.is-apply { background:#a63c5f; }
+.ts-main.is-go { background:#fffdf8; color:#8a3f1f !important; box-shadow:inset 0 0 0 2px #cf9142; }
+.ts-main:disabled { background:#ead8c0; color:#6d4a35 !important; }
+.ts-cover { position:absolute; inset:0; display:grid; place-items:center; padding:20px; background:#2d1c3a99; }
+.ts-pop { width:min(330px,100%); box-sizing:border-box; display:grid; justify-items:center; gap:11px; padding:22px 18px 16px; border-radius:26px; background:#fff6ea; text-align:center; }
+.ts-pop h2 { font-size:20px; }
+.ts-pop p { font-size:14.5px; line-height:1.55; }
+.ts-round { display:grid; place-items:center; width:180px; height:130px; border-radius:65px; background:#ffe9b8; }
+.ts-lv { font-size:20px !important; font-weight:800; }
+.ts-lv b, .ts-gain b { color:#3f6b34; }
+#toolSheet .ts-gain { width:100%; box-sizing:border-box; display:flex; justify-content:space-between; padding:9px 14px; border-radius:14px; background:#fffdf8; }
+.ts-text { height:44px; padding:0 20px; background:none; color:#7a5742 !important; font-size:14px !important; }
+/* 가방 장비 탭 카드 */
+#bagSheet .bag-gear .bag-tools { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2cqw; margin:2.4cqw 0 2cqw; }
+#bagSheet .bag-gear .bag-tools button { position:relative; margin:0; padding:1.6cqw 1cqw; border-radius:4.5cqw; background:#fffaf0; color:#5b3a29; box-shadow:0 0 0 2px #e6c79c,0 3px 0 #d9b27e; display:grid; justify-items:center; font-size:3.4cqw; }
+.ts-card-art { width:17cqw; height:13cqw; object-fit:contain; font:normal 10cqw/13cqw sans-serif; text-align:center; }
+#bagSheet .bag-tools b { position:absolute; top:-2.4cqw; right:-1cqw; padding:.6cqw 2cqw; border-radius:3cqw; background:#b23b5e; color:#fff; font-size:2.9cqw; }
+@media (max-width:350px) { .ts-tabs button { font-size:13px; } .ts-body { padding-inline:11px; gap:9px; } .ts-hero { gap:9px; } }
+@media (max-height:700px) { .ts-looks { display:none; } }
