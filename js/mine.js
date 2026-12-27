@@ -1508,6 +1508,16 @@
     }
   }
 
+  /* 숙련도 — 토파즈 보너스 전 기본 점수와 이번 판 별로 계산한다 */
+  function awardMastery(d){
+    var SC = window.ClawMineScore;
+    if(!window.ClawMastery || !window.ClawMastery.on || !SC || !d) return;
+    window.ClawMastery.mineRun({
+      mode:d.mode, stars:d.stars, practice:d.practice,
+      base:SC.baseScore(SC.fromMineSummary(d)),
+      firstTarget:d.stage && d.stage.targets ? d.stage.targets[0] : 0
+    });
+  }
   /* 정산하고 결과(스테이지는 정산 팝업 · 그 밖은 탐험대 편성 창)를 연다 */
   function settleAndOpen(){
     var prevBest = bag().best || 0;
@@ -1521,6 +1531,7 @@
       paintPanel();
       var sum = summaryOf(prevBest);
       submitScoreRun(sum);                /* 실제 런이면 서버에 점수·XP 제출(연습 런 제외 — 스테이지 판은 P1 에서 로컬만) */
+      awardMastery(sum);
       openSummary(sum);
       return sum;
     } else {
