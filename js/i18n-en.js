@@ -111,7 +111,7 @@ window.I18N_EN = {
     "아래쪽 식빵부터 차곡차곡 쌓아 주세요": "Stack from the bottom slice of bread",
     "↩ 되돌리기": "↩ Undo",
     "제출하기": "Serve",
-    "재료": "Ingredients",
+    "재료": "Materials",
     "알바 끝!": "Shift over!",
     "남은 시간": "Time left",
     "알바비": "Pay",
