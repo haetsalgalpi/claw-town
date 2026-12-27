@@ -25,5 +25,8 @@ const boot = search => { const w = { location: { search } }; new Function('windo
   await P.revive('run-2'); await P.revive('run-3'); eq([P.info.dia, P.canRevive()], [10, false], '20개보다 적으면 제안하지 않는다');
   eq(await P.buy('nope'), false);
   assert.ok(/var REVIVE_BY = 'dia'/.test(read('js/mine.js')), '광산 부활은 다이아');
+  /* 상점이 열리기 전에는 광고 부활이 그대로 남는다 */
+  const fn = /function byDia\(\)\{.*\}/.exec(read('js/mine.js'))[0], kind = shop => new Function('window', "var REVIVE_BY = 'dia'; " + fn + ' return byDia();')({ ClawDiaShop: shop });
+  eq([kind(S), kind(P), kind(undefined)], [false, true, false], '꺼짐이면 광고, 켜지면 다이아');
   console.log('dia shop OK');
 })().catch(e => { console.error(e); process.exit(1); });

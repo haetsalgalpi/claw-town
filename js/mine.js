@@ -1547,9 +1547,11 @@
      · 웹 브라우저·광고 ID 미설정 빌드에서는 제안하지 않는다
      · 부활한 판은 별 최대 1★ (ClawMineStages.starsForScore · REVIVE_MAX_STARS) */
   var REVIVE_BY = 'dia';
+  /* 다이아 상점이 열리기 전(OPEN=false)에는 지금처럼 광고 부활을 쓴다. 병합만으로 부활이 꺼지지 않게 */
+  function byDia(){ return REVIVE_BY === 'dia' && !!(window.ClawDiaShop && window.ClawDiaShop.visible()); }
   function reviveReady(){
     if(S.revived) return false;
-    if(REVIVE_BY === 'dia') return !S.practice && !!(window.ClawDiaShop && window.ClawDiaShop.canRevive());
+    if(byDia()) return !S.practice && window.ClawDiaShop.canRevive();
     var ads = window.ClawAds;
     if(!ads) return false;
     try{ return ads.can('revive'); }catch(e){ return false; }
@@ -1562,7 +1564,7 @@
     checkpoint();
     closeDlg($('mnPanel'));
     sfx('gotRare');
-    draw(REVIVE_BY === 'dia' ? '부활했어요 · ⚡ +20' : '📺 광고 보고 부활했어요 · ⚡ +20');
+    draw(byDia() ? '부활했어요 · ⚡ +20' : '📺 광고 보고 부활했어요 · ⚡ +20');
   }
   function reviveByDia(){
     if(!S.rescue || !reviveReady()) return;
@@ -2120,7 +2122,7 @@
     if(S.settling){
       result = '<span>정산을 저장하지 못했어요. 다시 시도하거나 광산을 다시 열어 주세요.</span>';
     } else if(rescue){
-      result = REVIVE_BY === 'dia' ? '<span>이 자리에서 이어서 캘 수 있어요</span>' : '<span>광고를 보면 이 자리에서 이어서 캘 수 있어요</span>';
+      result = byDia() ? '<span>이 자리에서 이어서 캘 수 있어요</span>' : '<span>광고를 보면 이 자리에서 이어서 캘 수 있어요</span>';
     } else if(S.seed){
       var tail = S.deep + ' m · 💎 ' + S.loot + ' · 🌈 ' + S.rare + (S.relic ? ' · 🏺 ' + S.relic : '');
       if(S.practice) tail += ' · 연습 지형 (보상 없음)';
@@ -2143,7 +2145,7 @@
     $('mnForge').hidden = S.settling;
     /* 📺 광고 부활 버튼 — 부활 제안 중에만 보인다 */
     var rv = $('mnRevive');
-    if(rv && REVIVE_BY === 'dia'){
+    if(rv && byDia()){
       var ri = window.ClawDiaShop ? window.ClawDiaShop.reviveInfo() : { price:20, left:0, limit:5, dia:0 };
       rv.hidden = !rescue;
       rv.className = 'mn-btn dia';
@@ -2773,7 +2775,7 @@
       S.over = true;
       finish('탐험 완료', true);
     };
-    if($('mnRevive')) $('mnRevive').onclick = REVIVE_BY === 'dia' ? reviveByDia : reviveByAd;
+    if($('mnRevive')) $('mnRevive').onclick = function(){ return byDia() ? reviveByDia() : reviveByAd(); };
     $('mnExit').onclick = function(){ closeDlg($('mnPanel')); game().showScreen('myroom'); };
     $('mnForge').onclick = function(){
       closeDlg($('mnPanel'));
