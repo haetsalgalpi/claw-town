@@ -1462,7 +1462,7 @@
       : Math.floor(basePts * (1 + accBonusPct(11) / 100));
   }
   /* 🗺️ 별 판정 — 저장된 이전 별(prevStars)을 기준으로 이번 판 결과(별·최초 클리어 차액)를 계산한다.
-     · 부활한 판(S.revived)은 starsForScore 가 1★ 상한으로 자른다.
+     · 부활한 판(S.revived)도 점수대로 별을 받는다.
      · settled()가 저장 별을 갱신하기 전에(prevStars) 호출해야 한다 — 그래야 차액이 중복되지 않는다.
      · P1 에서는 계산값만 결과 객체에 담는다(보상·XP 실제 지급은 P2/P3 — firstClearDiff 가 지급할 차액). */
   function judgeStageRun(){
@@ -1473,7 +1473,7 @@
     /* 🗺️ P2: 이전 별은 '이미 보상을 받은 최대 별'(stageClaims) 기준 — 지급과 같은 원장이라 어긋나지 않는다.
        (P1 세이브처럼 stageClaims 가 없는 기록은 0 에서 시작해 다음 정산에 미지급 별 보상을 차액으로 정산한다) */
     var prevStars = claimedStarsOf(S.stageDef.id);
-    var stars = MS.starsForScore(S.stageDef, score, { revived: !!S.revived });
+    var stars = MS.starsForScore(S.stageDef, score);
     var diff = MS.firstClearDiff(S.stageDef, prevStars, stars);
     return { score: score, stars: stars, prevStars: prevStars, diff: diff };
   }
@@ -1547,7 +1547,7 @@
      · 지금은 광고 대신 다이아로 부활한다(REVIVE_BY='dia' · 값과 한도는 js/dia-shop.js). 광고로 되돌리려면 'ad'
      · 한 판에 1번만, 하루 5번까지
      · 웹 브라우저·광고 ID 미설정 빌드에서는 제안하지 않는다
-     · 부활한 판은 별 최대 1★ (ClawMineStages.starsForScore · REVIVE_MAX_STARS) */
+     · 부활한 판도 점수대로 0~3★ (주간 랭킹 집계에서는 서버가 뺀다) */
   var REVIVE_BY = 'dia';
   /* 다이아 상점이 열리기 전(OPEN=false)에는 지금처럼 광고 부활을 쓴다. 병합만으로 부활이 꺼지지 않게 */
   function byDia(){ return REVIVE_BY === 'dia' && !!(window.ClawDiaShop && window.ClawDiaShop.visible()); }
@@ -2269,7 +2269,7 @@
   /* ---------------- 🎫 P3: 서버 단일 입장권 풀 · 스테이지/무한 판 RPC -------------
      · 로그인 유저: 허브에 들어올 때마다 get_mine_tickets 로 서버 입장권 {day, count} 를 맞춘다.
      · 스테이지 시작: start_mine_stage_run 이 (tickets_enforced=true 이면) 1장을 차감하고 세션 토큰을 발급한다.
-     · 스테이지 정산: submit_mine_stage_run 이 별·최초 클리어 보상·XP 를 서버에서 확정한다 (부활 1★ 상한 포함).
+     · 스테이지 정산: submit_mine_stage_run 이 별·최초 클리어 보상·XP 를 서버에서 확정한다.
      · 무한모드 시작: start_mine_run 이 1장 차감 + 세션 토큰 → 정산은 기존 submit_mine_run 그대로.
      · 비로그인(게스트)·오프라인·RPC 실패는 예전 로컬 경로로 안전하게 내려간다(크래시 0). */
   function serverAcc(){
@@ -3021,7 +3021,7 @@
     if(!isStageRun() || !Stages()) return null;
     var st = S.stageDef;
     var score = localScoreOf({ deep:S.deep, loot:S.loot, rare:S.rare, relic:S.relic });
-    var stars = Stages().starsForScore(st, score, { revived: !!S.revived });
+    var stars = Stages().starsForScore(st, score);
     var t = st.targets || [0, 0, 0];
     var next = stars < 3 ? t[stars] : null;
     return { score:score, stars:stars, next:next, need:(next == null ? 0 : Math.max(0, next - score)), targets:t, stage:st };

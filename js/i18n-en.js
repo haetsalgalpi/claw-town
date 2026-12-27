@@ -4471,7 +4471,7 @@ window.I18N_EN = {
     "1★ 달성 · 정산": "1★ reached · Settle",
     "스테이지 정산": "Stage payout",
     "획득 별": "Stars earned",
-    "부활 사용 · 최대 1★": "Revived · max 1★",
+    "부활 사용": "Revived",
     "다음 스테이지": "Next stage",
     "다시 도전": "Retry stage",
     "광산으로": "Back to mine",

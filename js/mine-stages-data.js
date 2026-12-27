@@ -33,7 +33,6 @@
     DAILY_REFILL_TARGET: 5,       /* 입장권 단일 풀 — KST 00:00 에 count < 5 이면 5로만 채운다 (5 이상이면 그대로 · 상한 없음) — 시은 님 [#47285] */
     DAILY_FREE_TICKETS: 5,        /* 옛 이름 별칭 = DAILY_REFILL_TARGET (기존 코드 호환) */
     BONUS_TICKET_CAP: null,       /* 상한 없음 — 우편·광고로 받은 입장권을 그대로 쌓는다 (옛 99 상한 제거) */
-    REVIVE_MAX_STARS: 1,          /* 부활 클리어 판의 별 상한 = 1★ (revived && stars > 1 → 1) */
     HARD_DEPTH_CAP: null,         /* 한 판 종료 조건: 50m 제한 없음 (에너지<6·막힘 or 수동 정산) */
     DAILY_AD_TOTAL_CAP: null,     /* 하루 총 상한 없음 — 슬롯별 한도(AD_SLOTS)만 적용 (시은 님 [#47409] "광고 걍 슬롯별 상한만") */
     MINE_TICKETS_ENFORCED: true,  /* P3 라이브(2026-12-26): 입장권 소모 ON — 서버 mine_ticket_config.tickets_enforced=true 와 같은 시점 전환.
@@ -204,8 +203,8 @@
     var pa = prevStage(st.id);
     return !!pa && starsOf(progress, pa.id) >= 1;
   }
-  /* 점수 → 별 (별 판정). opts.revived === true 면 REVIVE_MAX_STARS(1★) 상한 */
-  function starsForScore(stage, score, opts){
+  /* 점수 → 별 (별 판정). 부활한 판도 같은 기준 */
+  function starsForScore(stage, score){
     var st = (typeof stage === 'string') ? getStage(stage) : stage;
     if(!st || !st.targets) return 0;
     var sc = Number(score); if(!isFinite(sc)) sc = 0;
@@ -213,7 +212,6 @@
     if(sc >= t[0]) stars = 1;
     if(sc >= t[1]) stars = 2;
     if(sc >= t[2]) stars = 3;
-    if(opts && opts.revived === true) stars = Math.min(stars, CONFIG.REVIVE_MAX_STARS);
     return stars;
   }
   function zeroReward(){ return { coins:0, ore:0, cloth:0, relic:0, rainbow:0 }; }
