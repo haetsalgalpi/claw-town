@@ -9,14 +9,17 @@
   var MAT = {
     coins: { name: '코인', img: 'assets/bag/money.webp', go: 'work' },
     gem: { name: '별빛 보석', img: 'assets/workshop/gem.webp', go: 'workshop' },
-    ore: { name: '원석', img: 'assets/mine/tiles/t03.webp', go: 'mine' }
+    ore: { name: '원석', img: 'assets/mine/tiles/t03.webp', go: 'mine' },
+    rainbow: { name: '무지개 원석', img: 'assets/mine/tiles/t09.webp', go: 'mine' },
+    wood: { name: '목재', img: 'assets/workshop/wood.webp', go: 'workshop' },
+    parts: { name: '장식 부품', img: 'assets/workshop/parts.webp', go: 'workshop' }
   };
 
   function game() { return window.ClawTown.game; }
   function fmt(n) { return n.toLocaleString('ko-KR'); }
   function have(id) {
-    var s = game().state || {}, st = (s.workshop && s.workshop.stock) || {};
-    return { level: window.ClawMastery.level(T.TOOLS[id].field), coins: game().coins(), gem: st.gem || 0, ore: (s.mine && s.mine.ore) || 0 };
+    var s = game().state || {}, st = (s.workshop && s.workshop.stock) || {}, m = s.mine || {};
+    return { level: window.ClawMastery.level(T.TOOLS[id].field), coins: game().coins(), gem: st.gem || 0, ore: m.ore || 0, rainbow: m.rainbow || 0, wood: st.wood || 0, parts: st.parts || 0 };
   }
   function look(lv) { return Math.ceil(lv / 2) - 1; }
   function art(id, i, cls) {
@@ -46,7 +49,7 @@
     var id = cur, c = T.costOf(id, st.lv), h = have(id), why = T.blocked(id, st.lv, h);
     if (total(plus)) return '<button type="button" class="ts-main is-apply" data-act="apply">스탯 적용하기</button>';
     if (why === 'max') return '<button type="button" class="ts-main" disabled>최고 레벨</button>';
-    var costs = ['coins', 'gem', 'ore'].filter(function (k) { return c[k]; }).map(function (k) {
+    var costs = ['coins'].concat(T.MATS).filter(function (k) { return c[k]; }).map(function (k) {
       var ok = h[k] >= c[k];
       return '<span class="ts-cost' + (ok ? '' : ' is-short') + '"><img src="' + MAT[k].img + '" alt="' + MAT[k].name + '">' + (ok ? '' : fmt(h[k]) + ' / ') + fmt(c[k]) + '</span>';
     }).join('');
@@ -73,10 +76,10 @@
     if (view === 'done') return '<div class="ts-pop"><h2>강화 완료</h2><div class="ts-round">' + art(cur, look(st.lv), 'ts-art') + '</div>' +
       '<p class="ts-lv">Lv.' + prev + ' → <b>Lv.' + st.lv + '</b></p><p class="ts-gain"><span>스탯 포인트</span><b>+1</b></p>' +
       '<button type="button" class="ts-main" data-act="back">스탯 찍기</button></div>';
-    /* 광고·보석 초기화는 서버 연동 뒤에 연다. 지금은 물뿌리개 첫 1번 무료만 */
+    /* 다이아 초기화는 서버 연동 뒤에 연다. 지금은 물뿌리개 첫 1번 무료만 */
     return '<div class="ts-pop"><h2>' + T.TOOLS[cur].name + ' 스탯 초기화</h2><p>포인트 ' + total(st.set) + '개를 돌려받아요<br>레벨은 그대로예요</p>' +
       (st.free ? '<button type="button" class="ts-main" data-act="reset">무료로 초기화<small>첫 1번 무료</small></button>'
-        : '<button type="button" class="ts-main" data-act="reset"' + (T.preview ? '' : ' disabled') + '>광고 보고 초기화</button>') +
+        : '<button type="button" class="ts-main" data-act="reset"' + (T.preview ? '' : ' disabled') + '>다이아 ' + T.RESET_DIA + '개로 초기화</button>') +
       '<button type="button" class="ts-text" data-act="back">닫기</button></div>';
   }
   function render(focus) {
