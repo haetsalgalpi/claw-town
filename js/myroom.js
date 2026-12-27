@@ -217,8 +217,10 @@
     { id:'items', name:'아이템', art:'items' },
     { id:'materials', name:'재료', art:'materials' },
     { id:'furniture', name:'가구', art:'furniture' },
+    { id:'dia', name:'다이아', img:'assets/ui/currency/diamond.png' },
     { id:'sell', name:'판매', emoji:'💰' }
   ];
+  function diaShopOpen(){ return !!(window.ClawDiaShop && window.ClawDiaShop.visible()); }
 
   var UI = {
     shopCat: 'general',    /* 상점 상단 카테고리 탭 */
@@ -891,14 +893,14 @@
     /* 상점 상단 카테고리 탭 — 배열(SHOP_CATS)만 늘리면 가로로 붙는다 */
     var shopBar = $('shopCats');
     if(shopBar){
-      if(!shopCatById(UI.shopCat)) UI.shopCat = SHOP_CATS[0].id;
+      if(!shopCatById(UI.shopCat) || (UI.shopCat === 'dia' && !diaShopOpen())) UI.shopCat = SHOP_CATS[0].id;
       shopBar.innerHTML = SHOP_CATS.filter(function(c){
-        return c.id !== 'items' || shopProducts().length;
+        return c.id === 'dia' ? diaShopOpen() : c.id !== 'items' || shopProducts().length;
       }).map(function(c){
         var on = c.id === UI.shopCat;
         var catIco = c.emoji
           ? '<em class="shop-cat-emoji">' + c.emoji + '</em>'
-          : '<img src="assets/renewal-v2/' + c.art + '.png" alt="">';
+          : '<img src="' + (c.img || 'assets/renewal-v2/' + c.art + '.png') + '" alt="">';
         return '<button class="shop-cat' + (on ? ' on' : '') + '" type="button" role="tab"' +
           ' aria-selected="' + on + '" data-mr="shop-cat" data-v="' + c.id + '">' +
           '<span class="shop-cat-ico" aria-hidden="true">' + catIco + '</span>' +
@@ -995,6 +997,7 @@
     if(!host) return;
     host.hidden = false;
     delete host.dataset.period;
+    if(UI.shopCat === 'dia'){ window.ClawDiaShop.render(host); syncCoins(); return; }
     var g = game();
     var certificate = D.itemById('citizen_certificate');
     var owned = !!S.owned[certificate.id] || S.layout[certificate.slot] === certificate.id;
