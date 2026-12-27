@@ -20,8 +20,8 @@
      cat  : 화면 필터 분류 — economy(경제) · pull(뽑기) · garden(정원 수확) · craft(공방) · mine(광산) · daily(일일 생산)
      name : 배지·목록에 쓰는 짧은 이름   full : 합산 요약에 쓰는 정식 이름 */
   var EFFECTS = {
-    '01': { no:'01', name:'알바 보상',        full:'알바 보상 증가',              unit:'%', type:'pct',   cat:'economy', icon:'💼' },
-    '02': { no:'02', name:'알바 2배 확률',    full:'알바 보상 2배 획득 확률',      unit:'%', type:'prob',  cat:'economy', icon:'⚡', cap:100 },
+    '01': { no:'01', name:'알바 보상',        full:'알바 보상 증가',              unit:'%', type:'pct',   cat:'economy', icon:'💼', cap:90 },
+    '02': { no:'02', name:'알바 2배 확률',    full:'알바 보상 2배 획득 확률',      unit:'%', type:'prob',  cat:'economy', icon:'⚡', cap:50 },
     '03': { no:'03', name:'인형 판매가',      full:'인형 판매가 증가',            unit:'%', type:'pct',   cat:'economy', icon:'🧸' },
     '04': { no:'04', name:'소원 코인 보상',   full:'소원의 분수 일일 코인 보상 증가', unit:'%', type:'pct',  cat:'economy', icon:'⛲' },
     '05': { no:'05', name:'가구 상점 할인',   full:'마이룸 가구 상점 할인 (재료 상점·추천 특가·씨앗·음식·뽑기 제외)', unit:'%', type:'pct', cat:'economy', icon:'🏷️', cap:50 },
@@ -506,7 +506,9 @@
     /* 알바 보상 — 01 증가 후 02 확률이면 2배 */
     function jobPay(base){
       base = Math.max(0, Math.round(Number(base) || 0));
-      var p = up('01');
+      var tool = root.ClawTools ? root.ClawTools.jobPct() : 0;   /* 조리도구 — 가구·장신구·음식과 더한다 */
+      var p = up('01') + tool, cap = EFFECTS['01'].cap;
+      if(cap) p = Math.min(cap, p);                              /* 상한이 있으면 조리도구까지 더한 뒤 한 번 더 건다 */
       var add = (p && base) ? Math.round(base * p / 100) : 0;
       var doubled = chance('02');
       var total = (base + add) * (doubled ? 2 : 1);
@@ -514,7 +516,9 @@
       var s2 = doubled ? sourceOf('02') : { fx:false, food:false };
       var src = { fx: !!(s1.fx || s2.fx), food: !!(s1.food || s2.food), acc: !!(s1.acc || s2.acc) };
       return { base: base, pct: p, add: add, doubled: doubled, total: total, extra: total - base,
-        src: src, mark: srcMark(src), label: srcMark(src) + ' ' + srcName(src) };
+        src: src, mark: srcMark(src),
+        label: !tool ? srcMark(src) + ' ' + srcName(src)
+          : src.fx || src.food || src.acc ? srcMark(src) + ' ' + srcName(src).replace(' 효과', '·조리도구 효과') : '🍳 조리도구 효과' };
     }
     /* 상점 가격 — 05 할인(상한 50%, 0원 제외 최소 1코인) */
     function price(base){
@@ -535,7 +539,7 @@
       return out;
     }
     return { totals: t, list: t.list, daily: t.daily || {}, dailyList: t.dailyList || [],
-        any: function(){ return t.list.length > 0 || !!(food && EFFECTS[food.effect]); },
+        any: function(){ return t.list.length > 0 || !!(food && EFFECTS[food.effect]) || !!(root.ClawTools && root.ClawTools.jobPct()); },
         sourceOf: sourceOf, fxLabel: fxLabel, srcMark: srcMark, srcName: srcName,
         food: food && EFFECTS[food.effect] ? food : null,
         value: val, up: up, cut: cut, prob: prob, chance: chance,
