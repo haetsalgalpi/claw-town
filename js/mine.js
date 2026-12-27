@@ -1108,6 +1108,8 @@
     }
     var bar = $('mnBar');
     bar.max = S.cap; bar.value = Math.max(0, S.energy);
+    /* 6 아래부터 채굴이 막힐 수 있다 — 시작 에너지가 적은 초반 판도 노랑을 거쳐 빨강이 되게 개수 기준을 함께 본다 */
+    if($('mnGauge')) $('mnGauge').dataset.level = S.energy <= 6 || S.energy <= S.cap * .25 ? 'low' : S.energy <= 9 || S.energy <= S.cap * .4 ? 'mid' : 'full';
     if(isStageRun()){
       var stNext = S.stageDef;
       $('mnNext').textContent = stNext.no + ' · ' + (isEn() ? 'No shelter' : '쉼터 없음') + ' · ' +
