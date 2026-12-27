@@ -41,3 +41,59 @@ for (const first of [0, 1, 0xffffffff]) {
   }
 }
 console.log('PASS: 300 room cycles including zero and unsigned wrap');
+
+// Exercise the real screen and visibility handlers too. No timers, storage or network.
+const screen = src.match(/  function showScreen\(name\)\{[\s\S]*?\n  \}/);
+const visibility = src.match(/document\.addEventListener\('visibilitychange', function\(\)\{[\s\S]*?\n    \}\);/);
+assert.ok(screen && visibility, 'review screen and visibility wiring');
+const noop = () => {};
+for (const first of [0, 1, 0xffffffff]) {
+  let next = first, onVisibility, draws = 0;
+  const queue = new Map(), steps = [];
+  const app = {
+    document: {
+      hidden: false, querySelectorAll: () => [],
+      addEventListener(type, fn) { assert.equal(type, 'visibilitychange'); onVisibility = fn; },
+      dispatchEvent: noop
+    },
+    CustomEvent: class {}, window: {scrollTo: noop}, SND: {scene: noop, tension: noop},
+    motorOn: false, phase: 'idle', tickCoins: noop, remeasureMarquees: noop,
+    loadMachine: noop, renderRoomChrome: noop, setTimeout: noop, resize: noop,
+    updateHud: noop, renderTown: noop, stopPotLoop: noop,
+    requestAnimationFrame(fn) { const id = next++ >>> 0; queue.set(id, fn); return id; },
+    cancelAnimationFrame(id) { queue.delete(id); },
+    update(dt) { steps.push(dt); }, drawScene() { draws++; }
+  };
+  vm.runInNewContext([init[0], ...functions, screen[0], visibility[0]].join('\n'), app);
+  function hide(hidden) {
+    app.document.hidden = hidden;
+    onVisibility();
+    onVisibility();
+  }
+  function tick(ms) {
+    assert.equal(queue.size, 1);
+    const [id, fn] = queue.entries().next().value;
+    queue.delete(id);
+    fn(ms);
+    assert.equal(queue.size, 1);
+  }
+  for (let i = 0; i < 100; i++) {
+    app.showScreen('room');
+    hide(true);
+    assert.equal(queue.size, 0, 'background must cancel even frame zero');
+    app.showScreen('town');
+    hide(false);
+    assert.equal(queue.size, 0, 'town must stay stopped on foreground');
+    hide(true);
+    app.showScreen('room');
+    assert.equal(queue.size, 0, 'hidden room must not start');
+    hide(false);
+    tick(100000 * i + 1);
+    tick(100000 * i + 501);
+    assert.deepEqual(steps.splice(0), [0.016, 0.05], 'resume and slow frame cap');
+    app.showScreen('myroom');
+    assert.equal(queue.size, 0, 'leaving claw room cancels pending frame');
+    assert.equal(draws, 2 * (i + 1));
+  }
+}
+console.log('PASS: 300 screen/visibility cycles through game handlers');
