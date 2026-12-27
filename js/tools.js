@@ -23,14 +23,14 @@
     ] },
     pickaxe: { field: 'mine', name: '곡괭이', place: '광산에서 써요', mat: 'ore', stats: [
       { id: 'energy', name: '시작 에너지', cap: 3, per: 1, unit: '' },
-      { id: 'score', name: '광산 점수', cap: 5, per: 2, unit: '%', soon: true },
-      { id: 'luck', name: '대박 채굴', cap: 5, per: 0.2, unit: '%p', soon: true }
+      { id: 'score', name: '광산 점수', cap: 5, per: 2, unit: '%' },
+      { id: 'luck', name: '대박 채굴', cap: 5, per: 0.2, unit: '%p' }
     ] },
     /* wait: 연회장이 열릴 때까지 강화·스탯 찍기를 막는다. 1레벨 포인트는 알바 코인에 들어 있다 */
     cookware: { field: 'cook', name: '조리도구', place: '주방 알바에서 써요', mat: 'ore', wait: 'banquet', stats: [
       { id: 'job', name: '알바 코인', cap: 4, per: 1, unit: '%' },
       { id: 'quality', name: '연회장 고품질', cap: 4, per: 2, unit: '%p', soon: true },
-      { id: 'time', name: '제한 시간', cap: 3, per: 1, unit: '초', soon: true }
+      { id: 'time', name: '제한 시간', cap: 3, per: 1, unit: '초' }
     ] }
   };
   var IDS = Object.keys(TOOLS), KEY = 'toolStatsPreview', state = null;
@@ -120,6 +120,9 @@
     level: function (id) { var s = get(id); return s ? s.lv : 1; },
     energy: function () { return on() ? stat('pickaxe', 'energy') : 0; },
     jobPct: function () { return on() ? stat('cookware', 'job') : 0; },
+    mineScore: function () { return on() ? stat('pickaxe', 'score') : 0; },   /* 서버도 판을 시작할 때 같은 값을 세션에 적어야 한다 */
+    mineLuck: function () { return on() ? stat('pickaxe', 'luck') : 0; },     /* 일반 원석 → 무지개 원석 전환 %p */
+    jobTime: function () { return on() ? stat('cookware', 'time') : 0; },
     growth: function () { return on() ? stat('can', 'speed') : 0; },       /* 0 = 꺼짐, 물뿌리개 레벨 배율을 쓴다 */
     doubleHarvest: function () { return on() ? stat('can', 'double') : 0; },
     odds: function (seed) {

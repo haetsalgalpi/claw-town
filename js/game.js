@@ -5261,7 +5261,8 @@
     }
     Hidden.state(S).jobActive = true;
     saveProfile();
-    POT.active = true; POT.left = 45; POT.earned = 0; POT.count = 0; POT.complete = false;
+    POT.active = true; POT.left = 45 + (window.ClawTools?.jobTime() || 0);   /* 조리도구 제한 시간 스탯 */
+    POT.earned = 0; POT.count = 0; POT.complete = false;
     POT.tipsShown = {};
     /* 🎖️ 알바 성과 XP — 서버 세션 토큰 발급(실패해도 알바는 그대로 진행) */
     POT.xpSession = '';
@@ -5273,7 +5274,7 @@
     }
     $('btnPotatoLabel').textContent = '그만두기';
     $('btnPotato').classList.add('running');
-    $('potatoShift').textContent = '남은 시간 0:45';
+    $('potatoShift').textContent = '남은 시간 0:' + POT.left;
     newPotato();
     startPotLoop();
     clearInterval(POT.timer);

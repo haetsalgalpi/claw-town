@@ -305,7 +305,7 @@ const sql = read(sqlPath);
   need.forEach(([s, m]) => ok(i18n.includes(s), m));
   /* 캐시버스터 — 2026-12-25 SoundVol1 로 갱신된 파일 + VoiceFix1(변경 없음) · BalPolish1 · P1Glossary1 유지 파일 */
   const soundVol = ['js/voice.js', 'js/audio.js'];
-  ok(/js\/game\.js\?v=Mastery2/.test(idx), '캐시버스터 Mastery2 js/game.js');
+  ok(/js\/game\.js\?v=ToolStats2/.test(idx), '캐시버스터 Mastery2 js/game.js');
   ok(/js\/i18n-en\.js\?v=ToolStats1/.test(idx), '캐시버스터 Mastery2 js/i18n-en.js');
   soundVol.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1 ' + f);
@@ -320,14 +320,14 @@ const sql = read(sqlPath);
   const balPolish = ['css/dish.css',
     'js/level-data.js', 'js/mine-score.js'];
   ok(/css\/renewal-v2\.css\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 css/renewal-v2.css');
-  ok(/js\/mine\.js\?v=Tools1/.test(idx), '캐시버스터 Mastery2 js/mine.js');
+  ok(/js\/mine\.js\?v=ToolStats2/.test(idx), '캐시버스터 Mastery2 js/mine.js');
   balPolish.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f);
   });
   ok(/css\/mine\.css\?v=MineHubKit1/.test(idx), '캐시버스터 MineHubKit1 css/mine.css');
   const keepP1 = ['css/workshop.css',
     'js/mine-data.js', 'js/workshop.js', 'js/workshop-mine.js'];
-  ok(idx.includes('js/dish.js?v=Mastery2') && idx.includes('js/garden.js?v=ToolStats1'), '캐시버스터 dish.js · garden.js');
+  ok(idx.includes('js/dish.js?v=ToolStats2') && idx.includes('js/garden.js?v=ToolStats1'), '캐시버스터 dish.js · garden.js');
   /* 2026-12-26 LevelTitles4 — cloud.js 는 레벨 칭호 4종 원화 연결로 갱신 */
   ok(/js\/cloud\.js\?v=LevelTitles4/.test(idx), '캐시버스터 LevelTitles4 js/cloud.js');
   ok(/js\/myroom\.js\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 js/myroom.js');
