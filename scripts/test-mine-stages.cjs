@@ -939,6 +939,35 @@ const progOf = (idList, stars = 2) => {
     eq([end.y, end.waiting, end.restOpen], [50, true, true], '무한: 50m 에서 기존대로 쉼터 열림');
   }
 
+  /* ── 10-4b) 스테이지 2~6지역 황금 버섯 (GoldMush3) ── */
+  {
+    const mush = (opts, fromJ, toJ) => {
+      let gold = 0, plain = 0, cells = 0;
+      for (let s = 0; s < 150; s++) {
+        freshRun(opts);
+        S.seed = 5000 + s * 7919; S.grid = new Map(); S.team = []; S.perks = new Array(9).fill(0);
+        S.furn = { start: 0, ore: 0, rainbow: 0, relic: 0 }; S.deep = toJ;
+        for (let j = 0; j <= toJ; j++) T.row(j);
+        for (let j = fromJ; j <= toJ; j++) T.row(j).forEach(t => { cells++; if (t === 15) gold++; if (t === 4) plain++; });
+      }
+      return { gold: gold / cells * 100, plain: plain / cells * 100 };
+    };
+    const line = [], WANT = [0.93, 0.75, 0.60, 0.45, 0.30, 0.15];
+    for (const m of ['n', 'h']) for (let z = 1; z <= 6; z++) {
+      const r = mush({ mode: m === 'n' ? 'normal' : 'abyss', stageId: m + z + '_1' }, 4, 49);
+      ok(Math.abs(r.gold - WANT[z - 1]) < 0.12, m + z + ' 황금 버섯 ' + r.gold.toFixed(2) + '% (목표 ' + WANT[z - 1] + ')');
+      ok(r.plain > 1.5, m + z + ' 일반 버섯 ' + r.plain.toFixed(2) + '%');
+      line.push(m + z + ' ' + r.gold.toFixed(2) + '/' + r.plain.toFixed(2));
+    }
+    [[4, 49, 0.93], [50, 99, 0.40], [100, 149, 0.20]].forEach(([a, b, want]) => {
+      const g = mush({ mode: 'endless' }, a, b).gold;
+      ok(Math.abs(g - want) < 0.12, '무한 ' + a + '~' + b + 'm 황금 버섯 ' + g.toFixed(2) + '% (목표 ' + want + ')');
+      line.push('무한' + a + 'm ' + g.toFixed(2));
+    });
+    eq(mush({ mode: 'endless' }, 150, 320).gold, 0, '무한 150m부터 황금 버섯 없음');
+    console.log('  버섯 황금/일반(%): ' + line.join(' · '));
+  }
+
   /* ── 10-5) 심연 기믹 강화 (§4.5 · ×1.5 + 새싹 광산 rock/web) ── */
   {
     function gimmickCounts(mode, zone, seeds, fromJ, toJ) {

@@ -10,6 +10,9 @@
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
+/* 한도 검사가 고정 날짜(2026-12-26)를 쓰므로 시계도 같은 날로 맞춘다 — 다른 날 돌려도 결과가 같다 */
+const CLOCK = Date.parse('2026-12-26T10:00:00+09:00') - Date.now(), realNow = Date.now;
+Date.now = () => realNow() + CLOCK;
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 let pass = 0, fail = 0; const fails = [];
