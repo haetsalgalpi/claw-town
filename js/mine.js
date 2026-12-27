@@ -2416,7 +2416,7 @@
       if(xf > 0) m.stageXp = Math.max(0, Math.floor(Number(m.stageXp) || 0) - xf);
     }
     try{ if(g.writeProfile) g.writeProfile(); }catch(e){}
-    if(res.player && window.ClawCloud && window.ClawCloud.applyPlayer) window.ClawCloud.applyPlayer(res.player);
+    if(res.player && window.ClawCloud) window.ClawCloud.applyGrant(res.player, { coins:coins, ore:ore, cloth:cloth, relic:relic, rainbow:rainbow, stageXp:Number(res.xpFirst) || 0 });
     releaseCloudHold(true);
     try{ document.dispatchEvent(new CustomEvent('mine:change')); }catch(e){}
     refreshBag();

@@ -60,7 +60,9 @@
   function check() {
     if (preview) return;
     var a = account(), id = a ? a.id : null;
-    if (id !== who) { who = id; info = null; refs = {}; lastTry = 0; }
+    if (id !== who) { who = id; info = null; refs = {}; lastTry = 0; if (window.ClawTools) window.ClawTools.dia = null; }
+    /* 출석·분수·주간 랭킹에서 받은 다이아도 바로 반영한다 */
+    if (info && window.ClawTools && typeof window.ClawTools.dia === 'number') info.dia = window.ClawTools.dia;
     if (info && readDay !== kstDay()) { info = null; lastTry = 0; }
   }
   function load(force) {
@@ -155,10 +157,18 @@
   }
   /* 광산 부활 — 다이아가 모자라거나 오늘 몫을 다 썼으면 제안하지 않는다 */
   function ensure() { if (!visible()) return; check(); load(); }
+  /* 상단 바에 보일 다이아. 로그인 전 0 · 아직 못 받았으면 null */
+  function balance() {
+    if (preview) return info.dia;
+    if (!visible() || !account()) return 0;
+    if (account().id !== who || !info) { ensure(); return null; }
+    check();
+    return info ? info.dia : null;
+  }
   function reviveInfo() { var it = item('mine_revive'); return { price: it.price, left: left(it), limit: it.limit, dia: info ? info.dia : 0 }; }
   function canRevive() { return visible() && !blocked(item('mine_revive')); }
   function revive(runId) { return buy('mine_revive', 'revive_' + String(runId).replace(/[^A-Za-z0-9_-]/g, '')); }
   if (visible()) document.addEventListener('claw:screen', ensure);
 
-  window.ClawDiaShop = { ensure: ensure, canRevive: canRevive, reviveInfo: reviveInfo, revive: revive, ITEMS: ITEMS, OPEN: OPEN, preview: preview, visible: visible, render: render, open: open, buy: buy, get info() { return info; } };
+  window.ClawDiaShop = { ensure: ensure, balance: balance, canRevive: canRevive, reviveInfo: reviveInfo, revive: revive, ITEMS: ITEMS, OPEN: OPEN, preview: preview, visible: visible, render: render, open: open, buy: buy, get info() { return info; } };
 })();
