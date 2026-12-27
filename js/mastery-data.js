@@ -27,7 +27,7 @@
 
   /* 농사 — 수확 1칸, 씨앗 등급별 */
   var FARM_SEED = { 1: 1, 2: 3, 3: 9, 4: 27 };
-  /* 농사 소급 — 도감에는 꽃만 남고 어떤 씨앗이었는지는 없어서 꽃 등급으로 어림한다 */
+  /* 농사 소급 — 도감에 연 꽃 종류마다 등급별로 한 번씩 */
   var FARM_RETRO = { common: 1, uncommon: 3, rare: 9, secret: 27 };
 
   /* 광산 — 탐험·심연은 별 개수별, 무한모드는 기본 점수 비례 */
@@ -62,16 +62,13 @@
 
   function farmPoints(seedId) { return FARM_SEED[Number(seedId)] || 0; }
 
-  /* garden: profile.garden · gradeOf(plantId) → 'common'…
-     다 자란 꽃은 수확 전에 이미 도감에 올라가 있으므로 그만큼 뺀다(수확할 때 또 받는다). */
+  /* 도감에 연 꽃 종류만 한 번씩 친다. 예전에 몇 번 수확했는지는 세지 않는다. 24종 모두 열면 164점(Lv.8)
+     garden: profile.garden · gradeOf(plantId) → 'common'… */
   function farmRetro(garden, gradeOf) {
-    var g = garden || {}, count = {}, sum = 0;
-    Object.keys(g.dex || {}).forEach(function (id) { count[id] = Math.floor(n0(g.dex[id])); });
-    (g.plots || []).forEach(function (p) {
-      if (p && p.registered && count[p.plant] > 0) count[p.plant]--;
-    });
-    Object.keys(count).forEach(function (id) { sum += count[id] * (FARM_RETRO[gradeOf(id)] || 0); });
-    return sum;
+    var dex = (garden && garden.dex) || {};
+    return Object.keys(dex).reduce(function (sum, id) {
+      return sum + (n0(dex[id]) > 0 ? FARM_RETRO[gradeOf(id)] || 0 : 0);
+    }, 0);
   }
 
   /* 부활한 판의 별 상한은 별 판정(mine-stages-data.js)이 정한 값을 그대로 쓴다.

@@ -32,8 +32,10 @@ const D = G.GardenData;
 ok(D && D.PLANTS.length === 24, '식물 24종');
 const grade = id => (D.BY_ID[id] ? D.BY_ID[id].grade : '');
 D.PLANTS.forEach(p => ok(M.FARM_RETRO[p.grade] > 0, p.id));
-eq(M.farmRetro({ dex: { mini_sunflower: 2, rainbow_clover: 1, aurora_rose: 1, star_world_tree: 1, gone: 9 } }, grade), 2 + 3 + 9 + 27);
-eq(M.farmRetro({ dex: { aurora_rose: 2 }, plots: [{ plant: 'aurora_rose', registered: true }, null, { plant: 'aurora_rose' }] }, grade), 9, '수확 전 꽃은 뺀다');
+eq(M.farmRetro({ dex: { mini_sunflower: 2, rainbow_clover: 1, aurora_rose: 1, star_world_tree: 1, gone: 9 } }, grade), 1 + 3 + 9 + 27, '여러 번 수확해도 한 종은 한 번');
+eq(M.farmRetro({ dex: { aurora_rose: 0, mini_sunflower: 'x', rainbow_clover: 1 } }, grade), 3, '열지 않은 꽃은 뺀다');
+const full = M.farmRetro({ dex: Object.fromEntries(D.PLANTS.map(p => [p.id, 99])) }, grade);
+eq([full, M.levelOf('farm', full).level], [164, 8], '도감을 다 열어도 Lv.8');
 eq(M.farmRetro(null, grade), 0);
 
 /* 광산 */
