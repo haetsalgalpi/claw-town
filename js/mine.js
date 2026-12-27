@@ -154,7 +154,7 @@
   /* ---------------- 상태 ---------------- */
   var S = {
     /* 🗺️ 모드 — 'endless'(기본·기존 무한모드) · 'normal'(탐험) · 'abyss'(심연). stage* 는 스테이지 판일 때만 채워진다. */
-    mode:'endless', stageId:null, stageZone:null, stageDef:null, revived:false, rescue:false, stageOutcome:null,
+    mode:'endless', stageId:null, stageZone:null, stageDef:null, revived:false, rescue:false, reviving:false, stageOutcome:null,
     seed:0, x:3, y:0, energy: START_ENERGY, cap: START_ENERGY, deep:0, loot:0, steps:0,
     grid:new Map(), trail:{}, discount:new Set(), discCut:new Map(), perks:new Array(9).fill(0), gate:CAMP_STEP, limit:18,
     charge:new Array(12).fill(0), rare:0, relic:0, shield:0, lives:0, used:false, armed:false,
@@ -1568,14 +1568,17 @@
     sfx('gotRare');
     draw(byDia() ? '부활했어요 · ⚡ +20' : '📺 광고 보고 부활했어요 · ⚡ +20');
   }
+  /* 부활 답을 기다리는 동안은 정산도 부활도 다시 누를 수 없다 — 다이아만 쓰거나 두 번 정산하는 일이 없게 */
+  function reviving(on){
+    S.reviving = on;
+    if(S.rescue) paintPanel(); else $('mnSettle').disabled = false;
+  }
   function reviveByDia(){
-    if(!S.rescue || !reviveReady()) return;
-    var btn = $('mnRevive'), run = S.currentRun;
-    if(btn && btn.disabled) return;
-    if(btn) btn.disabled = true;
-    $('mnSettle').disabled = true;             /* 답을 기다리는 동안 정산해서 다이아만 쓰는 일이 없게 */
+    if(!S.rescue || S.reviving || !reviveReady()) return;
+    var run = S.currentRun;
+    reviving(true);
     window.ClawDiaShop.revive(run).then(function(ok){
-      $('mnSettle').disabled = false;
+      reviving(false);
       if(S.currentRun !== run || !S.rescue) return;
       if(ok) return reviveRun();
       toast(ok === null ? '연결을 확인한 뒤 다시 시도해 주세요.' : '지금은 부활할 수 없어요');
@@ -1584,11 +1587,13 @@
   }
   function reviveByAd(){
     var ads = window.ClawAds;
-    if(!S.rescue || !reviveReady()) return;
-    var btn = $('mnRevive');
-    if(btn && btn.disabled) return;
-    if(btn){ btn.disabled = true; btn.textContent = '광고를 불러오는 중…'; }
+    if(!S.rescue || S.reviving || !reviveReady()) return;
+    var btn = $('mnRevive'), run = S.currentRun;
+    reviving(true);
+    if(btn) btn.textContent = '광고를 불러오는 중…';
     ads.show('revive').then(function(r){
+      reviving(false);
+      if(S.currentRun !== run || !S.rescue) return;
       if(!r.ok){
         toast(r.reason === 'daily-limit' ? '오늘 부활은 다 썼어요 · 내일 00:00 KST'
           : r.reason === 'ad-free' ? '광고 제거 패스 사용 중이에요'
@@ -1600,7 +1605,7 @@
       reviveRun();
     }).catch(function(){
       toast('광고를 불러오지 못했어요 · 잠시 뒤 다시 시도해 주세요');
-      paintPanel();
+      reviving(false);
     });
   }
 
@@ -2137,7 +2142,10 @@
       : ((S.over && S.seed) ? '새 탐험 준비' : '탐험대 편성');
     $('mnStart').textContent = S.seed ? (S.over ? '새 지형' : '새로 시작') : '탐험 시작';
 
+    /* 행동력 소진 창은 부활이나 정산으로만 끝난다 — 닫고 나가면 이번 판 별·원석이 정산되지 않는다 */
+    $('mnPanelClose').hidden = rescue;
     $('mnSettle').hidden = S.over && !rescue;
+    $('mnSettle').disabled = rescue && !!S.reviving;
     /* 🗺️ 스테이지 판 HUD 별 강조 — 1★ '1★ 달성 · 정산' 은은한 강조 · 3★ '클리어 정산' 뚜렷한 강조 */
     var settleEmph = (!S.over && !S.settling) ? stageSettleEmphasis() : null;
     $('mnSettle').className = 'mn-btn ghost' + (settleEmph ? ' ' + settleEmph.cls : '');
@@ -2151,7 +2159,7 @@
       var ri = window.ClawDiaShop ? window.ClawDiaShop.reviveInfo() : { price:20, left:0, limit:5, dia:0 };
       rv.hidden = !rescue;
       rv.className = 'mn-btn dia';
-      rv.disabled = !reviveReady();
+      rv.disabled = !!S.reviving || !reviveReady();
       rv.innerHTML = '<img src="assets/ui/currency/diamond.png" alt="다이아"><b>' + ri.price + '</b> <span>부활 · ⚡ +20</span> <small>보유 ' + ri.dia + '</small>';
       rv.title = '한 판에 1번, 하루 ' + ri.limit + '번까지 부활할 수 있어요';
     } else if(rv){
@@ -2159,7 +2167,7 @@
       var left = ads ? ads.remaining('revive') : 0;
       var cap = ads ? ads.limit('revive') : 5;
       rv.hidden = !rescue;
-      rv.disabled = !(ads && ads.can('revive'));
+      rv.disabled = !!S.reviving || !(ads && ads.can('revive'));
       rv.textContent = '📺 광고 보고 부활 · ⚡ +20 (오늘 ' + left + '/' + cap + ')';
       rv.title = '한 판에 1번, 하루 ' + cap + '번까지 부활할 수 있어요';
     }
@@ -2770,7 +2778,7 @@
     };
     $('mnResume').onclick = function(){ closeDlg($('mnPanel')); };
     $('mnSettle').onclick = function(){
-      if((S.over && !S.rescue) || S.settling) return;
+      if((S.over && !S.rescue) || S.settling || S.reviving) return;
       if(!window.confirm('지금까지 캔 원석을 정산하고 귀환할까요?')) return;
       closeDlg($('mnPanel'));
       S.rescue = false;
@@ -2825,6 +2833,7 @@
       e.preventDefault(); closeSummaryTo();
     });
     $('mnPanelClose').onclick = function(){
+      if(S.rescue && !S.settling) return;
       /* 새 탐험 준비 화면에서는 나가기(#mnExit), 탐험 중 편성으로 열었으면 보드로 복귀 */
       if(S.over || S.settling){
         closeDlg($('mnPanel'));
@@ -2846,6 +2855,10 @@
     $('mnGuideClose').onclick = function(){ closeDlg($('mnGuide')); };
     $('mnRest').addEventListener('cancel', function(e){ e.preventDefault(); });
     $('mnPanel').addEventListener('cancel', function(e){ if(S.over || S.settling) e.preventDefault(); });
+    /* 뒤로가기를 거듭 누르면 브라우저가 막지 못하게 닫기도 한다 — 소진 창이면 바로 다시 연다 */
+    $('mnPanel').addEventListener('close', function(){
+      if(S.rescue && !S.settling && $('screen-mine').classList.contains('active')) openPanel();
+    });
 
     var fitTimer = null;
     window.addEventListener('resize', function(){
@@ -3813,6 +3826,13 @@
       showBoardView();
       if(S.waiting){ camp(true); return; }   /* 쉼터 선택 중에 화면을 나갔다 돌아오면 보호 단계부터 다시 */
       draw($('mnNote').textContent);
+      return;
+    }
+    /* 소진 창이 뜬 채 다른 화면에 다녀왔으면 그 창부터 다시 — 정산하지 않은 판을 잃지 않게 */
+    if(S.currentRun && S.rescue && !S.settling){
+      showBoardView();
+      draw($('mnNote').textContent);
+      openPanel();
       return;
     }
     if(!U.party.length) restoreParty();
