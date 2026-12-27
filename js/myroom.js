@@ -2539,7 +2539,7 @@
           toast('⚠️ ' + ((r && r.error) || '교환하지 못했어요 · 잠시 후 다시 시도해 주세요'));
           return;
         }
-        if(r.player && window.ClawCloud.applyPlayer) window.ClawCloud.applyPlayer(r.player);
+        if(r.player && window.ClawCloud.applyGrant) window.ClawCloud.applyGrant(r.player, null, 0);
         finish(r.vouchers, r.owned);
       }).catch(function(){
         UI.busy = false;

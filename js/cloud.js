@@ -1424,6 +1424,7 @@
       saveAcc();
       var g = window.ClawTown && window.ClawTown.game;
       if (g && g.addCurrency) g.addCurrency(r.coins || 0, r.tickets || 0, 'coupon');
+      applyGrant({ save_seq: r.save_seq }, { coins: r.coins, tickets: r.tickets });
       emit();
       return r;
     });
@@ -2478,20 +2479,24 @@
     return true;
   }
   /* 서버가 지급했고 이 기기에도 이미 같은 양을 더한 보상. 기준점에도 더해 두어야 다음에 합칠 때 또 더해지지 않는다.
-     그사이 다른 기기가 저장했으면(번호가 2 이상 차이) 번호를 받지 않는다 — 다음 저장이 충돌로 잡혀 그 진행까지 합쳐진다. */
-  function applyGrant(player, amount){
+     그사이 다른 기기가 저장했으면(번호가 이 지급이 올린 bumps 보다 더 크면) 번호를 받지 않는다 — 다음 저장이 충돌로 잡혀 그 진행까지 합쳐진다.
+     bumps: 이 응답이 올린 저장 번호 수(기본 1). 지급이 없었거나 모르면 0 */
+  function applyGrant(player, amount, bumps){
     if (!player || !me) return false;
     var base = loadSyncBase(me), n = amount || {};
     if (base) {
       var g = base.game, m = g.mine = objOnly(g.mine), w = g.workshop = objOnly(g.workshop), st = w.stock = objOnly(w.stock);
       g.coins = intN(g.coins) + intN(n.coins);
       g.coinsEarned = intN(g.coinsEarned) + intN(n.coins);
+      g.tickets = intN(g.tickets) + intN(n.tickets);
       st.cloth = intN(st.cloth) + intN(n.cloth);
+      Object.keys(objOnly(n.stock)).forEach(function(k){ st[k] = intN(st[k]) + intN(n.stock[k]); });
+      if (n.got) { g.got = objOnly(g.got); Object.keys(n.got).forEach(function(k){ g.got[k] = intN(g.got[k]) + intN(n.got[k]); }); }
       ['ore','rainbow','relic'].forEach(function(k){ m[k] = intN(m[k]) + intN(n[k]); });
       m.stageXp = Math.max(0, intN(m.stageXp) - intN(n.stageXp));
       saveSyncBase(me, base, base.seq);
     }
-    var next = Number(player.save_seq) - baseSeqOf(me) > 1 ? Object.assign({}, player, { save_seq: null }) : player;
+    var next = Number(player.save_seq) - baseSeqOf(me) > (bumps === undefined ? 1 : bumps) ? Object.assign({}, player, { save_seq: null }) : player;
     return applyPlayer(next);
   }
   function likeCount(value){ return Math.max(0, Math.floor(Number(value) || 0)); }
@@ -3027,8 +3032,6 @@
     applyPlayer: applyPlayer, applyGrant: applyGrant,
     titleById: titleById,
     saveSoon: saveSoon, pushSave: pushSave,
-    /* 서버 지급 RPC 응답의 save_seq 를 받아 두는 헬퍼(소원의 분수 등) */
-    adoptSeq: function(seq){ setBaseSeq(seq); },
     /* 현재 이 기기가 알고 있는 서버 save_seq (검증·디버깅용) */
     saveSeq: function(){ return baseSeqOf(me); },
     /* 서버 최신 상태로 다시 맞추기 (탭 복귀·테스트·디버깅) */
