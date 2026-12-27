@@ -1720,7 +1720,7 @@ window.I18N_EN = {
     "({0}/3) · 같은 재능은 교체": "({0}/3) · Matching talents replace each other",
     "m · 🌈 {0} · 🏺 {0} · 보석 {0}개 · 이동 {0}회 · 최고 {0} m": "m · 🌈 {0} · 🏺 {0} · Gems {0} · Moves {0} · Best {0} m",
     "🛡️ 무료 채굴 {0}회": "🛡️ Free digs {0}",
-    "💎 {0}칸 변환": "💎 Tiles changed {0}",
+    "원석 {0}칸 변환": "Tiles turned to ore: {0}",
     "<p>🌈 {0}　🏺 {0}　🛡️ {0}　🥪 {0}</p>{0}<h3>블록</h3><ul>{0}</ul>": "<p>🌈 {0}　🏺 {0}　🛡️ {0}　🥪 {0}</p>{0}<h3>Blocks</h3><ul>{0}</ul>",
     "지하 최심부": "Deepest Depths",
     "지하": "Underground",

@@ -87,6 +87,8 @@
   font:900 11.5px/1 system-ui; box-shadow:0 1px 3px #4a332c26;
 }
 .mn-chip b{ font-weight:900; }
+.mn-ore{ display:inline-block; width:1.3em; height:1.3em; object-fit:contain; vertical-align:-.3em; }
+.mn-float.ore::before{ content:''; display:inline-block; width:1.1em; height:1.1em; margin-right:2px; vertical-align:-.2em; background:url(../assets/mine/tiles/t03.webp) center/contain no-repeat; }
 .mn-best{
   margin-left:auto; padding:3px 8px; border-radius:999px;
   background:#3f2b25a6; font:800 10.5px/1 system-ui; color:#fff;

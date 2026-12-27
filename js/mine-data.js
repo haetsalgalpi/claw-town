@@ -384,7 +384,7 @@
         o.main = en ? (v.layers || 5) + ' floors −' + (v.cut || 2)
                     : (v.layers || 5) + '층 비용 −' + (v.cut || 2);
         o.add = good ? (en ? 'Energy +2' : '에너지 +2') : (en ? 'First ore free' : '첫 원석 무료');
-        o.delta = good ? (en ? 'Energy +2' : '⚡ +2') : (en ? 'First ore free' : '첫 💎 무료');
+        o.delta = good ? (en ? 'Energy +2' : '⚡ +2') : (en ? 'First ore free' : '첫 원석 무료');
         break;
       case 10:                                  /* 연금술사 — 성공 +1칸 · 대성공 +2칸·무지개 승격 */
         cnv = (v.convert || 4) + (good ? 1 : 2);
