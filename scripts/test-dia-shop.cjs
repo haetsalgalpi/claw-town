@@ -2,10 +2,12 @@
 'use strict';
 const assert = require('assert'), fs = require('fs'), path = require('path'), eq = assert.deepStrictEqual;
 const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8'), src = read('js/dia-shop.js');
-const boot = search => { const w = { location: { search } }; new Function('window', 'document', src)(w, { addEventListener() {} }); return w.ClawDiaShop; };
+const boot = (search, s = src) => { const w = { location: { search } }; new Function('window', 'document', s)(w, { addEventListener() {} }); return w.ClawDiaShop; };
 (async () => {
   const S = boot('');
-  eq([S.OPEN, S.visible(), S.info, S.canRevive()], [false, false, null, false], '기본 꺼짐');
+  eq([S.OPEN, S.visible(), S.info, S.canRevive()], [true, true, null, false], '스위치 켜짐');
+  const S0 = boot('', src.replace('var OPEN = true', 'var OPEN = false'));
+  eq([S0.OPEN, S0.visible(), S0.canRevive()], [false, false, false], '꺼짐 상태 재현');
   const by = id => S.ITEMS.find(i => i.id === id);
   eq(new Set(S.ITEMS.map(i => i.id)).size, S.ITEMS.length);
   S.ITEMS.forEach(i => {
@@ -27,6 +29,7 @@ const boot = search => { const w = { location: { search } }; new Function('windo
   assert.ok(/var REVIVE_BY = 'dia'/.test(read('js/mine.js')), '광산 부활은 다이아');
   /* 상점이 열리기 전에는 광고 부활이 그대로 남는다 */
   const fn = /function byDia\(\)\{.*\}/.exec(read('js/mine.js'))[0], kind = shop => new Function('window', "var REVIVE_BY = 'dia'; " + fn + ' return byDia();')({ ClawDiaShop: shop });
-  eq([kind(S), kind(P), kind(undefined)], [false, true, false], '꺼짐이면 광고, 켜지면 다이아');
+  eq([kind(S0), kind(S), kind(P), kind(undefined)], [false, true, true, false], '꺼짐이면 광고, 켜지면 다이아');
+  eq([S0.OPEN, S.OPEN], [false, true], '기본값은 켜짐(서버 적용 완료)');
   console.log('dia shop OK');
 })().catch(e => { console.error(e); process.exit(1); });
