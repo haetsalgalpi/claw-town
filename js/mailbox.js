@@ -917,7 +917,12 @@
         st.mine.tickets = Object.assign({}, tk0, { count: (Number(tk0.count) || 0) + mt });
       }
     } catch (e) {}
-    if (r.player && window.ClawCloud.applyPlayer) window.ClawCloud.applyPlayer(r.player);
+    if (r.player && window.ClawCloud.applyGrant) {
+      var stock = Object.assign({}, mats), got = {};
+      delete stock.coins;
+      dolls.forEach(function(id){ got[id] = (got[id] || 0) + 1; });
+      window.ClawCloud.applyGrant(r.player, { coins:c, tickets:t, stock:stock, got:got });
+    }
     if (window.ClawCloud && window.ClawCloud.pushSave) window.ClawCloud.pushSave();
   }
   function claimToast(rewards){
