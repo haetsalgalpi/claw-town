@@ -18,7 +18,7 @@
 
   var ART = {
     levelBadge: { src:'assets/ui/level-badge.png', w:44, h:44, alt:'레벨 배지',   fallback:'🎖️', cls:'art-level-badge' },
-    xpIcon:     { src:'assets/ui/xp-icon.png', w:16, h:16, alt:'경험치',     fallback:'✨',  cls:'art-xp-icon' },
+    xpIcon:     { src:'assets/ui/xp-icon.png?v=XpStar1', w:16, h:16, alt:'경험치',     fallback:'✨',  cls:'art-xp-icon' },
     mineTrophy: { src:'assets/ui/mine-score-trophy.png', w:34, h:34, alt:'광산 점수',  fallback:'🏆',  cls:'art-mine-trophy' },
     medal1:     { src:'assets/ui/rank-medal-1.png', w:26, h:26, alt:'1위',        fallback:'🥇',  cls:'art-medal art-medal-1' },
     medal2:     { src:'assets/ui/rank-medal-2.png', w:26, h:26, alt:'2위',        fallback:'🥈',  cls:'art-medal art-medal-2' },
