@@ -66,6 +66,7 @@
 <link rel="stylesheet" href="css/town.css?v=R4Mitten1" />
 <link rel="stylesheet" href="css/push-machine.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/wish-fountain.css?v=WishV2" />
+<link rel="stylesheet" href="css/attendance.css?v=Attend1" />
 <link rel="stylesheet" href="css/town-guide.css?v=20261220Replay1" />
 <link rel="stylesheet" href="css/game-shell.css?v=Seasons1">
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
@@ -595,7 +596,7 @@
     </div>
     <div class="event-tabs" role="group" aria-label="이벤트 선택">
       <button type="button" id="fountainTab" aria-controls="fountainPanel" aria-pressed="true">소원의 분수</button>
-      <button type="button" id="seasonTab" aria-controls="seasonPanel" aria-pressed="false">시즌 이벤트</button>
+      <button type="button" id="seasonTab" aria-controls="seasonPanel" aria-pressed="false">시즌 이벤트<b class="att-dot" id="seasonDot" aria-label="오늘 출석 가능" hidden></b></button>
     </div>
     <div id="fountainPanel" role="region" aria-labelledby="fountainTab">
     <div class="panel wish-hero" id="wishHero">
@@ -624,6 +625,7 @@
     </div>
     </div>
     <div id="seasonPanel" role="region" aria-labelledby="seasonTab" hidden>
+      <section class="panel att-board" id="attendBoard" hidden></section>
       <article class="panel season-notice">
         <svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#gift"/></svg>
         <h3>시즌 이벤트 준비 중</h3>
@@ -1102,7 +1104,7 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=Mastery2"></script>
+<script src="js/i18n-en.js?v=Attend1"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
 <script src="js/ads.js?v=TicketsArt1"></script>
@@ -1111,7 +1113,7 @@
 <script src="js/bubbly-bathhouse.js?v=20261212Pr2224"></script>
 <script src="js/push-machine.js?v=20261212Dock1"></script>
 <script src="js/aquarium-data.js?v=20261212Dock1"></script>
-<script src="js/wish-data.js?v=WishV2"></script>
+<script src="js/wish-data.js?v=Attend1"></script>
 <script src="js/art-kit.js?v=20261212Dock1"></script>
 <script src="js/art-cats.js?v=20261212Dock1"></script>
 <script src="js/art-m2.js?v=20261212Dock1"></script>
@@ -1150,7 +1152,8 @@
 <script src="js/level-ui.js?v=TicketsArt1"></script>
 <script src="js/myroom-share.js?v=A3Antique1"></script>
 <script src="js/mailbox.js?v=MineP3Live1"></script>
-<script src="js/wish-fountain.js?v=SyncFix1"></script>
+<script src="js/wish-fountain.js?v=Attend1"></script>
+<script src="js/attendance.js?v=Attend1"></script>
 <script src="js/push-screen.js?v=Paco1"></script>
 <script src="js/town-guide.js?v=Replay1"></script>
 <script src="js/resident-tour.js?v=Replay3"></script>
