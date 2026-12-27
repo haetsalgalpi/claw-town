@@ -320,7 +320,7 @@ const sql = read(sqlPath);
   const balPolish = ['css/dish.css',
     'js/level-data.js', 'js/mine-score.js'];
   ok(/css\/renewal-v2\.css\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 css/renewal-v2.css');
-  ok(/js\/mine\.js\?v=DiaShop4/.test(idx), '캐시버스터 Mastery2 js/mine.js');
+  ok(/js\/mine\.js\?v=P71Jan1/.test(idx), '캐시버스터 MineConflict1 js/mine.js');
   balPolish.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f);
   });
@@ -329,7 +329,7 @@ const sql = read(sqlPath);
     'js/mine-data.js', 'js/workshop.js', 'js/workshop-mine.js'];
   ['js/dish.js', 'js/garden.js'].forEach(f => ok(idx.includes(f + '?v=Mastery2'), '캐시버스터 Mastery2 ' + f));
   /* 2026-12-26 LevelTitles4 — cloud.js 는 레벨 칭호 4종 원화 연결로 갱신 */
-  ok(/js\/cloud\.js\?v=LevelTitles4/.test(idx), '캐시버스터 LevelTitles4 js/cloud.js');
+  ok(/js\/cloud\.js\?v=CoinSync1/.test(idx), '캐시버스터 SyncFix4 js/cloud.js');
   ok(/js\/myroom\.js\?v=HudCoin1/.test(idx), '캐시버스터 TicketsArt1 js/myroom.js');
   ok(/js\/data\.js\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 js/data.js (상점 초기화 티켓 원화)');
   ok(idx.includes('js/furniture-effects.js?v=JobCap1'), '캐시버스터 JobCap1 js/furniture-effects.js');

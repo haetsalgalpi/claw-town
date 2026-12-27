@@ -2547,7 +2547,8 @@
           toast('⚠️ ' + ((r && r.error) || '교환하지 못했어요 · 잠시 후 다시 시도해 주세요'));
           return;
         }
-        if(r.player && window.ClawCloud.applyPlayer) window.ClawCloud.applyPlayer(r.player);
+        /* use_furniture_voucher 는 성공 시 save_seq +1 — 그래서 bumps 1 (다른 기기가 먼저 저장했으면 다음 저장에서 합친다) */
+        if(r.player && window.ClawCloud.applyGrant) window.ClawCloud.applyGrant(r.player, null, 1);
         finish(r.vouchers, r.owned);
       }).catch(function(){
         UI.busy = false;
