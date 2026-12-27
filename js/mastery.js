@@ -73,15 +73,14 @@
     if (!timer) timer = setTimeout(announce, 1400);
   }
   /* 서버 누적 점수 반영. 첫 동기화(접속 직후)는 레벨업으로 알리지 않는다 */
-  var synced = false;
+  var synced = {};
   function sync(totals) {
     if (!on || preview || !totals || typeof totals !== 'object') return;
     load();
     M.FIELDS.forEach(function (f) {
       if (totals[f] == null || !isFinite(Number(totals[f]))) return;
-      if (synced) set(f, totals[f]); else state[f] = M.r1(totals[f]);
+      if (synced[f]) set(f, totals[f]); else { state[f] = M.r1(totals[f]); synced[f] = true; }
     });
-    synced = true;
     paint();
   }
 
