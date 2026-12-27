@@ -33,10 +33,11 @@
 .ts-left { padding:3px 10px; border-radius:12px; background:#f0e2cd; color:#6d4a35; font-size:13px; font-weight:800; }
 .ts-left.is-on { background:#f7d3de; color:#8c2747; }
 .ts-stats { display:grid; gap:7px; }
-.ts-stats li { display:flex; align-items:center; gap:7px; min-height:56px; padding:0 7px 0 13px; border-radius:17px; background:#fffdf8; box-shadow:0 0 0 1.5px #ecd3b0; font-size:14px; }
+.ts-stats li { display:flex; align-items:center; gap:7px; min-height:56px; padding:6px 7px 6px 13px; border-radius:17px; background:#fffdf8; box-shadow:0 0 0 1.5px #ecd3b0; font-size:14px; }
 .ts-stats li > div { flex:1; min-width:0; }
 .ts-stats span { color:#8a3f1f; font-weight:800; }
 .ts-stats em { color:#3f6b34; font-style:normal; font-weight:800; }
+.ts-soon { display:block; color:#7a5a44; font-size:12px; }
 .ts-pips { display:grid; grid-template-columns:repeat(var(--n),minmax(0,22px)); gap:4px; margin-top:5px; }
 #toolSheet .ts-stats button { flex:none; width:44px; height:44px; padding:0; border-radius:14px; background:#f3dfc6; font:800 24px/1 sans-serif; }
 #toolSheet .ts-stats .ts-add:not(:disabled) { background:#a63c5f; color:#fff; }

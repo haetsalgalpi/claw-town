@@ -13,24 +13,24 @@
   var ORE = [0, 4, 8, 12, 16, 20, 24, 28, 32, 40];
   var MAX = 10;
 
-  /* 스탯: cap = 찍을 수 있는 포인트 · per = 1포인트 값 · soon = 아직 게임에 적용하지 않는 자리
+  /* 스탯: cap = 찍을 수 있는 포인트(도구마다 합 15) · per = 1포인트 값 · soon = 아직 적용하지 않는 자리에 적을 안내
      물뿌리개 성장 속도는 예전 레벨별 배율을 포인트로 옮긴 값이라 cap 10 을 낮추면 기존 유저가 느려진다 */
   var TOOLS = {
     can: { field: 'farm', name: '물뿌리개', place: '정원에서 써요', mat: 'gem', stats: [
       { id: 'speed', name: '성장 속도', cap: 10, unit: '×' },
-      { id: 'double', name: '수확 2배', cap: 5, per: 4, unit: '%' },
-      { id: 'rare', name: '희귀 꽃', cap: 5, per: 2, unit: '%p' }
+      { id: 'double', name: '수확 2배', cap: 3, per: 5, unit: '%' },
+      { id: 'rare', name: '희귀 꽃', cap: 2, per: 5, unit: '%p' }
     ] },
     pickaxe: { field: 'mine', name: '곡괭이', place: '광산에서 써요', mat: 'ore', stats: [
       { id: 'energy', name: '시작 에너지', cap: 3, per: 1, unit: '' },
       { id: 'score', name: '광산 점수', cap: 5, per: 1, unit: '%' },
-      { id: 'luck', name: '대박 채굴', cap: 5, per: 0.2, unit: '%p' }
+      { id: 'luck', name: '대박 채굴', cap: 7, per: 0.2, unit: '%p' }
     ] },
-    /* wait: 연회장이 열릴 때까지 강화·스탯 찍기를 막는다. 1레벨 포인트는 알바 코인에 들어 있다 */
-    cookware: { field: 'cook', name: '조리도구', place: '주방 알바에서 써요', mat: 'ore', wait: 'banquet', stats: [
-      { id: 'job', name: '알바 코인', cap: 4, per: 1, unit: '%' },
-      { id: 'quality', name: '연회장 고품질', cap: 4, per: 2, unit: '%p', soon: true },
-      { id: 'time', name: '제한 시간', cap: 3, per: 1, unit: '초' }
+    /* 1레벨 포인트는 알바 코인에 들어 있다. 연회장 고품질은 연회장이 열린 뒤부터 적용한다 */
+    cookware: { field: 'cook', name: '조리도구', place: '주방 알바에서 써요', mat: 'ore', stats: [
+      { id: 'job', name: '알바 코인', cap: 5, per: 1, unit: '%' },
+      { id: 'quality', name: '연회장 고품질', cap: 6, per: 1.5, unit: '%p', soon: '연회장이 열리면 적용' },
+      { id: 'time', name: '제한 시간', cap: 4, per: 1, unit: '초' }
     ] }
   };
   var IDS = Object.keys(TOOLS), KEY = 'toolStatsPreview', state = null;
@@ -69,13 +69,12 @@
   function blocked(id, lv, have) {
     var c = costOf(id, lv);
     if (!c) return 'max';
-    if (TOOLS[id].wait) return TOOLS[id].wait;
     if (have.level < c.need) return 'level';
     return ['coins', 'gem', 'ore'].filter(function (k) { return have[k] < c[k]; })[0] || '';
   }
   /* 찍기 확인 — 줄일 수 없고, 상한과 남은 포인트를 넘을 수 없다 */
   function canApply(id, st, next) {
-    if (TOOLS[id].wait || !Array.isArray(next) || next.length !== 3) return false;
+    if (!Array.isArray(next) || next.length !== 3) return false;
     return next.every(function (n, i) { return int(n) === n && n >= st.set[i] && n <= TOOLS[id].stats[i].cap; }) &&
       sum(next) > sum(st.set) && sum(next) <= st.lv;
   }
@@ -145,7 +144,7 @@
       state[id].set = next.slice(); save(); return true;
     },
     reset: function (id) {
-      if (!preview() || !TOOLS[id] || TOOLS[id].wait || !sum(load()[id].set)) return false;
+      if (!preview() || !TOOLS[id] || !sum(load()[id].set)) return false;
       state[id].set = [0, 0, 0]; state[id].free = false; save(); return true;
     }
   };
