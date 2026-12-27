@@ -364,15 +364,15 @@ const dishSrc = read('js/dish.js');
 const audioSrc = read('js/audio.js');
 
 ok(gameSrc.includes("id:'dish', go:'dish', name:'접시 정리'"), '알바 목록에 접시 정리로 이름 변경');
-ok(gameSrc.includes("desc:'30초 동안 접시를 알맞은 곳에 정리해요 · 기본 보상 150코인 상한, 콤보 보너스는 가구 효과 제외'"), '알바 카드 설명 갱신 (150 상한 · 콤보 가구 효과 제외)');
+ok(gameSrc.includes("desc:'30초 동안 접시를 알맞은 곳에 정리해요'"), '알바 카드 설명 한 줄');
 ok((gameSrc.match(/id:'(potato|sandwich|dish)', go:'\1'/g) || []).length === 3, '주방 알바 3종');
 ok(gameSrc.includes("assets/minigame/dish/dish_stack.png"), '알바 카드 그림 — dish_stack.png 수채화 접시 더미');
 ok(/dishDay: '', dishPlays: 0, dishBest: 0, dishShifts: 0/.test(gameSrc), 'S 기본값 dish 필드');
 ok(idx.includes('id="screen-dish"') && /class="screen ds-screen"/.test(idx), 'index.html #screen-dish');
 ok(idx.includes('href="css/dish.css?v=BalPolish1"'), 'css/dish.css 캐시버스터 BalPolish1');
 ok(idx.includes('src="js/dish.js?v=Mastery2"'), 'js/dish.js 캐시버스터 BalPolish1');
-ok(idx.includes('src="js/game.js?v=Mastery2"'), 'js/game.js 캐시버스터 MineP3Live1');
-ok(idx.includes('src="js/i18n-en.js?v=Mastery2"'), 'js/i18n-en.js 캐시버스터 TicketsArt1 (티켓 원화 연결 · 재료 선택)');
+ok(idx.includes('src="js/game.js?v=DishCopy1"'), 'js/game.js 캐시버스터 MineP3Live1');
+ok(idx.includes('src="js/i18n-en.js?v=DishCopy1"'), 'js/i18n-en.js 캐시버스터 TicketsArt1 (티켓 원화 연결 · 재료 선택)');
 ok(!idx.includes('dish.js?v=DishIcon3'), 'index.html 옛 dish.js 캐시버스터 제거');
 ok(idx.includes('접시 정리') && !idx.includes('접시 분류 스와이프'), 'index.html 제목 접시 정리 (옛 이름 제거)');
 ['up', 'left', 'right', 'down'].forEach(d => {
@@ -467,7 +467,7 @@ const flat = {};
 (function walk(o){ Object.keys(o || {}).forEach(k => { if(k === 'meta') return; const v = o[k]; if(typeof v === 'string') flat[k] = v; else if(v && typeof v === 'object') walk(v); }); })(EN);
 /* 화면에 나오는 새 문구 전부 영어로 */
 const NEED = [
-  '접시 정리', '30초 동안 접시를 알맞은 곳에 정리해요 · 기본 보상 150코인 상한, 콤보 보너스는 가구 효과 제외', '↑ VIP', '← 설거지통', '→ 건조대', '↓ 쓰레기통', '정답 +1', '황금 +5', '콤보 보너스',
+  '접시 정리', '30초 동안 접시를 알맞은 곳에 정리해요', '↑ VIP', '← 설거지통', '→ 건조대', '↓ 쓰레기통', '정답 +1', '황금 +5', '콤보 보너스',
   'VIP 찬장', '황금 접시', '설거지통', '더러운 접시', '건조대', '깨끗한 접시', '쓰레기통', '금 간 접시',
   '접시를 방향으로 밀어 보내세요', '정답 접시', '최대 콤보', '남은 하트', '하트를 다 썼어요!',
   '접시 보상', '콤보 보너스', '정답!', '앗, 방향이 달라요!', '하트를 다 썼어요', '목숨 {0}',

@@ -4332,7 +4332,7 @@ window.I18N_EN = {
   /* ---------- 🍽️ 접시 정리 — 마을 식당 알바 (js/dish.js · index.html · DishTidy2) ---------- */
   "dishSwipe": {
     "접시 정리": "Dish Sorting",
-    "30초 동안 접시를 알맞은 곳에 정리해요 · 기본 보상 150코인 상한, 콤보 보너스는 가구 효과 제외": "Sort plates into the right spot for 30 seconds · base pay capped at 150 coins, combo bonus excluded from furniture effects",
+    "30초 동안 접시를 알맞은 곳에 정리해요": "Sort plates into the right spot for 30 seconds",
     "↑ VIP": "↑ VIP",
     "← 설거지통": "← Wash basin",
     "→ 건조대": "→ Drying rack",
@@ -4396,7 +4396,7 @@ window.I18N_EN = {
     "일반 버섯 전용 (황금 버섯 제외)": "Regular mushrooms only (Golden Mushroom excluded)",
     "⚠️ 판매 단가 기준으로는 손해예요 — 일반 원석 30개(판매 120코인) → 무지개 원석 1개(판매 30코인 · -75%)": "⚠️ A loss at sell prices — 30 regular ore (sell 120 coins) → 1 rainbow ore (sell 30 coins · -75%)",
     "무지개 원석 10개(판매 300코인) → 별빛 단추 1개(교환 50코인 · -83%)": "10 rainbow ore (sell 300 coins) → 1 Starlight Button (trades for 50 coins · -83%)",
-    "기본 보상 상한 <b>150코인</b><br>콤보 보너스는 가구 효과 배수 제외<br>하트를 다 쓰면 알바 횟수·XP 없이 알바비만 받아요": "Base pay capped at <b>150 coins</b><br>Combo bonus excluded from furniture multipliers<br>Run out of hearts and you keep only the pay — no shift count or XP",
+    "콤보 보너스는 가구 효과 배수 제외<br>하트를 다 쓰면 알바 횟수·XP 없이 알바비만 받아요": "Combo bonus excluded from furniture multipliers<br>Run out of hearts and you keep only the pay — no shift count or XP",
     "XP 없음": "No XP",
     "정원 수확량 +{0}% (별빛 단추 제외)": "Garden yield +{0}% (Starlight Buttons excluded)",
     "일반 재료 교환 추가 +{0}%": "Extra regular material trade +{0}%"
