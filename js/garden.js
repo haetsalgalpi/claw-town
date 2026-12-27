@@ -1174,10 +1174,56 @@
   }
   function openSellSheet() { renderSellSheet(); openSheet('gdSellSheet'); }
 
-  /* qty 에 'all' 을 넘기면 지금 보유량을 다시 읽어 전부 판다(상점 판매 탭·정원 시트 공용) */
+  /* ---------- 로그인한 계정의 판매는 서버가 한다 ----------
+     세이브를 먼저 올리고 → 서버가 재료를 빼고 코인을 주고 → 서버 상태를 다시 받는다.
+     · 기기가 코인을 더하지 않으므로 많이 팔아도 저장할 때 깎이지 않고, 두 기기에서 같은 재료를 팔아도 한 번만 팔린다
+     · 답을 못 받으면 같은 번호로 다시 보내서 두 번 팔지 않는다
+     · 기다리는 사이 로그아웃하거나 계정이 바뀌면 요청하지 않고, 늦은 답도 쓰지 않는다 */
+  var selling = false, saleRefs = {};
+  function saleAccount() { var c = window.ClawCloud; return (c && c.rpcRaw && c.account) || null; }
+  function sellOnServer(key, qty, m) {
+    var c = window.ClawCloud, seller = saleAccount(), id = seller.id, token = seller.token, slot = id + ':' + key + ':' + qty;
+    var ref = saleRefs[slot] || (saleRefs[slot] = 'sale_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10));
+    function same() { var a = saleAccount(); return !!a && a.id === id && a.token === token; }
+    selling = true;
+    return c.pushSave().then(function (s) {
+      if (!same()) return null;
+      if (s && s.conflict) return { ok: false, error: 'short' };
+      if (!s || !s.ok) return null;
+      return c.rpcRaw('sell_material', { p_player_id: id, p_token: token, p_item: key, p_qty: qty, p_ref: ref }).then(function (r) { return r && r.ok ? r.data : null; });
+    }).then(function (d) {
+      if (!same()) return 0;
+      if (!d) { sound('clawMiss'); say('연결을 확인한 뒤 다시 시도해 주세요'); return 0; }
+      delete saleRefs[slot];
+      if (d.ok !== true && d.error === 'limit') { sound('clawMiss'); say('오늘은 재료를 ' + fmt(d.left) + '코인어치까지 더 팔 수 있어요'); return 0; }
+      return c.refresh().then(function () {
+        /* 판매 전에 시작된 새로 받기에 얹혔으면 한 번 더 받는다 */
+        var a = saleAccount();
+        return same() && Number(a.save_seq) < Number(d.save_seq) ? c.refresh() : null;
+      }).then(function () {
+        if (!same()) return 0;
+        if (d.ok !== true) { sound('clawMiss'); say('보유량이 바뀌었어요. 다시 확인해 주세요.'); return 0; }
+        if (d.duplicate) { say('이미 판매됐어요 · 보유량을 확인해 주세요'); return 0; }
+        soldOut(m, qty, Number(d.coins), Number(d.pct));
+        return Number(d.coins);
+      });
+    }).catch(function () { if (same()) say('연결을 확인한 뒤 다시 시도해 주세요'); return 0; }).then(function (gain) {
+      selling = false;
+      render();
+      if ($('gdSellSheet') && $('gdSellSheet').open) renderSellSheet();
+      return gain;
+    });
+  }
+  function soldOut(m, qty, gain, pct) {
+    sound('gotCommon');
+    say('🪙 ' + m.name + ' ' + qty + '개를 팔아 ' + fmt(gain) + '코인을 받았어요' + (pct > 0 ? ' · 💍 +' + fmtPct(pct) + '%' : ''));
+  }
+
+  /* qty 에 'all' 을 넘기면 지금 보유량을 다시 읽어 전부 판다(상점 판매 탭·정원 시트 공용)
+     손님은 바로 받은 코인을, 로그인한 계정은 서버 답을 기다리는 Promise 를 돌려준다 */
   function sellMaterial(key, qty) {
     var m = sellMat(key), price = sellPrice(key);
-    if (!m || !price) return 0;
+    if (!m || !price || selling) return 0;
     var isMine = MINE_SELL_KEYS.indexOf(key) >= 0;
     var bag = isMine ? null : workshopBag(false);
     var have = stockOf(key);
@@ -1185,6 +1231,7 @@
     qty = Math.floor(Number(qty));
     if (!(qty >= 1) || have < 1) { sound('clawMiss'); say('팔 수 있는 재료가 없어요'); return 0; }
     if (qty > have) { sound('clawMiss'); say('보유한 재료보다 많이 팔 수 없어요'); return 0; }
+    if (saleAccount()) return sellOnServer(key, qty, m);
     if (isMine ? !minePiece() : (!bag || !bag.stock)) { sound('clawMiss'); say('팔 수 있는 재료가 없어요'); return 0; }
     var pct = matSellBonusPct();
     var gain = matSellGain(price, qty, pct);
@@ -1199,10 +1246,9 @@
       earn(gain);                     /* changeCoins + 기기 저장 + 지갑 HUD 갱신 */
     }
     try { if (window.ClawCloud && window.ClawCloud.pushSave) window.ClawCloud.pushSave(); } catch (e) {}
-    sound('gotCommon');
     render();
     if ($('gdSellSheet') && $('gdSellSheet').open) renderSellSheet();
-    say('🪙 ' + m.name + ' ' + qty + '개를 팔아 ' + fmt(gain) + '코인을 받았어요' + (pct > 0 ? ' · 💍 +' + fmtPct(pct) + '%' : ''));
+    soldOut(m, qty, gain, pct);
     return gain;
   }
 
@@ -1400,6 +1446,7 @@
       var b = e.target.closest('[data-sell]');
       if (!b || b.disabled) return;
       var key = b.getAttribute('data-sell'), q = b.getAttribute('data-qty');
+      if (saleAccount()) sellList.querySelectorAll('[data-sell]').forEach(function (x) { x.disabled = true; });
       sellMaterial(key, q === 'all' ? 'all' : Number(q));
     });
     var wa = $('gdWaterAll');

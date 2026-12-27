@@ -2142,6 +2142,8 @@ window.I18N_EN = {
     "🪙 {0} {0}개를 팔아 {0}코인을 받았어요": "🪙 Sold {0} ×{0} for {0} coins",
     "팔 수 있는 재료가 없어요": "Nothing left to sell.",
     "보유한 재료보다 많이 팔 수 없어요": "You can't sell more than you own.",
+    "오늘은 재료를 {0}코인어치까지 더 팔 수 있어요": "You can sell {0} more coins' worth of materials today.",
+    "이미 판매됐어요 · 보유량을 확인해 주세요": "Already sold. Please check what you have left.",
   },
   /* ---------- workshop — 파코의 공방 도안·제작·재료·연출 (js/workshop*)
      209개 ---------- */
