@@ -99,3 +99,38 @@ A는 파랑과 크림색을 중심으로 한 클래식 왕성, B는 분홍과 �
 - [밭 부품과 매트 8종](review/extra-A.webp)
 
 지피의 검토용 원화다. 투명 시트는 칸 간격이 일정하지 않아 소파 등 넓은 물체를 균등 분할하면 잘릴 수 있다. 개별 추출과 좌표 확정, 낮밤 전환 시 창틀 정렬, 모바일 합성, 피니·모모의 수정본 재검수는 남아 있다. 게임 적용 및 배포 대상에서 제외한다.
+
+
+## 2차 교차 검수 후 B 수정 계획
+
+모모의 519번 의견에 따라 홀·온실의 야간 햇빛을 제거하고 정원은 출입로와 재배지를 나눈다. 짙은 녹색 박공지붕 온실에 맞춰 외벽을 통일한다. 기념품점에 남문 광장으로 난 유리문을 두고 로비는 승강기 없이 연못을 보이게 한다. 전시관에는 빈 좌대를 둔다. 세 실내의 바닥은 서로 다른 재료로 구분한다.
+
+### B 수정본 비교
+
+|순서 (왼쪽부터)|낮|밤|
+|---|---|---|
+|중앙 홀 → 안뜰 → 온실|[낮](review/north-day-v4.webp)|[밤](review/north-night-v4.webp)|
+|기념품점 · 호텔 로비 · 전시관|[낮](review/rooms-day-v4.webp)|[밤](review/rooms-night-v4.webp)|
+
+정원 입구는 중앙에서 우측으로 휘고 분수는 왼쪽 벽에 붙였다. 홀 문 너머에 연못이 생긴 첫 수정안은 제외했다. 새 로비는 계단 뒤 낮은 창을 두었다. 연못 수면의 식별성은 추가 검토한다. 전시관은 사용자가 인형을 놓을 수 있게 비웠다. 창틀 및 가구의 낮밤 좌표는 아직 일치가 보장되지 않는다.
+
+[정원 낮밤 합성 비교](review/plot-test.webp)에서 각 320px 폭 기준 밭 9칸은 길을 가리지 않는다. 원본 중앙 550×941 영역에 왼쪽 12px, 위쪽 361px부터 97×89px 간격으로 배치했다. 각 행은 맨흙·물 준 흙·잠금 상태 예시다. 밤에도 같은 밭 색을 사용한 배치 시험이라 야간 밝기 조정과 실제 터치 영역 검증이 필요하다.
+
+### 분리한 가구
+
+각 시트의 알파 윤곽으로 분리한 무손실 WebP다. 화장대는 의자까지 포함하도록 다시 추출했다. 36개 모두 불투명도 10% 기준 사방 8px 이상 여백을 확인했다. 열쇠장은 벽에, 나머지는 바닥에 배치한다. 실내 합성과 아이콘 C 톤·차양 보완 및 교차 검수는 남아 있다.
+
+|가구|A|B|C|
+|---|---|---|---|
+|계산대|[A](parts/A-counter.webp)|[B](parts/B-counter.webp)|[C](parts/C-counter.webp)|
+|상품장|[A](parts/A-shelf.webp)|[B](parts/B-shelf.webp)|[C](parts/C-shelf.webp)|
+|유리 진열대|[A](parts/A-showcase.webp)|[B](parts/B-showcase.webp)|[C](parts/C-showcase.webp)|
+|엽서대|[A](parts/A-postcards.webp)|[B](parts/B-postcards.webp)|[C](parts/C-postcards.webp)|
+|프런트|[A](parts/A-desk.webp)|[B](parts/B-desk.webp)|[C](parts/C-desk.webp)|
+|열쇠장|[A](parts/A-keys.webp)|[B](parts/B-keys.webp)|[C](parts/C-keys.webp)|
+|소파|[A](parts/A-sofa.webp)|[B](parts/B-sofa.webp)|[C](parts/C-sofa.webp)|
+|짐 카트|[A](parts/A-cart.webp)|[B](parts/B-cart.webp)|[C](parts/C-cart.webp)|
+|침대|[A](parts/A-bed.webp)|[B](parts/B-bed.webp)|[C](parts/C-bed.webp)|
+|협탁|[A](parts/A-nightstand.webp)|[B](parts/B-nightstand.webp)|[C](parts/C-nightstand.webp)|
+|옷장|[A](parts/A-wardrobe.webp)|[B](parts/B-wardrobe.webp)|[C](parts/C-wardrobe.webp)|
+|화장대와 의자|[A](parts/A-vanity.webp)|[B](parts/B-vanity.webp)|[C](parts/C-vanity.webp)|
