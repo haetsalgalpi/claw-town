@@ -1490,9 +1490,9 @@
       }
     }
     if(S.over){
-      /* 📺 행동력이 다 떨어져 끝났고, 이번 판 부활을 아직 안 썼으면 광고 부활을 먼저 제안한다.
+      /* 📺 행동력이 다 떨어져 끝났고, 이번 판 부활을 아직 안 썼으면 부활을 먼저 제안한다.
          ('정산하고 귀환'처럼 직접 끝낸 판(manual) · P2 테스트 흐름에는 제안하지 않는다)
-         · 웹·광고 ID 미설정·하루 5회 소진·adFree 이면 reviveReady()=false → 바로 정산으로 간다. */
+         · 다이아 부족·하루 5회 소진·서버 준비 전이면 reviveReady()=false → 바로 정산으로 간다. */
       if(!manual && !S.revived && reviveReady()){
         S.over = true; S.settling = false; S.rescue = true;
         U.party = S.active.slice();
@@ -1542,13 +1542,18 @@
   }
 
   /* ---------------- 📺 광고 부활 (보상형 광고 · 광산 인게임 광고는 부활만 [#46733]) ----------------
-     · 한 판에 1번만, 하루 5번까지 (js/ads.js 의 revive 기록)
+     · 지금은 광고 대신 다이아로 부활한다(REVIVE_BY='dia' · 값과 한도는 js/dia-shop.js). 광고로 되돌리려면 'ad'
+     · 한 판에 1번만, 하루 5번까지
      · 웹 브라우저·광고 ID 미설정 빌드에서는 제안하지 않는다
      · 부활한 판은 별 최대 1★ (ClawMineStages.starsForScore · REVIVE_MAX_STARS) */
+  var REVIVE_BY = 'dia';
+  /* 다이아 상점이 열리기 전(OPEN=false)에는 지금처럼 광고 부활을 쓴다. 병합만으로 부활이 꺼지지 않게 */
+  function byDia(){ return REVIVE_BY === 'dia' && !!(window.ClawDiaShop && window.ClawDiaShop.visible()); }
   function reviveReady(){
+    if(S.revived) return false;
+    if(byDia()) return !S.practice && window.ClawDiaShop.canRevive();
     var ads = window.ClawAds;
     if(!ads) return false;
-    if(S.revived) return false;
     try{ return ads.can('revive'); }catch(e){ return false; }
   }
   function reviveRun(){
@@ -1559,7 +1564,21 @@
     checkpoint();
     closeDlg($('mnPanel'));
     sfx('gotRare');
-    draw('📺 광고 보고 부활했어요 · ⚡ +20');
+    draw(byDia() ? '부활했어요 · ⚡ +20' : '📺 광고 보고 부활했어요 · ⚡ +20');
+  }
+  function reviveByDia(){
+    if(!S.rescue || !reviveReady()) return;
+    var btn = $('mnRevive'), run = S.currentRun;
+    if(btn && btn.disabled) return;
+    if(btn) btn.disabled = true;
+    $('mnSettle').disabled = true;             /* 답을 기다리는 동안 정산해서 다이아만 쓰는 일이 없게 */
+    window.ClawDiaShop.revive(run).then(function(ok){
+      $('mnSettle').disabled = false;
+      if(S.currentRun !== run || !S.rescue) return;
+      if(ok) return reviveRun();
+      toast(ok === null ? '연결을 확인한 뒤 다시 시도해 주세요.' : '지금은 부활할 수 없어요');
+      paintPanel();
+    });
   }
   function reviveByAd(){
     var ads = window.ClawAds;
@@ -2103,7 +2122,7 @@
     if(S.settling){
       result = '<span>정산을 저장하지 못했어요. 다시 시도하거나 광산을 다시 열어 주세요.</span>';
     } else if(rescue){
-      result = '<span>광고를 보면 이 자리에서 이어서 캘 수 있어요</span>';
+      result = byDia() ? '<span>이 자리에서 이어서 캘 수 있어요</span>' : '<span>광고를 보면 이 자리에서 이어서 캘 수 있어요</span>';
     } else if(S.seed){
       var tail = S.deep + ' m · 💎 ' + S.loot + ' · 🌈 ' + S.rare + (S.relic ? ' · 🏺 ' + S.relic : '');
       if(S.practice) tail += ' · 연습 지형 (보상 없음)';
@@ -2126,7 +2145,14 @@
     $('mnForge').hidden = S.settling;
     /* 📺 광고 부활 버튼 — 부활 제안 중에만 보인다 */
     var rv = $('mnRevive');
-    if(rv){
+    if(rv && byDia()){
+      var ri = window.ClawDiaShop ? window.ClawDiaShop.reviveInfo() : { price:20, left:0, limit:5, dia:0 };
+      rv.hidden = !rescue;
+      rv.className = 'mn-btn dia';
+      rv.disabled = !reviveReady();
+      rv.innerHTML = '<img src="assets/ui/currency/diamond.png" alt="다이아"><b>' + ri.price + '</b> <span>부활 · ⚡ +20</span> <small>보유 ' + ri.dia + '</small>';
+      rv.title = '한 판에 1번, 하루 ' + ri.limit + '번까지 부활할 수 있어요';
+    } else if(rv){
       var ads = window.ClawAds;
       var left = ads ? ads.remaining('revive') : 0;
       var cap = ads ? ads.limit('revive') : 5;
@@ -2749,7 +2775,7 @@
       S.over = true;
       finish('탐험 완료', true);
     };
-    if($('mnRevive')) $('mnRevive').onclick = reviveByAd;
+    if($('mnRevive')) $('mnRevive').onclick = function(){ return byDia() ? reviveByDia() : reviveByAd(); };
     $('mnExit').onclick = function(){ closeDlg($('mnPanel')); game().showScreen('myroom'); };
     $('mnForge').onclick = function(){
       closeDlg($('mnPanel'));

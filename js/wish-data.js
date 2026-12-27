@@ -84,6 +84,15 @@
     {type:'seed', key:'star', amount:1, weight:3}
   ];
 
+  /* 다이아 1~5개 — 2%씩, 합 10%. 코인 30·50에서 5%씩 옮긴다.
+     다이아는 서버만 줄 수 있어서 로그인한 유저만 이 표를 쓴다. 서버 확률을 같이 바꾼 뒤 DIA_OPEN 을 true 로 바꾼다. */
+  var DIA_OPEN = false;
+  var dailyDia = daily.map(function(r){
+    var cut = r.type==='coin' && (r.amount===30 || r.amount===50) ? 5 : 0;
+    return Object.assign({},r,{weight:r.weight-cut});
+  }).concat([1,2,3,4,5].map(function(n){ return {type:'dia',amount:n,weight:2}; }));
+  function dailyFor(account){ return DIA_OPEN && account ? dailyDia : daily; }
+
   /* 누적 소원 보상 — 기존 구간은 그대로, 2026-12-14 리뉴얼에서 10구간 추가 */
   var milestones = [
     [1,['title','wish_first']], [3,['coin',50]],
@@ -192,7 +201,7 @@
   }
 
   window.CLAW_DATA.DOLLS.push.apply(window.CLAW_DATA.DOLLS,dolls);
-  window.ClawWishData = {dolls:dolls,furniture:furniture,titles:titles,daily:daily,milestones:milestones,
+  window.ClawWishData = {dolls:dolls,furniture:furniture,titles:titles,daily:daily,dailyDia:dailyDia,dailyFor:dailyFor,milestones:milestones,
     materials:materials,seeds:seeds,materialByKey:materialByKey,seedByKey:seedByKey,
     date:date,midnight:midnight,initial:initial,normalize:normalize,ready:ready,awards:awards,
     localWish:localWish,localClaim:localClaim};
