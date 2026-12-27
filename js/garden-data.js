@@ -2,7 +2,7 @@
    마법의 정원 — 데이터 (V1 확정 기획서 · 2026-12-14)
    · 식물 24종 (★8 · ★★7 · ★★★6 · SECRET 3) — 이름·생산 특성·기본 수확량
    · 씨앗 4종 (15·40·160·500코인 / 1·3·10·30분 / 수확량 ×1·×2·×5·×12)
-   · 물뿌리개 Lv.1~10 (배율 ×1.2~×3.0 · 누적 80,000코인 + 별빛 보석 158)
+   · 물뿌리개 Lv.1~10 (배율 ×1.2~×2.5 · 누적 80,000코인 + 별빛 보석 158)
    · 밭 9칸 (1~3 무료 · 4~9 = 300·500·800·1,200·2,000·3,000)
    · 도감 등급 완성 보상 · 한정 칭호 '꽃의 마법사'
    그림은 assets/garden/... 의 완성 그림을 쓰고, 없으면 js/garden.js 의 SVG 로 그린다.
@@ -178,9 +178,9 @@
     { lv: 5, mul: 1.7, coins: 3500, gems: 5, img: 'assets/garden/can-pink.webp', name: '분홍 꽃 물뿌리개' },
     { lv: 6, mul: 1.9, coins: 5000, gems: 10, img: 'assets/garden/can-pink.webp', name: '분홍 꽃 물뿌리개' },
     { lv: 7, mul: 2.1, coins: 8000, gems: 15, img: 'assets/garden/can-blue.webp', name: '은빛 푸른수정 물뿌리개' },
-    { lv: 8, mul: 2.3, coins: 12000, gems: 25, img: 'assets/garden/can-blue.webp', name: '은빛 푸른수정 물뿌리개' },
-    { lv: 9, mul: 2.5, coins: 18000, gems: 40, img: 'assets/garden/can-purple.webp', name: '황금 별 물뿌리개' },
-    { lv: 10, mul: 3.0, coins: 30000, gems: 60, img: 'assets/garden/can-purple.webp', name: '황금 별 물뿌리개' },
+    { lv: 8, mul: 2.2, coins: 12000, gems: 25, img: 'assets/garden/can-blue.webp', name: '은빛 푸른수정 물뿌리개' },
+    { lv: 9, mul: 2.3, coins: 18000, gems: 40, img: 'assets/garden/can-purple.webp', name: '황금 별 물뿌리개' },
+    { lv: 10, mul: 2.5, coins: 30000, gems: 60, img: 'assets/garden/can-purple.webp', name: '황금 별 물뿌리개' },
   ];
 
   /* 등급별 기본 수확량 [최소, 최대] */
