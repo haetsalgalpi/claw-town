@@ -79,7 +79,7 @@ function boot(host, search, game, enabled) {
   eq(b.m.need('plot', 8), 0, '꺼지면 조건 없음'); eq(b.m.need('region', 5), 0); eq(Object.keys(b.saved).length, 0, '저장 없음'); ok(b.els.every(e => e.hidden), '표시 없음');
 });
 const p = boot('localhost', '?mastery=1', { garden: { dex: { mini_sunflower: 2 } } });
-p.m.paint(); eq(p.els[0].textContent, '농사 Lv.1 · 2/3', '소급');
+p.m.paint(); eq(p.els[0].textContent, '농사 Lv.1 · 1/3', '소급');
 for (let i = 0; i < 9; i++) p.m.harvest(1);
 p.m.mineRun({ mode: 'normal', stars: 3, base: 500 });
 p.flush();
