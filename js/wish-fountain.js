@@ -23,6 +23,7 @@
   }
   function rewardInfo(r,conceal){
     if(r.type === 'coin') return {name:r.amount.toLocaleString('ko-KR')+'코인',img:'assets/ui/wish_coin.png'};
+    if(r.type === 'dia') return {name:'다이아 '+(r.label||r.amount)+'개',img:'assets/ui/currency/diamond.png'};
     if(r.type === 'resetTicket') return {name:'초기화 티켓 '+r.amount+'장'};
     /* 공방 재료 · 정원 씨앗 — 공방 재료 보관함과 정원 씨앗 상점에 그대로 들어간다 */
     if(r.type === 'mat'){
@@ -51,7 +52,7 @@
   function updateBadge(){
     var current = state();
     var available = !current.lastWishDate || current.lastWishDate < Data.date(now());
-    $('fountainRewardBadge').hidden = !available && !Data.ready(current).length;
+    $('fountainRewardBadge').hidden = !available && !Data.ready(current).length && !(window.ClawAttend && window.ClawAttend.ready());
   }
   function updateClock(){
     var t=now(), current=state(), done=!!(current.lastWishDate && current.lastWishDate>=Data.date(t));
@@ -124,16 +125,21 @@
     ok.focus();
   }
   function validReward(reward){
-    return !!reward && Data.daily.some(function(r){
+    return !!reward && Data.dailyFor(owner()).some(function(r){
       return r.type===reward.type && r.amount===reward.amount && (r.key||null)===(reward.key||null);
     });
   }
-  /* 오늘의 소원 확률표 — 표(Data.daily)에서 그대로 그리므로 서버 확률과 어긋날 수 없다 */
+  /* 오늘의 소원 확률표 — 표(Data.dailyFor)에서 그대로 그리므로 서버 확률과 어긋날 수 없다 */
   function renderOdds(){
     var box=$('wishOdds');
     if(!box) return;
-    var rows=element('div','wish-odds-list');
-    Data.daily.slice().sort(function(a,b){ return b.weight-a.weight; }).forEach(function(r){
+    var table=Data.dailyFor(owner()), rows=element('div','wish-odds-list');
+    function total(type){ return table.reduce(function(a,r){ return a+(r.type===type ? r.weight : 0); },0); }
+    var dia=total('dia'), hint=document.querySelector('.wish-odds-hint');
+    if(hint && Data.dailyFor(true)!==Data.daily) hint.textContent='코인 '+total('coin')+'% · 티켓 '+total('resetTicket')+'% · 공방 재료 '+total('mat')+'% · 정원 씨앗 '+total('seed')+'%'+(dia ? ' · 다이아 '+dia+'%' : '');
+    /* 다이아는 한 줄로 묶는다 — 1~5개가 모두 같은 확률 */
+    if(dia) table=table.filter(function(r){ return r.type!=='dia'; }).concat([{type:'dia',label:'1~5',weight:dia}]);
+    table.slice().sort(function(a,b){ return b.weight-a.weight; }).forEach(function(r){
       var info=rewardInfo(r,false);
       var item=element('span','wish-odds-row');
       item.appendChild(info.img ? image(info.img,'wish-thumb') : element('span','wish-ticket',r.type==='resetTicket' ? '🎟️' : '✦'));
@@ -161,6 +167,7 @@
     if(account && typeof r.save_seq === 'number' && window.ClawCloud && window.ClawCloud.adoptSeq) window.ClawCloud.adoptSeq(r.save_seq);
     var updated=Data.normalize(r.state);
     if(!updated || !game().applyWishState(updated,account)) return null;
+    if(account && typeof r.dia === 'number' && window.ClawTools) window.ClawTools.dia=r.dia;
     if(account && Number.isFinite(r.serverNow)) clockOffset=r.serverNow-Date.now();
     return updated;
   }
@@ -253,7 +260,7 @@
       if(e.detail.name==='events') selectPanel($('fountainTab'));
       else { opening++; clearInterval(timer); updateBadge(); }
     });
-    window.ClawCloud.onChange(function(){ clockOffset=0; if(active()) load();else updateBadge(); });
+    window.ClawCloud.onChange(function(){ clockOffset=0; renderOdds(); if(active()) load();else updateBadge(); });
     document.addEventListener('visibilitychange', updateBadge);
     setInterval(updateBadge, 60000);
     updateBadge();
