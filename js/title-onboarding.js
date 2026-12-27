@@ -375,7 +375,7 @@
     /* 출생연도는 만 14세 여부 판정에만 쓰고 **저장하지 않는다**(서버로도 보내지 않는다).
        남기는 것은 판정 결과(ageOk) · 확인 시점(checkedAt·checkedYear) · 동의한 문서 버전뿐이다.
        만 14세 미만이어도 게스트 플레이는 그대로 허용(계정 가입만 제한 — PR #38 초안과 같은 규칙). */
-    Store.set(CONSENT_KEY, {
+    var saved = Store.set(CONSENT_KEY, {
       v: CONSENT_VERSION,
       privacy: PRIVACY_VERSION,
       terms: TERMS_VERSION,           /* [시은 님 확인 후 확정] 이용약관 문서 버전 슬롯 */
@@ -383,6 +383,7 @@
       checkedAt: new Date().toISOString(),
       checkedYear: currentYear()      /* 확인 연도(출생연도 아님) — 만 14세 미만 판정은 그 해까지만 유효 */
     });
+    if (!saved) return consentError('저장 공간을 확인하고 다시 시도해 주세요');
     var wantGoogle = googleIntent;
     googleIntent = false;
     if (wantGoogle && ok && GOOGLE_AUTH_ENABLED && window.ClawCloud && typeof window.ClawCloud.signInWithGoogle === 'function') {

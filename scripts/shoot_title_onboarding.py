@@ -1,4 +1,4 @@
-"""타이틀·로딩·임명장 오프닝 — 로컬 스크린샷 & 자동 검증 (feat/title-onboarding-v1 · TitleOnboardV6)
+"""타이틀·로딩·임명장 오프닝 — 로컬 스크린샷 & 자동 검증 (feat/title-onboarding-v1 · TitleOnboardV7)
 
 usage: python3 scripts/shoot_title_onboarding.py [출력폴더]
 기본 출력: /workspace/screenshots/title_onboarding_v5
@@ -208,13 +208,31 @@ def wait_title(pg):
     pg.wait_for_timeout(250)
 
 
-def guest_consent(pg, year='2002'):
+def guest_consent(pg, year='2002', check_retry=False):
     pg.click('#toBtnGuest')
     pg.wait_for_selector('#toViewConsent:not([hidden])')
     pg.select_option('#toBirthYear', year)
     pg.check('#toAgreePrivacy')
     pg.check('#toAgreeTerms')
     pg.wait_for_timeout(80)
+    if check_retry:
+        # 이 페이지에서 동의 기록 쓰기만 한 번 실패시킨 뒤 실제 저장 경로로 재시도한다.
+        pg.evaluate("""() => {
+            const driver = ClawTown.storage.driver;
+            const original = driver.set;
+            driver.set = function(key, value) {
+                if (key === ClawTown.storage.namespace + 'onboardingConsentV1') {
+                    driver.set = original;
+                    return false;
+                }
+                return original.call(this, key, value);
+            };
+        }""")
+        pg.click('#toConsentSubmit')
+        pg.wait_for_selector('#toConsentErr.on', timeout=2000)
+        assert pg.locator('#toViewConsent').is_visible()
+        assert pg.locator('#toConsentErr').inner_text().strip()
+        assert pg.evaluate("key => localStorage.getItem(key) === null", CONSENT_LS_KEY)
     pg.click('#toConsentSubmit')
     pg.wait_for_selector('#screen-myroom.active', timeout=6000)
 
@@ -888,7 +906,9 @@ def _check_envelope_later(ctx, tag, chk):
     report['checks']['console_errors_later' + ('' if tag == '390_ko' else '_' + tag)] = watch(pg, 'later_' + tag)
     pg.goto(BASE, wait_until='domcontentloaded')
     wait_title(pg)
-    guest_consent(pg, '2002')
+    guest_consent(pg, '2002', check_retry=True)
+    chk['later_consent_retry_saved'] = pg.evaluate(
+        "key => JSON.parse(localStorage.getItem(key))?.ageOk === true", CONSENT_LS_KEY)
     pg.wait_for_selector('#openingOverlay:not([hidden])', timeout=4000)
     pg.wait_for_timeout(300)
     # '나중에 볼게요'
@@ -1300,7 +1320,7 @@ def verify_reserved(browser):
 def opening_assets_current(html):
     expected = {
         'css/title-onboarding.css': 'TitleOnboardV5',
-        'js/title-onboarding.js': 'TitleOnboardV6',
+        'js/title-onboarding.js': 'TitleOnboardV7',
         'js/i18n-en.js': 'TitleLetter1',
         'js/encounter.js': 'OpeningGuard1',
         'js/cloud.js': 'TitleOnboardV4',
@@ -1317,7 +1337,7 @@ def required_failures(report):
         'boundary_yes_ageOk_true_nobirthyear', 'vmis_legacy_v1_birthyear_stripped',
     )
     later_checks = (
-        'later_deferred_true', 'later_pending_false', 'later_not_done_not_opened',
+        'later_consent_retry_saved', 'later_deferred_true', 'later_pending_false', 'later_not_done_not_opened',
         'later_no_greeting_before_letter', 'later_second_pending_false',
         'later_second_reentry_shown', 'later_letter_opened',
         'later_overlay_hidden', 'later_account_close_keeps_deferred', 'later_reentry_envelope_shown',
