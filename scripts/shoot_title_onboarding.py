@@ -1,4 +1,4 @@
-"""타이틀·로딩·임명장 오프닝 — 로컬 스크린샷 & 자동 검증 (feat/title-onboarding-v1 · TitleOnboardV5)
+"""타이틀·로딩·임명장 오프닝 — 로컬 스크린샷 & 자동 검증 (feat/title-onboarding-v1 · TitleOnboardV6)
 
 usage: python3 scripts/shoot_title_onboarding.py [출력폴더]
 기본 출력: /workspace/screenshots/title_onboarding_v5
@@ -111,7 +111,13 @@ def consent_rec(**over):
 
 
 def read_consent(pg):
-    return pg.evaluate("JSON.parse(localStorage.getItem(%s))" % json.dumps(CONSENT_LS_KEY))
+    rec = pg.evaluate("JSON.parse(localStorage.getItem(%s))" % json.dumps(CONSENT_LS_KEY))
+    # 실제 저장값을 확인하고, 예전 필드가 남은 기록은 보고서에 복사하지 않는다.
+    if not isinstance(rec, dict) or not rec:
+        raise AssertionError('Missing consent record')
+    if 'birthYear' in rec or 'at' in rec:
+        raise AssertionError('Unexpected legacy consent field')
+    return rec
 
 
 def seed(storage):
@@ -881,6 +887,15 @@ def scenario_envelope_later(browser):
     if banner_shown:
         pg.click('#dailyBannerClose'); pg.wait_for_timeout(350)
         chk['later_banner_closed'] = pg.evaluate("document.getElementById('dailyBannerModal').classList.contains('hidden')")
+    # 계정 창을 닫은 뒤 예약된 봉투 재확인(250ms)까지 기다린다.
+    pg.evaluate("ClawCloud.open('login')")
+    pg.wait_for_selector('#cloudModal[aria-hidden="false"]')
+    pg.click('#cloudClose')
+    pg.wait_for_selector('#cloudModal.hidden', state='attached')
+    pg.wait_for_timeout(450)
+    chk['later_account_close_keeps_deferred'] = pg.evaluate(
+        "document.getElementById('openingOverlay').hidden && ClawOpening.deferred()"
+        " && !ClawOpening.pending() && !ClawOpening.holdTour()")
     # 마을로 나가도 봉투를 열기 전에는 리나 인사가 뜨지 않는다
     pg.click('.game-dock [data-go="map"]'); pg.wait_for_timeout(800)
     chk['later_no_greeting_before_letter'] = pg.evaluate("document.getElementById('residentTour').hidden || !document.querySelector('.rt-talk') || document.querySelector('.rt-talk').hidden")
@@ -1247,12 +1262,9 @@ def verify_reserved(browser):
     st['needs_age_recheck_helper'] = bool(re.search(r'function needsAgeRecheck\(\)\{\s*var rec = readConsent\(\);\s*return !!\(rec && rec\.ageOk === false && rec\.checkedYear !== currentYear\(\)\);', tsrc))
     st['recheck_exports'] = all(k in tsrc for k in ['needsAgeRecheck: needsAgeRecheck', 'openAgeRecheck: openAgeRecheck', 'ageRecheckMessage'])
     st['recheck_text_i18n_en'] = ('"올해 연령 확인이 다시 필요해요. 생년월일 확인 화면을 열어 드릴게요.": "We need to re-check your age for this year.' in open(os.path.join(ROOT, 'js', 'i18n-en.js'), encoding='utf-8').read())
-    # TitleOnboardV5 — 이번에 바뀐 파일(css/title-onboarding.css · js/title-onboarding.js) 참조만 V5, 나머지 V4/V3 유지
     html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
     cssrc = open(os.path.join(ROOT, 'css', 'title-onboarding.css'), encoding='utf-8').read()
-    st['cache_buster_v5'] = ('css/title-onboarding.css?v=TitleOnboardV5' in html and 'js/title-onboarding.js?v=TitleOnboardV5' in html
-                             and 'css/title-onboarding.css?v=TitleOnboardV3' not in html and 'js/title-onboarding.js?v=TitleOnboardV4' not in html
-                             and 'js/cloud.js?v=TitleOnboardV4' in html and 'js/i18n-en.js?v=TitleOnboardV4' in html)
+    st['opening_assets_current'] = opening_assets_current(html)
     st['letter_webp_asset'] = os.path.exists(os.path.join(ROOT, 'assets', 'ui', 'opening-letter.webp'))
     st['letter_css_applied'] = ('url(../assets/ui/opening-letter.webp)' in cssrc and 'aspect-ratio: 4 / 5' in cssrc
                                 and 'left: 83.5%; top: 85.8%' in cssrc and 'width: 17%; aspect-ratio: 1 / 1' in cssrc
@@ -1260,11 +1272,37 @@ def verify_reserved(browser):
     st['letter_preloaded'] = "'assets/ui/opening-letter.webp'" in tsrc.split('var LOAD_IMAGES')[1].split('];')[0]
     st['letter_reduced_motion_immediate'] = ("matchMedia('(prefers-reduced-motion: reduce)')" in tsrc and 'if (reducedMotion) stampNow();' in tsrc
                                              and 'setTimeout(stampNow, 430)' in tsrc)
-    st['title_no_birthyear_saved'] = ('birthYear: year' not in tsrc) and ('birthYear:' not in tsrc.replace("k === 'birthYear'", '').replace("'birthYear'", '') or True)
     st['title_consent_fields'] = all(k in tsrc for k in ['checkedAt', 'checkedYear', 'ageOk: ok', 'TERMS_VERSION'])
     st['google_guard_before_flag'] = tsrc.index('function startGoogle(){') < tsrc.index('if (GOOGLE_AUTH_ENABLED) {', tsrc.index('function startGoogle(){'))
     st['npc_warn'] = "console.warn('[title-onboarding] NpcDialogue.show failed', e)" in tsrc
     st['opening_deferred_event'] = "claw:opening-deferred" in tsrc and "claw:opening-deferred" in open(os.path.join(ROOT, 'js', 'game.js'), encoding='utf-8').read()
+
+
+def opening_assets_current(html):
+    expected = {
+        'css/title-onboarding.css': 'TitleOnboardV5',
+        'js/title-onboarding.js': 'TitleOnboardV6',
+        'js/i18n-en.js': 'TitleLetter1',
+        'js/encounter.js': 'OpeningGuard1',
+        'js/cloud.js': 'TitleOnboardV4',
+    }
+    urls = re.findall(r'<(?:script|link)\b[^>]*?\b(?:src|href)="([^"]+)"', html)
+    return all([u for u in urls if u.split('?')[0] == path] == [path + '?v=' + version]
+               for path, version in expected.items())
+
+
+def required_failures(report):
+    required = (
+        'guest_consent_no_birthyear', 'en_consent_no_birthyear', 'oldguest_consent_no_birthyear',
+        'under14_record_no_birthyear', 'boundary_no_ageOk_false_nobirthyear',
+        'boundary_yes_ageOk_true_nobirthyear', 'vmis_legacy_v1_birthyear_stripped',
+        'later_overlay_hidden', 'later_account_close_keeps_deferred', 'later_reentry_envelope_shown',
+        'later_reentry_deferred_reset', 'later_opening_done',
+    )
+    failures = [k for k in required if report['checks'].get(k) is not True]
+    if report['static'].get('opening_assets_current') is not True:
+        failures.append('opening_assets_current')
+    return failures
 
 
 def main():
@@ -1283,6 +1321,7 @@ def main():
     # 콘솔 오류 집계
     all_errs = {k: v for k, v in report['checks'].items() if k.startswith('console_errors_') and v}
     report['console_errors_total'] = sum(len(v) for v in all_errs.values())
+    report['required_failures'] = required_failures(report)
     report['reserved_all_ok'] = all(report['reserved'].get(k) for k in (
         'count_102', 'no_duplicates', 'matches_doc', 'browser_all_102_blocked', 'browser_ascii_upper_blocked',
         'browser_padded_blocked', 'browser_allowed_not_blocked', 'cloud_api_ok')) if report['reserved'] else False
@@ -1293,7 +1332,7 @@ def main():
         json.dump(report, f, ensure_ascii=False, indent=1)
     print(json.dumps(report, ensure_ascii=False, indent=1))
     if (report['errors'] or report['console_errors_total'] or report['scroll_overflows'] or not report['reserved_all_ok']
-            or not report['letter_ok']):
+            or report['required_failures'] or not report['letter_ok']):
         sys.exit(1)
 
 
