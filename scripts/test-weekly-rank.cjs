@@ -4,7 +4,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8'), eq = assert.deepStrictEqual;
 const load = search => { const w = { location: { search } }; new Function('window', 'document', read('js/weekly-rank.js'))(w, { readyState: 'loading', addEventListener() {}, getElementById: () => null }); return w.ClawWeeklyRank; };
 const R = load(''), P = load('?rank=1'), H = 3600000;
-eq([R.OPEN, R.preview, R.data], [false, false, null], '기본 꺼짐');
+eq([R.OPEN, R.preview, R.data], [true, false, null], '스위치 켜짐');
 eq([P.preview, P.data.top.length, new Date(P.data.week).getUTCDay()], [true, 10, 1], '미리보기는 월요일 시작');
 eq(P.data.ends, Date.parse(P.data.week + 'T00:00:00+09:00') + 7 * 24 * H, '끝 = 다음 월요일 0시(한국)');
 eq([R.left(49 * H), R.left(24 * H), R.left(24 * H - 1), R.left(H - 1), R.left(-1)], ['2일 남음', '1일 남음', '23시간 남음', '곧 끝나요', '곧 끝나요']);

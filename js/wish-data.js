@@ -86,7 +86,7 @@
 
   /* 다이아 1~5개 — 2%씩, 합 10%. 코인 30·50에서 5%씩 옮긴다.
      다이아는 서버만 줄 수 있어서 로그인한 유저만 이 표를 쓴다. 서버 확률을 같이 바꾼 뒤 DIA_OPEN 을 true 로 바꾼다. */
-  var DIA_OPEN = false;
+  var DIA_OPEN = true;   /* 2026-12-27 1월 오픈 — 서버 확률표 적용 완료 */
   var dailyDia = daily.map(function(r){
     var cut = r.type==='coin' && (r.amount===30 || r.amount===50) ? 5 : 0;
     return Object.assign({},r,{weight:r.weight-cut});

@@ -4,9 +4,10 @@ const assert = require('assert'), fs = require('fs'), path = require('path'), eq
 const src = fs.readFileSync(path.join(__dirname, '../js/wish-data.js'), 'utf8');
 const boot = s => { const w = { CLAW_DATA: { DOLLS: [] } }; new Function('window', s)(w); return w.ClawWishData; };
 const sum = (t, k) => t.filter(r => !k || r.type === k).reduce((a, r) => a + r.weight, 0), me = { id: 'a' };
-let D = boot(src);
+let D = boot(src.replace('DIA_OPEN = true', 'DIA_OPEN = false'));
 eq([D.dailyFor(me) === D.daily, D.dailyFor(null) === D.daily], [true, true], '꺼지면 지금 표 그대로');
-D = boot(src.replace('DIA_OPEN = false', 'DIA_OPEN = true'));
+D = boot(src);
+eq(D.dailyFor(me) !== D.daily, true, '스위치 켜짐 (DIA_OPEN = true)');
 const t = D.dailyFor(me);
 eq([sum(t), sum(t, 'coin'), sum(t, 'resetTicket'), sum(t, 'mat'), sum(t, 'seed'), sum(t, 'dia')], [100, 28, 15, 29, 18, 10]);
 eq(t.filter(r => r.type === 'dia').map(r => [r.amount, r.weight]), [[1, 2], [2, 2], [3, 2], [4, 2], [5, 2]]);
