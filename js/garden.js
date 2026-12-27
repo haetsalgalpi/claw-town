@@ -1221,7 +1221,6 @@
       if (!same()) return 0;
       if (!d) { sound('clawMiss'); say('연결을 확인한 뒤 다시 시도해 주세요'); return 0; }
       delete saleRefs[slot];
-      if (d.ok !== true && d.error === 'limit') { sound('clawMiss'); say('오늘은 재료를 ' + fmt(d.left) + '코인어치까지 더 팔 수 있어요'); return 0; }
       return c.refresh().then(function () {
         /* 판매 전에 시작된 새로 받기에 얹혔으면 한 번 더 받는다 */
         var a = saleAccount();

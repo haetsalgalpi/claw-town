@@ -12,7 +12,6 @@ const bag = k => k === 'ore' || k === 'rainbow' ? db.state.game.mine : db.state.
 function sell(a) {
   db.calls.push(a.p_ref);
   if (db.mode === 'down') throw new Error('down');
-  if (db.mode === 'limit') return { ok: false, error: 'limit', left: 1200 };
   const old = db.sales[a.p_ref];
   if (old) return { ok: true, duplicate: true, ...old, save_seq: db.seq };
   const have = bag(a.p_item)[a.p_item] || 0;
@@ -82,8 +81,6 @@ function handle(name, a) {
     eq(await go('thread', 2), 0); eq(db.calls.at(-1), db.calls.at(-2), '같은 요청 번호'); await check('thread', [74166, 13], '다시 보내기');
     /* 4) 연결이 끊기면 재료도 코인도 그대로 */
     db.mode = 'down'; eq(await go('cloth', 2), 0); db.mode = ''; await check('cloth', [74166, 9], '연결 끊김');
-    /* 5) 하루 상한이면 그대로 */
-    db.mode = 'limit'; eq(await go('cloth', 3), 0); db.mode = ''; await check('cloth', [74166, 9], '하루 상한');
     /* 6) 다른 기기가 같은 재료를 먼저 다 팔았으면 이 기기에서는 팔리지 않고 최신 개수로 바뀐다 */
     db.state.game.workshop.stock.cloth = 0; db.state.game.workshop.revision++; db.coins += 108; db.state.game.coins = db.coins; db.seq++;
     eq(await go('cloth', 9), 0); await check('cloth', [74274, 0], '두 기기');
@@ -118,9 +115,9 @@ function handle(name, a) {
     /* 9) 손님은 서버를 부르지 않고 바로 받는다 */
     eq(await p.evaluate(() => ClawGarden.sell('thread', 5)), 40, '손님'); eq(db.calls.length, calls); eq(await now('thread'), [74434, 8]);
 
-    eq(await p.evaluate(() => __said.filter(m => /팔아|판매|보유량|연결|오늘은/.test(m))), [
+    eq(await p.evaluate(() => __said.filter(m => /팔아|판매|보유량|연결/.test(m))), [
       '🪙 몽글솜 14614개를 팔아 73,070코인을 받았어요', '🪙 일반 원석 10개를 팔아 40코인을 받았어요', '연결을 확인한 뒤 다시 시도해 주세요', '보유량이 바뀌었어요. 다시 확인해 주세요.', '연결을 확인한 뒤 다시 시도해 주세요', '이미 판매됐어요 · 보유량을 확인해 주세요',
-      '연결을 확인한 뒤 다시 시도해 주세요', '오늘은 재료를 1,200코인어치까지 더 팔 수 있어요', '보유량이 바뀌었어요. 다시 확인해 주세요.', '판매는 끝났어요 · 보유량을 아직 못 받았어요. 연결을 확인해 주세요', '판매는 끝났어요 · 보유량을 아직 못 받았어요. 연결을 확인해 주세요', '판매는 끝났어요 · 보유량을 아직 못 받았어요. 연결을 확인해 주세요',
+      '연결을 확인한 뒤 다시 시도해 주세요', '보유량이 바뀌었어요. 다시 확인해 주세요.', '판매는 끝났어요 · 보유량을 아직 못 받았어요. 연결을 확인해 주세요', '판매는 끝났어요 · 보유량을 아직 못 받았어요. 연결을 확인해 주세요', '판매는 끝났어요 · 보유량을 아직 못 받았어요. 연결을 확인해 주세요',
       '보유량을 새로 받았어요. 확인하고 다시 팔아 주세요', '🪙 일반 원석 1개를 팔아 4코인을 받았어요', '판매는 끝났어요 · 보유량을 아직 못 받았어요. 연결을 확인해 주세요', '🪙 일반 원석 1개를 팔아 4코인을 받았어요', '🪙 일반 원석 24개를 팔아 96코인을 받았어요', '🪙 실타래 5개를 팔아 40코인을 받았어요'], '안내');
     eq(errors, []); console.log('material sale OK');
   } finally { await b.close(); }
