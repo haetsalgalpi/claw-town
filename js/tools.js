@@ -14,11 +14,12 @@
       { value: 2, need: 12, coins: 8000, ore: 40 },
       { value: 3, need: 22, coins: 25000, ore: 100 }
     ] },
+    /* quality: 성 연회장 고품질 확률 %p — 연회장이 생길 때까지 자리만 두고 아무 데도 적용하지 않는다 */
     cookware: { field: 'cook', name: '조리도구', effect: 'jobPct', levels: [
-      { value: 0 },
-      { value: 3, need: 3, coins: 1000, ore: 0 },
-      { value: 6, need: 12, coins: 8000, ore: 0 },
-      { value: 10, need: 22, coins: 25000, ore: 0 }
+      { value: 1, quality: 2 },
+      { value: 2, quality: 4, need: 3, coins: 1000, ore: 0 },
+      { value: 3, quality: 6, need: 12, coins: 8000, ore: 0 },
+      { value: 4, quality: 8, need: 22, coins: 25000, ore: 0 }
     ] }
   };
   var KEY = 'toolsPreview', state = null;
