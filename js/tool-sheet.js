@@ -5,8 +5,7 @@
 (function () {
   'use strict';
   var T = window.ClawTools, dlg = null, cur = 'can', plus = [0, 0, 0], view = 'tool', prev = 0;
-  /* 곡괭이·조리도구 외형 5단계 그림이 오면 여기에 경로를 넣는다 */
-  var ART = { pickaxe: [], cookware: [] }, STAND_IN = { pickaxe: '⛏️', cookware: '🍳' };
+  var ART = { pickaxe: 'pickaxe', cookware: 'pan' };   /* assets/tools/<이름>_1~5.webp — 두 레벨마다 한 외형 */
   var MAT = {
     coins: { name: '코인', img: 'assets/bag/money.webp', go: 'work' },
     gem: { name: '별빛 보석', img: 'assets/workshop/gem.webp', go: 'workshop' },
@@ -21,8 +20,8 @@
   }
   function look(lv) { return Math.ceil(lv / 2) - 1; }
   function art(id, i, cls) {
-    var src = id === 'can' ? window.GardenData.canByLevel(i * 2 + 1).img : ART[id][i];
-    return src ? '<img class="' + cls + '" src="' + src + '" alt="">' : '<i class="' + cls + '" aria-hidden="true">' + STAND_IN[id] + '</i>';
+    var src = id === 'can' ? window.GardenData.canByLevel(i * 2 + 1).img : 'assets/tools/' + ART[id] + '_' + (i + 1) + '.webp';
+    return '<img class="' + cls + '" src="' + src + '" alt="">';
   }
   function title(id, lv) { return id === 'can' ? window.GardenData.canByLevel(lv).name : T.TOOLS[id].name; }
   function show(id, i, n) {

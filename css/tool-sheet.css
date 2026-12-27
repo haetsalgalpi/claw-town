@@ -16,7 +16,7 @@
 .ts-hero { display:flex; align-items:center; gap:14px; }
 .ts-hero > div { flex:1; min-width:0; display:grid; gap:4px; }
 .ts-hero h2 { font-size:25px; line-height:1.1; }
-.ts-art { flex:none; width:116px; height:90px; object-fit:contain; font:normal 62px/90px sans-serif; text-align:center; }
+.ts-art { flex:none; width:116px; height:90px; object-fit:contain; }
 .ts-bar { display:grid; grid-template-columns:repeat(10,1fr); gap:3px; }
 .ts-bar i, .ts-pips i { height:8px; border-radius:4px; background:#ecd9c0; }
 .ts-bar .is-on, .ts-pips .is-on { background:#d9698c; }
@@ -25,7 +25,7 @@
 .ts-looks li { display:grid; justify-items:center; padding:3px 0; border-radius:14px; }
 .ts-looks .is-now { background:#ffe9b8; box-shadow:0 0 0 2px #cf9142; }
 .ts-looks .is-later .ts-look { opacity:.45; }
-.ts-look { width:44px; height:34px; object-fit:contain; font:normal 25px/34px sans-serif; text-align:center; }
+.ts-look { width:44px; height:34px; object-fit:contain; }
 .ts-head { display:flex; align-items:center; gap:8px; min-height:44px; margin-bottom:-6px; }
 .ts-head h3 { font-size:16px; }
 .ts-head button { margin-left:auto; height:44px; padding:0 6px; background:none; color:#8a3f1f; font-size:14px; text-decoration:underline; text-underline-offset:4px; }
@@ -66,7 +66,7 @@
 /* 가방 장비 탭 카드 */
 #bagSheet .bag-gear .bag-tools { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2cqw; margin:2.4cqw 0 2cqw; }
 #bagSheet .bag-gear .bag-tools button { position:relative; margin:0; padding:1.6cqw 1cqw; border-radius:4.5cqw; background:#fffaf0; color:#5b3a29; box-shadow:0 0 0 2px #e6c79c,0 3px 0 #d9b27e; display:grid; justify-items:center; font-size:3.4cqw; }
-.ts-card-art { width:17cqw; height:13cqw; object-fit:contain; font:normal 10cqw/13cqw sans-serif; text-align:center; }
+.ts-card-art { width:17cqw; height:13cqw; object-fit:contain; }
 #bagSheet .bag-tools b { position:absolute; top:-2.4cqw; right:-1cqw; padding:.6cqw 2cqw; border-radius:3cqw; background:#b23b5e; color:#fff; font-size:2.9cqw; }
 @media (max-width:350px) { .ts-tabs button { font-size:13px; } .ts-body { padding-inline:11px; gap:9px; } .ts-hero { gap:9px; } }
 @media (max-height:700px) { .ts-looks { display:none; } }

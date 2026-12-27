@@ -58,6 +58,7 @@ eq([P.growth(), P.upgrade('can', RICH), P.get('can').lv, P.apply('can', [7, 1, 0
 eq([P.reset('can'), P.get('can'), P.reset('can')], [true, { lv: 8, set: [0, 0, 0], free: false }, false]);
 eq([P.growth(), P.upgrade('cookware', RICH), P.reset('cookware')], [1, false, false]);
 eq(JSON.parse(saved.toolStatsPreview).can.lv, 8); eq(globalThis.ClawTown.game.state.garden.can, 7, '실제 물뿌리개는 그대로');
+['pickaxe', 'pan'].forEach(n => [1, 2, 3, 4, 5].forEach(i => assert.ok(fs.existsSync(path.join(__dirname, '../assets/tools', n + '_' + i + '.webp')))));
 const idx = read('index.html'), at = f => idx.indexOf('js/' + f + '?v=');
 assert.ok(['mastery.js', 'tools.js', 'garden.js', 'tool-sheet.js', 'bag.js'].every((f, i, a) => at(f) > 0 && (!i || at(f) > at(a[i - 1]))), 'index.html 불러오는 순서');
 console.log('tools OK');
