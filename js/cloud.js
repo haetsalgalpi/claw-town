@@ -889,6 +889,74 @@
     var changed = JSON.stringify(out) !== JSON.stringify(s);
     return { room: out, changed: changed };
   }
+  /* 키 순서가 달라도 같은 값이면 같은 글자가 된다 (서버 상태는 키 순서가 바뀌어 온다) */
+  function canon(v){
+    if (Array.isArray(v)) return '[' + v.map(canon).join() + ']';
+    if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(function(k){ return k + ':' + canon(v[k]); }).join() + '}';
+    return JSON.stringify(v == null ? null : v);
+  }
+  /* 새싹 광산 — 재료는 공방 재료처럼 기준 대비 증감, 별·최고 기록은 큰 값, 장신구는 uid 기준.
+     입장권(tickets)은 서버 장부가 정본이라 서버 값을 그대로 둔다. */
+  function mergeMineDelta(prev, srv, base){
+    var l = objOnly(prev), s = objOnly(srv), b = objOnly(base);
+    if (!Object.keys(l).length) return { mine: s, changed: false };
+    var out = cloneJ(s);
+    function empty(v){ return v == null || v === '' || (Array.isArray(v) && !v.length); }
+    function touched(k){ return !(empty(l[k]) && empty(b[k])) && canon(l[k]) !== canon(b[k]); }
+    function amounts(o){ return { ore: intN(o.ore), rainbow: intN(o.rainbow), relic: intN(o.relic), stageXp: intN(o.stageXp) }; }
+    Object.assign(out, addDeltaMap(amounts(s), amounts(l), amounts(b)).map);
+    ['best','bestRunRainbow'].forEach(function(k){ out[k] = Math.max(intN(s[k]), intN(l[k])); });
+    out.stages = cloneJ(objOnly(s.stages));
+    Object.keys(objOnly(l.stages)).forEach(function(id){
+      var a = objOnly(out.stages[id]), c = objOnly(l.stages[id]);
+      out.stages[id] = { stars: Math.max(intN(a.stars), intN(c.stars)), best: Math.max(intN(a.best), intN(c.best)) };
+    });
+    out.stageClaims = Object.assign({}, objOnly(s.stageClaims));
+    Object.keys(objOnly(l.stageClaims)).forEach(function(id){ out.stageClaims[id] = Math.max(intN(out.stageClaims[id]), intN(l.stageClaims[id])); });
+    out.first25 = !!(s.first25 || l.first25);
+    ['party','stageLast','lastRun'].forEach(function(k){ if (touched(k)) out[k] = cloneJ(l[k]); });
+    var gear = mergeMineItems(l, s, b);
+    out.items = gear.items;
+    out.next = gear.next;
+    /* 장신구 세트 — 이 기기에서 바꾼 칸만. 번호가 바뀐 장신구는 새 번호로 적는다 */
+    function slot(m, i){ return (Array.isArray(m.sets) && m.sets[i]) || null; }
+    out.sets = [0, 1, 2].map(function(i){
+      if (canon(slot(l, i)) === canon(slot(b, i))) return slot(s, i);
+      var set = cloneJ(slot(l, i));
+      if (set && Array.isArray(set.gear)) set.gear = set.gear.map(function(g){ return [gear.moved[g[0]] || g[0], g[1]]; });
+      return set;
+    });
+    return { mine: out, changed: canon(out) !== canon(s) };
+  }
+  function mergeMineItems(l, s, b){
+    function list(m){ return Array.isArray(m.items) ? m.items.filter(function(x){ return x && Number.isSafeInteger(x.uid); }) : []; }
+    function byUid(a){ var o = {}; a.forEach(function(x){ o[x.uid] = x; }); return o; }
+    var li = list(l), si = list(s), L = byUid(li), S = byUid(si), B = byUid(list(b)), worn = {}, moved = {}, items = [];
+    var next = si.concat(li).reduce(function(n, x){ return Math.max(n, x.uid + 1); }, Math.max(1, intN(s.next), intN(l.next)));
+    si.forEach(function(x){
+      var a = L[x.uid], o = B[x.uid], it = cloneJ(x);
+      if (o && !a) return;                                 /* 이 기기에서 분해 — 돌려받은 재료는 증감에 들어 있다 */
+      if (o && a) {
+        it.lv = Math.min(5, intN(x.lv) + Math.max(0, intN(a.lv) - intN(o.lv)));
+        if ((a.owner || null) !== (o.owner || null)) { it.owner = a.owner || null; if (it.owner) worn[it.owner] = it; }
+      }
+      items.push(it);
+    });
+    li.forEach(function(a){
+      if (B[a.uid]) return;                                /* 위에서 합쳤거나 다른 기기에서 분해했다 */
+      var it = cloneJ(a);
+      if (S[a.uid]) it.uid = moved[a.uid] = next++;        /* 두 기기가 같은 번호로 하나씩 만들었다 */
+      if (it.owner) worn[it.owner] = it;
+      items.push(it);
+    });
+    /* 인형 하나에 장신구 하나 — 겹치면 이 기기에서 끼운 것을 남긴다 */
+    items.forEach(function(it){
+      if (!it.owner) return;
+      if (!worn[it.owner]) worn[it.owner] = it;
+      else if (worn[it.owner] !== it) it.owner = null;
+    });
+    return { items: items, next: next, moved: moved };
+  }
   function mergeLocalDelta(prev, srv, base, srvCoins, srvTickets){
     if (!prev || !srv || !base) return false;
     var changed = false, r;
@@ -926,6 +994,10 @@
       wsOut.gift = Math.max(intN(sw.gift, -1), intN(lw.gift, -1));
       /* 구매 한도(materialPurchases·recommendPurchases)는 서버 기록이 정본 */
       srv.workshop = wsOut;
+    }
+    if (srv.mine || prev.mine) {
+      r = mergeMineDelta(prev.mine, srv.mine, base.mine);
+      srv.mine = r.mine; changed = changed || r.changed;
     }
     /* 마법의 정원 */
     if (srv.garden || prev.garden) {
@@ -2405,6 +2477,23 @@
     emit();
     return true;
   }
+  /* 서버가 지급했고 이 기기에도 이미 같은 양을 더한 보상. 기준점에도 더해 두어야 다음에 합칠 때 또 더해지지 않는다.
+     그사이 다른 기기가 저장했으면(번호가 2 이상 차이) 번호를 받지 않는다 — 다음 저장이 충돌로 잡혀 그 진행까지 합쳐진다. */
+  function applyGrant(player, amount){
+    if (!player || !me) return false;
+    var base = loadSyncBase(me), n = amount || {};
+    if (base) {
+      var g = base.game, m = g.mine = objOnly(g.mine), w = g.workshop = objOnly(g.workshop), st = w.stock = objOnly(w.stock);
+      g.coins = intN(g.coins) + intN(n.coins);
+      g.coinsEarned = intN(g.coinsEarned) + intN(n.coins);
+      st.cloth = intN(st.cloth) + intN(n.cloth);
+      ['ore','rainbow','relic'].forEach(function(k){ m[k] = intN(m[k]) + intN(n[k]); });
+      m.stageXp = Math.max(0, intN(m.stageXp) - intN(n.stageXp));
+      saveSyncBase(me, base, base.seq);
+    }
+    var next = Number(player.save_seq) - baseSeqOf(me) > 1 ? Object.assign({}, player, { save_seq: null }) : player;
+    return applyPlayer(next);
+  }
   function likeCount(value){ return Math.max(0, Math.floor(Number(value) || 0)); }
   function isOwnRoom(nickname){
     return !!(me && me.nickname.toLowerCase() === nickname.toLowerCase());
@@ -2935,7 +3024,7 @@
     isMayor: isMayor,
     rpc: rpc, rpcRaw: rpcRaw,
     saveIdle: saveIdle,
-    applyPlayer: applyPlayer,
+    applyPlayer: applyPlayer, applyGrant: applyGrant,
     titleById: titleById,
     saveSoon: saveSoon, pushSave: pushSave,
     /* 서버 지급 RPC 응답의 save_seq 를 받아 두는 헬퍼(소원의 분수 등) */
