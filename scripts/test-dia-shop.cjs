@@ -39,5 +39,27 @@ const boot = (search, s = src) => { const w = { location: { search } }; new Func
   w.ClawTools.dia = 55; eq([bal(), w.ClawDiaShop.info.dia], [55, 55]);
   w.ClawCloud.account = { id: 'b', token: 't' }; eq(bal(), null); await tick(); eq(bal(), 7);
   w.ClawCloud.account = null; eq(bal(), 0);
+  /* 구매 중 계정 전환: 저장을 기다리는 사이 바뀌면 요청 0회, 그대로면 1회, 늦은 응답은 새 계정 잔액을 바꾸지 않는다 */
+  const scene = async (when, next) => {
+    const buys = [], a = { id: 'a', token: 't' }; let saved, bought;
+    const c = { account: a, refresh: () => Promise.resolve(), pushSave: () => new Promise(r => { saved = r; }),
+      rpcRaw: (n, q) => n === 'buy_dia_item' ? (buys.push(q.p_player_id), new Promise(r => { bought = r; })) : Promise.resolve({ ok: true, data: { dia: q.p_player_id === 'a' ? 100 : 7, used: {} } }) };
+    const v = { location: { search: '' }, ClawTools: { dia: null }, ClawCloud: c };
+    new Function('window', 'document', src)(v, { addEventListener() {} });
+    v.ClawDiaShop.balance(); await tick();
+    const done = v.ClawDiaShop.buy('gem'); await tick();
+    if (when === 'save') { c.account = next; if (next) v.ClawDiaShop.balance(); }
+    saved({ ok: true }); await tick();
+    if (when === 'reply') { c.account = next; if (next) { v.ClawDiaShop.balance(); await tick(); } }
+    if (bought) bought({ ok: true, data: { ok: true, dia: 75, used: { gem: 1 } } });
+    const ok = await done; await tick(); return [buys, ok, v.ClawDiaShop.balance()];
+  };
+  const other = { id: 'b', token: 'u' };
+  eq(await scene('', null), [['a'], true, 75]);
+  eq(await scene('save', other), [[], null, 7]);
+  eq(await scene('save', null), [[], null, 0]);
+  eq(await scene('save', { id: 'a', token: 'new' }), [[], null, 100], '다시 로그인한 세션');
+  eq(await scene('reply', other), [['a'], null, 7]);
+  eq(await scene('reply', null), [['a'], null, 0]);
   console.log('dia shop OK');
 })().catch(e => { console.error(e); process.exit(1); });
