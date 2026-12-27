@@ -4394,6 +4394,7 @@
         ? '지금까지 알바 ' + (S.shiftsCompleted + S.sandwichShifts) + '회 완료'
         : '오늘은 어떤 일을 해 볼까요?';
     }
+    window.ClawMastery?.paint();
   }
 
   function renderWork(){
@@ -5289,6 +5290,7 @@
     hidden.jobActive = false;
     if(completed){
       S.shiftsCompleted++;
+      window.ClawMastery?.job('potato', POT.earned, true);
       window.ResidentTour?.worked();
       hidden.jobStreak++;
     } else {

@@ -370,8 +370,8 @@ ok(gameSrc.includes("assets/minigame/dish/dish_stack.png"), '알바 카드 그�
 ok(/dishDay: '', dishPlays: 0, dishBest: 0, dishShifts: 0/.test(gameSrc), 'S 기본값 dish 필드');
 ok(idx.includes('id="screen-dish"') && /class="screen ds-screen"/.test(idx), 'index.html #screen-dish');
 ok(idx.includes('href="css/dish.css?v=BalPolish1"'), 'css/dish.css 캐시버스터 BalPolish1');
-ok(idx.includes('src="js/dish.js?v=BalPolish1"'), 'js/dish.js 캐시버스터 BalPolish1');
-ok(idx.includes('src="js/game.js?v=MineP3Live1"'), 'js/game.js 캐시버스터 MineP3Live1');
+ok(idx.includes('src="js/dish.js?v=Mastery2"'), 'js/dish.js 캐시버스터 BalPolish1');
+ok(idx.includes('src="js/game.js?v=Mastery2"'), 'js/game.js 캐시버스터 MineP3Live1');
 ok(idx.includes('src="js/i18n-en.js?v=Castle1"'), 'js/i18n-en.js 캐시버스터 TicketsArt1 (티켓 원화 연결 · 재료 선택)');
 ok(!idx.includes('dish.js?v=DishIcon3'), 'index.html 옛 dish.js 캐시버스터 제거');
 ok(idx.includes('접시 정리') && !idx.includes('접시 분류 스와이프'), 'index.html 제목 접시 정리 (옛 이름 제거)');
@@ -483,6 +483,6 @@ NEED.forEach(k => {
 const htmlKeys = [];
 idx.replace(/data-i18n-html="([^"]+)"/g, (m, v) => { htmlKeys.push(v.replace(/&quot;/g, '"').replace(/&amp;/g, '&')); return m; });
 htmlKeys.filter(k => /접시|하트|스와이프|황금/.test(k)).forEach(k => ok(typeof flat[k] === 'string' && !/[가-힣]/.test(flat[k]), 'EN html 번역 ' + k.slice(0, 24)));
-ok(EN.meta.total === 4234 && EN.meta.filled === 3915, 'i18n meta 카운트 갱신 (TicketsArt1 · 4234/3915)');
+ok(EN.meta.total === 4247 && EN.meta.filled === 3928, 'i18n meta 카운트 갱신 (TicketsArt1 · 4247/3928)');
 
 console.log('🍽️ test-dish-swipe: ' + n + ' checks OK');
