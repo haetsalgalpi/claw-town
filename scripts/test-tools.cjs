@@ -43,8 +43,8 @@ assert.strictEqual(T.odds(D.SEEDS[3]), D.SEEDS[3].odds, '꺼지면 확률표 그
 globalThis.ClawMastery = { on: true, preview: false, level: () => 30 };
 T.sync({ can: { lv: 10, set: [5, 5, 0], free: false }, pickaxe: { lv: 4, set: [2, 2, 0] }, cookware: { lv: 1, set: [1, 0, 0] } });
 eq([T.energy(), T.jobPct(), T.growth(), T.doubleHarvest(), T.upgrade('can', RICH), T.apply('pickaxe', [2, 2, 1]), T.reset('can')], [2, 1, 1.7, 20, false, false, false]);
-eq([T.mineScore(), T.mineLuck(), T.jobTime()], [4, 0, 0]);
-T.sync({ pickaxe: { lv: 10, set: [0, 5, 5] }, cookware: { lv: 8, set: [1, 4, 3] } }); eq([T.mineScore(), T.mineLuck(), T.jobTime()], [10, 1, 3]);
+eq([T.mineScore(), T.mineLuck(), T.jobTime()], [2, 0, 0]);
+T.sync({ pickaxe: { lv: 10, set: [0, 5, 5] }, cookware: { lv: 8, set: [1, 4, 3] } }); eq([T.mineScore(), T.mineLuck(), T.jobTime()], [5, 1, 3]);
 T.sync({ pickaxe: { lv: 4, set: [2, 2, 0] }, cookware: { lv: 1, set: [1, 0, 0] } });
 T.get('can').set[0] = 9; eq(T.growth(), 1.7, '밖에서 바꿀 수 없다');
 /* 알바 보상 합산과 상한 */
