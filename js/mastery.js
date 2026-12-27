@@ -98,6 +98,7 @@
 
   window.ClawMastery = {
     get on() { return on; },
+    get preview() { return on && preview; },
     level: function (field) { return on && M.TABLES[field] ? M.levelOf(field, load()[field]).level : 0; },
     need: need,
     paint: paint,

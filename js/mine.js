@@ -1768,7 +1768,7 @@
     S.furn = furnFx();
     /* 스테이지는 시작 에너지 고정(스테이지별) · 무한은 기존 30 + 사파이어·가구 31 */
     var baseEnergy = stDef ? stDef.energy : START_ENERGY;
-    S.energy = S.cap = baseEnergy + (S.bonus[6] || 0) + S.furn.start;
+    S.energy = S.cap = baseEnergy + (S.bonus[6] || 0) + S.furn.start + (window.ClawTools ? window.ClawTools.energy() : 0);
     S.used = false; S.armed = false; S.over = false; S.settling = false;
     S.trail = {}; S.limit = 18;
     /* 탐험 시작은 풀충전이 아니라 50% 충전 상태에서 출발한다 */
