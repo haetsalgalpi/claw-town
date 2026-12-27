@@ -4536,6 +4536,7 @@ window.I18N_EN = {
   },
   /* ---------- titleOnboarding — 로딩 · 타이틀(Google/게스트/기존 로그인 · 최초 동의) · 성 관리인 임명장 오프닝 (feat/title-onboarding-v1) ---------- */
   "titleOnboarding": {
+    "클로 타운의 새 이웃에게": "To our new neighbor",
     "클로 타운": "Claw Town",
     "클로 타운을 불러오는 중": "Loading Claw Town",
     "불러오는 중": "Loading",
