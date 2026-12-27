@@ -320,7 +320,7 @@ const sql = read(sqlPath);
   const balPolish = ['css/dish.css',
     'js/level-data.js', 'js/mine-score.js'];
   ok(/css\/renewal-v2\.css\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 css/renewal-v2.css');
-  ok(/js\/mine\.js\?v=Rescue1/.test(idx), '캐시버스터 MineConflict1 js/mine.js');
+  ok(/js\/mine\.js\?v=SettleRetry1/.test(idx), '캐시버스터 MineConflict1 js/mine.js');
   balPolish.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f);
   });
@@ -336,7 +336,7 @@ const sql = read(sqlPath);
   keepP1.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=P1Glossary1').test(idx), '캐시버스터 P1Glossary1 유지 ' + f);
   });
-  ok(/js\/mine-link\.js\?v=MineP3Live1/.test(idx) && /js\/workshop-core\.js\?v=PresetOreEx1/.test(idx), 'mine-link MineP3Live1 · 무변경 workshop-core PresetOreEx1 유지');
+  ok(/js\/mine-link\.js\?v=SettleRetry1/.test(idx) && /js\/workshop-core\.js\?v=PresetOreEx1/.test(idx), 'mine-link MineP3Live1 · 무변경 workshop-core PresetOreEx1 유지');
   ok(!/css\/mine\.css\?v=CitrineMat1/.test(idx) && !/js\/dish\.js\?v=DishPrd1/.test(idx) && !/js\/cloud\.js\?v=MoonlightFix1/.test(idx), '옛 캐시버스터 잔존 없음');
 }
 

@@ -215,7 +215,7 @@ ok(new RegExp('js/level-data\\.js\\?v=BalPolish1').test(idx), 'cache buster leve
 /* 2026-12-27 CoinReset1 — cloud.js 서버 강제 코인 리셋(resetEpoch) 반영 (i18n-en.js: JanSet1 · mine-link.js: MineP3Live1 유지) */
 ok(new RegExp('js/cloud\\.js\\?v=CoinReset1').test(idx), 'cache buster cloud.js (CoinReset1)');
 ok(new RegExp('js/i18n-en\\.js\\?v=JanSet1').test(idx), 'cache buster i18n-en.js (Mastery2)');
-ok(new RegExp('js/mine-link\\.js\\?v=MineP3Live1').test(idx), 'cache buster mine-link.js (MineP3Live1)');
+ok(new RegExp('js/mine-link\\.js\\?v=SettleRetry1').test(idx), 'cache buster mine-link.js (MineP3Live1)');
 ok(/css\/cloud\.css\?v=MineScoreGuide1/.test(idx), 'cache buster cloud.css');
 ok(/js\/bag\.js\?v=HudCoin1/.test(idx) && /css\/app\.css\?v=Mastery2/.test(idx) && /css\/game-shell\.css\?v=Seasons1/.test(idx), 'cache buster bag.js(HudCoin1)/app.css(Mastery2)/game-shell.css(Seasons1)');
 ok(/js\/level-ui\.js\?v=CoinSync1/.test(idx) && /js\/ads\.js\?v=TicketsArt1/.test(idx) && /js\/data\.js\?v=TicketsArt1/.test(idx), 'cache buster level-ui(CoinSync1)/ads/data(TicketsArt1)');
