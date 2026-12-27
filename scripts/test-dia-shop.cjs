@@ -1,0 +1,29 @@
+/* 다이아 상점 품목표 검증 — 실행: node scripts/test-dia-shop.cjs */
+'use strict';
+const assert = require('assert'), fs = require('fs'), path = require('path'), eq = assert.deepStrictEqual;
+const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8'), src = read('js/dia-shop.js');
+const boot = search => { const w = { location: { search } }; new Function('window', 'document', src)(w, { addEventListener() {} }); return w.ClawDiaShop; };
+(async () => {
+  const S = boot('');
+  eq([S.OPEN, S.visible(), S.info, S.canRevive()], [false, false, null, false], '기본 꺼짐');
+  const by = id => S.ITEMS.find(i => i.id === id);
+  eq(new Set(S.ITEMS.map(i => i.id)).size, S.ITEMS.length);
+  S.ITEMS.forEach(i => {
+    assert.ok(i.price > 0 && i.limit > 0 && i.n > 0 && ['day', 'week'].includes(i.period), i.id);
+    if (i.group) assert.ok(['ticket', 'mat', 'seed'].includes(i.group) && fs.existsSync(path.join(__dirname, '..', i.img)), i.id);
+  });
+  eq(['mine_ticket', 'gem', 'rainbow', 'awaken', 'mine_revive', 'button', 'wood', 'parts'].map(k => [by(k).price, by(k).limit]), [[40, 2], [25, 3], [15, 5], [200, 1], [20, 5], [70, 1], [25, 1], [25, 1]]);
+  /* 씨앗은 정원 상점과 같은 물뿌리개 레벨부터 */
+  const g = {}; new Function('window', read('js/garden-data.js'))(g); const G = Object.values(g)[0];
+  eq([by('seed_violet').can, by('seed_star').can], [G.seedById(3).reqCanLv, G.seedById(4).reqCanLv]);
+  const L = boot('?dia=1'); eq(await L.buy('seed_violet'), false, '레벨이 낮으면 살 수 없다');
+  eq(by('mine_revive').group, '', '부활은 상점에 보이지 않는다');
+  /* 미리보기: 한도와 부족 */
+  const P = boot('?dia=1');
+  eq([await P.buy('awaken'), await P.buy('gem'), await P.buy('gem'), await P.buy('gem'), P.info.dia], [false, true, true, false, 70]);
+  eq([P.canRevive(), await P.revive('run-1'), P.info.dia, P.reviveInfo().left], [true, true, 50, 4]);
+  await P.revive('run-2'); await P.revive('run-3'); eq([P.info.dia, P.canRevive()], [10, false], '20개보다 적으면 제안하지 않는다');
+  eq(await P.buy('nope'), false);
+  assert.ok(/var REVIVE_BY = 'dia'/.test(read('js/mine.js')), '광산 부활은 다이아');
+  console.log('dia shop OK');
+})().catch(e => { console.error(e); process.exit(1); });
