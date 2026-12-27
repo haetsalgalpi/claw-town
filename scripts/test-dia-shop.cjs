@@ -12,7 +12,11 @@ const boot = search => { const w = { location: { search } }; new Function('windo
     assert.ok(i.price > 0 && i.limit > 0 && i.n > 0 && ['day', 'week'].includes(i.period), i.id);
     if (i.group) assert.ok(['ticket', 'mat', 'seed'].includes(i.group) && fs.existsSync(path.join(__dirname, '..', i.img)), i.id);
   });
-  eq(['mine_ticket', 'gem', 'rainbow', 'awaken', 'mine_revive'].map(k => [by(k).price, by(k).limit]), [[40, 2], [25, 3], [15, 5], [200, 1], [20, 5]]);
+  eq(['mine_ticket', 'gem', 'rainbow', 'awaken', 'mine_revive', 'button', 'wood', 'parts'].map(k => [by(k).price, by(k).limit]), [[40, 2], [25, 3], [15, 5], [200, 1], [20, 5], [70, 1], [25, 1], [25, 1]]);
+  /* 씨앗은 정원 상점과 같은 물뿌리개 레벨부터 */
+  const g = {}; new Function('window', read('js/garden-data.js'))(g); const G = Object.values(g)[0];
+  eq([by('seed_violet').can, by('seed_star').can], [G.seedById(3).reqCanLv, G.seedById(4).reqCanLv]);
+  const L = boot('?dia=1'); eq(await L.buy('seed_violet'), false, '레벨이 낮으면 살 수 없다');
   eq(by('mine_revive').group, '', '부활은 상점에 보이지 않는다');
   /* 미리보기: 한도와 부족 */
   const P = boot('?dia=1');

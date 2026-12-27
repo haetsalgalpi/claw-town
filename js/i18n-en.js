@@ -853,6 +853,7 @@ window.I18N_EN = {
     "지금은 부활할 수 없어요": "Can't revive right now",
     "오늘 {0}개 남음": "{0} left today",
     "이번 주 {0}개 남음": "{0} left this week",
+    "물뿌리개 Lv.{0}": "Can Lv.{0}",
     "보유 {0} → {1}": "Owned {0} → {1}",
     "다이아가 부족해요": "Not enough Diamonds",
     "구매 중…": "Buying…",

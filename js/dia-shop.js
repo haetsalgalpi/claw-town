@@ -7,21 +7,21 @@
 (function () {
   'use strict';
   var OPEN = false;   /* 서버 적용이 끝나면 true */
-  /* 상품을 늘릴 때는 여기와 서버 표에 한 줄씩 더한다. n = 한 번에 받는 개수 · group 순서대로 화면에 나온다 */
+  /* 상품을 늘릴 때는 여기와 서버 표에 한 줄씩 더한다. n = 한 번에 받는 개수 · can = 필요한 물뿌리개 레벨(정원 상점과 같다) · group 순서대로 화면에 나온다 */
   var GROUPS = [['ticket', '티켓'], ['mat', '재료'], ['seed', '씨앗']];
   var ITEMS = [
     { id: 'mine_ticket', group: 'ticket', name: '광산 입장권', n: 1, img: 'assets/ui/tickets/mine.png', price: 40, limit: 2, period: 'day' },
     { id: 'awaken', group: 'ticket', name: '각성 티켓', n: 1, img: 'assets/ui/tickets/awaken.png', price: 200, limit: 1, period: 'week' },
     { id: 'reset_ticket', group: 'ticket', name: '초기화 티켓', n: 5, img: 'assets/ui/tickets/reset.png', price: 25, limit: 2, period: 'day' },
     { id: 'gem', group: 'mat', name: '별빛 보석', n: 1, img: 'assets/workshop/gem.webp', price: 25, limit: 3, period: 'day' },
-    { id: 'button', group: 'mat', name: '별빛 단추', n: 1, img: 'assets/workshop/button.webp', price: 25, limit: 3, period: 'day' },
+    { id: 'button', group: 'mat', name: '별빛 단추', n: 1, img: 'assets/workshop/button.webp', price: 70, limit: 1, period: 'day' },
     { id: 'rainbow', group: 'mat', name: '무지개 원석', n: 1, img: 'assets/mine/tiles/t09.webp', price: 15, limit: 5, period: 'day' },
-    { id: 'wood', group: 'mat', name: '목재', n: 10, img: 'assets/workshop/wood.webp', price: 25, limit: 2, period: 'day' },
-    { id: 'parts', group: 'mat', name: '장식 부품', n: 5, img: 'assets/workshop/parts.webp', price: 25, limit: 2, period: 'day' },
+    { id: 'wood', group: 'mat', name: '목재', n: 10, img: 'assets/workshop/wood.webp', price: 25, limit: 1, period: 'day' },
+    { id: 'parts', group: 'mat', name: '장식 부품', n: 5, img: 'assets/workshop/parts.webp', price: 25, limit: 1, period: 'day' },
     { id: 'fabric', group: 'mat', name: '패브릭', n: 10, img: 'assets/workshop/fabric.webp', price: 35, limit: 2, period: 'day' },
     { id: 'paint', group: 'mat', name: '페인트', n: 10, img: 'assets/workshop/paint.webp', price: 35, limit: 2, period: 'day' },
-    { id: 'seed_violet', group: 'seed', name: '고급 씨앗', n: 3, img: 'assets/garden/seed-violet.webp', price: 60, limit: 2, period: 'day' },
-    { id: 'seed_star', group: 'seed', name: '희귀 씨앗', n: 1, img: 'assets/garden/seed-star.webp', price: 65, limit: 2, period: 'day' },
+    { id: 'seed_violet', group: 'seed', name: '고급 씨앗', n: 3, img: 'assets/garden/seed-violet.webp', price: 60, limit: 1, period: 'day', can: 5 },
+    { id: 'seed_star', group: 'seed', name: '희귀 씨앗', n: 1, img: 'assets/garden/seed-star.webp', price: 65, limit: 1, period: 'day', can: 8 },
     /* 상점에는 보이지 않고 광산 부활 버튼만 쓴다 */
     { id: 'mine_revive', group: '', name: '광산 부활', n: 1, img: '', price: 20, limit: 5, period: 'day' }
   ];
@@ -38,8 +38,9 @@
   function fmt(n) { return Number(n || 0).toLocaleString('ko-KR'); }
   function item(id) { return ITEMS.filter(function (i) { return i.id === id; })[0] || null; }
   function left(it) { return info ? Math.max(0, it.limit - (Number(info.used[it.id]) || 0)) : 0; }
+  function canLevel() { var g = window.ClawTown && game() && game().state; return (g && g.garden && Number(g.garden.can)) || 1; }
   /* '' = 살 수 있음 */
-  function blocked(it) { return !info ? 'load' : !left(it) ? 'limit' : info.dia < it.price ? 'dia' : ''; }
+  function blocked(it) { return !info ? 'load' : it.can && canLevel() < it.can ? 'can' : !left(it) ? 'limit' : info.dia < it.price ? 'dia' : ''; }
   function visible() { return OPEN || preview; }
 
   function call(name, args) {
@@ -108,9 +109,9 @@
       }).join('') + '</div>';
   }
   function tile(it) {
-    var out = info && !left(it);
-    return '<button type="button" class="shop-tile' + (out ? ' sold-out' : '') + '" data-dia="' + it.id + '"' + (info && !out ? '' : ' disabled') + '>' +
-      '<img src="' + it.img + '" alt=""><b>' + it.name + '</b><i>' + (it.n > 1 ? '×' + it.n : '') + '</i>' + price(it.price) + '<small>' + (out ? '품절' : info ? per(it) : ' ') + '</small></button>';
+    var out = info && !left(it), shut = info && blocked(it) === 'can';
+    return '<button type="button" class="shop-tile' + (out ? ' sold-out' : '') + '" data-dia="' + it.id + '"' + (info && !out && !shut ? '' : ' disabled') + '>' +
+      '<img src="' + it.img + '" alt=""><b>' + it.name + '</b><i>' + (it.n > 1 ? '×' + it.n : '') + '</i>' + price(it.price) + '<small>' + (shut ? '물뿌리개 Lv.' + it.can : out ? '품절' : info ? per(it) : ' ') + '</small></button>';
   }
   function render(el) {
     host = el;
