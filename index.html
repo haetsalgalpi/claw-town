@@ -66,6 +66,7 @@
 <link rel="stylesheet" href="css/town.css?v=R4Mitten1" />
 <link rel="stylesheet" href="css/push-machine.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/wish-fountain.css?v=WishV2" />
+<link rel="stylesheet" href="css/attendance.css?v=Attend1" />
 <link rel="stylesheet" href="css/town-guide.css?v=20261220Replay1" />
 <link rel="stylesheet" href="css/game-shell.css?v=Seasons1">
 <link rel="stylesheet" href="css/sandwich.css?v=20261212Sandwich3">
@@ -75,9 +76,11 @@
 <link rel="stylesheet" href="css/workshop.css?v=P1Glossary1">
 <link rel="stylesheet" href="css/atelier.css?v=Atelier1">
 <link rel="stylesheet" href="css/renewal-v2.css?v=TicketsArt1">
+<link rel="stylesheet" href="css/dia-shop.css?v=DiaShop2" />
 <link rel="stylesheet" href="css/garden.css?v=CitrineMat1">
 <link rel="stylesheet" href="css/bag.css?v=BagSync1">
 <link rel="stylesheet" href="css/mine.css?v=MineHubKit1">
+<link rel="stylesheet" href="css/weekly-rank.css?v=WeeklyRank1">
 <link rel="stylesheet" href="css/arcade-lobby.css?v=ArcadeLobby2">
 <link rel="stylesheet" href="css/typography.css?v=TownType1">
 <link rel="stylesheet" href="css/doll-visit.css?v=DollVisit2">
@@ -595,7 +598,7 @@
     </div>
     <div class="event-tabs" role="group" aria-label="이벤트 선택">
       <button type="button" id="fountainTab" aria-controls="fountainPanel" aria-pressed="true">소원의 분수</button>
-      <button type="button" id="seasonTab" aria-controls="seasonPanel" aria-pressed="false">시즌 이벤트</button>
+      <button type="button" id="seasonTab" aria-controls="seasonPanel" aria-pressed="false">시즌 이벤트<b class="att-dot" id="seasonDot" aria-label="오늘 출석 가능" hidden></b></button>
     </div>
     <div id="fountainPanel" role="region" aria-labelledby="fountainTab">
     <div class="panel wish-hero" id="wishHero">
@@ -624,6 +627,7 @@
     </div>
     </div>
     <div id="seasonPanel" role="region" aria-labelledby="seasonTab" hidden>
+      <section class="panel att-board" id="attendBoard" hidden></section>
       <article class="panel season-notice">
         <svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#gift"/></svg>
         <h3>시즌 이벤트 준비 중</h3>
@@ -785,6 +789,7 @@
         <p class="mn-hub-lock" id="mnHubLock" hidden><span id="mnHubLockTxt">탐험 30판 클리어 시 해금 · 0/30</span></p>
         <div class="mn-hub-locked" id="mnHubLockedBox" hidden></div>
         <div class="mn-hub-fill" aria-hidden="true"></div>
+        <button type="button" class="wr-open" id="wrOpen" hidden><span>주간 랭킹</span><b id="wrOpenRank"></b></button>
         <footer class="mn-hub-foot">
           <button type="button" class="mn-hub-continue" id="mnHubContinue">
             <span class="mn-hub-continue-ico" aria-hidden="true">▶</span>
@@ -851,7 +856,7 @@
       <div class="mn-pick" id="mnPick" aria-label="인형 목록"></div>
       <p class="mn-info" id="mnInfo"></p>
       <div class="mn-acts">
-        <button type="button" class="mn-btn ad" id="mnRevive" hidden>📺 광고 보고 부활 · ⚡ +20</button>
+        <button type="button" class="mn-btn ad" id="mnRevive" hidden></button>
         <button type="button" class="mn-btn" id="mnSame">같은 지형 (보상 없음)</button>
         <button type="button" class="mn-btn primary" id="mnStart">탐험 시작</button>
         <button type="button" class="mn-btn ghost" id="mnSettle">정산하고 귀환</button>
@@ -1067,6 +1072,12 @@
   </div>
 </div>
 
+<dialog id="wrDialog" class="wr-dialog" aria-labelledby="wrTitle">
+  <header class="wr-head"><h3 id="wrTitle">광산 주간 랭킹</h3><button type="button" class="wr-x" data-wr="close" aria-label="닫기">✕</button></header>
+  <div id="wrBody"></div>
+  <div id="wrFoot"></div>
+</dialog>
+
 <div id="mailModal" class="modal hidden" aria-hidden="true">
   <div class="modal-card mail-card" role="dialog" aria-modal="true" aria-label="우편함">
     <button class="modal-close" id="mailClose" aria-label="닫기">✕</button>
@@ -1102,7 +1113,7 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=DishCopy1"></script>
+<script src="js/i18n-en.js?v=P64Jan1"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
 <script src="js/ads.js?v=TicketsArt1"></script>
@@ -1111,7 +1122,7 @@
 <script src="js/bubbly-bathhouse.js?v=20261212Pr2224"></script>
 <script src="js/push-machine.js?v=20261212Dock1"></script>
 <script src="js/aquarium-data.js?v=20261212Dock1"></script>
-<script src="js/wish-data.js?v=WishV2"></script>
+<script src="js/wish-data.js?v=Attend1"></script>
 <script src="js/art-kit.js?v=20261212Dock1"></script>
 <script src="js/art-cats.js?v=20261212Dock1"></script>
 <script src="js/art-m2.js?v=20261212Dock1"></script>
@@ -1135,7 +1146,8 @@
 <script src="js/myroom-data.js?v=A3Antique2"></script>
 <script src="js/furniture-effects.js?v=JobCap1"></script>
 <script src="js/partner-dialogues.js?v=MineScoreGuide1"></script>
-<script src="js/myroom.js?v=TicketsArt1"></script>
+<script src="js/dia-shop.js?v=DiaShop3"></script>
+<script src="js/myroom.js?v=DiaShop1"></script>
 <script src="js/level-data.js?v=BalPolish1"></script>
 <script src="js/art-slots.js?v=LevelMineArt1"></script>
 <script src="js/mine-score.js?v=BalPolish1"></script>
@@ -1150,7 +1162,8 @@
 <script src="js/level-ui.js?v=TicketsArt1"></script>
 <script src="js/myroom-share.js?v=A3Antique1"></script>
 <script src="js/mailbox.js?v=MineP3Live1"></script>
-<script src="js/wish-fountain.js?v=SyncFix1"></script>
+<script src="js/wish-fountain.js?v=Attend1"></script>
+<script src="js/attendance.js?v=Attend1"></script>
 <script src="js/push-screen.js?v=Paco1"></script>
 <script src="js/town-guide.js?v=Replay1"></script>
 <script src="js/resident-tour.js?v=Replay3"></script>
@@ -1163,8 +1176,9 @@
 <script src="js/workshop-awaken.js?v=TicketsArt1"></script>
 <script src="js/feature-guides.js?v=VoiceFix1"></script>
 <script src="js/encounter.js?v=MineRebal1"></script>
-<script src="js/mine.js?v=Tools1"></script>
-<script src="js/garden-data.js?v=SeedPrice2"></script>
+<script src="js/mine.js?v=DiaShop4"></script>
+<script src="js/weekly-rank.js?v=WeeklyRank1"></script>
+<script src="js/garden-data.js?v=CanGrowth1"></script>
 <script src="js/garden.js?v=Mastery2"></script>
 <script src="js/bag.js?v=TicketsArt1"></script>
 <script src="js/ethan.js?v=Replay3"></script>
