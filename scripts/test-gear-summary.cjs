@@ -22,4 +22,6 @@ assert.strictEqual(G.tools({ garden: { can: 99 } })[0].next, '최고 레벨');
 assert.strictEqual(G.tools({})[0].level, 1);
 globalThis.ClawMastery = { need: () => 4 };
 assert.strictEqual(G.tools({ garden: { can: 3 } })[0].next, '다음 ×1.4 · 농사 Lv.4');
+const idx = require('fs').readFileSync(__dirname + '/../index.html', 'utf8');
+assert.ok(idx.indexOf('js/gear-summary.js?v=') > 0 && idx.indexOf('js/gear-summary.js?v=') < idx.indexOf('js/bag.js?v='), 'index.html 이 bag.js 보다 먼저 불러온다');
 console.log('gear OK');
