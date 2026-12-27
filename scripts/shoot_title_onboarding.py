@@ -18,7 +18,7 @@ usage: python3 scripts/shoot_title_onboarding.py [출력폴더]
   I. 390×844 KO 경계 연도(올해-14): 생일 전 → ageOk:false(게스트) / 생일 후 → ageOk:true 통과 · birthYear 없음
   J. 문서 버전 불일치(terms·privacy old-v0 · v1 birthYear 기록 · 작년 만 14세 미만 기록) → 재동의 시트 재노출
   K. 예약어 닉네임 변경: changeNickname('시은') 차단(RPC 0) · changeNickname('꼴초시은') 허용(RPC 호출)
-  L. 봉투 '나중에 볼게요' → pending 해제(배너 표시) · 마이룸 재진입 시 재권유 · 봉투를 열기 전에는 리나 인사 없음
+  L. 320·390 KO/EN 봉투 '나중에 볼게요' → pending 해제(배너 표시) · 마이룸 재진입 시 재권유 · 봉투를 열기 전에는 리나 인사 없음
   M. 390×844 EN 만 14세 미만: Google 버튼 차단 토스트(영어) · OAuth 미호출 · 회원가입 폼 차단 문구(영어)
   N. 작년 ageOk:false(checkedYear=YEAR-1) 연도 경계(PR #49 모모 의견 2): isAgeBlocked false · needsAgeRecheck true
      → Google 버튼: 재확인 안내 토스트(틀린 '만 14세 미만' 미노출) + 동의 시트 재오픈 · OAuth 미호출
@@ -860,13 +860,34 @@ def scenario_nickname_change(browser):
 
 
 # ------------------------------------------------------------------ L. 봉투 '나중에 볼게요' → pending 해제 · 재권유 · 인사는 개봉 후에만
+LATER_CASES = ((390, 844, 'ko'), (320, 568, 'ko'), (390, 844, 'en'), (320, 568, 'en'))
+
+
+def later_prefix(width, lang):
+    # 기존 390 KO 보고서 키 유지
+    return '' if (width, lang) == (390, 'ko') else f'{width}_{lang}_'
+
+
 def scenario_envelope_later(browser):
-    ctx = new_ctx(browser, 390, 844)
+    for width, height, lang in LATER_CASES:
+        tag = f'{width}_{lang}'
+        ctx = new_ctx(browser, width, height, lang=lang)
+        checks = {}
+        try:
+            _check_envelope_later(ctx, tag, checks)
+        except Exception as exc:
+            report['errors'].append(f'envelope_later_{tag}: {exc!r}')
+        finally:
+            prefix = later_prefix(width, lang)
+            report['checks'].update({prefix + k: v for k, v in checks.items()})
+            ctx.close()
+
+
+def _check_envelope_later(ctx, tag, chk):
     pg = ctx.new_page()
-    errs = watch(pg, 'later')
+    report['checks']['console_errors_later' + ('' if tag == '390_ko' else '_' + tag)] = watch(pg, 'later_' + tag)
     pg.goto(BASE, wait_until='domcontentloaded')
     wait_title(pg)
-    chk = report['checks']
     guest_consent(pg, '2002')
     pg.wait_for_selector('#openingOverlay:not([hidden])', timeout=4000)
     pg.wait_for_timeout(300)
@@ -883,7 +904,7 @@ def scenario_envelope_later(browser):
     except Exception:
         banner_shown = False
     chk['later_daily_banner_shown'] = banner_shown and pg.evaluate("!document.getElementById('dailyBannerModal').classList.contains('hidden')")
-    shot(pg, '23_390_ko_envelope_later_daily_banner.png')
+    shot(pg, f'23_{tag}_envelope_later_daily_banner.png')
     if banner_shown:
         pg.click('#dailyBannerClose'); pg.wait_for_timeout(350)
         chk['later_banner_closed'] = pg.evaluate("document.getElementById('dailyBannerModal').classList.contains('hidden')")
@@ -898,12 +919,12 @@ def scenario_envelope_later(browser):
         " && !ClawOpening.pending() && !ClawOpening.holdTour()")
     # 마을로 나가도 봉투를 열기 전에는 리나 인사가 뜨지 않는다
     pg.click('.game-dock [data-go="map"]'); pg.wait_for_timeout(800)
-    chk['later_no_greeting_before_letter'] = pg.evaluate("document.getElementById('residentTour').hidden || !document.querySelector('.rt-talk') || document.querySelector('.rt-talk').hidden")
+    chk['later_no_greeting_before_letter'] = not pg.locator('.rt-talk').is_visible()
     # 마이룸 재진입 → 봉투를 다시 권한다
     pg.click('.game-dock [data-go="myroom"]'); pg.wait_for_timeout(600)
     chk['later_reentry_envelope_shown'] = pg.evaluate("!document.getElementById('openingOverlay').hidden")
     chk['later_reentry_deferred_reset'] = pg.evaluate("ClawOpening.deferred() === false && ClawOpening.pending() === true")
-    shot(pg, '24_390_ko_envelope_reprompt.png')
+    shot(pg, f'24_{tag}_envelope_reprompt.png')
     # 다시 '나중에' → 이번에는 봉투를 열어 임명장을 받는다
     pg.click('#toEnvelopeLater'); pg.wait_for_timeout(350)
     chk['later_second_pending_false'] = pg.evaluate("ClawOpening.pending() === false")
@@ -917,14 +938,12 @@ def scenario_envelope_later(browser):
     pg.wait_for_selector('.rt-talk', state='visible', timeout=4000)
     pg.wait_for_timeout(700)
     chk['later_greeting_after_open'] = pg.evaluate("document.querySelector('.rt-line').textContent")
-    shot(pg, '25_390_ko_later_then_open_greeting.png')
+    shot(pg, f'25_{tag}_later_then_open_greeting.png')
     pg.click('.rt-talk'); pg.wait_for_timeout(250)
     if pg.locator('.rt-talk').is_visible():
         pg.click('.rt-talk')
     pg.wait_for_timeout(350)
     chk['later_opening_done'] = pg.evaluate("ClawOpening.activeOpening().done === true")
-    chk['console_errors_later'] = errs
-    ctx.close()
 
 
 # ------------------------------------------------------------------ M. EN 만 14세 미만 — Google 차단 · 가입 폼 차단 문구
@@ -1296,9 +1315,15 @@ def required_failures(report):
         'guest_consent_no_birthyear', 'en_consent_no_birthyear', 'oldguest_consent_no_birthyear',
         'under14_record_no_birthyear', 'boundary_no_ageOk_false_nobirthyear',
         'boundary_yes_ageOk_true_nobirthyear', 'vmis_legacy_v1_birthyear_stripped',
+    )
+    later_checks = (
+        'later_deferred_true', 'later_pending_false', 'later_not_done_not_opened',
+        'later_no_greeting_before_letter', 'later_second_pending_false',
+        'later_second_reentry_shown', 'later_letter_opened',
         'later_overlay_hidden', 'later_account_close_keeps_deferred', 'later_reentry_envelope_shown',
         'later_reentry_deferred_reset', 'later_opening_done',
     )
+    required += tuple(later_prefix(w, lang) + k for w, _, lang in LATER_CASES for k in later_checks)
     failures = [k for k in required if report['checks'].get(k) is not True]
     if report['static'].get('opening_assets_current') is not True:
         failures.append('opening_assets_current')
