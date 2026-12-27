@@ -77,13 +77,16 @@
     if (!it || busy || blocked(it)) return Promise.resolve(false);
     if (preview) { info.dia -= it.price; info.used[id] = (info.used[id] || 0) + 1; paint(); return Promise.resolve(true); }
     var ref = once || refs[id] || (refs[id] = 'dshop_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10));
-    var me = who;
+    /* 산 사람을 고정한다. 저장을 기다리는 사이 로그아웃하거나 계정이 바뀌면 요청하지 않는다 */
+    var buyer = account(), me = buyer && buyer.id, token = buyer && buyer.token;
+    if (!me || me !== who) return Promise.resolve(null);
+    function same() { var a = account(); return !!a && a.id === me && a.token === token && who === me; }
     busy = true;
     /* 부활은 세이브를 바꾸지 않는다. 진행 중인 판이 흔들리지 않게 저장·새로 받기를 하지 않는다 */
     return (run ? Promise.resolve({ ok: true }) : cloud().pushSave()).then(function (s) {
-      return s && s.ok ? call('buy_dia_item', { p_item: id, p_price: it.price, p_ref: ref }) : null;
+      return s && s.ok && same() ? call('buy_dia_item', { p_item: id, p_price: it.price, p_ref: ref }) : null;
     }).then(function (d) {
-      if (!d || who !== me) return null;
+      if (!d || !same()) return null;
       delete refs[id];
       take(d);
       if (d.ok !== true) return false;

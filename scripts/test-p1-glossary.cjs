@@ -320,11 +320,11 @@ const sql = read(sqlPath);
   const balPolish = ['css/dish.css',
     'js/level-data.js', 'js/mine-score.js'];
   ok(/css\/renewal-v2\.css\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 css/renewal-v2.css');
-  ok(/js\/mine\.js\?v=P88Jan1/.test(idx), '캐시버스터 MineConflict1 js/mine.js');
+  ok(/js\/mine\.js\?v=P88Jan2/.test(idx), '캐시버스터 MineConflict1 js/mine.js');
   balPolish.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f);
   });
-  ok(/css\/mine\.css\?v=MineHubKit1/.test(idx), '캐시버스터 MineHubKit1 css/mine.css');
+  ok(/css\/mine\.css\?v=EnergyBar1/.test(idx), '캐시버스터 EnergyBar1 css/mine.css');
   const keepP1 = ['css/workshop.css', 'js/workshop.js', 'js/workshop-mine.js'];
   ['js/dish.js', 'js/garden.js'].forEach(f => ok(idx.includes(f + '?v=Mastery2'), '캐시버스터 Mastery2 ' + f));
   /* 2026-12-26 LevelTitles4 — cloud.js 는 레벨 칭호 4종 원화 연결로 갱신 */
