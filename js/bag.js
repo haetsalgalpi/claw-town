@@ -87,10 +87,17 @@
   }
   function inspect(item,slot) {
     const back=node('button','목록으로');
+    const own=node('b');
+    showOwned=()=>{
+      const now=inventory(ClawTown.game.state).find(i=>i.group===item.group && i.name===item.name);
+      own.textContent='보유 '+(now ? now.count : 0).toLocaleString('ko-KR')+'개';
+    };
+    showOwned();
     back.onclick=()=>{
       detail.hidden=true;
       grid.hidden=false;
       slot.focus({preventScroll:true});
+      refresh();
     };
     const selected=node('div');
     selected.className='bag-selected';
@@ -107,7 +114,7 @@
     }
     grid.hidden=true;
     detail.hidden=false;
-    detail.replaceChildren(selected,node('strong',item.name),node('b','보유 '+item.count.toLocaleString('ko-KR')+'개'),
+    detail.replaceChildren(selected,node('strong',item.name),own,
       node('span',item.description),node('span','획득처 · '+item.source),controls);
     back.focus();
   }
@@ -142,6 +149,24 @@
     block('생활 효과',g.life.map(r=>({icon:r.icon,name:r.name,sub:r.from,value:r.value})),'myroom','켜진 효과가 없어요');
     block('광산 효과',g.mine.map(r=>({img:r.img,name:r.name,sub:r.from,value:r.value})),'mine','켜진 효과가 없어요');
   }
+  /* 가방을 열어 둔 사이 코인·티켓이 바뀌면(자동 충전·동기화) 보유량을 다시 읽는다 */
+  let showOwned=()=>{}, listed='all', drawn='';
+  const pick=group=>inventory(ClawTown.game.state).filter(i=>group==='all'||i.group===group);
+  const mark=items=>items.map(i=>i.name+i.count).join();
+  function refresh() {
+    if(!dialog.open) return;
+    if(!detail.hidden) return showOwned();
+    if(mark(pick(listed))===drawn) return;
+    const top=grid.scrollTop, at=[...grid.children].indexOf(document.activeElement);
+    list(listed);
+    grid.scrollTop=top;
+    if(at>=0) grid.children[at]?.focus({preventScroll:true});
+  }
+  /* 상단 재화(코인·다이아·별빛 보석) + 뽑기방 초기화 티켓 수량이 바뀌면 다시 읽는다 */
+  for(const id of ['coinNum','hudDia','hudGem','ticketCount']){
+    const el=document.getElementById(id);
+    if(el) new MutationObserver(refresh).observe(el,{childList:true});
+  }
   function list(group) {
     for(const btn of tabs.children) btn.setAttribute('aria-pressed',btn.dataset.group===group);
     if(group==='gear') return gear();
@@ -150,7 +175,9 @@
     grid.hidden=false;
     grid.replaceChildren();
     grid.scrollTop=0;
-    const items=inventory(ClawTown.game.state).filter(i=>group==='all'||i.group===group);
+    const items=pick(group);
+    listed=group;
+    drawn=mark(items);
     if(!items.length){
       const empty=node('div');
       empty.className='bag-empty';
