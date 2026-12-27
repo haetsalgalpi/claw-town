@@ -27,6 +27,8 @@
   function $(id) { return document.getElementById(id); }
   function cloud() { return window.ClawCloud; }
   function account() { var c = cloud(); return (c && c.account) || null; }
+  /* 로그인 한 번 = 계정 + 토큰. 같은 계정으로 다시 로그인해도 다른 세션이다 */
+  function session() { var a = account(); return a ? a.id + '|' + a.token : null; }
   function kstDay() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10); }
   function boardById(id) { return BOARDS.filter(function (b) { return b.id === id; })[0] || null; }
   function boardNow(now) {
@@ -38,10 +40,10 @@
   function ready() { return !busy && known() && !info.today && info.days < current().rewards.length; }
 
   function call(name) {
-    var a = account(), c = cloud();
+    var a = account(), c = cloud(), s = session();
     if (!a || !c.rpcRaw) return Promise.resolve(null);
     return c.rpcRaw(name, { p_player_id: a.id, p_token: a.token }).then(function (r) {
-      return account() && account().id === a.id && r && r.ok ? r.data : null;
+      return session() === s && r && r.ok ? r.data : null;
     }).catch(function () { return null; });
   }
   function take(d) {
@@ -53,20 +55,22 @@
   function load() {
     if (preview || loading || busy || !current() || !account()) return;
     loading = true; lastTry = Date.now();
-    call('get_attendance').then(function (d) { take(d); loading = false; paint(); });
+    call('get_attendance').then(function (d) { take(d); loading = false; ensure(); });
   }
-  /* 세이브를 먼저 올리고 → 서버가 지급하고 → 서버 상태를 다시 받는다. 같은 날 다시 눌러도 서버가 한 번만 준다 */
+  /* 세이브를 먼저 올리고 → 서버가 지급하고 → 서버 상태를 다시 받는다. 같은 날 다시 눌러도 서버가 한 번만 준다.
+     기다리는 사이 로그아웃하거나 다시 로그인했으면 요청하지 않고, 늦게 온 답도 쓰지 않는다 */
   function claim() {
     if (!ready()) return;
     if (preview) { info.days++; info.today = info.days >= current().rewards.length; toast('출석 보상을 받았어요'); return paint(); }
     busy = true; paint();
-    var id = who;
-    cloud().pushSave().then(function (r) { return r && r.ok ? call('claim_attendance') : null; }).then(function (d) {
-      if (who !== id) return null;
+    var mine = who;
+    function same() { return !!mine && who === mine && session() === mine; }
+    cloud().pushSave().then(function (r) { return same() && r && r.ok ? call('claim_attendance') : null; }).then(function (d) {
+      if (!same()) return null;
       if (!take(d) || d.ok !== true) { toast('지금은 받을 수 없어요 · 잠시 뒤 다시 시도해 주세요'); return null; }
       if (window.ClawTools && typeof d.dia === 'number') window.ClawTools.dia = d.dia;
-      return cloud().refresh().then(function () { if (who === id && !d.duplicate) toast('출석 보상을 받았어요'); });
-    }).catch(function () { toast('지금은 받을 수 없어요 · 잠시 뒤 다시 시도해 주세요'); }).then(function () { busy = false; paint(); });
+      return cloud().refresh().then(function () { if (same() && !d.duplicate) toast('출석 보상을 받았어요'); });
+    }).catch(function () { if (same()) toast('지금은 받을 수 없어요 · 잠시 뒤 다시 시도해 주세요'); }).then(function () { busy = false; ensure(); });
   }
   function toast(m) { var g = window.ClawTown && window.ClawTown.game; if (g && g.toast) g.toast(m); }
 
@@ -105,8 +109,8 @@
   /* 화면을 옮기거나 계정이 바뀌거나 자정이 지나면 다시 확인한다 */
   function ensure() {
     if (!preview) {
-      var a = account(), id = a ? a.id : null;
-      if (id !== who) { who = id; info = null; lastTry = 0; }
+      var s = session();
+      if (s !== who) { who = s; info = null; lastTry = 0; }
       if (info && readDay !== kstDay()) { info = null; lastTry = 0; }
       if (who && !known() && Date.now() - lastTry > GAP_MS) load();
     }
