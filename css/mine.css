@@ -307,6 +307,7 @@
   border:0; border-radius:50%; background:#fff8ecf2; color:#8a6f5e;
   font:900 16px/1 system-ui; box-shadow:0 1px 4px #00000022, 0 0 0 1.5px #f2dfc2 inset;
 }
+.mn-dlg-x[hidden]{ display:none; }
 .mn-dlg-x:active{ transform:scale(.94); }
 .mn-dlg-x:focus{ outline:none; }
 .mn-dlg-x:focus-visible{ outline:2px solid #8fd0b6; outline-offset:2px; }
