@@ -606,7 +606,7 @@ const progOf = (idList, stars = 2) => {
   ok(read('js/mine.js').includes("tk.count + '/' + tk.refillTarget"), 'mine.js 허브 배지 = count/refillTarget (예: 3/5 · 5/5 · 172/5)');
   ok(!read('js/mine.js').includes('mnHubTicketBonus'), 'mine.js +N 배지 코드 제거');
   ok(idx.includes('css/mine.css?v=MineHubKit1'), 'mine.css 캐시버스터 MineHubKit1');
-  ok(idx.includes('js/mine.js?v=MineHubKit1') && idx.includes('js/mine-link.js?v=MineP3Live1') && idx.includes('js/i18n-en.js?v=TicketsArt1'), 'MineHubKit1 mine.js · mine-link.js MineP3Live1 · i18n-en.js TicketsArt1');
+  ok(idx.includes('js/mine.js?v=Tools1') && idx.includes('js/mine-link.js?v=MineP3Live1') && idx.includes('js/i18n-en.js?v=Mastery2'), 'MineHubKit1 mine.js · mine-link.js MineP3Live1 · i18n-en.js TicketsArt1');
   ok(idx.includes('js/encounter.js?v=MineRebal1'), 'encounter.js 캐시버스터 MineRebal1 (리나 대사)');
   /* P2-fix 구불구불 스테이지 맵 허브 · HUD · 정산 마크업 */
   ['mnHub', 'mnHubBody', 'mnHubContinue', 'mnHubContinueRegion', 'mnHubContinueNo', 'mnHubContinueMeta', 'mnHubContinueGo',
@@ -717,8 +717,8 @@ const progOf = (idList, stars = 2) => {
   /* 탭 이름은 MODE_LABELS(탐험 Explore · 심연 Abyss · 무한 Endless)로 코드가 직접 그린다 */
   eq([M.MODE_LABELS.normal.en, M.MODE_LABELS.abyss.en, M.MODE_LABELS.endless.en], ['Explore', 'Abyss', 'Endless'], 'P2 3탭 EN 이름');
   eq([M.MODE_LABELS.normal.ko, M.MODE_LABELS.abyss.ko, M.MODE_LABELS.endless.ko], ['탐험', '심연', '무한'], 'P2 3탭 KO 이름');
-  eq(global.I18N_EN.meta.total, 4223, 'i18n meta total 4223 (TicketsArt1 · 티켓 원화 · 재료 선택)');
-  eq(global.I18N_EN.meta.filled, 3904, 'i18n meta filled 3904');
+  eq(global.I18N_EN.meta.total, 4239, 'i18n meta total 4239 (TicketsArt1 · 티켓 원화 · 재료 선택)');
+  eq(global.I18N_EN.meta.filled, 3920, 'i18n meta filled 3920');
   const guide = Object.keys(flat).find(k => k.indexOf('원석 블록을 캘 때 깊이에 따라') === 0);
   ok(!!guide && guide.includes('별빛 은하굴 30%') && flat[guide].includes('Starlit Galaxy Cave 30%'), 'i18n-en 안내 문구 교체 일치');
   /* P2-fix 신규 문구 KO→EN */
@@ -937,6 +937,35 @@ const progOf = (idList, stars = 2) => {
     ok(T.zone(S.y) === 0, '스테이지: 50m 에서도 zone 0 고정');
     const end = walkTo50(null);
     eq([end.y, end.waiting, end.restOpen], [50, true, true], '무한: 50m 에서 기존대로 쉼터 열림');
+  }
+
+  /* ── 10-4b) 스테이지 2~6지역 황금 버섯 (GoldMush3) ── */
+  {
+    const mush = (opts, fromJ, toJ) => {
+      let gold = 0, plain = 0, cells = 0;
+      for (let s = 0; s < 150; s++) {
+        freshRun(opts);
+        S.seed = 5000 + s * 7919; S.grid = new Map(); S.team = []; S.perks = new Array(9).fill(0);
+        S.furn = { start: 0, ore: 0, rainbow: 0, relic: 0 }; S.deep = toJ;
+        for (let j = 0; j <= toJ; j++) T.row(j);
+        for (let j = fromJ; j <= toJ; j++) T.row(j).forEach(t => { cells++; if (t === 15) gold++; if (t === 4) plain++; });
+      }
+      return { gold: gold / cells * 100, plain: plain / cells * 100 };
+    };
+    const line = [], WANT = [0.93, 0.75, 0.60, 0.45, 0.30, 0.15];
+    for (const m of ['n', 'h']) for (let z = 1; z <= 6; z++) {
+      const r = mush({ mode: m === 'n' ? 'normal' : 'abyss', stageId: m + z + '_1' }, 4, 49);
+      ok(Math.abs(r.gold - WANT[z - 1]) < 0.12, m + z + ' 황금 버섯 ' + r.gold.toFixed(2) + '% (목표 ' + WANT[z - 1] + ')');
+      ok(r.plain > 1.5, m + z + ' 일반 버섯 ' + r.plain.toFixed(2) + '%');
+      line.push(m + z + ' ' + r.gold.toFixed(2) + '/' + r.plain.toFixed(2));
+    }
+    [[4, 49, 0.93], [50, 99, 0.40], [100, 149, 0.20]].forEach(([a, b, want]) => {
+      const g = mush({ mode: 'endless' }, a, b).gold;
+      ok(Math.abs(g - want) < 0.12, '무한 ' + a + '~' + b + 'm 황금 버섯 ' + g.toFixed(2) + '% (목표 ' + want + ')');
+      line.push('무한' + a + 'm ' + g.toFixed(2));
+    });
+    eq(mush({ mode: 'endless' }, 150, 320).gold, 0, '무한 150m부터 황금 버섯 없음');
+    console.log('  버섯 황금/일반(%): ' + line.join(' · '));
   }
 
   /* ── 10-5) 심연 기믹 강화 (§4.5 · ×1.5 + 새싹 광산 rock/web) ── */

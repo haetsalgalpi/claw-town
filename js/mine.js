@@ -722,6 +722,10 @@
     [12, 12, 12, 2, 9, 16, 11],
     [12, 12, 12, 12, 2, 9, 11]
   ];
+  /* 2지역부터 한 칸이 황금 버섯(최대 에너지 +5)이 될 확률. 뒤로 갈수록 귀하다.
+     1지역은 POOLS 로 이미 약 0.93% 나와서 0. 무한모드는 149m 까지만 드물게 나온다. */
+  var STAGE_GOLDEN_P = [0, 0.0075, 0.006, 0.0045, 0.003, 0.0015];
+  var ENDLESS_GOLDEN_P = [0, 0.004, 0.002, 0, 0, 0];
   /* ---------------- 지역 기믹 4종 (t17~t21) ---------------- */
   var GI = D.GIMMICK || {};
   var GI_ROCK = GI.rock || { maxPerRow:2, probByZone:[0, 0.03, 0.055, 0.055, 0.065, 0.075] };
@@ -966,6 +970,7 @@
         rainP = Math.min(1, rainP + (S.furn.rainbow || 0) / 100);
         a = a.map(function(t, i){
           var q2 = roll(i, j, 1), pool = POOLS[z];
+          if(roll(i, j, 78) < (isStageRun() ? STAGE_GOLDEN_P : ENDLESS_GOLDEN_P)[z]) return 15;
           if(q2 < 0.065) return pool[Math.floor(roll(i, j, 2) * pool.length)];
           if(z >= 2 && q2 < 0.09) return 2;
           if((t === 1 && chestP && roll(i, j, 3) < chestP) || (S.perks[7] && q2 > 0.97)) return 7;
@@ -1503,6 +1508,16 @@
     }
   }
 
+  /* 숙련도 — 토파즈 보너스 전 기본 점수와 이번 판 별로 계산한다 */
+  function awardMastery(d){
+    var SC = window.ClawMineScore;
+    if(!window.ClawMastery || !window.ClawMastery.on || !SC || !d) return;
+    window.ClawMastery.mineRun({
+      mode:d.mode, stars:d.stars, practice:d.practice,
+      base:SC.baseScore(SC.fromMineSummary(d)),
+      firstTarget:d.stage && d.stage.targets ? d.stage.targets[0] : 0
+    });
+  }
   /* 정산하고 결과(스테이지는 정산 팝업 · 그 밖은 탐험대 편성 창)를 연다 */
   function settleAndOpen(){
     var prevBest = bag().best || 0;
@@ -1516,6 +1531,7 @@
       paintPanel();
       var sum = summaryOf(prevBest);
       submitScoreRun(sum);                /* 실제 런이면 서버에 점수·XP 제출(연습 런 제외 — 스테이지 판은 P1 에서 로컬만) */
+      awardMastery(sum);
       openSummary(sum);
       return sum;
     } else {
@@ -1752,7 +1768,7 @@
     S.furn = furnFx();
     /* 스테이지는 시작 에너지 고정(스테이지별) · 무한은 기존 30 + 사파이어·가구 31 */
     var baseEnergy = stDef ? stDef.energy : START_ENERGY;
-    S.energy = S.cap = baseEnergy + (S.bonus[6] || 0) + S.furn.start;
+    S.energy = S.cap = baseEnergy + (S.bonus[6] || 0) + S.furn.start + (window.ClawTools ? window.ClawTools.energy() : 0);
     S.used = false; S.armed = false; S.over = false; S.settling = false;
     S.trail = {}; S.limit = 18;
     /* 탐험 시작은 풀충전이 아니라 50% 충전 상태에서 출발한다 */
@@ -3255,6 +3271,13 @@
     if(r.rainbow) parts.push('<span>🌈 ' + fmt(r.rainbow) + '</span>');
     return parts.join('');
   }
+  /* 탐험 지역 숙련도 조건 — 별이 하나라도 있는 지역은 막지 않는다 */
+  function regionNeed(st){
+    if(!window.ClawMastery || !st || st.mode !== 'normal') return 0;
+    var prog = stagesProg() || {};
+    for(var id in prog) if(id.indexOf('n' + (st.zone + 1) + '_') === 0 && starsOfId(prog, id) > 0) return 0;
+    return window.ClawMastery.need('region', st.zone);
+  }
   function stagePopHTML(st, cell){
     var MS = Stages();
     var stars = cell ? (cell.stars | 0) : 0;
@@ -3289,7 +3312,9 @@
         '<span class="mn-spop-rv">' + stageRewardChips(r) + '</span><small>+' + fmt(xp[k - 1] || 0) + ' XP</small></li>';
     }
     h += '</ul>';
-    if(!u) h += '<p class="mn-spop-lock">🔒 ' + (isEn() ? 'Clear the previous stage first' : '이전 스테이지를 먼저 클리어해 주세요') + '</p>';
+    var needLv = u ? regionNeed(st) : 0;
+    if(needLv){ u = false; h += '<p class="mn-spop-lock">🔒 ' + (isEn() ? 'Mining Lv.' + needLv : '광산 Lv.' + needLv) + '</p>'; }
+    else if(!u) h += '<p class="mn-spop-lock">🔒 ' + (isEn() ? 'Clear the previous stage first' : '이전 스테이지를 먼저 클리어해 주세요') + '</p>';
     h += '<button type="button" class="mn-btn primary mn-spop-go" id="mnSpopGo" data-spop-go="' + st.id + '"' + (u ? '' : ' disabled aria-disabled="true"') + '>' +
       (isEn() ? 'Challenge' : '도전') + '</button>';
     h += '</div>';
@@ -3418,7 +3443,8 @@
     } else if(cont && cont.stage){
       if(cReg) cReg.textContent = cont.stage.region;
       if(cNo) cNo.textContent = cont.stage.no;
-      if(cMeta) cMeta.textContent = '★ ' + starsOfId(prog, cont.stage.id) + '/3 · ' +
+      var contNeed = regionNeed(cont.stage);
+      if(cMeta) cMeta.textContent = contNeed ? (isEn() ? '🔒 Mining Lv.' + contNeed : '🔒 광산 Lv.' + contNeed) : '★ ' + starsOfId(prog, cont.stage.id) + '/3 · ' +
         (isEn() ? 'Goal ' + fmt(cont.stage.targets[0]) : '목표 ' + fmt(cont.stage.targets[0]) + '점');
     } else {
       if(cReg) cReg.textContent = '새싹 광산';
@@ -3596,6 +3622,8 @@
       toast('앞 스테이지를 먼저 클리어해 주세요');
       return false;
     }
+    var needLv = regionNeed(st);
+    if(needLv){ toast('광산 Lv.' + needLv + '에 들어갈 수 있어요'); return false; }
     if(!U.party.length) restoreParty();
     if(U.party.length !== 3) U.party = autoParty();
     if(U.party.length !== 3){ toast('탐험대를 먼저 골라 주세요'); return false; }
