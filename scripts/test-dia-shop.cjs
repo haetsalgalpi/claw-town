@@ -31,5 +31,13 @@ const boot = (search, s = src) => { const w = { location: { search } }; new Func
   const fn = /function byDia\(\)\{.*\}/.exec(read('js/mine.js'))[0], kind = shop => new Function('window', "var REVIVE_BY = 'dia'; " + fn + ' return byDia();')({ ClawDiaShop: shop });
   eq([kind(S0), kind(S), kind(P), kind(undefined)], [false, true, true, false], '꺼짐이면 광고, 켜지면 다이아');
   eq([S0.OPEN, S.OPEN], [false, true], '기본값은 켜짐(서버 적용 완료)');
+  /* 상단 바: 로그인 전 0 · 받기 전 null · 다른 곳에서 받은 다이아도 반영 · 계정이 바뀌면 옛 값을 보이지 않는다 */
+  const w = { location: { search: '' }, ClawTools: { dia: 999 }, ClawCloud: { account: null, rpcRaw: (n, a) => Promise.resolve({ ok: true, data: { dia: a.p_player_id === 'a' ? 40 : 7, used: {} } }) } };
+  new Function('window', 'document', src)(w, { addEventListener() {} });
+  const bal = () => w.ClawDiaShop.balance(), tick = () => new Promise(r => setTimeout(r, 5));
+  eq(bal(), 0); w.ClawCloud.account = { id: 'a', token: 't' }; eq(bal(), null); await tick(); eq(bal(), 40);
+  w.ClawTools.dia = 55; eq([bal(), w.ClawDiaShop.info.dia], [55, 55]);
+  w.ClawCloud.account = { id: 'b', token: 't' }; eq(bal(), null); await tick(); eq(bal(), 7);
+  w.ClawCloud.account = null; eq(bal(), 0);
   console.log('dia shop OK');
 })().catch(e => { console.error(e); process.exit(1); });

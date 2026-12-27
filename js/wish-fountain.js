@@ -161,12 +161,25 @@
     if(add > 0 && game().earnCoins) game().earnCoins(add);
     return add > 0 ? add : 0;
   }
+  function wallet(){
+    var s=game().state;
+    return {coins:s.coins,tickets:s.tickets,got:Object.assign({},s.got),stock:Object.assign({},s.workshop && s.workshop.stock)};
+  }
+  function gain(a,b){
+    var out={};
+    Object.keys(b).forEach(function(k){ var d=(Number(b[k]) || 0)-(Number(a[k]) || 0); if(d) out[k]=d; });
+    return out;
+  }
   function storeResponse(r,account){
     if(!r || !r.state || typeof r.state!=='object') return null;
-    /* 🔒 서버가 소원 지급과 함께 올린 save_seq 를 받아 둔다 — 다음 저장이 충돌하지 않게 */
-    if(account && typeof r.save_seq === 'number' && window.ClawCloud && window.ClawCloud.adoptSeq) window.ClawCloud.adoptSeq(r.save_seq);
-    var updated=Data.normalize(r.state);
+    var updated=Data.normalize(r.state), old=game().wishState(account), before=wallet();
     if(!updated || !game().applyWishState(updated,account)) return null;
+    /* 🔒 서버가 소원 지급과 함께 올린 save_seq 를 받아 둔다. 다른 기기가 먼저 저장했으면 받지 않고 다음 저장에서 합친다 */
+    if(account && typeof r.save_seq === 'number' && window.ClawCloud && window.ClawCloud.applyGrant){
+      var after=wallet(), granted=updated.totalWishes>old.totalWishes || updated.claimedMilestones.length>old.claimedMilestones.length;
+      window.ClawCloud.applyGrant({save_seq:r.save_seq},{coins:after.coins-before.coins,tickets:after.tickets-before.tickets,
+        stock:gain(before.stock,after.stock),got:gain(before.got,after.got)},granted ? 1 : 0);
+    }
     if(account && typeof r.dia === 'number' && window.ClawTools) window.ClawTools.dia=r.dia;
     if(account && Number.isFinite(r.serverNow)) clockOffset=r.serverNow-Date.now();
     return updated;
