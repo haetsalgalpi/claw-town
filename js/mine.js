@@ -1523,7 +1523,8 @@
   /* 정산하고 결과(스테이지는 정산 팝업 · 그 밖은 탐험대 편성 창)를 연다 */
   function settleAndOpen(){
     var prevBest = bag().best || 0;
-    S.over = false; S.settling = true; checkpoint();
+    S.over = false; S.settling = false; checkpoint(true);      /* 저장에 실패한 채 앱을 닫아도 이 판의 정산부터 이어 간다 */
+    S.settling = true;
     U.party = S.active.slice();
     saveParty();
     S.stageOutcome = judgeStageRun();      /* settled() 가 저장 별을 갱신하기 전에 이번 판 별·차액을 계산 */
@@ -1610,7 +1611,7 @@
   }
 
   /* ---------------- 저장 · 정산 ---------------- */
-  function checkpoint(){
+  function checkpoint(settling){
     if(!S.currentRun || S.over || S.settling) return;
     try{
       localStorage.setItem(runKey(), JSON.stringify({
@@ -1620,7 +1621,7 @@
         shield:S.shield, discount:Array.from(S.discount), discCut:Array.from(S.discCut || []), perks:S.perks, gate:S.gate, gateStep:CAMP_STEP,
         limit:S.limit, lives:S.lives, used:S.used, historyList:S.historyList,
         keys:S.keys, web:!!S.web, lavaTurn:S.lavaTurn || 0,
-        waiting:S.waiting, settling:S.settling, pCut:S.pCut, furn:S.furn, scoreSession:S.scoreSession,
+        waiting:S.waiting, settling:!!settling, pCut:S.pCut, furn:S.furn, scoreSession:S.scoreSession,
         mode:S.mode, stageId:S.stageId, revived:!!S.revived,
         stageSession:S.stageSession, stageStartedAt:S.stageStartedAt
       }));
@@ -1669,7 +1670,7 @@
     S.scoreSession = (typeof data.scoreSession === 'string') ? data.scoreSession : '';
     S.stageSession = (stDef && typeof data.stageSession === 'string') ? data.stageSession : '';
     S.stageStartedAt = (S.stageSession && isFinite(Number(data.stageStartedAt))) ? Number(data.stageStartedAt) : 0;
-    S.waiting = stDef ? false : !!data.waiting; S.settling = false; S.armed = false; S.over = false;
+    S.waiting = stDef ? false : !!data.waiting; S.settling = data.settling === true; S.armed = false; S.over = false;
     U.party = S.active.slice();
     saveParty();
     return true;
@@ -1699,7 +1700,7 @@
     if(bag().lastRun === S.currentRun) return true;
     var b = Link().read();
     var baseline = b.stock.slice();
-    var claimSm = null, claimRb = null;
+    var claimSm = null, undo = null;
     /* 🎫 P3 — 서버가 확정하는 스테이지 판이면: 최초 클리어 보상은 서버 응답으로 받고(로컬 지급 0),
        제출 응답이 save_seq 를 올리기 전까지 클라우드 자동 저장을 잠시 잠근다(응답 뒤 한 번에 올림). */
     var serverStage = !!(S.stageDef && S.stageOutcome && S.stageSession && serverAcc());
@@ -1718,6 +1719,8 @@
       if(S.stageDef && S.stageOutcome){
         var sm = Link().mine ? Link().mine() : null;
         if(sm && sm.stages){
+          undo = JSON.parse(JSON.stringify({ stages:sm.stages, stageLast:sm.stageLast || null, stageClaims:sm.stageClaims || {}, stageXp:sm.stageXp || 0 }));
+          claimSm = sm;
           var rec0 = sm.stages[S.stageDef.id] || { stars:0, best:0 };
           sm.stages[S.stageDef.id] = {
             stars: Math.max(rec0.stars | 0, S.stageOutcome.stars | 0),
@@ -1734,18 +1737,14 @@
             var diff = claimStageReward(S.stageDef, claimed0, newStars, b);
             sm.stageClaims[S.stageDef.id] = newStars;
             sm.stageXp = prevXp + (diff ? (diff.xpBonus | 0) : 0);
-            claimSm = sm; claimRb = { id: S.stageDef.id, prev: claimed0, xp: prevXp };
           }
         }
       }
     }
     b.lastRun = S.currentRun;
     var ok = Link().write(b, baseline);
-    if(!ok && claimSm && claimRb){
-      /* 저장 실패 → 지급 원장 되돌림(다시 정산할 때 같은 차액을 다시 계산해 넣는다) */
-      claimSm.stageClaims[claimRb.id] = claimRb.prev;
-      claimSm.stageXp = claimRb.xp;
-    }
+    /* 저장 실패 → 별·지급 원장도 되돌림(다시 정산할 때 같은 차액을 다시 계산해 넣는다) */
+    if(!ok && claimSm && undo) Object.assign(claimSm, undo);
     if(!ok && serverStage) releaseCloudHold(false);
     refreshBag();
     if(!ok){ S.settling = true; return false; }
@@ -2778,7 +2777,8 @@
     };
     $('mnResume').onclick = function(){ closeDlg($('mnPanel')); };
     $('mnSettle').onclick = function(){
-      if((S.over && !S.rescue) || S.settling || S.reviving) return;
+      if((S.over && !S.rescue) || S.reviving) return;
+      if(S.settling){ closeDlg($('mnPanel')); settleAndOpen(); return; }      /* 정산 다시 시도 — 성공하면 over 가 되어 거듭 눌러도 한 번 */
       if(!window.confirm('지금까지 캔 원석을 정산하고 귀환할까요?')) return;
       closeDlg($('mnPanel'));
       S.rescue = false;
@@ -3817,22 +3817,23 @@
       var restored = restore();
       if(restored){
         showBoardView();
+        if(S.settling){ draw(''); openPanel(); return; }
         if(S.waiting) camp(true);
         else draw('저장한 탐험을 이어가요');
         return;
       }
     }
+    /* 소진 창·정산 실패 창이 뜬 채 다른 화면에 다녀왔으면 그 창부터 다시 — 정산하지 않은 판을 잃지 않게 */
+    if(S.currentRun && (S.rescue || S.settling)){
+      showBoardView();
+      draw($('mnNote').textContent);
+      openPanel();
+      return;
+    }
     if(S.currentRun && !S.over){
       showBoardView();
       if(S.waiting){ camp(true); return; }   /* 쉼터 선택 중에 화면을 나갔다 돌아오면 보호 단계부터 다시 */
       draw($('mnNote').textContent);
-      return;
-    }
-    /* 소진 창이 뜬 채 다른 화면에 다녀왔으면 그 창부터 다시 — 정산하지 않은 판을 잃지 않게 */
-    if(S.currentRun && S.rescue && !S.settling){
-      showBoardView();
-      draw($('mnNote').textContent);
-      openPanel();
       return;
     }
     if(!U.party.length) restoreParty();
