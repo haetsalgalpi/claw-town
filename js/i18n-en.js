@@ -4393,6 +4393,7 @@ window.I18N_EN = {
     "정답 +1": "Correct +1",
     "황금 +5": "Golden +5",
     "콤보 보너스": "Combo bonus",
+    "남은 하트 보너스": "Hearts left bonus",
     "위 · VIP 찬장": "Up · VIP cabinet",
     "왼쪽 · 설거지통": "Left · Wash basin",
     "오른쪽 · 건조대": "Right · Drying rack",
