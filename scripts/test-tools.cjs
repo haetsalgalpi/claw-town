@@ -16,6 +16,7 @@ assert.deepStrictEqual([T.valueAt('pickaxe', 4), T.valueAt('cookware', 4)], [3, 
 const have = o => Object.assign({ level: 30, coins: 1e9, ore: 1e9 }, o);
 assert.deepStrictEqual([have(), have({ level: 2 }), have({ coins: 999 }), have({ ore: 9 })].map(h => T.blocked('pickaxe', 1, h)), ['', 'level', 'coins', 'ore']);
 assert.strictEqual(T.blocked('pickaxe', 4, have()), 'max');
+assert.strictEqual(T.blocked('cookware', 1, have()), 'banquet', '조리도구 강화는 연회장과 함께');
 /* 숙련도가 꺼져 있으면 효과 0 */
 assert.deepStrictEqual([T.energy(), T.jobPct(), T.level('pickaxe'), T.tryPreview('pickaxe')], [0, 0, 1, false]);
 /* 켠 상태: 서버 단계만 반영 */

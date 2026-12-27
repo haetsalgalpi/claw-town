@@ -14,8 +14,9 @@
       { value: 2, need: 12, coins: 8000, ore: 40 },
       { value: 3, need: 22, coins: 25000, ore: 100 }
     ] },
+    /* wait: 연회장이 열릴 때까지 강화할 수 없다 (1단계 효과만) */
     /* quality: 성 연회장 고품질 확률 %p — 연회장이 생길 때까지 자리만 두고 아무 데도 적용하지 않는다 */
-    cookware: { field: 'cook', name: '조리도구', effect: 'jobPct', levels: [
+    cookware: { field: 'cook', name: '조리도구', effect: 'jobPct', wait: 'banquet', levels: [
       { value: 1, quality: 2 },
       { value: 2, quality: 4, need: 3, coins: 1000, ore: 0 },
       { value: 3, quality: 6, need: 12, coins: 8000, ore: 0 },
@@ -34,6 +35,7 @@
   function blocked(id, lv, have) {
     var n = nextOf(id, lv);
     if (!n) return 'max';
+    if (TOOLS[id].wait) return TOOLS[id].wait;
     if (have.level < n.need) return 'level';
     if (have.coins < n.coins) return 'coins';
     if (have.ore < n.ore) return 'ore';
