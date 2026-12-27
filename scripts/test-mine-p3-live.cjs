@@ -108,6 +108,7 @@ const cloudMock = {
   },
   pushSave() { pushes++; return Promise.resolve({ ok: true }); },
   applyPlayer(p) { appliedPlayers.push(p); if (p && typeof p.save_seq === 'number') cloudMock.account.save_seq = p.save_seq; return true; },
+  applyGrant(p) { return cloudMock.applyPlayer(p); },
   saveSoon() {},
   isLoggedIn() { return true; }
 };

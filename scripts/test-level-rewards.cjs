@@ -213,7 +213,7 @@ const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 });
 ok(new RegExp('js/level-data\\.js\\?v=BalPolish1').test(idx), 'cache buster level-data.js (BalPolish1 — MINE_BASE_XP 주석 정리)');
 /* 2026-12-26 LevelTitles4 — cloud.js 가 레벨 칭호 4종 연결로 갱신 (i18n-en.js: MineRebal1 · mine-link.js: MineP3Live1 유지) */
-ok(new RegExp('js/cloud\\.js\\?v=LevelTitles4').test(idx), 'cache buster cloud.js (LevelTitles4)');
+ok(new RegExp('js/cloud\\.js\\?v=SyncFix4').test(idx), 'cache buster cloud.js (SyncFix4)');
 ok(new RegExp('js/i18n-en\\.js\\?v=JanSet1').test(idx), 'cache buster i18n-en.js (Mastery2)');
 ok(new RegExp('js/mine-link\\.js\\?v=MineP3Live1').test(idx), 'cache buster mine-link.js (MineP3Live1)');
 ok(/css\/cloud\.css\?v=MineScoreGuide1/.test(idx), 'cache buster cloud.css');
