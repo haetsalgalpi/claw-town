@@ -372,6 +372,8 @@
   /* 대화를 가로막는 상황 — 튜토리얼·로그인/가입 추천·기능 안내·다른 창·진행 중인 뽑기 */
   function blockReason() {
     if (document.hidden) return 'hidden';
+    // 임명장 대기부터 닫힘 애니메이션이 끝날 때까지 대화와 일일 횟수를 보류한다.
+    if (window.ClawOpening?.pending?.() || $('#openingOverlay:not([hidden])')) return 'opening';
     if (tourPending()) return 'tour';
     if (window.NpcDialogue && window.NpcDialogue.busy) return 'dialogue';
     if (window.Ethan && window.Ethan.active && window.Ethan.active()) return 'ethan';
