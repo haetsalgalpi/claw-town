@@ -4550,7 +4550,7 @@ window.I18N_EN = {
     "강화 완료": "Upgraded",
     "스탯 적용하기": "Apply stats",
     "스탯 찍기": "Assign stats",
-    "연회장이 열리면 강화할 수 있어요": "Upgrades open with the Banquet Hall",
+    "연회장이 열리면 적용": "Needs the Banquet Hall",
     "코인 모으러 가기": "Go earn coins",
     "별빛 보석 모으러 가기": "Go get gems",
     "원석 모으러 가기": "Go dig for ore",

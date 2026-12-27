@@ -30,13 +30,14 @@
   }
   function total(a) { return a[0] + a[1] + a[2]; }
   function can(id) { return !T.blocked(id, T.get(id).lv, have(id)); }
-  function points(id) { return T.TOOLS[id].wait ? 0 : T.left(id, T.get(id)); }
+  function points(id) { return T.left(id, T.get(id)); }
 
   function statRow(st, s, i) {
     var id = cur, now = st.set[i], p = plus[i], rest = T.left(id, st) - total(plus);
-    var up = !T.TOOLS[id].wait && rest > 0 && now + p < s.cap, pips = '';
+    var up = rest > 0 && now + p < s.cap, pips = '';
     for (var k = 0; k < s.cap; k++) pips += '<i class="' + (k < now ? 'is-on' : k < now + p ? 'is-new' : '') + '"></i>';
     return '<li><div><b>' + s.name + '</b> <span>' + show(id, i, now) + '</span>' + (p ? ' <em>→ ' + show(id, i, now + p) + '</em>' : '') +
+      (s.soon ? '<small class="ts-soon">' + s.soon + '</small>' : '') +
       '<div class="ts-pips" style="--n:' + s.cap + '">' + pips + '</div></div>' +
       '<button type="button" data-minus="' + i + '" aria-label="' + s.name + ' 빼기"' + (p ? '' : ' disabled') + '>−</button>' +
       '<button type="button" data-plus="' + i + '" class="ts-add" aria-label="' + s.name + ' 올리기"' + (up ? '' : ' disabled') + '>+</button></li>';
@@ -45,7 +46,6 @@
     var id = cur, c = T.costOf(id, st.lv), h = have(id), why = T.blocked(id, st.lv, h);
     if (total(plus)) return '<button type="button" class="ts-main is-apply" data-act="apply">스탯 적용하기</button>';
     if (why === 'max') return '<button type="button" class="ts-main" disabled>최고 레벨</button>';
-    if (why === 'banquet') return '<button type="button" class="ts-main" disabled>연회장이 열리면 강화할 수 있어요</button>';
     var costs = ['coins', 'gem', 'ore'].filter(function (k) { return c[k]; }).map(function (k) {
       var ok = h[k] >= c[k];
       return '<span class="ts-cost' + (ok ? '' : ' is-short') + '"><img src="' + MAT[k].img + '" alt="' + MAT[k].name + '">' + (ok ? '' : fmt(h[k]) + ' / ') + fmt(c[k]) + '</span>';
@@ -65,7 +65,7 @@
       '<div class="ts-hero">' + art(id, n, 'ts-art') + '<div><small>' + title(id, st.lv) + '</small><h2>Lv.' + st.lv + '</h2><div class="ts-bar">' + bar + '</div><small>' + t.place + '</small></div></div>' +
       '<ol class="ts-looks">' + looks + '</ol>' +
       '<div class="ts-head"><h3>스탯</h3><span class="ts-left' + (rest ? ' is-on' : '') + '">남은 포인트 ' + rest + '</span>' +
-        (t.wait ? '' : '<button type="button" data-act="ask"' + (total(st.set) ? '' : ' disabled') + '>초기화</button>') + '</div>' +
+        '<button type="button" data-act="ask"' + (total(st.set) ? '' : ' disabled') + '>초기화</button>' + '</div>' +
       '<ul class="ts-stats">' + t.stats.map(function (s, i) { return statRow(st, s, i); }).join('') + '</ul>' +
       '<footer>' + foot(st) + '</footer>';
   }
