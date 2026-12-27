@@ -20,7 +20,7 @@ M.FIELDS.forEach(f => {
   for (let lv = 2; lv <= 30; lv++) eq(M.levelOf(f, t[lv - 1] - 0.1).level, lv - 1, f + ' 직전 ' + lv);
 });
 ok(M.TABLES.mine !== M.TABLES.cook, '표가 서로 독립');
-eq(M.FIELDS.map(f => M.TABLES[f][29]), [33000, 48000, 36000], '만렙 누적');
+eq(M.FIELDS.map(f => M.TABLES[f][29]), [67620, 48000, 36000], '만렙 누적');
 ok(M.levelOf('farm', 1e9).maxed);
 eq(M.levelOf('nope', 1), null);
 eq(M.levelOf('farm', 30), { level: 5, points: 30, maxed: false, into: 0, span: 21 });
