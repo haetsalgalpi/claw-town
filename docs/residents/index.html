@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>클로 타운 · 마을 산책</title>
+<style>*{box-sizing:border-box}body{background:#fff9f3;color:#533840;margin:0 auto;max-width:650px;padding:16px;font:14px system-ui}h1{font-size:22px}h2{font-size:16px;margin-top:24px}button{border:none;background:#93415b;color:white;border-radius:24px;padding:12px 16px;font:inherit;cursor:pointer}#lane{position:relative;border-radius:18px;overflow:hidden;height:220px;background:linear-gradient(#cbe8fd,#fff7ed 28%,#accf99 29%,#cae5ac 40%,#ffead8 41%,#f4cdbd 90%,#cbe39c 91%)}#lane div{position:absolute;bottom:10%;left:-66px;animation:walk 10s linear infinite}#lane img{display:block;animation:bob .48s ease-in-out infinite alternate}#lane .back{animation-direction:reverse}#lane .back img{scale:-1 1}@keyframes walk{to{left:100%}}@keyframes bob{to{transform:translateY(-4px) rotate(3deg)}}#cast{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}figure{margin:0;text-align:center;padding:8px 0;border-radius:14px;background:#fbeaed}figure img{width:96%;max-width:148px}figcaption{font-size:12px}.dark figure{background:#403953;color:white}header{display:flex;justify-content:space-between;align-items:center}#lane.pause *{animation-play-state:paused}button:focus-visible{outline:3px solid #447} @media(prefers-reduced-motion:reduce){#lane div,#lane img{animation:none}}</style>
+<header><h1>클로 타운 · 마을 산책</h1><button id="random">이웃 바꾸기</button></header><div id="lane"></div>
+<header><h2>주민 원화 18명</h2><button id="dark">배경 전환</button></header><p>산책길을 누르면 잠시 멈춰요.</p><div id="cast"></div>
+<script>
+const names=["rina_sd","paco_sd","ethan_sd","villager_01","villager_02","villager_03","villager_04","villager_05","villager_06","villager_07","villager_08","villager_09","villager_10","villager_11","villager_12","villager_13","villager_14","villager_15"];
+const labels='리나 파코 에단 노란우비 빵심부름 비행기 스케치북 책가방 헤드폰 사진가 배달원 꽃다발 장바구니 신문 화분 뜨개질 밀짚모자 베레모'.split(' ');
+const src=names.map(n=>'../../assets/residents/'+n+'.webp');
+const lane=document.querySelector('#lane'),cast=document.querySelector('#cast');
+cast.innerHTML=src.map((s,i)=>'<figure><img alt="" src="'+s+'"><figcaption>'+labels[i]+'</figcaption></figure>').join('');
+function draw(){
+ const ids=Array.from({length:15},(_,i)=>i+3),n=Math.random()<.5?3:4;
+ lane.replaceChildren();
+ for(let i=0;i<n;i++){
+ const id=ids.splice(Math.floor(Math.random()*ids.length),1)[0],box=document.createElement('div'),img=new Image();
+ img.src=src[id];img.alt=labels[id];img.width=id<6?44:54;
+ const back=i%2;box.className=back?'back':'';
+ box.style.bottom=(10+8*(n-1-i))+'%';
+ const progress=(i+.5)/n;
+ box.style.animationDelay=(-10*(back?1-progress:progress))+'s';
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)box.style.left='calc('+100*progress+'% - 25px)';
+ box.append(img);lane.append(box);
+ }}
+document.querySelector('#random').onclick=draw;document.querySelector('#dark').onclick=()=>cast.classList.toggle('dark');lane.onclick=()=>lane.classList.toggle('pause');draw()
+</script></html>

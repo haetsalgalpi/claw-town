@@ -598,7 +598,8 @@
       if (!next) { btn.textContent = 'MAX'; btn.classList.add('is-max'); btn.disabled = true; }
       else {
         btn.disabled = false; btn.classList.remove('is-max');
-        btn.innerHTML = '강화<i>' + fmt(next.coins) + (next.gems ? ' · 💎' + next.gems : '') + '</i>';
+        var lock = window.ClawMastery?.need('can', g.can) || 0;
+        btn.innerHTML = '강화<i>' + (lock ? '🔒 농사 Lv.' + lock : fmt(next.coins) + (next.gems ? ' · 💎' + next.gems : '')) + '</i>';
       }
     }
   }
@@ -665,7 +666,9 @@
     var ready = readyCount();
     el.innerHTML = '<span>🌼 도감 ' + dexCount() + '/' + D.PLANTS.length + '</span>' +
       '<span>🌱 씨앗 ' + seedTotal() + '</span>' +
+      (window.ClawMastery?.on ? '<span data-mastery="farm"></span>' : '') +
       (ready ? '<b class="gd-ready">수확할 꽃 ' + ready + '송이</b>' : '');
+    window.ClawMastery?.paint();
   }
 
   function renderBadge() {
@@ -935,6 +938,7 @@
     /* 🌱 정원 수확 XP — 수확한 밭 정보로 서버에 청구한다(수확 결과 pushSave 는 청구 뒤에).
        서버가 아직 수확 전인 세이브의 밭 상태로 '그 씨앗이 그 시각에 심겨 있었다'를 확인한다. */
     queueHarvestXp({ plot: i, seed: p.seed, planted_at: p.plantedAt });
+    window.ClawMastery?.harvest(p.seed);
     lastSig = '';
     render();
     var parts = [];
@@ -999,6 +1003,8 @@
   function upgradeCan() {
     var g = G(), next = g.can < 10 ? D.canByLevel(g.can + 1) : null;
     if (!next) { say('물뿌리개는 이미 최고 레벨이에요'); return false; }
+    var lv = window.ClawMastery?.need('can', g.can) || 0;
+    if (lv) { say('농사 Lv.' + lv + '에 강화할 수 있어요'); return false; }
     var coins = coinNow(), gems = stockOf('gem');
     if (coins < next.coins) { say('코인이 모자라요 · ' + fmt(next.coins) + '코인 필요'); sound('clawMiss'); return false; }
     if (gems < next.gems) { say('별빛 보석이 모자라요 · 💎' + next.gems + ' 필요 (도감 보상·공방)'); sound('clawMiss'); return false; }
@@ -1019,6 +1025,8 @@
     var g = G();
     if (i < g.unlocked) return false;
     if (i !== g.unlocked) { say('앞쪽 밭부터 차례로 열 수 있어요'); return false; }
+    var lv = window.ClawMastery?.need('plot', i) || 0;
+    if (lv) { say('농사 Lv.' + lv + '에 열 수 있어요'); return false; }
     var cost = D.PLOT_UNLOCK_COSTS[i - D.FREE_PLOTS];
     if (coinNow() < cost) { say('코인이 모자라요 · ' + fmt(cost) + '코인 필요'); sound('clawMiss'); return false; }
     if (!spend(cost)) return false;
@@ -1226,7 +1234,7 @@
     var g = G(), body = $('gdCanBody');
     if (!body) return;
     var lv = g.can, cur = D.canByLevel(lv), next = lv < 10 ? D.canByLevel(lv + 1) : null;
-    var coins = coinNow(), gems = stockOf('gem');
+    var coins = coinNow(), gems = stockOf('gem'), lock = next ? window.ClawMastery?.need('can', lv) || 0 : 0;
     body.innerHTML = '<div class="gd-cannow">' +
       '<span class="gd-cannow-art">' + imgOr(cur.img) + canArt(lv) + '</span>' +
       '<div><b>' + cur.name + ' Lv.' + lv + '</b><small>물을 주면 남은 성장 시간 ÷ ' + cur.mul + '</small></div></div>' +
@@ -1234,7 +1242,7 @@
         ? '<p class="gd-cannext">다음 <b>Lv.' + (lv + 1) + '</b> · ' + next.name +
           '<br>물 주면 성장 ×' + next.mul + ' (지금 ×' + cur.mul + ')' +
           '<br>비용 ' + fmt(next.coins) + '🪙' + (next.gems ? ' + 💎' + next.gems + ' (보유 💎' + fmt(gems) + ')' : '') + '</p>' +
-          '<button type="button" class="gd-big" id="gdCanBuy"' + (coins < next.coins || gems < next.gems ? ' disabled' : '') + '>강화하기</button>'
+          '<button type="button" class="gd-big" id="gdCanBuy"' + (lock || coins < next.coins || gems < next.gems ? ' disabled' : '') + '>' + (lock ? '🔒 농사 Lv.' + lock : '강화하기') + '</button>'
         : '<p class="gd-cannext is-max">최고 레벨이에요 ✨</p>') +
       '<div class="gd-canlooks">' + [1, 3, 5, 7, 9].map(function (base) {
         var l = D.canByLevel(base);
@@ -1255,11 +1263,11 @@
       openSheet('gdUnlockSheet');
       return;
     }
-    var cost = D.PLOT_UNLOCK_COSTS[i - D.FREE_PLOTS];
+    var cost = D.PLOT_UNLOCK_COSTS[i - D.FREE_PLOTS], lv = window.ClawMastery?.need('plot', i) || 0;
     body.innerHTML = '<div class="gd-unlock-art">' + imgOr(D.ASSETS.plot.locked) + plotFallbackArt('locked') + '</div>' +
       '<p class="gd-unlock-sub"><b>' + (i + 1) + '번 밭</b>을 열면 꽃을 한 송이 더 심을 수 있어요.<br>' +
       '지금 ' + g.unlocked + '칸 → ' + (g.unlocked + 1) + '칸</p>' +
-      '<button type="button" class="gd-big" id="gdUnlockBuy"' + (coinNow() < cost ? ' disabled' : '') + '>밭 열기 · ' + fmt(cost) + '🪙</button>';
+      '<button type="button" class="gd-big" id="gdUnlockBuy"' + (lv || coinNow() < cost ? ' disabled' : '') + '>' + (lv ? '🔒 농사 Lv.' + lv : '밭 열기 · ' + fmt(cost) + '🪙') + '</button>';
     openSheet('gdUnlockSheet');
     var buy = $('gdUnlockBuy');
     if (buy) buy.addEventListener('click', function () { unlockPlot(i); }, { once: true });

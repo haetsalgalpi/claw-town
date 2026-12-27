@@ -527,6 +527,7 @@
     save();
     var fxPay = settleFx();
     settleXp(perfect, false);
+    window.ClawMastery?.job('sandwich', G.earned, perfect);
     sfx(perfect ? 'gotRare' : 'gotCommon');
     if($('swResDone')) $('swResDone').textContent = G.done + ' / ' + CFG.orderGoal;
     if($('swResTime')) $('swResTime').textContent = fmtTime(Math.max(0, G.left));
