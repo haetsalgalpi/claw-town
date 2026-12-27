@@ -90,7 +90,7 @@
     G.session = '';
     var sid = ++G.sid;
     if(!window.ClawLevelUI || !window.ClawLevelUI.startPartTime) return;
-    window.ClawLevelUI.startPartTime().then(function(tok){
+    window.ClawLevelUI.startPartTime('sandwich').then(function(tok){
       if(tok && G.sid === sid && G.phase === 'playing') G.session = tok;
     });
   }
@@ -104,7 +104,7 @@
       var en = false; try { en = !!(window.I18n && window.I18n.getLang && window.I18n.getLang() === 'en'); } catch(e){}
       return (en ? '✨ Shift XP +' : '✨ 알바 경험치 +') + v + ' XP';
     }
-    window.ClawLevelUI.settlePartTime(tok, ratio, quit).then(function(xp){
+    window.ClawLevelUI.settlePartTime(tok, ratio, quit, G.earned).then(function(xp){
       if(!(xp > 0)) return;
       var brk = $('swResBreak');
       if(!leaving && G.phase === 'result' && brk) brk.innerHTML += '<br>' + xpLine(xp);

@@ -12,7 +12,8 @@
   var M = window.ClawMasteryData;
   var preview = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) &&
     new URLSearchParams(location.search).get('mastery') === '1';
-  var on = !!M && (ENABLED || preview);
+  var enabled = !!M && ENABLED && !preview, ready = false;   /* ready: 이 계정의 서버 점수를 받았다. 그 전에는 꺼진 것과 같다 */
+  function isOn() { return !!M && (preview || (enabled && ready)); }
   var state = null, pending = {}, timer = 0, kept = 0;   /* kept: 조건이 생기기 전에 이미 열려 있던 지역 */
 
   function store() { return window.ClawTown && window.ClawTown.storage; }
@@ -44,15 +45,15 @@
     return M.NAMES[field] + ' Lv.' + i.level + (i.maxed ? '' : ' · ' + i.into + '/' + i.span);
   }
   function paint() {
-    if (!on) return;
+    var on = isOn();
     document.querySelectorAll('[data-mastery]').forEach(function (el) {
-      el.textContent = chipText(el.getAttribute('data-mastery'));
-      el.hidden = false;
+      if (on) el.textContent = chipText(el.getAttribute('data-mastery'));
+      el.hidden = !on;
     });
   }
   /* 더 필요한 레벨을 돌려준다. 0 이면 들어갈 수 있다 */
   function need(kind, index) {
-    if (!on) return 0;
+    if (!isOn()) return 0;
     var n = M.gateNeed(kind, index);
     if (!n || (kind === 'region' && (load(), index <= kept))) return 0;
     return M.levelOf(M.GATES[kind].field, load()[M.GATES[kind].field]).level >= n ? 0 : n;
@@ -72,7 +73,7 @@
   /* 일괄 수확처럼 한꺼번에 들어온 점수는 알림 하나로 묶는다. 여러 레벨을 건너뛰어도 마지막 레벨만 알린다. */
   function add(field, points) {
     points = M.r1(points);
-    if (!preview || !on || !(points > 0) || M.FIELDS.indexOf(field) < 0) return 0;
+    if (!preview || !isOn() || !(points > 0) || M.FIELDS.indexOf(field) < 0) return 0;
     set(field, load()[field] + points);
     persist();
     paint();
@@ -86,7 +87,8 @@
   /* 서버 누적 점수 반영. 첫 동기화(접속 직후)는 레벨업으로 알리지 않는다 */
   var synced = {};
   function sync(totals) {
-    if (!on || preview || !totals || typeof totals !== 'object') return;
+    if (!enabled || !totals || typeof totals !== 'object' || !(ready || M.FIELDS.some(function (f) { return isFinite(parseFloat(totals[f])); }))) return;
+    ready = true;
     load();
     M.FIELDS.forEach(function (f) {
       if (totals[f] == null || !isFinite(Number(totals[f]))) return;
@@ -96,15 +98,25 @@
     paint();
   }
 
+  /* 계정이 바뀌거나 로그아웃하면 비운다 */
+  function clear() {
+    if (preview) return;
+    if (timer) clearTimeout(timer);
+    state = null; pending = {}; synced = {}; timer = 0; kept = 0; ready = false;
+    paint();
+  }
+
   window.ClawMastery = {
-    get on() { return on; },
-    get preview() { return on && preview; },
-    level: function (field) { return on && M.TABLES[field] ? M.levelOf(field, load()[field]).level : 0; },
+    get on() { return isOn(); },
+    get preview() { return !!M && preview; },
+    enabled: enabled,
+    level: function (field) { return isOn() && M.TABLES[field] ? M.levelOf(field, load()[field]).level : 0; },
     need: need,
     paint: paint,
     sync: sync,
-    harvest: function (seedId) { return on ? add('farm', M.farmPoints(seedId)) : 0; },
-    mineRun: function (run) { return on ? add('mine', M.minePoints(run)) : 0; },
-    job: function (job, baseCoins, completed) { return on ? add('cook', M.cookPoints(job, baseCoins, completed)) : 0; }
+    clear: clear,
+    harvest: function (seedId) { return isOn() ? add('farm', M.farmPoints(seedId)) : 0; },
+    mineRun: function (run) { return isOn() ? add('mine', M.minePoints(run)) : 0; },
+    job: function (job, baseCoins, completed) { return isOn() ? add('cook', M.cookPoints(job, baseCoins, completed)) : 0; }
   };
 })();

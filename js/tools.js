@@ -33,7 +33,7 @@
       { id: 'time', name: '제한 시간', cap: 3, per: 1, unit: '초' }
     ] }
   };
-  var IDS = Object.keys(TOOLS), KEY = 'toolStatsPreview', state = null;
+  var IDS = Object.keys(TOOLS), KEY = 'toolStatsPreview', state = null, synced = false;
 
   function int(v) { v = Math.floor(Number(v)); return isFinite(v) ? v : 0; }
   function clampLv(v) { return Math.max(1, Math.min(MAX, int(v))); }
@@ -93,8 +93,8 @@
   }
 
   function M() { return root.ClawMastery; }
-  function on() { return !!(M() && M().on); }
-  function preview() { return on() && M().preview; }
+  function preview() { return !!(M() && M().on && M().preview); }
+  function on() { return preview() || (synced && !!(M() && M().on)); }   /* 서버 값을 받기 전에는 꺼진 것과 같다 */
   function store() { return root.ClawTown && root.ClawTown.storage; }
   function gardenLv() { var g = root.ClawTown && root.ClawTown.game && root.ClawTown.game.state; return (g && g.garden && g.garden.can) || 1; }
   function load() {
@@ -110,6 +110,8 @@
     var st = get(id), i = TOOLS[id].stats.findIndex(function (s) { return s.id === key; });
     return st && !TOOLS[id].stats[i].soon ? statValue(id, i, st.set[i]) : key === 'speed' ? 1 : 0;
   }
+
+  function ask(what, id, arg) { return api.server ? api.server[what](id, arg) : Promise.resolve(null); }
 
   var api = {
     TOOLS: TOOLS, IDS: IDS, MAX: MAX, initial: initial, normalize: normalize, left: left, statValue: statValue,
@@ -131,22 +133,28 @@
     },
     /* 서버 값 반영: { can:{lv,set,free}, … } */
     sync: function (next) {
-      if (!on() || preview() || !next) return;
-      load();
-      IDS.forEach(function (id) { if (next[id]) state[id] = normalize(id, next[id]); });
+      if (!M() || !M().on || preview() || !next || !IDS.every(function (id) { return next[id]; })) return;
+      state = {}; synced = true;
+      IDS.forEach(function (id) { state[id] = normalize(id, next[id]); });
     },
-    /* 아래 셋은 미리 보기에서만 동작한다. 서버 연동 PR 에서 요청으로 바꾼다 */
+    clear: function () { if (!preview()) { state = null; synced = false; } },
+    /* 아래 셋은 Promise 를 준다: true 성공 · false 거절 · null 연결 실패.
+       미리 보기에서는 이 기기에서 바꾸고, 켠 뒤에는 server(mastery-cloud.js)에 요청한다 */
+    server: null,
     upgrade: function (id, have) {
-      if (!preview() || !TOOLS[id] || blocked(id, load()[id].lv, have)) return false;
-      state[id].lv++; save(); return true;
+      if (!on() || !TOOLS[id] || blocked(id, load()[id].lv, have)) return Promise.resolve(false);
+      if (!preview()) return ask('upgrade', id, state[id].lv);
+      state[id].lv++; save(); return Promise.resolve(true);
     },
     apply: function (id, next) {
-      if (!preview() || !TOOLS[id] || !canApply(id, load()[id], next)) return false;
-      state[id].set = next.slice(); save(); return true;
+      if (!on() || !TOOLS[id] || !canApply(id, load()[id], next)) return Promise.resolve(false);
+      if (!preview()) return ask('apply', id, next.slice());
+      state[id].set = next.slice(); save(); return Promise.resolve(true);
     },
     reset: function (id) {
-      if (!preview() || !TOOLS[id] || TOOLS[id].wait || !sum(load()[id].set)) return false;
-      state[id].set = [0, 0, 0]; state[id].free = false; save(); return true;
+      if (!on() || !TOOLS[id] || TOOLS[id].wait || !sum(load()[id].set)) return Promise.resolve(false);
+      if (!preview()) return ask('reset', id, state[id].free);
+      state[id].set = [0, 0, 0]; state[id].free = false; save(); return Promise.resolve(true);
     }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

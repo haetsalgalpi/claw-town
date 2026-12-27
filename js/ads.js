@@ -59,17 +59,17 @@
 
   /* ---------- 슬롯 표 (ClawMineStages.CONFIG.AD_SLOTS 와 같은 값 · 테스트로 일치 확인) ----------
      period 'day' = KST 00:00 리셋 · 'week' = KST 월요일 00:00 리셋 */
-  var LIMITS = { coin: 5, item: 5, ticket: 3, revive: 5, rainbow: 1, starlight: 1, awaken: 1 };
-  var PERIODS = { coin: 'day', item: 'day', ticket: 'day', revive: 'day', rainbow: 'day', starlight: 'day', awaken: 'week' };
+  var LIMITS = { coin: 5, item: 5, ticket: 3, revive: 5, rainbow: 1, starlight: 1, awaken: 1, tool_reset: 3 };
+  var PERIODS = { coin: 'day', item: 'day', ticket: 'day', revive: 'day', rainbow: 'day', starlight: 'day', awaken: 'week', tool_reset: 'day' };
   var DAILY_TOTAL_CAP = null;        /* 하루 총 상한 없음 — 슬롯별 한도만 (시은 님 [#47409]) */
   var COIN_REWARD = 300;
   var KST = 9 * 3600000;
   var DEFAULTS = {
-    coin: 300, item: 1, ticket: 1, revive: 20, rainbow: 1, starlight: 1, awaken: 1
+    coin: 300, item: 1, ticket: 1, revive: 20, rainbow: 1, starlight: 1, awaken: 1, tool_reset: 0
   };
   /* 아직 서버 RPC(claim_ad_reward)가 배포되지 않은 슬롯 — DB 적용 전까지 잠가 둔다.
      claim_ad_reward 가 운영 적용되면 false 로 바꾸면 된다 (각성 티켓 = 서버 원장 지급). */
-  var PENDING = { awaken: true };
+  var PENDING = { awaken: true, tool_reset: true };   /* tool_reset: 도구 스탯 초기화 — 숙련도·도구 서버 적용과 함께 연다 */
 
   /* 상점 → 광고 보상 라인업 (표시 순서 · 아이콘 · 짧은 이름 — 부제 없음!)
      · img 가 있으면 실제 게임 아트(WebP/PNG)로 그리고, 없으면 icon 이모지를 쓴다
@@ -187,7 +187,7 @@
     a.total = nonNeg(a.total);
     a.counts = a.counts && typeof a.counts === 'object' ? a.counts : {};
     a.weekCounts = a.weekCounts && typeof a.weekCounts === 'object' ? a.weekCounts : {};
-    ['coin', 'item', 'revive', 'ticket', 'rainbow', 'starlight'].forEach(function (k) { a.counts[k] = nonNeg(a.counts[k]); });
+    ['coin', 'item', 'revive', 'ticket', 'rainbow', 'starlight', 'tool_reset'].forEach(function (k) { a.counts[k] = nonNeg(a.counts[k]); });
     a.weekCounts.awaken = nonNeg(a.weekCounts.awaken);
     return a;
   }
@@ -424,7 +424,7 @@
       if (!grantAwaken()) return { ok: false, kind: kind, reason: 'pending' };
       out.count = spec.amount || 1;
     }
-    /* kind === 'revive' — 효과(⚡+20)는 부르는 쪽(광산 화면)이 직접 준다 */
+    /* kind === 'revive' · 'tool_reset' — 효과는 부르는 쪽(광산 화면 · mastery-cloud.js)이 직접 준다 */
     mark(kind);
     return out;
   }
