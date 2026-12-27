@@ -6,7 +6,7 @@
    ========================================================= */
 (function () {
   'use strict';
-  var OPEN = false;   /* 서버 적용이 끝나면 true */
+  var OPEN = true;    /* 2026-12-27 1월 오픈 — 서버 적용 완료(첫 주는 2027-01-04 월요일 시작) */
   var BOARD = 'mine', DIA = 'assets/ui/currency/diamond.png', GAP_MS = 10000, DAY = 86400000;
   var preview = false;
   try { preview = /[?&]rank=1(?:&|$)/.test(window.location.search); } catch (e) {}
