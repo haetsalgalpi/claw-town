@@ -330,7 +330,7 @@ const sql = read(sqlPath);
   ['js/dish.js', 'js/garden.js'].forEach(f => ok(idx.includes(f + '?v=Mastery2'), '캐시버스터 Mastery2 ' + f));
   /* 2026-12-26 LevelTitles4 — cloud.js 는 레벨 칭호 4종 원화 연결로 갱신 */
   ok(/js\/cloud\.js\?v=CoinReset1/.test(idx), '캐시버스터 CoinReset1 js/cloud.js');
-  ok(/js\/myroom\.js\?v=HudCoin1/.test(idx), '캐시버스터 TicketsArt1 js/myroom.js');
+  ok(/js\/myroom\.js\?v=PresetFx1/.test(idx), '캐시버스터 TicketsArt1 js/myroom.js');
   ok(/js\/data\.js\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 js/data.js (상점 초기화 티켓 원화)');
   ok(idx.includes('js/furniture-effects.js?v=JobCap1'), '캐시버스터 JobCap1 js/furniture-effects.js');
   keepP1.forEach(f => {
