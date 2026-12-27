@@ -87,6 +87,7 @@ eq(JSON.parse(p.saved.masteryPreview).cook, 33, '소수 누적 오차 없음');
 /* 켠 상태: 화면은 점수를 더하지 않고 서버 누적만 보여 준다 */
 const s = boot('clawtown.example', '', {}, true);
 eq(s.m.on, true); eq(s.m.harvest(4), 0); eq(s.m.job('dish', 90, true), 0);
+s.m.sync({}); s.flush();   /* 빈 응답 뒤 첫 값에 레벨업 알림이 뜨면 안 된다 */
 s.m.sync({ farm: 35, mine: 0, cook: 'x' }); s.flush();
 eq(s.els[0].textContent, '농사 Lv.5 · 5/21'); eq(s.toasts, [], '첫 동기화는 알림 없음');
 s.m.sync({ farm: 90 }); s.flush();
