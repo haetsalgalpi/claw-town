@@ -18,7 +18,7 @@
   var OWNER_KEY = 'saveOwner';
   /* 계정에 종속된 로컬 저장 키 — 로그아웃하면 함께 비운다 */
   var ACCOUNT_KEYS = ['profile', 'myroom'];
-  var ACCOUNT_PREFIXES = ['pit:', 'refill:', 'syncBase:', 'syncDirty:', 'syncAttempt:', 'levelProgress:'];   /* 기계별 진행 중인 판·리필 시각 · 다기기 동기화 기준 · 레벨 XP 캐시 */
+  var ACCOUNT_PREFIXES = ['pit:', 'refill:', 'syncBase:', 'syncDirty:', 'syncAttempt:', 'levelProgress:', 'coinResetEpoch:'];   /* 기계별 진행 중인 판·리필 시각 · 다기기 동기화 기준 · 레벨 XP 캐시 · 서버 강제 코인 리셋 epoch */
   var sb = null;
   try {
     if (window.supabase && CFG.url && CFG.anonKey) {
@@ -296,6 +296,28 @@
   function syncBaseKey(account){ return 'syncBase:' + (account && account.id); }
   function dirtyKeyOf(account){ return 'syncDirty:' + (account && account.id); }
   function attemptKeyOf(account){ return 'syncAttempt:' + (account && account.id); }
+  /* 🛡 서버 강제 코인 리셋(resetEpoch) — 이 기기가 알고 있는 epoch.
+     서버 state._coinResetEpoch 가 이 값보다 크면 이 기기는 리셋 전(부풀려진) 코인·최고 코인을 들고 있다는 뜻이라,
+     applyCloudState 에서 기준점 델타 코인 합산을 건너뛰고 서버 코인·최고 코인으로 강제로 덮어쓴다.
+     두 값이 모두 0인 일반 유저는 어느 분기도 타지 않아 기존 동작과 완전히 같다. */
+  function coinEpochKey(account){ return 'coinResetEpoch:' + (account && account.id); }
+  function epochNum(v){ v = Number(v); return (isFinite(v) && v > 0) ? Math.floor(v) : 0; }
+  function stateEpoch(state){ return epochNum(state && state._coinResetEpoch); }
+  function getLocalEpoch(account){
+    try {
+      var a = account === undefined ? me : account;
+      if (!a || !a.id) return 0;
+      return epochNum(Store.get(coinEpochKey(a), 0));
+    } catch (e) { return 0; }
+  }
+  function setLocalEpoch(account, n){
+    try {
+      var a = account === undefined ? me : account;
+      if (!a || !a.id) return;
+      n = epochNum(n);
+      if (n > 0) Store.set(coinEpochKey(a), n); else Store.del(coinEpochKey(a));
+    } catch (e) {}
+  }
   /* 마지막으로 서버와 맞춘 상태(기준점) — 충돌·복귀 때 '이 기기에서 바뀐 것'만 골라내는 데 쓴다 */
   function saveSyncBase(account, state, seq){
     try {
@@ -303,6 +325,7 @@
       var st = (state && typeof state === 'object') ? state : {};
       var base = {
         seq: (typeof seq === 'number' && isFinite(seq)) ? Math.floor(seq) : baseSeqOf(account),
+        epoch: stateEpoch(st),
         game: (st.game && typeof st.game === 'object') ? st.game : {},
         myroom: (st.myroom && typeof st.myroom === 'object') ? st.myroom : {}
       };
@@ -416,6 +439,9 @@
     }
     var account = me;
     var st = snapshot();
+    /* 🛡 이 기기가 알고 있는 강제 코인 리셋 epoch 를 함께 보낸다 — save_player 가 서버 epoch 와 비교해
+       옛 로컬(부풀려진) 코인을 밀어 올리는 저장인지 판별한다. 일반 유저는 항상 0. */
+    st._coinResetEpoch = getLocalEpoch(account);
     var coins = (st.game && typeof st.game.coins === 'number') ? st.game.coins : 0;
     var tickets = (st.game && typeof st.game.tickets === 'number') ? st.game.tickets : 0;
     var baseSeq = baseSeqOf(account);
@@ -431,6 +457,7 @@
         clearAttempt(account);
         /* 응답을 받은 뒤 이 기기에서 또 바뀌었으면 '올릴 것 없음'으로 치지 않는다 */
         if (changeGen === gen) pendingSave = false; else pushQueued = true;
+        var forcedReset = false;
         if (r.player) {
           me.nickname = r.player.nickname || me.nickname;
           me.title_id = r.player.title_id;
@@ -439,10 +466,18 @@
           saveAcc();
           adoptServerGrants(r.player, coins, tickets);
           saveSyncBase(account, r.player.state || {}, me.save_seq);
+          /* 🛡 서버가 이 저장에서 강제 코인 리셋을 적용했다(서버 응답의 epoch 가 이 기기보다 큼) —
+             이 기기의 옛 로컬 코인·최고 코인을 서버 값으로 바로 덮어쓴다(다음 자동 저장에서도 바로 반영). */
+          var srvEpoch = Math.max(epochNum(r.coin_reset_epoch), stateEpoch(r.player.state));
+          forcedReset = srvEpoch > getLocalEpoch(account);
         } else if (typeof r.save_seq === 'number') {
           setBaseSeq(r.save_seq);
         }
         if (changeGen === gen) setDirty(false);
+        if (forcedReset && me === account) {
+          /* 서버 최신 상태를 받아 applyCloudState 가 강제 덮어쓰기를 수행한다 */
+          refreshFromServer();
+        }
       } else if (r && r.conflict) {
         clearAttempt(account);
         /* 다른 기기가 먼저 저장했다 — 서버 최신 상태를 받아들이고, 이 기기에서 새로 얻은 것만 얹는다 */
@@ -957,13 +992,19 @@
     });
     return { items: items, next: next, moved: moved };
   }
-  function mergeLocalDelta(prev, srv, base, srvCoins, srvTickets){
+  function mergeLocalDelta(prev, srv, base, srvCoins, srvTickets, forceCoins){
     if (!prev || !srv || !base) return false;
     var changed = false, r;
-    /* 코인·티켓 — 기준 대비 이 기기의 증감(알바·수확 수입 / 구매·소비)을 반영 */
-    var dCoins = intN(prev.coins) - intN(base.coins);
-    if (dCoins) { var nc = Math.max(0, srvCoins + dCoins); if (nc !== intN(srv.coins)) { srv.coins = nc; changed = true; } }
-    else if (intN(srv.coins) !== srvCoins) { srv.coins = srvCoins; }
+    /* 코인·티켓 — 기준 대비 이 기기의 증감(알바·수확 수입 / 구매·소비)을 반영.
+       🛡 강제 코인 리셋(forceCoins) 중에는 기준점이 리셋 전이라 증감이 부풀려져 있으므로
+       코인 덧셈을 건너뛰고 서버 코인 값만 그대로 쓴다. */
+    if (forceCoins) {
+      srv.coins = srvCoins;
+    } else {
+      var dCoins = intN(prev.coins) - intN(base.coins);
+      if (dCoins) { var nc = Math.max(0, srvCoins + dCoins); if (nc !== intN(srv.coins)) { srv.coins = nc; changed = true; } }
+      else if (intN(srv.coins) !== srvCoins) { srv.coins = srvCoins; }
+    }
     var dTickets = intN(prev.tickets) - intN(base.tickets);
     if (dTickets) { var nt = Math.max(0, srvTickets + dTickets); if (nt !== intN(srv.tickets)) { srv.tickets = nt; changed = true; } }
     else if (intN(srv.tickets) !== srvTickets) { srv.tickets = srvTickets; }
@@ -1018,16 +1059,22 @@
      opts.foreignOwner : 이 기기 세이브가 **다른 계정** 것이다 → 지갑 병합·끌어올리기를 전부 건너뛰고
                          계정 값만 쓴다. (남은 이전 계정의 코인·티켓이 새 계정을 덮어쓰는 사고 차단)
      opts.mergeLocal   : 계정에 아직 기록이 없는 첫 연동에서만 — 기기 진행도와 겹쳐 올린다
-     opts.rebase       : {game, myroom} 기준점 — 이 기기에서 바뀐 것만 골라 서버 상태에 얹는다 */
+     opts.rebase       : {game, myroom} 기준점 — 이 기기에서 바뀐 것만 골라 서버 상태에 얹는다
+     coinReset  : 🛡 서버 state._coinResetEpoch 가 이 기기의 epoch 보다 커서, 코인·최고 코인을 서버 값으로
+                  강제로 덮어썼는지 (기준점 델타 코인 합산·Math.max(prev.peakCoins, …) 를 건너뛴다) */
   function applyCloudState(state, cloud, opts){
     opts = opts || {};
-    var applied = false, walletUp = false, localGains = false;
+    var applied = false, walletUp = false, localGains = false, coinReset = false;
     var trustLocal = !opts.foreignOwner;
-    if (!state || typeof state !== 'object') return { applied:false, walletUp:false, localGains:false };
+    if (!state || typeof state !== 'object') return { applied:false, walletUp:false, localGains:false, coinReset:false };
     if (state.game && typeof state.game === 'object' && Object.keys(state.game).length) {
       var prev = trustLocal ? (Store.get('profile',null) || {}) : {};
       var guest = prev.wishGuest;
       var game = Object.assign({},state.game,{wishGuest:guest || null});
+      /* 🛡 서버 강제 코인 리셋 — 서버 epoch 가 이 기기보다 크면 이 기기의 옛 코인·최고 코인을 버린다 */
+      var srvEpoch = stateEpoch(state);
+      var localEpoch = (opts.localEpoch === undefined) ? getLocalEpoch(me) : epochNum(opts.localEpoch);
+      coinReset = srvEpoch > localEpoch;
       /* 우편 보상 누계·메일 칭호·특수 재화는 서버가 확정한 값이다 —
          서버 상태에 없을 때만 이 기기 사본으로 메꾸고, 0/빈 값으로 덮지 않는다.
          (배열로 오염된 값은 버리고 객체만 받는다 — mailTitles 참고) */
@@ -1044,7 +1091,8 @@
       }
       var cloudCoins = Math.max(walletNum(state.game.coins), walletNum(cloud && cloud.coins));
       var cloudTickets = Math.max(walletNum(state.game.tickets), walletNum(cloud && cloud.tickets));
-      if (opts.mergeLocal && trustLocal && !pristineGuestSave(prev)) {
+      var srvPeak = walletNum(state.game.peakCoins);
+      if (!coinReset && opts.mergeLocal && trustLocal && !pristineGuestSave(prev)) {
         game.coins = Math.max(walletNum(prev.coins), cloudCoins);
         game.tickets = Math.max(walletNum(prev.tickets), cloudTickets);
         walletUp = game.coins > cloudCoins || game.tickets > cloudTickets;
@@ -1053,13 +1101,21 @@
         game.tickets = cloudTickets;
       }
       if (opts.rebase && trustLocal) {
-        if (mergeLocalDelta(prev, game, opts.rebase.game || {}, cloudCoins, cloudTickets)) localGains = true;
+        if (mergeLocalDelta(prev, game, opts.rebase.game || {}, cloudCoins, cloudTickets, coinReset)) localGains = true;
       }
       if (trustLocal) {
         game.hiddenTitles = mergeHiddenTitles(prev.hiddenTitles, game.hiddenTitles);
         keepMonotonic(game, prev);
       }
-      game.peakCoins = Math.max(walletNum(game.peakCoins), walletNum(game.coins));
+      if (coinReset) {
+        /* 🛡 강제 코인 리셋 — 기준점 델타·keepMonotonic 의 옛 peakCoins 를 모두 이기고 서버 값으로 덮어쓴다.
+           그리고 이 기기가 이제 서버 epoch 를 반영했다고 기록한다(다음 저장부터는 정상 합산). */
+        game.coins = cloudCoins;
+        game.peakCoins = Math.max(srvPeak, cloudCoins);
+        setLocalEpoch(me, srvEpoch);
+      } else {
+        game.peakCoins = Math.max(walletNum(game.peakCoins), walletNum(game.coins));
+      }
       if(me && game.wishFountain) game.wishOwner=me.id;
       origSet('profile', game); applied = true;
     }
@@ -1082,7 +1138,7 @@
       origSet('myroom', roomOut); applied = true;
     }
     if (applied) reseedModules();
-    return { applied: applied, walletUp: walletUp, localGains: localGains };
+    return { applied: applied, walletUp: walletUp, localGains: localGains, coinReset: coinReset };
   }
 
   /* ---------- 서버 최신 상태로 다시 맞추기 ----------
