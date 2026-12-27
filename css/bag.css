@@ -10,7 +10,7 @@
 #bagSheet .bag-close {position:absolute; right:5%; top:7%; width:11%; aspect-ratio:1; border-radius:50%; background:#cd5649; color:white; font:bold 8cqw/1 sans-serif; box-shadow:0 2px #993928,0 0 0 3px #fff7ec}
 #bagSheet nav {position:absolute; inset:22% 6% auto; display:flex; font-size:3.45cqw; font-weight:bold}
 #bagSheet nav button {flex:1; min-width:0; border-radius:12px}
-#bagSheet nav img {display:block; width:90%; margin:auto}
+#bagSheet nav img {display:block; width:90%; aspect-ratio:9/7; object-fit:contain; margin:auto}
 #bagSheet nav [aria-pressed=true] {background:#fff9dc; box-shadow:0 0 0 2px #b17434; color:#843c1b}
 /* EN 탭 라벨('Ingredients' 등)이 좁은 폭에서 이웃 탭과 겹치지 않도록 살짝 줄인다 */
 html[data-lang="en"] #bagSheet nav {font-size:2.9cqw; letter-spacing:-.03em;}
