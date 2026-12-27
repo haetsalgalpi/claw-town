@@ -30,7 +30,7 @@
     { name:'흙',        cost:1, color:'#c68660', art:'assets/mine/tiles/t00.webp' },
     { name:'돌',        cost:2, color:'#9c9092', art:'assets/mine/tiles/t01.webp' },
     { name:'암석',      cost:4, color:'#726079', art:'assets/mine/tiles/t02.webp' },
-    { name:'보석',      cost:3, color:'#457e91', art:'assets/mine/tiles/t03.webp' },
+    { name:'원석',      cost:3, color:'#457e91', art:'assets/mine/tiles/t03.webp' },
     { name:'버섯',      cost:0, color:'#619881', art:'assets/mine/tiles/t04.webp' },
     { name:'균열',      cost:1, color:'#c86447', art:'assets/mine/tiles/t05.webp' },
     { name:'빈칸',      cost:0, color:'#382837', art:'' },
@@ -50,9 +50,9 @@
     { name:'잠긴 보물상자', cost:2, color:'#9a7bd0', art:'assets/mine/tiles/t20.webp' },
     { name:'끈적 거미줄', cost:1, color:'#b8a8d8', art:'assets/mine/tiles/t21.webp' }
   ];
-  var TILE_FX = ['', '', '', '', '에너지 회복', '주변 채굴', '무료 이동', '보석 2~6개', '에너지 +10',
+  var TILE_FX = ['', '', '', '', '에너지 회복', '주변 채굴', '무료 이동', '원석 2~6개', '에너지 +10',
     '일반 원석과 무지개 원석 1개 동시 획득', '3~7층 하강', '진행 방향으로 2칸 활주', '비용 6',
-    '재능 완충', '30%로 유물, 그 외 보석 2개', '최대 에너지 +5', '반경 2칸 광물 수집',
+    '재능 완충', '30%로 유물, 그 외 원석 2개', '최대 에너지 +5', '반경 2칸 광물 수집',
     '채굴 불가 · 우회 필요', '2턴마다 인접 칸 확산 · 얼음에 굳음', '열쇠 획득',
     '열쇠 필요 · 고급 보상', '다음 채굴 비용 +1'];
 
@@ -111,7 +111,7 @@
     { name:'폭발 전문가',   desc:'균열 범위 5×5',       icon:'assets/mine/boosts/b3.webp' },
     { name:'작은 기적',     desc:'즉시 15 회복',        icon:'assets/mine/boosts/b4.webp' },
     { name:'재능의 발견',   desc:'충전 1칸 단축',       icon:'assets/mine/boosts/b5.webp' },
-    { name:'황금 손길',     desc:'25%로 보석 +1',       icon:'assets/mine/boosts/b6.webp' },
+    { name:'황금 손길',     desc:'25%로 원석 +1',       icon:'assets/mine/boosts/b6.webp' },
     { name:'행운의 부적',   desc:'미공개 지형 상자 증가', icon:'assets/mine/boosts/b7.webp' },
     { name:'비상식량',      desc:'부활 1회',            icon:'assets/mine/boosts/b8.webp' }
   ];
@@ -289,7 +289,7 @@
   function statTextEn(k, lvl, stars){
     var v = talentParams(k, lvl, stars);
     switch(k){
-      case 0:  return '3×3 free dig' + (v.gem ? ' · gem +' + v.gem : '');
+      case 0:  return '3×3 free dig' + (v.gem ? ' · ore +' + v.gem : '');
       case 1:  return 'Energy +' + v.heal;
       case 2:  return '+1 ore ' + Math.round((v.extra || 0) * 100) + '%';
       case 3:  return 'Revive at ' + v.revive + ' energy';
@@ -312,7 +312,7 @@
     if(isEn()) return statTextEn(k, lvl, stars);
     var v = talentParams(k, lvl, stars);
     switch(k){
-      case 0:  return '3×3 무료 채굴' + (v.gem ? ' · 보석 +' + v.gem : '');
+      case 0:  return '3×3 무료 채굴' + (v.gem ? ' · 원석 +' + v.gem : '');
       case 1:  return '에너지 +' + v.heal;
       case 2:  return '+1개 ' + Math.round((v.extra || 0) * 100) + '%';
       case 3:  return '부활 시 에너지 ' + v.revive;
@@ -345,14 +345,14 @@
     var heal, digs, cnv;
     switch(k){
       case 0:
-        o.main = en ? '3×3 free dig' + (v.gem ? ' · gem +' + v.gem : '')
-                    : '3×3 무료 채굴' + (v.gem ? ' · 보석 +' + v.gem : '');
+        o.main = en ? '3×3 free dig' + (v.gem ? ' · ore +' + v.gem : '')
+                    : '3×3 무료 채굴' + (v.gem ? ' · 원석 +' + v.gem : '');
         if(good){
           o.add = en ? 'Energy +2' : '에너지 +2';
           o.delta = en ? 'Energy +2' : '⚡ +2';
         } else {
-          o.main = en ? '5×5 big blast' + (v.gem ? ' · gem +' + v.gem : '')
-                      : '5×5 대폭파' + (v.gem ? ' · 보석 +' + v.gem : '');
+          o.main = en ? '5×5 big blast' + (v.gem ? ' · ore +' + v.gem : '')
+                      : '5×5 대폭파' + (v.gem ? ' · 원석 +' + v.gem : '');
           o.add = en ? 'wider range' : '범위 확장';
           o.delta = en ? '5×5 blast' : '5×5 폭파';
         }
@@ -383,8 +383,8 @@
       case 8:                                   /* 천재 전략가 — 성공 +2 · 대성공 열 첫 보석 무료 */
         o.main = en ? (v.layers || 5) + ' floors −' + (v.cut || 2)
                     : (v.layers || 5) + '층 비용 −' + (v.cut || 2);
-        o.add = good ? (en ? 'Energy +2' : '에너지 +2') : (en ? 'First gem free' : '첫 보석 무료');
-        o.delta = good ? (en ? 'Energy +2' : '⚡ +2') : (en ? 'First gem free' : '첫 💎 무료');
+        o.add = good ? (en ? 'Energy +2' : '에너지 +2') : (en ? 'First ore free' : '첫 원석 무료');
+        o.delta = good ? (en ? 'Energy +2' : '⚡ +2') : (en ? 'First ore free' : '첫 💎 무료');
         break;
       case 10:                                  /* 연금술사 — 성공 +1칸 · 대성공 +2칸·무지개 승격 */
         cnv = (v.convert || 4) + (good ? 1 : 2);

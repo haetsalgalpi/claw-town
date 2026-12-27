@@ -2484,7 +2484,7 @@
     }
     var cards = [];
     if(!d.practice){
-      if(d.loot > 0) cards.push({ icon:'💎', n:'+' + d.loot, label:'보석' });
+      if(d.loot > 0) cards.push({ icon:'💎', n:'+' + d.loot, label:'원석' });
       if(d.rare > 0) cards.push({ icon:'🌈', n:'+' + d.rare, label:'무지개 원석' });
       if(d.relic > 0) cards.push({ icon:'🏺', n:'+' + d.relic, label:'유물' });
       if(d.bonus) cards.push({ icon:'🎁', n:'+1', label:'첫 25m 보너스' });
