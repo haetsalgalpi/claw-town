@@ -95,9 +95,21 @@
 }
 .mn-gauge{ flex:0 0 auto; display:flex; align-items:center; gap:6px; }
 .mn-gauge progress{
-  display:block; width:100%; flex:1 1 auto; min-width:0; height:7px; border:0; border-radius:999px;
-  background:#ffffff66; color:var(--mn-green2);
+  -webkit-appearance:none; appearance:none; display:block; box-sizing:border-box; width:100%; height:18px;
+  border:2px solid #fff8ec; border-radius:999px; overflow:hidden;
+  background:#3f2b25; box-shadow:0 1px 4px #2a1a1566;
 }
+.mn-power{ position:relative; flex:1 1 auto; min-width:0; --bar:linear-gradient(#7fd8ae,#3fa37e); }
+.mn-power > span{
+  position:absolute; inset:0; display:grid; grid-auto-flow:column; place-content:center; align-items:center; gap:3px;
+  font:900 12px/1 system-ui; color:#fff; pointer-events:none; white-space:nowrap;
+  text-shadow:0 0 2px #2c1b16,0 0 2px #2c1b16,0 1px 2px #2c1b16;
+}
+.mn-gauge[data-level="mid"] .mn-power{ --bar:linear-gradient(#ffd766,#e79a1e); }
+.mn-gauge[data-level="low"] .mn-power{ --bar:linear-gradient(#ff8d7a,#d63a3a); }
+.mn-gauge[data-level="low"] progress{ border-color:#ffd9d2; animation:mnLowEnergy 1.4s ease-in-out infinite; }
+@keyframes mnLowEnergy{ 50%{ box-shadow:0 0 0 3px #ff6a5a80; } }
+@media (prefers-reduced-motion: reduce){ .mn-gauge[data-level="low"] progress{ animation:none; } }
 /* 끈적 거미줄 디버프 — 에너지 바 옆에 '다음 채굴 +1' 표시 */
 .mn-web{
   flex:0 0 auto; padding:3px 8px; border-radius:999px;
@@ -106,9 +118,9 @@
 }
 .mn-web[hidden]{ display:none; }
 .mn-keys[hidden]{ display:none; }
-.mn-gauge progress::-webkit-progress-bar{ background:#ffffff66; border-radius:999px; }
-.mn-gauge progress::-webkit-progress-value{ background:linear-gradient(90deg,#7fd0b0,#2f7a63); border-radius:999px; }
-.mn-gauge progress::-moz-progress-bar{ background:linear-gradient(90deg,#7fd0b0,#2f7a63); border-radius:999px; }
+.mn-gauge progress::-webkit-progress-bar{ background:#3f2b25; }
+.mn-gauge progress::-webkit-progress-value{ background:var(--bar); transition:inline-size .2s; }
+.mn-gauge progress::-moz-progress-bar{ background:var(--bar); }
 .mn-note{
   flex:0 0 auto; margin:0; min-height:15px;
   font:800 10.5px/1.25 system-ui; color:#fff; text-align:center;
@@ -297,6 +309,7 @@
   border:0; border-radius:50%; background:#fff8ecf2; color:#8a6f5e;
   font:900 16px/1 system-ui; box-shadow:0 1px 4px #00000022, 0 0 0 1.5px #f2dfc2 inset;
 }
+.mn-dlg-x[hidden]{ display:none; }
 .mn-dlg-x:active{ transform:scale(.94); }
 .mn-dlg-x:focus{ outline:none; }
 .mn-dlg-x:focus-visible{ outline:2px solid #8fd0b6; outline-offset:2px; }
