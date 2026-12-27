@@ -60,7 +60,9 @@
   function check() {
     if (preview) return;
     var a = account(), id = a ? a.id : null;
-    if (id !== who) { who = id; info = null; refs = {}; lastTry = 0; }
+    if (id !== who) { who = id; info = null; refs = {}; lastTry = 0; if (window.ClawTools) window.ClawTools.dia = null; }
+    /* 출석·분수·주간 랭킹에서 받은 다이아도 바로 반영한다 */
+    if (info && window.ClawTools && typeof window.ClawTools.dia === 'number') info.dia = window.ClawTools.dia;
     if (info && readDay !== kstDay()) { info = null; lastTry = 0; }
   }
   function load(force) {
@@ -75,13 +77,16 @@
     if (!it || busy || blocked(it)) return Promise.resolve(false);
     if (preview) { info.dia -= it.price; info.used[id] = (info.used[id] || 0) + 1; paint(); return Promise.resolve(true); }
     var ref = once || refs[id] || (refs[id] = 'dshop_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10));
-    var me = who;
+    /* 산 사람을 고정한다. 저장을 기다리는 사이 로그아웃하거나 계정이 바뀌면 요청하지 않는다 */
+    var buyer = account(), me = buyer && buyer.id, token = buyer && buyer.token;
+    if (!me || me !== who) return Promise.resolve(null);
+    function same() { var a = account(); return !!a && a.id === me && a.token === token && who === me; }
     busy = true;
     /* 부활은 세이브를 바꾸지 않는다. 진행 중인 판이 흔들리지 않게 저장·새로 받기를 하지 않는다 */
     return (run ? Promise.resolve({ ok: true }) : cloud().pushSave()).then(function (s) {
-      return s && s.ok ? call('buy_dia_item', { p_item: id, p_price: it.price, p_ref: ref }) : null;
+      return s && s.ok && same() ? call('buy_dia_item', { p_item: id, p_price: it.price, p_ref: ref }) : null;
     }).then(function (d) {
-      if (!d || who !== me) return null;
+      if (!d || !same()) return null;
       delete refs[id];
       take(d);
       if (d.ok !== true) return false;
@@ -155,10 +160,18 @@
   }
   /* 광산 부활 — 다이아가 모자라거나 오늘 몫을 다 썼으면 제안하지 않는다 */
   function ensure() { if (!visible()) return; check(); load(); }
+  /* 상단 바에 보일 다이아. 로그인 전 0 · 아직 못 받았으면 null */
+  function balance() {
+    if (preview) return info.dia;
+    if (!visible() || !account()) return 0;
+    if (account().id !== who || !info) { ensure(); return null; }
+    check();
+    return info ? info.dia : null;
+  }
   function reviveInfo() { var it = item('mine_revive'); return { price: it.price, left: left(it), limit: it.limit, dia: info ? info.dia : 0 }; }
   function canRevive() { return visible() && !blocked(item('mine_revive')); }
   function revive(runId) { return buy('mine_revive', 'revive_' + String(runId).replace(/[^A-Za-z0-9_-]/g, '')); }
   if (visible()) document.addEventListener('claw:screen', ensure);
 
-  window.ClawDiaShop = { ensure: ensure, canRevive: canRevive, reviveInfo: reviveInfo, revive: revive, ITEMS: ITEMS, OPEN: OPEN, preview: preview, visible: visible, render: render, open: open, buy: buy, get info() { return info; } };
+  window.ClawDiaShop = { ensure: ensure, balance: balance, canRevive: canRevive, reviveInfo: reviveInfo, revive: revive, ITEMS: ITEMS, OPEN: OPEN, preview: preview, visible: visible, render: render, open: open, buy: buy, get info() { return info; } };
 })();

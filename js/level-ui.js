@@ -432,7 +432,7 @@
         rw.titles.forEach(function(tid){ if (tid) st.mailTitles[tid] = true; });
       }
       st.awakenTicket = reward.awakenTicket;
-      if (d.player && c && c.applyPlayer) c.applyPlayer(d.player);
+      if (d.player && c && c.applyGrant) c.applyGrant(d.player, { coins:coins, tickets:tickets, rainbow:rw.rainbow, stock:{ gem:rw.gems } });
       if (g.writeProfile) g.writeProfile();
       if (g.refreshWallet) g.refreshWallet();
       if (c && c.pushSave) { try { c.pushSave(); } catch (e) {} }
