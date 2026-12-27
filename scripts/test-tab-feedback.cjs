@@ -21,7 +21,7 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8098/', eq 
         window.__pop = 0; document.querySelector('.game-dock').addEventListener('animationstart', e => { if (e.animationName === 'dock-pop') __pop++; });
       });
       const now = () => p.evaluate(() => [...document.querySelectorAll('.game-dock [aria-current]')].map(t => [t.dataset.go, t.getAttribute('aria-current'), getComputedStyle(t, '::after').height]));
-      const press = async sel => { await p.evaluate(() => { __s = []; __pop = 0; }); await p.locator('.game-dock ' + sel).click(); await p.waitForTimeout(350); eq(await p.evaluate(() => document.querySelectorAll('.is-pop').length), 0, sel + ' is-pop 해제'); return p.evaluate(() => [__s.filter(n => n === 'tab').length, __pop]); };
+      const press = async sel => { await p.evaluate(() => { __s = []; __pop = 0; }); await p.locator('.game-dock ' + sel).click(); await p.waitForFunction(() => !document.querySelector('.is-pop')); /* 느린 기기에서도 애니메이션이 끝날 때까지 */ return p.evaluate(() => [__s.filter(n => n === 'tab').length, __pop]); };
       const pop = motion === 'reduce' ? 0 : 1;
       for (const go of ['map', 'dex', 'events', 'myroom', 'map']) {
         eq(await press(`[data-go="${go}"]`), [1, pop], go + ' 소리·움찔 한 번'); eq(await now(), [[go, 'page', '3px']], go + ' 표시');
