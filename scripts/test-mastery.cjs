@@ -63,12 +63,13 @@ eq(M.mineRetro({ n1_1: { stars: 3 }, n1_2: 1, h1_1: { stars: 2 }, x: 3, n1_3: nu
 eq(M.openRegion({ n1_5: { stars: 1 }, n2_5: 2, n4_5: 3 }), 2); eq(M.openRegion(null), 0);
 
 /* 연결부: 꺼짐 = 저장·지급 0, 로컬 미리 보기만 동작 */
-function boot(host, search, game, enabled) {
+function boot(host, search, game, enabled, app) {
   const saved = {}, toasts = [], els = ['farm', 'mine', 'cook'].map(f => ({ hidden: true, textContent: '', getAttribute: () => f }));
   let tick = null;
   const w = { ClawMasteryData: M, GardenData: D, ClawTown: {
     storage: { get: (k, d) => (k in saved ? JSON.parse(saved[k]) : d), set: (k, v) => { saved[k] = JSON.stringify(v); } },
     game: { state: game || {}, toast: t => toasts.push(t) } } };
+  if (app) w.Capacitor = {};
   vm.runInNewContext(read('js/mastery.js').replace('ENABLED = false', 'ENABLED = ' + !!enabled), { window: w, location: { hostname: host, search }, URLSearchParams,
     document: { querySelectorAll: () => els }, setTimeout: fn => { tick = fn; return 1; } });
   return { m: w.ClawMastery, saved, toasts, els, flush: () => tick && tick() };
@@ -78,6 +79,7 @@ function boot(host, search, game, enabled) {
   eq(b.m.on, false, h + ' 꺼짐'); eq(b.m.harvest(4), 0); eq(b.m.job('dish', 90, true), 0); b.m.paint();
   eq(b.m.need('plot', 8), 0, '꺼지면 조건 없음'); eq(b.m.need('region', 5), 0); eq(Object.keys(b.saved).length, 0, '저장 없음'); ok(b.els.every(e => e.hidden), '표시 없음');
 });
+eq(boot('localhost', '?mastery=1', {}, false, true).m.on, false, '앱에서는 미리 보기 꺼짐');
 const p = boot('localhost', '?mastery=1', { garden: { dex: { mini_sunflower: 2 } } });
 p.m.paint(); eq(p.els[0].textContent, '농사 Lv.1 · 1/3', '소급');
 for (let i = 0; i < 9; i++) p.m.harvest(1);

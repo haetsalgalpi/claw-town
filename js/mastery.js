@@ -2,7 +2,7 @@
    mastery.js — 숙련도 연결부 (수치는 mastery-data.js)
    · ENABLED=false 인 동안 저장·표시·지급이 전혀 없다. 서버 연동이 끝나면 켠다.
    · 켠 뒤에도 점수는 서버만 정한다. 화면은 sync() 로 받은 누적 점수를 보여 줄 뿐 스스로 더하지 않는다.
-   · 화면 점검: 로컬 주소(localhost·127.0.0.1)에서만 ?mastery=1 로 미리 볼 수 있다.
+   · 화면 점검: 로컬 웹 주소(localhost·127.0.0.1, 앱 제외)에서만 ?mastery=1 로 미리 볼 수 있다.
      미리 보기 점수는 이 기기의 별도 키에만 남고 프로필·클라우드에는 들어가지 않는다.
    ========================================================= */
 (function () {
@@ -10,7 +10,7 @@
   var ENABLED = false;
   var KEY = 'masteryPreview';
   var M = window.ClawMasteryData;
-  var preview = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) &&
+  var preview = !window.Capacitor && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) &&
     new URLSearchParams(location.search).get('mastery') === '1';
   var on = !!M && (ENABLED || preview);
   var state = null, pending = {}, timer = 0, kept = 0;   /* kept: 조건이 생기기 전에 이미 열려 있던 지역 */
