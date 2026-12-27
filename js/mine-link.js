@@ -331,12 +331,19 @@
   }
 
   /* 광산이 들고 있던 재료 스냅샷(bag.stock)과 달라진 만큼만 반영한다.
-     광산 안에서 번 코인·원석은 여기서 한 번에 정산된다. */
+     광산 안에서 번 코인·원석은 여기서 한 번에 정산된다.
+     · 코인 지급이 저장을 부르므로 맨 마지막에 한다 — 재료만 들어가고 판 번호(lastRun)는 빠진 채 저장되지 않게
+     · 저장에 실패하면 모두 되돌리고 false. 다시 불러도 한 번만 들어간다 */
   function write(bag, baseline){
     var m = mine();
     if(!m || !bag || !Array.isArray(bag.stock) || !Array.isArray(baseline)) return false;
     var vec = bag.stock.map(function(n, i){ return (Number(n) || 0) - (Number(baseline[i]) || 0); });
     if(vec.some(function(n){ return !Number.isSafeInteger(n); })) return false;
+    var g = game(), w = ws(), coins = vec[5];
+    if(!g || !w || stockOf()[5] + coins < 0) return false;
+    var back = { mine:Object.assign({}, m), stock:Object.assign({}, w.stock), money:{} };
+    ['coins', 'coinsEarned', 'coinsSpent', 'peakCoins'].forEach(function(k){ back.money[k] = g.state[k]; });
+    vec[5] = 0;
     if(!apply(vec)) return false;
     if(Array.isArray(bag.items)) m.items = bag.items.map(function(it){
       return { uid:it.uid, t:it.t, lv:it.lv, owner:it.owner || null };
@@ -359,7 +366,15 @@
     }
     if(Number.isSafeInteger(bag.next)) m.next = Math.max(1, bag.next);
     mine();   /* 다시 정리(방어) */
-    return saveMine();
+    try{
+      if(coins > 0) g.earnCoins(coins); else if(coins < 0) g.spendCoins(-coins);
+      if(!g.writeProfile || g.writeProfile() !== false){ saveMine(); return true; }
+    }catch(e){}
+    /* 공방 revision 은 되돌리지 않는다 — 줄어들면 옛 탭으로 보고 다음 저장을 막는다 */
+    ['cotton', 'thread', 'cloth'].forEach(function(k){ if(!(k in back.stock)) delete w.stock[k]; });   /* 처음 얻는 재료는 칸 자체가 없었다 */
+    Object.assign(m, back.mine); Object.assign(w.stock, back.stock); Object.assign(g.state, back.money);
+    try{ if(coins && g.refreshWallet) g.refreshWallet(); }catch(e){}
+    return false;
   }
 
   /* 🎫 입장권 추가 — 상점 광고 입장권·우편 등. 단일 풀 count 에 상한 없이 그대로 쌓는다
