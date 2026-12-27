@@ -1,14 +1,14 @@
 /* =========================================================
    castle.js — 성 화면 연결부 (방 목록·조건은 castle-data.js)
    · ENABLED=false 인 동안 지도 버튼과 화면을 만들지 않는다.
-   · 화면 점검: 로컬 주소에서만 ?castle=<캐릭터 레벨>&farm=·&mine=·&cook=<숙련도 레벨>
+   · 화면 점검: 로컬 웹 주소에서만(앱 제외) ?castle=<캐릭터 레벨>&farm=·&mine=·&cook=<숙련도 레벨>
    ========================================================= */
 (function () {
   'use strict';
   var ENABLED = false;
   var C = window.ClawCastleData;
   var q = new URLSearchParams(location.search);
-  var preview = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && Number(q.get('castle')) > 0;
+  var preview = !window.Capacitor && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && Number(q.get('castle')) > 0;
   var on = !!C && (ENABLED || preview);
   var pin = null, list = null;
 
@@ -21,10 +21,10 @@
     if (preview) { s.level = Number(q.get('castle')); ['farm', 'mine', 'cook'].forEach(function (f) { s[f] = Number(q.get(f)) || s[f]; }); }
     return s;
   }
-  /* 기본 방 가구(무료 지급)를 뺀 보유 가구 수 */
+  /* 무료로 받는 기본 방 가구와 우편 전용 가구를 뺀 보유 가구 수 (마이룸 집계와 같은 기준) */
   function furniture() {
     var R = window.MyRoom, D = window.MyRoomData, own = (R && R.state && R.state.owned) || {};
-    return ((D && D.ROOM_ITEMS) || []).filter(function (it) { return it.theme !== 'starter_room' && own[it.id]; }).length;
+    return ((D && D.ROOM_ITEMS) || []).filter(function (it) { return it.theme !== 'starter_room' && !it.mailOnly && own[it.id]; }).length;
   }
   function build() {
     var atlas = document.querySelector('#screen-map .atlas'), map = document.getElementById('screen-map');

@@ -23,4 +23,8 @@ C.ROOMS.forEach((r, i) => {
   if (r.after) assert.ok(ids.indexOf(r.after) >= 0 && ids.indexOf(r.after) < i, r.id + ' 순서');
 });
 assert.ok(/var ENABLED = false/.test(require('fs').readFileSync(__dirname + '/../js/castle.js', 'utf8')), '기본 꺼짐');
+/* 기념품점 가구 수 · 앱에서는 미리 보기 꺼짐 */
+const src = require('fs').readFileSync(__dirname + '/../js/castle.js', 'utf8');
+assert.ok(/!window\.Capacitor && \/\^\(localhost/.test(src), '앱은 주소가 localhost 라도 미리 보기 꺼짐');
+assert.ok(/theme !== 'starter_room' && !it\.mailOnly && own/.test(src), '기본·우편 전용 가구 제외');
 console.log('castle OK');
