@@ -495,7 +495,8 @@
   var greetTimer = null;
   /* 봉투를 '나중에 볼게요'/Esc 로 닫은 세션 — 그 세션에서는 배너·안내서를 막지 않는다.
      다음 마이룸 재진입 때 false 로 돌아오고, 봉투를 다시 보여 준다. */
-  var deferredThisSession = false;
+  var deferredOwner = null;
+  function deferredThisSession(){ return deferredOwner !== null && deferredOwner === ownerId(); }
 
   function ownerId(){
     var acc = account();
@@ -585,11 +586,11 @@
      영영 봉투를 열지 않는 유저가 배너·안내서를 영구히 못 보는 일을 막기 위함(PR #49 모모 선택 개선). */
   function openingPending(){
     var rec = activeOpening();
-    return !!(rec && !rec.done && !deferredThisSession);
+    return !!(rec && !rec.done && !deferredThisSession());
   }
   function holdTour(){
     var rec = activeOpening();
-    return !!(rec && !rec.done && !deferredThisSession);
+    return !!(rec && !rec.done && !deferredThisSession());
   }
 
   function openLetter(rec){
@@ -658,7 +659,7 @@
     } else if (rec && !rec.letterOpened && !rec.done) {
       /* '나중에 볼게요'/Esc — 이 세션에서는 배너·안내서를 막지 않고 다음 마이룸 재진입 때 다시 권한다.
          리나 첫 인사는 봉투를 실제로 열어 임명장을 받은 뒤(letterOpened)에만 연결된다. */
-      deferredThisSession = true;
+      deferredOwner = rec.owner;
       rec.deferredAt = Date.now();
       rec.deferredCount = (rec.deferredCount || 0) + 1;
       writeOpening(rec);
@@ -667,7 +668,7 @@
   }
 
   function maybeShowLetter(){
-    if (letterOpen) return;
+    if (letterOpen || deferredThisSession()) return;
     if (currentScreen() !== 'myroom') return;
     if (document.querySelector('.modal.on, #cloudModal[aria-hidden="false"], #townGuide[open], dialog[open]')) return;
     var rec = activeOpening();
@@ -740,7 +741,7 @@
     if (!name || name === 'loading' || name === 'title') return;
     if (name === 'myroom') {
       /* 마이룸 재진입 — '나중에' 로 닫았던 봉투를 다시 권한다 */
-      deferredThisSession = false;
+      deferredOwner = null;
       setTimeout(maybeShowLetter, 70);
       return;
     }
@@ -777,7 +778,8 @@
           if (!account()) panel = panel === 'consent' ? 'consent' : 'home';
           renderTitleView();
         } else if (currentScreen() === 'myroom') {
-          deferredThisSession = false;
+          /* 같은 계정의 갱신이나 계정 창 닫기만으로 '나중에'를 취소하지 않는다. */
+          if (!deferredThisSession()) deferredOwner = null;
           setTimeout(maybeShowLetter, 90);
         }
       });
@@ -815,7 +817,7 @@
     ownerId: ownerId,
     hasPlayedBefore: hasPlayedBefore,
     closeLetter: closeLetter,
-    deferred: function(){ return deferredThisSession; }
+    deferred: deferredThisSession
   };
 
   if (document.readyState === 'loading') {
