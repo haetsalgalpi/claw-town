@@ -245,6 +245,15 @@ ok('확률 상한 100%', () => {
   assert.equal(p.capped, true);
 });
 
+ok('알바 상한 — 보상 +90% · 2배 확률 50%p (지금 최대 81%·37.5%p는 그대로)', () => {
+  const one = (e, v) => ({ list: [{ e, value: v }] });
+  assert.equal(FX.ctx(one('01', 66), { effect: '01', value: 15 }).jobPay(1000).pct, 81);
+  assert.equal(FX.ctx(one('01', 80), { effect: '01', value: 15 }).jobPay(1000).pct, 90);
+  assert.equal(FX.ctx(one('02', 27.5), { effect: '02', value: 10 }).prob('02'), 37.5);
+  assert.equal(FX.ctx(one('02', 45), { effect: '02', value: 10 }).prob('02'), 50);
+  assert.equal(val(sumOf(Array(5).fill('xmas_cocoa_stall')), '01'), 90);
+});
+
 ok('소수점(0.8%) 합산이 반올림되지 않음', () => {
   const t = sumOf(['starlit_chest']);
   assert.equal(val(t, '11'), 0.8);
