@@ -1171,8 +1171,58 @@
   /* ---------- 계정 ---------- */
   var PRIVACY_VERSION = 'claw-privacy-v1';
 
+  /* 예약어·레어닉 차단(feat/title-onboarding-v1) — js/reserved-nicknames.js 의 확정 102개 목록.
+     **신규 가입·닉네임 변경에서 완전 일치(대소문자 무시)만** 막는다.
+     기존 유저의 로그인·저장 경로는 이 검사를 거치지 않으므로 영향이 없다(예: '꼴초시은' 그대로 사용). */
+  function reservedNicknameError(nick){
+    try {
+      if (window.ClawReservedNicknames && window.ClawReservedNicknames.isReserved(nick)) {
+        return '사용할 수 없는 닉네임이에요. 다른 닉네임을 정해 주세요';
+      }
+    } catch (e) {}
+    return '';
+  }
+
+  /* 만 14세 미만 게스트 계정 가입 차단 — PR #49 모모 필수 1.
+     title-onboarding 동의 기록의 ageOk === false 일 때만 막는다(기록이 아예 없는 ?to=off 등 기존 흐름은 그대로).
+     **login()·닉네임 변경·저장 경로는 이 검사를 거치지 않는다.** */
+  function ageBlockedError(){
+    try {
+      var onb = window.ClawTitleOnboarding;
+      if (onb && typeof onb.isAgeBlocked === 'function' && onb.isAgeBlocked()) {
+        return '만 14세 미만은 계정을 만들 수 없어요. 게스트로 플레이해 주세요.';
+      }
+    } catch (e) {}
+    return '';
+  }
+
+  /* 지난해 ageOk:false 기록 — 해가 바뀌어 올해 다시 확인이 필요한 상태(PR #49 모모 의견 2).
+     틀린 '만 14세 미만' 안내 대신 올해 재확인 안내를 띄우고 동의·연령 확인 시트를 다시 연다. */
+  var AGE_RECHECK_FALLBACK = '올해 연령 확인이 다시 필요해요. 생년월일 확인 화면을 열어 드릴게요.';
+  function ageRecheckError(){
+    try {
+      var onb = window.ClawTitleOnboarding;
+      if (onb && typeof onb.needsAgeRecheck === 'function' && onb.needsAgeRecheck()) {
+        return (typeof onb.ageRecheckMessage === 'function' && onb.ageRecheckMessage()) || AGE_RECHECK_FALLBACK;
+      }
+    } catch (e) {}
+    return '';
+  }
+  function reopenAgeRecheckSheet(){
+    try {
+      var onb = window.ClawTitleOnboarding;
+      if (onb && typeof onb.openAgeRecheck === 'function') onb.openAgeRecheck(false);
+    } catch (e) {}
+  }
+
   function signup(nick, pw, rc, consent){
+    var ageBlocked = ageBlockedError();
+    if (ageBlocked) return Promise.resolve({ok:false, error:ageBlocked});
+    var ageRecheck = ageRecheckError();
+    if (ageRecheck) return Promise.resolve({ok:false, error:ageRecheck});
     if (consent !== PRIVACY_VERSION) return Promise.resolve({ok:false, error:'개인정보 수집·이용에 동의해 주세요'});
+    var reserved = reservedNicknameError(nick);
+    if (reserved) return Promise.resolve({ok:false, error:reserved});
     markUnsynced();          /* 가입 응답 전까지는 자동 저장 금지 */
     var st = snapshot();
     st.game.residentTour = window.ResidentTour.create();
@@ -1358,6 +1408,8 @@
   }
 
   function changeNickname(pw, nick){
+    var reserved = reservedNicknameError(nick);
+    if (reserved) return Promise.resolve({ok:false, error:reserved});
     return rpc('change_nickname', { p_player_id: me.id, p_secret: me.token, p_password: pw, p_nickname: nick })
       .then(function(r){
         if (!r.ok) return r;
@@ -1902,8 +1954,13 @@
 
       if (!nick) return errEl('닉네임을 입력해 주세요');
       if (mode === 'signup') {
+        var ageErr = ageBlockedError();
+        if (ageErr) return errEl(ageErr);
+        var recheckErr = ageRecheckError();
+        if (recheckErr) { errEl(recheckErr); reopenAgeRecheckSheet(); return; }
         if (!form.elements.privacy.checked) return errEl('개인정보 수집·이용에 동의해 주세요');
         if (!/^[가-힣a-zA-Z0-9]{2,10}$/.test(nick)) return errEl('닉네임은 2~10자 한글·영문·숫자만 가능해요');
+        if (reservedNicknameError(nick)) return errEl(reservedNicknameError(nick));
         if (pw.length < 4) return errEl('비밀번호는 4자 이상으로 정해 주세요');
         if (!/^[A-Z0-9]{4}$/.test(rc)) return errEl('복구코드는 영문·숫자 4자리로 정해 주세요');
       }
@@ -2284,6 +2341,7 @@
       var f = ev.target;
       var nick = (f.nick.value || '').trim(), pw = f.pw.value || '';
       if (!/^[가-힣a-zA-Z0-9]{2,10}$/.test(nick)) return errEl('닉네임은 2~10자 한글·영문·숫자만 가능해요');
+      if (reservedNicknameError(nick)) return errEl(reservedNicknameError(nick));
       if (!pw) return errEl('비밀번호를 입력해 주세요');
       errEl(''); busy(true, '변경 중…');
       changeNickname(pw, nick).then(function(r){
@@ -2929,6 +2987,10 @@
     /* 로그인·복원이 끝나 이 기기의 자동 저장이 허용된 상태인지 (검증·디버깅용) */
     isSynced: function(){ return saveAllowed(); },
     open: open, close: close,
+    /* 타이틀 화면(feat/title-onboarding-v1)에서 계정 전환/로그아웃에 쓴다 */
+    logout: logout,
+    isReservedNickname: function(nick){ return !!reservedNicknameError(nick); },
+    changeNickname: changeNickname,   /* 닉네임 변경 폼과 같은 함수(예약어 차단 포함) — 검증용 공개 */
     openRankings: openRankings, closeRankings: closeRankings,
     /* 우편함 등 어디서든 '그 사람 마이룸 구경'으로 이동 */
     visitMyRoom: function(nickname, opts){ showRoom(nickname, opts); },

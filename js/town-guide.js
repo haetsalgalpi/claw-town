@@ -92,6 +92,8 @@
 
   function maybeOpen(){
     if(window.ResidentTour?.active()) return;
+    /* feat/title-onboarding-v1 — 임명장·리나 첫 인사가 끝나기 전에는 안내서를 덮지 않는다 */
+    if(window.ClawOpening?.pending && window.ClawOpening.pending()) return;
     if(!waitingForVisit && pending() && document.querySelector('#screen-myroom.active') &&
        !document.querySelector('.modal.on, #cloudModal[aria-hidden="false"]')) open(false);
   }
@@ -123,6 +125,8 @@
     maybeOpen();
   });
   document.addEventListener('claw:account-closed', maybeOpen);
+  /* 봉투를 '나중에 볼게요'/Esc로 닫은 세션 — 그 세션에서는 안내서를 막지 않는다(PR #49 모모 선택 개선) */
+  document.addEventListener('claw:opening-deferred', maybeOpen);
   window.ClawTownGuide = {open:function(){ open(true); }, close:finish, pending:pending};
   document.addEventListener('DOMContentLoaded', maybeOpen);
 })();

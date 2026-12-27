@@ -37,6 +37,14 @@
   top: auto;
   bottom: calc(10px + env(safe-area-inset-bottom));
 }
+/* 대화 상자(말풍선)가 떠 있을 때 — 첫 인사·우연한 만남·튜토리얼 대사·다시 보기 — 은
+   건너뛰기 버튼을 상단 HUD(로그인·재화 칩·소리·메뉴) 위에 두지 않고 대화 상자 오른쪽 위 모서리 위로 내린다.
+   말풍선이 없는 조작 안내(focus 링, .rt-feature)는 예전 자리 그대로.
+   대화 상자 높이는 resident-tour.js 가 --rt-talk-h 로 알려 준다 (기본값 = min-height 144px). */
+#residentTour:has(.rt-talk:not([hidden])):not(.rt-feature) .rt-skip {
+  top: auto;
+  bottom: calc(16px + env(safe-area-inset-bottom) + var(--rt-talk-h, 144px) + 12px);
+}
 .rt-ring {
   position: fixed;
   box-sizing: border-box;

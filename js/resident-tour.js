@@ -12,7 +12,9 @@
   const shifts = () => game.state.shiftsCompleted;
   const roomState = () => storage.get('myroom', {}) || {};
   const active = () =>
-    !!(account() && tour()?.started && !tour().done && (tour().returning || !storage.get('townGuide:' + account().id, false)));
+    !!(account() && tour()?.started && !tour().done && (tour().returning || !storage.get('townGuide:' + account().id, false)) &&
+      /* feat/title-onboarding-v1 — 신규 유저의 임명장·리나 첫 인사가 끝나기 전에는 리나 투어를 비켜 둔다 */
+      !(window.ClawOpening?.holdTour && window.ClawOpening.holdTour()));
   const free = () => active() && tour().step === 'pull' && !tour().first;
   const poses = {
     wave: 0,
@@ -182,7 +184,9 @@
   function worked() {
     if (active() && tour().step === 'work') change('payday', { worked: true }, false);
   }
-  window.ResidentTour = { create, start, active, free, reserve, miss, won, worked, replay };
+  window.ResidentTour = { create, start, active, free, reserve, miss, won, worked, replay,
+    /* 임명장 오프닝이 끝난 뒤 기존 튜토리얼을 바로 다시 깨우는 신호(타이틀 개편) */
+    kick: function(){ syncPoll(); refresh(); } };
 
   const root = document.createElement('div');
   root.id = 'residentTour';
@@ -206,6 +210,16 @@
     lastRun;
   let guest = null;
   const skip = $('.rt-skip');
+  /*
+    대화 상자(말풍선) 높이가 바뀌면 건너뛰기 버튼을 그 오른쪽 위 모서리 위에 붙인다
+    (resident-tour.css `#residentTour:has(.rt-talk:not([hidden])):not(.rt-feature) .rt-skip`).
+    줄바꿈·글자 크기로 상자가 커져도 항상 12px 위에 뜨도록 ResizeObserver 로 잡는다.
+  */
+  if (window.ResizeObserver)
+    new ResizeObserver(() => {
+      if (talk.hidden) return;
+      root.style.setProperty('--rt-talk-h', talk.offsetHeight + 'px');
+    }).observe(talk);
   function closeGuest(complete) {
     const previous = guest;
     if (!previous) return;
@@ -664,7 +678,7 @@
       if (!active()) return clear();
       const t = tour(),
         screen = $('.screen.active')?.id.slice(7);
-      if (!screen || screen === 'myroom-visit' || $('.modal[aria-hidden="false"], #townGuide[open]'))
+      if (!screen || screen === 'myroom-visit' || screen === 'loading' || screen === 'title' || $('.modal[aria-hidden="false"], #townGuide[open]'))
         return clear();
       if (lastRun !== t.run) {
         lastRun = t.run;
