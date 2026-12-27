@@ -173,7 +173,7 @@
   for(const [key,label] of Object.entries(categories)){
     const btn=node('button',label);
     btn.dataset.group=key;
-    btn.prepend(icon(key==='gear' ? 'assets/garden/can-cream.webp' : art(key)));
+    btn.prepend(icon(key==='gear' ? 'assets/tools/toolbox.webp' : art(key)));
     btn.onclick=()=>list(key);
     tabs.append(btn);
   }
