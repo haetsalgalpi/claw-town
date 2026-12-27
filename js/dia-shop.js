@@ -7,11 +7,23 @@
 (function () {
   'use strict';
   var OPEN = false;   /* 서버 적용이 끝나면 true */
+  /* 상품을 늘릴 때는 여기와 서버 표에 한 줄씩 더한다. n = 한 번에 받는 개수 · group 순서대로 화면에 나온다 */
+  var GROUPS = [['ticket', '티켓'], ['mat', '재료'], ['seed', '씨앗']];
   var ITEMS = [
-    { id: 'mine_ticket', name: '광산 입장권', img: 'assets/ui/tickets/mine.png', price: 40, limit: 2, period: 'day' },
-    { id: 'gem', name: '별빛 보석', img: 'assets/workshop/gem.webp', price: 25, limit: 3, period: 'day' },
-    { id: 'rainbow', name: '무지개 원석', img: 'assets/mine/tiles/t09.webp', price: 15, limit: 5, period: 'day' },
-    { id: 'awaken', name: '각성 티켓', img: 'assets/ui/tickets/awaken.png', price: 200, limit: 1, period: 'week' }
+    { id: 'mine_ticket', group: 'ticket', name: '광산 입장권', n: 1, img: 'assets/ui/tickets/mine.png', price: 40, limit: 2, period: 'day' },
+    { id: 'awaken', group: 'ticket', name: '각성 티켓', n: 1, img: 'assets/ui/tickets/awaken.png', price: 200, limit: 1, period: 'week' },
+    { id: 'reset_ticket', group: 'ticket', name: '초기화 티켓', n: 5, img: 'assets/ui/tickets/reset.png', price: 25, limit: 2, period: 'day' },
+    { id: 'gem', group: 'mat', name: '별빛 보석', n: 1, img: 'assets/workshop/gem.webp', price: 25, limit: 3, period: 'day' },
+    { id: 'button', group: 'mat', name: '별빛 단추', n: 1, img: 'assets/workshop/button.webp', price: 25, limit: 3, period: 'day' },
+    { id: 'rainbow', group: 'mat', name: '무지개 원석', n: 1, img: 'assets/mine/tiles/t09.webp', price: 15, limit: 5, period: 'day' },
+    { id: 'wood', group: 'mat', name: '목재', n: 10, img: 'assets/workshop/wood.webp', price: 25, limit: 2, period: 'day' },
+    { id: 'parts', group: 'mat', name: '장식 부품', n: 5, img: 'assets/workshop/parts.webp', price: 25, limit: 2, period: 'day' },
+    { id: 'fabric', group: 'mat', name: '패브릭', n: 10, img: 'assets/workshop/fabric.webp', price: 35, limit: 2, period: 'day' },
+    { id: 'paint', group: 'mat', name: '페인트', n: 10, img: 'assets/workshop/paint.webp', price: 35, limit: 2, period: 'day' },
+    { id: 'seed_violet', group: 'seed', name: '고급 씨앗', n: 3, img: 'assets/garden/seed-violet.webp', price: 60, limit: 2, period: 'day' },
+    { id: 'seed_star', group: 'seed', name: '희귀 씨앗', n: 1, img: 'assets/garden/seed-star.webp', price: 65, limit: 2, period: 'day' },
+    /* 상점에는 보이지 않고 광산 부활 버튼만 쓴다 */
+    { id: 'mine_revive', group: '', name: '광산 부활', n: 1, img: '', price: 20, limit: 5, period: 'day' }
   ];
   var DIA = 'assets/ui/currency/diamond.png', GAP_MS = 20000;
   var preview = false;
@@ -57,20 +69,22 @@
   }
   /* 세이브를 먼저 올리고 → 서버가 빼고 지급하고 → 서버 상태를 다시 받는다.
      답을 못 받으면 같은 번호로 다시 보내서 다이아를 두 번 빼지 않는다. true 성공 · false 거절 · null 연결 실패 */
-  function buy(id) {
-    var it = item(id);
+  function buy(id, once) {
+    var it = item(id), run = id === 'mine_revive';   /* once: 부활은 판 번호로 만든 요청 번호 — 앱을 다시 켜도 같은 판에 두 번 빼지 않는다 */
     if (!it || busy || blocked(it)) return Promise.resolve(false);
     if (preview) { info.dia -= it.price; info.used[id] = (info.used[id] || 0) + 1; paint(); return Promise.resolve(true); }
-    var ref = refs[id] || (refs[id] = 'dshop_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10));
+    var ref = once || refs[id] || (refs[id] = 'dshop_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10));
     var me = who;
     busy = true;
-    return cloud().pushSave().then(function (s) {
+    /* 부활은 세이브를 바꾸지 않는다. 진행 중인 판이 흔들리지 않게 저장·새로 받기를 하지 않는다 */
+    return (run ? Promise.resolve({ ok: true }) : cloud().pushSave()).then(function (s) {
       return s && s.ok ? call('buy_dia_item', { p_item: id, p_price: it.price, p_ref: ref }) : null;
     }).then(function (d) {
       if (!d || who !== me) return null;
       delete refs[id];
       take(d);
       if (d.ok !== true) return false;
+      if (run) return true;
       var link = window.MineLink, n = Number(d.mineTickets);
       /* 입장권은 세이브가 아니라 서버 표에 있다. 여기서 세이브를 다시 받으면 옛 개수로 돌아간다 */
       if (id === 'mine_ticket' && d.mineTickets != null && isFinite(n)) { if (link && link.setTickets) link.setTickets({ day: kstDay(), count: n }); return true; }
@@ -89,11 +103,14 @@
     host.innerHTML = '<div class="dia-shop"><div class="dia-have"><b>보유 다이아</b>' + (info ? price(info.dia) : '<span>' + (login ? '-' : loading ? '…' : '-') + '</span>') + '</div>' +
       (login ? '<p class="dia-note">로그인하면 이용할 수 있어요</p>'
         : info || loading ? '' : '<p class="dia-note"><button type="button" class="btn ghost" data-dia="load">다시 불러오기</button></p>') +
-      '<div class="shop-grid dia-grid">' + ITEMS.map(function (it) {
-        var out = info && !left(it);
-        return '<button type="button" class="shop-tile' + (out ? ' sold-out' : '') + '" data-dia="' + it.id + '"' + (info && !out ? '' : ' disabled') + '>' +
-          '<img src="' + it.img + '" alt=""><b>' + it.name + '</b>' + price(it.price) + '<small>' + (out ? '품절' : info ? per(it) : ' ') + '</small></button>';
-      }).join('') + '</div></div>';
+      GROUPS.map(function (g) {
+        return '<h3 class="dia-group">' + g[1] + '</h3><div class="shop-grid dia-grid">' + ITEMS.filter(function (it) { return it.group === g[0]; }).map(tile).join('') + '</div>';
+      }).join('') + '</div>';
+  }
+  function tile(it) {
+    var out = info && !left(it);
+    return '<button type="button" class="shop-tile' + (out ? ' sold-out' : '') + '" data-dia="' + it.id + '"' + (info && !out ? '' : ' disabled') + '>' +
+      '<img src="' + it.img + '" alt=""><b>' + it.name + '</b><i>' + (it.n > 1 ? '×' + it.n : '') + '</i>' + price(it.price) + '<small>' + (out ? '품절' : info ? per(it) : ' ') + '</small></button>';
   }
   function render(el) {
     host = el;
@@ -114,7 +131,7 @@
     if (!it || !info || document.querySelector('dialog.dia-buy')) return;
     var d = document.createElement('dialog'), why = blocked(it);
     d.className = 'shop-detail food-detail dia-buy';
-    d.innerHTML = '<img src="' + it.img + '" alt=""><h2>' + it.name + '</h2><p>' + price(it.price) + '</p>' +
+    d.innerHTML = '<img src="' + it.img + '" alt=""><h2>' + it.name + '</h2>' + (it.n > 1 ? '<b class="dia-n">×' + it.n + '</b>' : '') + '<p>' + price(it.price) + '</p>' +
       '<p class="dia-after">보유 ' + fmt(info.dia) + (why ? '' : ' → ' + fmt(info.dia - it.price)) + '</p>' +
       '<button type="button" class="btn primary" data-buy' + (why ? ' disabled' : '') + '>' + (why === 'dia' ? '다이아가 부족해요' : why === 'limit' ? '품절' : '구매') + '</button> ' +
       '<button type="button" class="btn ghost" data-close>닫기</button>';
@@ -135,5 +152,12 @@
     document.body.appendChild(d);
     d.showModal();
   }
-  window.ClawDiaShop = { ITEMS: ITEMS, OPEN: OPEN, preview: preview, visible: visible, render: render, open: open, buy: buy, get info() { return info; } };
+  /* 광산 부활 — 다이아가 모자라거나 오늘 몫을 다 썼으면 제안하지 않는다 */
+  function ensure() { if (!visible()) return; check(); load(); }
+  function reviveInfo() { var it = item('mine_revive'); return { price: it.price, left: left(it), limit: it.limit, dia: info ? info.dia : 0 }; }
+  function canRevive() { return visible() && !blocked(item('mine_revive')); }
+  function revive(runId) { return buy('mine_revive', 'revive_' + String(runId).replace(/[^A-Za-z0-9_-]/g, '')); }
+  if (visible()) document.addEventListener('claw:screen', ensure);
+
+  window.ClawDiaShop = { ensure: ensure, canRevive: canRevive, reviveInfo: reviveInfo, revive: revive, ITEMS: ITEMS, OPEN: OPEN, preview: preview, visible: visible, render: render, open: open, buy: buy, get info() { return info; } };
 })();
