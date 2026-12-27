@@ -2165,7 +2165,6 @@
      ========================================================= */
   function updateWallet(){
     $('coinNum').textContent = S.coins;
-    $('ticketNum').textContent = S.tickets;
     if($('hudCoin')) $('hudCoin').textContent = S.coins;
     if($('ticketCount')) $('ticketCount').textContent = S.tickets;
     if($('grabSub')) $('grabSub').textContent = window.ResidentTour?.free() ? '무료' : pullPrice()+' 🪙';
