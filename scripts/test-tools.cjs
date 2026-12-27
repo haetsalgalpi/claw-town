@@ -4,7 +4,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 const eq = assert.deepStrictEqual, read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 new Function('window', read('js/garden-data.js') + ';')(globalThis);
 const D = globalThis.GardenData || require('../js/garden-data.js'); globalThis.GardenData = D;
-const T = require('../js/tools.js'), RICH = { level: 30, coins: 1e9, gem: 1e9, ore: 1e9 };
+const T = require('../js/tools.js'), RICH = { level: 30, coins: 1e9, gem: 1e9, ore: 1e9, rainbow: 1e9, wood: 1e9, parts: 1e9 };
 /* 비용 · 필요 레벨 */
 T.IDS.forEach(id => {
   let c = null;
@@ -17,6 +17,9 @@ const M = require('../js/mastery-data.js');
 for (let lv = 1; lv < 10; lv++) eq(T.costOf('can', lv).need, M.gateNeed('can', lv), '농사 조건 일치');
 eq([{}, { level: 2 }, { coins: 9 }, { gem: 2 }].map(o => T.blocked('can', o.level ? 2 : 3, { ...RICH, ...o })), ['', 'level', 'coins', 'gem']);
 eq([T.blocked('pickaxe', 10, RICH), T.blocked('cookware', 1, RICH), T.blocked('cookware', 2, { ...RICH, level: 2 }), T.blocked('pickaxe', 1, { ...RICH, ore: 3 })], ['max', '', 'level', 'ore']);
+eq([T.blocked('pickaxe', 3, { ...RICH, rainbow: 4 }), T.blocked('cookware', 1, { ...RICH, wood: 13 }), T.blocked('cookware', 1, { ...RICH, parts: 6 })], ['rainbow', 'wood', 'parts']);
+/* 재료 총합 */
+eq(T.IDS.map(id => T.MATS.map(k => [1, 2, 3, 4, 5, 6, 7, 8, 9].reduce((a, lv) => a + T.costOf(id, lv)[k], 0))), [[158, 0, 0, 0, 0], [0, 1200, 110, 0, 0], [0, 0, 0, 700, 350]]);
 /* 확정 배분표: 도구마다 상한 합 15 */
 eq(T.IDS.map(id => T.TOOLS[id].stats.map(s => s.cap)), [[10, 3, 2], [3, 5, 7], [5, 6, 4]]);
 eq(T.IDS.map(id => T.TOOLS[id].stats.map((s, i) => T.statValue(id, i, s.cap))), [[D.canByLevel(10).mul, 15, 10], [3, 5, 1.4], [5, 9, 4]], '최대 효과');

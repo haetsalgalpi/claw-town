@@ -9,7 +9,7 @@
   var M = window.ClawMastery, T = window.ClawTools;
   if (!M || !M.enabled) return;
   var IDLE_MS = 600, GAP_MS = 20000;
-  var who = null, loading = null, lastTry = 0, timer = 0, adClaim = '';
+  var who = null, loading = null, lastTry = 0, timer = 0, refs = {};
 
   function cloud() { return window.ClawCloud; }
   function account() { var c = cloud(); return (c && c.account) || null; }
@@ -38,10 +38,10 @@
     if (loading || !id) return;
     lastTry = Date.now();
     loading = idle(12).then(function (ok) {
-      return ok && who === id ? Promise.all([call('get_mastery'), call('get_tools')]) : null;
+      return ok && who === id ? Promise.all([call('get_mastery'), call('get_tools'), call('get_dia')]) : null;
     }).then(function (r) {
       if (!r || who !== id || !r[0] || !r[1]) return;
-      M.sync(r[0]); T.sync(r[1]);
+      M.sync(r[0]); T.sync(r[1]); T.dia = typeof r[2] === 'number' ? r[2] : null;
       repaint();
     }).catch(function () {}).then(function () {
       loading = null;
@@ -51,7 +51,7 @@
   function ensure() {
     var a = account(), id = a ? a.id : null;
     if (id !== who) {
-      who = id; lastTry = 0; adClaim = '';
+      who = id; lastTry = 0; refs = {};
       M.clear(); T.clear(); repaint();
     }
     if (who && !M.on && Date.now() - lastTry > GAP_MS) load();
@@ -68,7 +68,9 @@
   /* 도구 요청 — true 성공 · false 서버가 거절(최신 값은 반영됨) · null 연결 실패 */
   function done(d) {
     if (!d) return null;
+    refs = {};
     if (d.tools) T.sync(d.tools);
+    if (typeof d.dia === 'number') T.dia = d.dia;
     return d.ok === true;
   }
   function fail() { return null; }
@@ -81,26 +83,10 @@
     }).catch(fail);
   }
   function apply(id, set) { return call('set_tool_stats', { p_tool: id, p_stats: set }).then(done).catch(fail); }
+  /* 답을 못 받으면 같은 번호로 다시 보낸다. 서버가 이미 처리했으면 다이아를 두 번 빼지 않는다 */
   function reset(id, free) {
-    var ref = free ? Promise.resolve(nonce('free')) : adRef();
-    return ref.then(function (r) {
-      return r ? call('reset_tool', { p_tool: id, p_method: free ? 'free' : 'ad', p_ref: r }) : null;
-    }).then(function (d) {
-      var ok = done(d);
-      if (ok) adClaim = '';
-      return ok;
-    }).catch(fail);
-  }
-  /* 광고를 보고 받은 번호 하나로 한 번 초기화한다. 초기화가 실패하면 같은 번호를 다시 쓴다 */
-  function adRef() {
-    if (adClaim) return Promise.resolve(adClaim);
-    return window.ClawAds.show('tool_reset').then(function (r) {
-      if (!r || !r.ok) return '';
-      var id = nonce('adtr');
-      return call('claim_ad_reward', { p_claim_id: id, p_kind: 'tool_reset' }).then(function (d) {
-        return d && d.ok === true ? (adClaim = id) : '';
-      });
-    });
+    var ref = refs[id] || (refs[id] = nonce('reset'));
+    return call('reset_tool', { p_tool: id, p_method: free ? 'free' : 'dia', p_ref: ref }).then(done).catch(fail);
   }
 
   T.server = { upgrade: upgrade, apply: apply, reset: reset };

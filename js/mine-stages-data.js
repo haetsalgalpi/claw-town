@@ -52,8 +52,7 @@
       revive:    { amount: 20,  limit: 5, period: 'day' },
       rainbow:   { amount: 1,   limit: 1, period: 'day' },
       starlight: { amount: 1,   limit: 1, period: 'day' },
-      awaken:    { amount: 1,   limit: 1, period: 'week' },
-      tool_reset: { amount: 0,  limit: 1, period: 'day' }   /* 도구 스탯 초기화 — 하루 1회 */
+      awaken:    { amount: 1,   limit: 1, period: 'week' }
     }
   };
 

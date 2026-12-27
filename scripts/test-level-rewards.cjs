@@ -214,11 +214,11 @@ const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 ok(new RegExp('js/level-data\\.js\\?v=BalPolish1').test(idx), 'cache buster level-data.js (BalPolish1 — MINE_BASE_XP 주석 정리)');
 /* 2026-12-26 LevelTitles4 — cloud.js 가 레벨 칭호 4종 연결로 갱신 (i18n-en.js: MineRebal1 · mine-link.js: MineP3Live1 유지) */
 ok(new RegExp('js/cloud\\.js\\?v=LevelTitles4').test(idx), 'cache buster cloud.js (LevelTitles4)');
-ok(new RegExp('js/i18n-en\\.js\\?v=ToolCaps1').test(idx), 'cache buster i18n-en.js (Mastery2)');
+ok(new RegExp('js/i18n-en\\.js\\?v=DiaReset1').test(idx), 'cache buster i18n-en.js (Mastery2)');
 ok(new RegExp('js/mine-link\\.js\\?v=MineP3Live1').test(idx), 'cache buster mine-link.js (MineP3Live1)');
 ok(/css\/cloud\.css\?v=MineScoreGuide1/.test(idx), 'cache buster cloud.css');
 ok(/js\/bag\.js\?v=ToolStats1/.test(idx) && /css\/app\.css\?v=Mastery2/.test(idx) && /css\/game-shell\.css\?v=Seasons1/.test(idx), 'cache buster bag.js(TicketsArt1)/app.css(Mastery2)/game-shell.css(Seasons1)');
-ok(/js\/level-ui\.js\?v=MasteryCloud1/.test(idx) && /js\/ads\.js\?v=MasteryCloud2/.test(idx) && /js\/data\.js\?v=TicketsArt1/.test(idx), 'cache buster TicketsArt1 level-ui/ads/data');
+ok(/js\/level-ui\.js\?v=MasteryCloud1/.test(idx) && /js\/ads\.js\?v=TicketsArt1/.test(idx) && /js\/data\.js\?v=TicketsArt1/.test(idx), 'cache buster TicketsArt1 level-ui/ads/data');
 ok(/assets\/ui\/tickets\/reset\.png\?v=TicketsArt1/.test(idx) && /assets\/ui\/tickets\/mine\.png\?v=TicketsArt1/.test(idx), 'index.html 티켓 원화 4종 연결 (상단바·뽑기방 HUD reset · 광산 허브 mine)');
 const png = fs.readFileSync(path.join(ROOT, 'assets/ui/tickets/awaken.png'));
 ok(png.slice(1, 4).toString() === 'PNG', 'tickets/awaken.png PNG');

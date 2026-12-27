@@ -12,7 +12,7 @@ function boot(enabled, account) {
     refresh: () => { calls.push(['refresh']); return Promise.resolve({}); } };
   const T = { sync: v => { T.last = v; }, clear: () => { T.last = null; } };
   const M = { enabled, on: false, sync: v => { M.last = v; M.on = true; }, clear: () => { M.on = false; M.last = null; }, paint() {} };
-  const w = { ClawCloud: cloud, ClawMastery: M, ClawTools: T, ClawAds: { shown: 0, show: k => { w.ClawAds.shown++; return Promise.resolve({ ok: k === 'tool_reset' }); } } };
+  const w = { ClawCloud: cloud, ClawMastery: M, ClawTools: T };
   vm.runInNewContext(read('js/mastery-cloud.js'), { window: w, document: { readyState: 'complete', body: { dataset: {} }, addEventListener() {} }, Promise, Object, Date, Math,
     setTimeout: f => { timers.push(f); return timers.length; } });
   return { w, cloud, calls, timers, reply, M, T, change: a => { cloud.account = a; on.forEach(f => f()); }, names: () => calls.map(c => c[0]) };
@@ -25,7 +25,7 @@ const A = { id: 'a', token: 't' }, tools = { can: { lv: 2 } };
   /* 게스트: 부르지 않는다 → 로그인하면 두 값을 받아 켠다 → 로그아웃하면 비운다 */
   b = boot(true, null); await tick(); eq(b.calls.length, 0);
   b.reply.get_mastery = { farm: 3 }; b.reply.get_tools = tools; b.change(A); b.change(A); await tick();
-  eq(b.names(), ['get_mastery', 'get_tools']); eq([b.M.last, b.T.last], [{ farm: 3 }, tools]);
+  eq(b.names(), ['get_mastery', 'get_tools', 'get_dia']); eq([b.M.last, b.T.last], [{ farm: 3 }, tools]);
   b.change(null); eq([b.M.on, b.T.last], [false, null]);
   /* 한쪽만 오면 켜지 않는다 */
   b = boot(true, A); b.reply.get_mastery = { farm: 3 }; await tick(); eq(b.M.on, false);
@@ -35,12 +35,12 @@ const A = { id: 'a', token: 't' }, tools = { can: { lv: 2 } };
   eq(b.names(), ['pushSave', 'upgrade_tool', 'refresh']); eq([b.calls[1][1].p_tool, b.calls[1][1].p_lv], ['can', 1]); eq(b.T.last, tools);
   b.reply.upgrade_tool = { ok: false, error: 'stale', tools: { can: { lv: 3 } } }; eq([await b.T.server.upgrade('can', 1), b.T.last.can.lv], [false, 3], '거절돼도 최신 값은 받는다');
   b.calls.length = 0; b.cloud.saveOk = false; eq([await b.T.server.upgrade('can', 1), b.names()], [null, ['pushSave']]);
-  /* 광고 초기화: 서버가 확인한 광고 하나를 실패하면 다시 쓰고, 성공하면 버린다 */
-  b.reply.claim_ad_reward = { ok: true }; b.calls.length = 0;
-  eq(await b.T.server.reset('can', false), null); b.reply.reset_tool = { ok: true, tools }; eq(await b.T.server.reset('can', false), true);
-  const refs = b.calls.filter(c => c[0] === 'reset_tool').map(c => c[1].p_ref); eq([refs[0], b.w.ClawAds.shown], [refs[1], 1]);
-  await b.T.server.reset('can', false); eq(b.w.ClawAds.shown, 2);
-  await b.T.server.reset('can', true); eq([b.w.ClawAds.shown, b.calls.at(-1)[1].p_method], [2, 'free']);
+  /* 다이아 초기화: 답을 못 받으면 같은 번호로 다시 보내고, 답을 받으면 새 번호를 쓴다 */
+  b.calls.length = 0; eq(await b.T.server.reset('can', false), null);
+  b.reply.reset_tool = { ok: true, tools, dia: 70 }; eq([await b.T.server.reset('can', false), b.T.dia], [true, 70]);
+  b.reply.reset_tool = { ok: false, error: 'dia', tools, dia: 20 }; eq([await b.T.server.reset('can', false), b.T.dia], [false, 20]);
+  const refs = b.calls.map(c => c[1].p_ref); eq([refs[0] === refs[1], refs[1] === refs[2], b.calls[0][1].p_method], [true, false, 'dia']);
+  await b.T.server.reset('can', true); eq(b.calls.at(-1)[1].p_method, 'free');
   /* 점수 새로 받기는 켜진 뒤에만, 잇달아 불러도 한 번 */
   b.w.ClawMasteryCloud.refresh(); eq(b.timers.length, 0); b.M.on = true; b.w.ClawMasteryCloud.refresh(); b.w.ClawMasteryCloud.refresh(); eq(b.timers.length, 1);
   console.log('mastery-cloud OK');
