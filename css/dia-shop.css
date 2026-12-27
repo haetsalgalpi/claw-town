@@ -1,0 +1,14 @@
+/* 다이아 상점 */
+.dia-have { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; margin-bottom:8px; border-radius:14px; background:#ffeef3; border:1px solid #f3c6d4; color:#7a3b52; }
+.dia-price { display:inline-flex; align-items:center; gap:3px; font-weight:800; }
+#screen-myroom-interior .dia-price img, .dia-buy .dia-price img { width:18px; height:18px; object-fit:contain; }
+.dia-have .dia-price { font-size:17px; }
+#screen-myroom-interior .dia-have .dia-price img { width:24px; height:24px; }
+#screen-myroom-interior .dia-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.dia-grid .shop-tile { padding:12px 6px 10px; font-size:.84rem; gap:5px; }
+.dia-grid .shop-tile small { font-size:.74rem; min-height:1.2em; }
+.dia-grid .shop-tile:disabled { opacity:.6; }
+.dia-note { margin:0 0 8px; text-align:center; font-size:13px; }
+.dia-after { margin:2px 0 12px; font-size:14px; }
+/* 탭이 6개가 되면 좁은 영어 화면에서 이름이 겹치지 않게 옆으로 넘긴다 */
+#screen-myroom-interior .shop-cats:has([data-v="dia"]) .shop-cat { min-width:max-content; padding-inline:7px; }
