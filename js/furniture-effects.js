@@ -20,8 +20,8 @@
      cat  : 화면 필터 분류 — economy(경제) · pull(뽑기) · garden(정원 수확) · craft(공방) · mine(광산) · daily(일일 생산)
      name : 배지·목록에 쓰는 짧은 이름   full : 합산 요약에 쓰는 정식 이름 */
   var EFFECTS = {
-    '01': { no:'01', name:'알바 보상',        full:'알바 보상 증가',              unit:'%', type:'pct',   cat:'economy', icon:'💼' },
-    '02': { no:'02', name:'알바 2배 확률',    full:'알바 보상 2배 획득 확률',      unit:'%', type:'prob',  cat:'economy', icon:'⚡', cap:100 },
+    '01': { no:'01', name:'알바 보상',        full:'알바 보상 증가',              unit:'%', type:'pct',   cat:'economy', icon:'💼', cap:90 },
+    '02': { no:'02', name:'알바 2배 확률',    full:'알바 보상 2배 획득 확률',      unit:'%', type:'prob',  cat:'economy', icon:'⚡', cap:50 },
     '03': { no:'03', name:'인형 판매가',      full:'인형 판매가 증가',            unit:'%', type:'pct',   cat:'economy', icon:'🧸' },
     '04': { no:'04', name:'소원 코인 보상',   full:'소원의 분수 일일 코인 보상 증가', unit:'%', type:'pct',  cat:'economy', icon:'⛲' },
     '05': { no:'05', name:'가구 상점 할인',   full:'마이룸 가구 상점 할인 (재료 상점·추천 특가·씨앗·음식·뽑기 제외)', unit:'%', type:'pct', cat:'economy', icon:'🏷️', cap:50 },
