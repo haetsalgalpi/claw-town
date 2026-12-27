@@ -23,7 +23,7 @@
     ] },
     pickaxe: { field: 'mine', name: '곡괭이', place: '광산에서 써요', mat: 'ore', stats: [
       { id: 'energy', name: '시작 에너지', cap: 3, per: 1, unit: '' },
-      { id: 'score', name: '광산 점수', cap: 5, per: 2, unit: '%' },
+      { id: 'score', name: '광산 점수', cap: 5, per: 1, unit: '%' },
       { id: 'luck', name: '대박 채굴', cap: 5, per: 0.2, unit: '%p' }
     ] },
     /* wait: 연회장이 열릴 때까지 강화·스탯 찍기를 막는다. 1레벨 포인트는 알바 코인에 들어 있다 */

@@ -59,7 +59,7 @@
 
   /* ---------- 슬롯 표 (ClawMineStages.CONFIG.AD_SLOTS 와 같은 값 · 테스트로 일치 확인) ----------
      period 'day' = KST 00:00 리셋 · 'week' = KST 월요일 00:00 리셋 */
-  var LIMITS = { coin: 5, item: 5, ticket: 3, revive: 5, rainbow: 1, starlight: 1, awaken: 1, tool_reset: 3 };
+  var LIMITS = { coin: 5, item: 5, ticket: 3, revive: 5, rainbow: 1, starlight: 1, awaken: 1, tool_reset: 1 };
   var PERIODS = { coin: 'day', item: 'day', ticket: 'day', revive: 'day', rainbow: 'day', starlight: 'day', awaken: 'week', tool_reset: 'day' };
   var DAILY_TOTAL_CAP = null;        /* 하루 총 상한 없음 — 슬롯별 한도만 (시은 님 [#47409]) */
   var COIN_REWARD = 300;

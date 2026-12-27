@@ -316,11 +316,11 @@ const sql = read(sqlPath);
   voiceFix.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=VoiceFix1').test(idx), '캐시버스터 VoiceFix1 ' + f);
   });
-  ok(/js\/encounter\.js\?v=MineRebal1/.test(idx) && /js\/mine-stages-data\.js\?v=MasteryCloud1/.test(idx), '캐시버스터 MineRebal1 js/encounter.js · js/mine-stages-data.js (리밸런싱 · 리나 대사)');
+  ok(/js\/encounter\.js\?v=MineRebal1/.test(idx) && /js\/mine-stages-data\.js\?v=MasteryCloud2/.test(idx), '캐시버스터 MineRebal1 js/encounter.js · js/mine-stages-data.js (리밸런싱 · 리나 대사)');
   const balPolish = ['css/dish.css',
     'js/level-data.js', 'js/mine-score.js'];
   ok(/css\/renewal-v2\.css\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 css/renewal-v2.css');
-  ok(/js\/mine\.js\?v=ToolStats2/.test(idx), '캐시버스터 Mastery2 js/mine.js');
+  ok(/js\/mine\.js\?v=ToolStats4/.test(idx), '캐시버스터 Mastery2 js/mine.js');
   balPolish.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f);
   });

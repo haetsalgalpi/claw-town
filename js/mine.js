@@ -1640,7 +1640,7 @@
     S.pCut = (data.pCut && typeof data.pCut === 'object') ? data.pCut : {};
     /* 광산 가구 효과 스냅샷 — 예전 세이브에는 없으니 0으로 */
     S.furn = cleanFurn(data.furn);
-    S.toolScore = Math.max(0, Math.min(10, Number(data.toolScore) || 0));
+    S.toolScore = Math.max(0, Math.min(5, Number(data.toolScore) || 0));
     S.scoreSession = (typeof data.scoreSession === 'string') ? data.scoreSession : '';
     S.stageSession = (stDef && typeof data.stageSession === 'string') ? data.stageSession : '';
     S.stageStartedAt = (S.stageSession && isFinite(Number(data.stageStartedAt))) ? Number(data.stageStartedAt) : 0;

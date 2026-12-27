@@ -53,9 +53,9 @@ T.sync({ can: { lv: 10, set: [5, 4, 0], free: true }, pickaxe: { lv: 4, set: [2,
 eq([await T.upgrade('pickaxe', RICH), await T.apply('can', [5, 5, 0]), await T.reset('can'), await T.upgrade('can', RICH)], [true, false, true, false]);
 eq(asked, [['upgrade', 'pickaxe', 4], ['apply', 'can', [5, 5, 0]], ['reset', 'can', true]], '화면 규칙에 막히면 서버를 부르지 않는다'); eq(T.get('can').set, [5, 4, 0]);
 T.sync({ can: { lv: 10, set: [5, 5, 0], free: false }, pickaxe: { lv: 4, set: [2, 2, 0] }, cookware: { lv: 1, set: [1, 0, 0] } });
-eq([T.mineScore(), T.mineLuck(), T.jobTime()], [4, 0, 0]);
+eq([T.mineScore(), T.mineLuck(), T.jobTime()], [2, 0, 0]);
 const canRow = T.get('can');
-T.sync({ can: canRow, pickaxe: { lv: 10, set: [0, 5, 5] }, cookware: { lv: 8, set: [1, 4, 3] } }); eq([T.mineScore(), T.mineLuck(), T.jobTime()], [10, 1, 3]);
+T.sync({ can: canRow, pickaxe: { lv: 10, set: [0, 5, 5] }, cookware: { lv: 8, set: [1, 4, 3] } }); eq([T.mineScore(), T.mineLuck(), T.jobTime()], [5, 1, 3]);
 T.sync({ can: canRow, pickaxe: { lv: 4, set: [2, 2, 0] }, cookware: { lv: 1, set: [1, 0, 0] } });
 T.get('can').set[0] = 9; eq(T.growth(), 1.7, '밖에서 바꿀 수 없다');
 /* 알바 보상 합산과 상한 */
