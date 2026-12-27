@@ -849,9 +849,17 @@
       '<span class="mr-coin"><i aria-hidden="true">🪙</i><b>' + fmt(coins()) + '</b></span>';
   }
 
+  /* 상단 바 — 다이아(서버가 알려 준 값, 받기 전에는 '-') · 별빛 보석 */
+  function syncHud(){
+    var st = window.ClawTown.game && window.ClawTown.game.state, shop = window.ClawDiaShop;
+    var dia = shop ? shop.balance() : 0, gem = st && st.workshop && st.workshop.stock && st.workshop.stock.gem;
+    [['hudDia', dia === null ? '-' : fmt(dia)], ['hudGem', fmt(Number(gem) || 0)]].forEach(function(r){
+      var box = $(r[0]);
+      if(box && box.textContent !== r[1]) box.textContent = r[1];
+    });
+  }
   function syncCoins(){
-    var box = $('hudVoucher'), v = fmt(voucherCount());
-    if(box && box.textContent !== v) box.textContent = v;
+    syncHud();
     var c = fmt(coins());
     var list = document.querySelectorAll('.mr-coin b');
     for(var i=0;i<list.length;i++){ if(list[i].textContent !== c) list[i].textContent = c; }
@@ -2539,7 +2547,8 @@
           toast('⚠️ ' + ((r && r.error) || '교환하지 못했어요 · 잠시 후 다시 시도해 주세요'));
           return;
         }
-        if(r.player && window.ClawCloud.applyGrant) window.ClawCloud.applyGrant(r.player, null, 0);
+        /* use_furniture_voucher 는 성공 시 save_seq +1 — 그래서 bumps 1 (다른 기기가 먼저 저장했으면 다음 저장에서 합친다) */
+        if(r.player && window.ClawCloud.applyGrant) window.ClawCloud.applyGrant(r.player, null, 1);
         finish(r.vouchers, r.owned);
       }).catch(function(){
         UI.busy = false;
@@ -3040,10 +3049,7 @@
     setInterval(function(){
       if(document.hidden) return;
       if(MY[currentScreen()]) syncCoins();
-      else {
-        var box = $('hudVoucher'), v = fmt(voucherCount());
-        if(box && box.textContent !== v) box.textContent = v;
-      }
+      else syncHud();
     }, 1000);
 
     /* 방 무대 크기가 바뀌면 이펙트 입자 이동 거리를 다시 맞춘다 (회전·창 크기 변경) */

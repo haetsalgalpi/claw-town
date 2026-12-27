@@ -131,7 +131,8 @@
     grid.scrollTop=top;
     if(at>=0) grid.children[at]?.focus({preventScroll:true});
   }
-  for(const id of ['coinNum','ticketNum']){
+  /* 상단 재화(코인·다이아·별빛 보석) + 뽑기방 초기화 티켓 수량이 바뀌면 다시 읽는다 */
+  for(const id of ['coinNum','hudDia','hudGem','ticketCount']){
     const el=document.getElementById(id);
     if(el) new MutationObserver(refresh).observe(el,{childList:true});
   }
