@@ -56,6 +56,14 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8097/', eq 
     z = await read(); eq(gain(a, z), want, '재시도 뒤 보상'); eq([z.stages.n1_1, z.claims.n1_1, z.tickets], [stars, 3, a.tickets]); eq(await read(true), z, '저장됨');
     eq([await p.evaluate(() => __mastery), (await ui()).sum, (await ui()).over], [mastery, true, true], '숙련도 한 번');
 
+    /* 2-2) 공방 재고가 비어 있던 사람도 실패한 보상이 남지 않는다 */
+    for (const deep of [20, 40, 80, 200]) {
+      await wipe(); await run('normal', deep); await p.evaluate(() => { ClawTown.game.state.workshop.stock = {}; __fail = true; }); a = await read();
+      await settle(); await settle(); eq(await p.evaluate(() => ClawTown.game.state.workshop.stock), {}, '빈 재고 ' + deep);
+      await p.evaluate(() => { __fail = false; document.getElementById('mnSettle').click(); });
+      z = await read(); eq(z.cloth, (z.claims.n1_1 || 0) ? want[5] : 0, '원단 한 번 ' + deep); eq(await read(true), z);
+    }
+
     /* 3) 실패한 채 다른 화면에 다녀오거나 앱을 다시 열어도 같은 판의 정산부터 */
     await wipe(); await run('normal', 200); a = await read(); const id = await p.evaluate(() => MineScreen.state.currentRun);
     await p.evaluate(() => { __fail = true; }); await settle();

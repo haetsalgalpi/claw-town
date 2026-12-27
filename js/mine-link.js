@@ -371,6 +371,7 @@
       if(!g.writeProfile || g.writeProfile() !== false){ saveMine(); return true; }
     }catch(e){}
     /* 공방 revision 은 되돌리지 않는다 — 줄어들면 옛 탭으로 보고 다음 저장을 막는다 */
+    ['cotton', 'thread', 'cloth'].forEach(function(k){ if(!(k in back.stock)) delete w.stock[k]; });   /* 처음 얻는 재료는 칸 자체가 없었다 */
     Object.assign(m, back.mine); Object.assign(w.stock, back.stock); Object.assign(g.state, back.money);
     try{ if(coins && g.refreshWallet) g.refreshWallet(); }catch(e){}
     return false;
