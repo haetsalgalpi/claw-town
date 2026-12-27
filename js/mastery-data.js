@@ -42,6 +42,21 @@
     potato: { div: 4, cap: 120 }
   };
 
+  /* 숙련도로 여는 콘텐츠 — 값은 필요 레벨, 0 = 조건 없음
+     plot: 새로 여는 밭(1~9번). 이미 연 밭은 그대로 쓴다
+     성 정원 밭 1~9번은 농사 Lv. 10·10·11·13·16·19·22·26·28 — 성 정원을 만들 때 여기에 넣는다
+     can: 물뿌리개 다음 레벨(Lv.1~10). 씨앗은 이미 물뿌리개 레벨로 열리므로 따로 걸지 않는다
+     region: 탐험 지역(1~6). 지금은 앞 판 별 개수로 열어서 조건을 비워 뒀다. 넣으면 별이 하나라도 있거나 조건이 생기기 전에 열려 있던 지역은 그대로 들어간다 */
+  var GATES = {
+    plot: { field: 'farm', need: [0, 0, 0, 3, 5, 7, 10, 12, 15] },
+    can: { field: 'farm', need: [0, 0, 3, 4, 6, 8, 9, 11, 14, 18] },
+    region: { field: 'mine', need: [0, 0, 0, 0, 0, 0] }
+  };
+  function gateNeed(kind, index) {
+    var g = GATES[kind];
+    return (g && g.need[index]) || 0;
+  }
+
   function n0(v) { v = Number(v); return isFinite(v) && v > 0 ? v : 0; }
   function r1(v) { return Math.round(n0(v) * 10) / 10; }
 
@@ -73,6 +88,27 @@
     return Math.floor(base / ENDLESS_DIV);
   }
 
+  function starsOf(stages, id) {
+    var r = stages && stages[id];
+    return Math.min(3, Math.floor(n0(r && typeof r === 'object' ? r.stars : r)));
+  }
+  /* 광산 소급 — 판 기록이 아니라 스테이지별 최고 별만 남아 있어 한 판씩만 친다. stages: { n1_1: { stars } } */
+  function mineRetro(stages) {
+    var sum = 0;
+    Object.keys(stages || {}).forEach(function (id) {
+      var t = id[0] === 'n' ? MINE_STARS.normal : id[0] === 'h' ? MINE_STARS.abyss : null;
+      var s = starsOf(stages, id);
+      if (t && s > 0) sum += t[s];
+    });
+    return sum;
+  }
+  /* 지금 들어갈 수 있는 가장 뒤 탐험 지역(0~5). 앞 지역 5판째까지 별이 있으면 다음 지역이 열려 있다 */
+  function openRegion(stages) {
+    var z = 0;
+    while (z < 5 && starsOf(stages, 'n' + (z + 1) + '_5') > 0) z++;
+    return z;
+  }
+
   function cookPoints(job, baseCoins, completed) {
     var c = Object.prototype.hasOwnProperty.call(COOK, job) ? COOK[job] : null;
     if (!c || !completed) return 0;
@@ -91,7 +127,7 @@
 
   var api = { MAX_LEVEL: MAX_LEVEL, FIELDS: FIELDS, NAMES: NAMES, TABLES: TABLES, FARM_SEED: FARM_SEED,
               FARM_RETRO: FARM_RETRO, MINE_STARS: MINE_STARS, ENDLESS_DIV: ENDLESS_DIV, COOK: COOK, r1: r1,
-              farmPoints: farmPoints, farmRetro: farmRetro, minePoints: minePoints,
+              farmPoints: farmPoints, farmRetro: farmRetro, mineRetro: mineRetro, openRegion: openRegion, GATES: GATES, gateNeed: gateNeed, minePoints: minePoints,
               cookPoints: cookPoints, levelOf: levelOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.ClawMasteryData = api;

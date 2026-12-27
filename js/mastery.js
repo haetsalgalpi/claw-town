@@ -13,7 +13,7 @@
   var preview = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) &&
     new URLSearchParams(location.search).get('mastery') === '1';
   var on = !!M && (ENABLED || preview);
-  var state = null, pending = {}, timer = 0;
+  var state = null, pending = {}, timer = 0, kept = 0;   /* kept: 조건이 생기기 전에 이미 열려 있던 지역 */
 
   function store() { return window.ClawTown && window.ClawTown.storage; }
   function load() {
@@ -22,8 +22,12 @@
     state = { farm: 0, mine: 0, cook: 0 };
     if (raw && typeof raw === 'object') {
       M.FIELDS.forEach(function (f) { state[f] = M.r1(raw[f]); });
+      kept = Number(raw.region) || 0;
     } else if (preview) {
       var game = window.ClawTown && window.ClawTown.game, D = window.GardenData;
+      var stages = game && game.state && game.state.mine && game.state.mine.stages;
+      state.mine = M.mineRetro(stages);
+      kept = M.openRegion(stages);
       if (game && game.state && D) {
         state.farm = M.farmRetro(game.state.garden, function (id) {
           return D.BY_ID[id] ? D.BY_ID[id].grade : '';
@@ -33,7 +37,7 @@
     }
     return state;
   }
-  function persist() { if (preview && store()) store().set(KEY, state); }
+  function persist() { if (preview && store()) store().set(KEY, { farm: state.farm, mine: state.mine, cook: state.cook, region: kept }); }
 
   function chipText(field) {
     var i = M.levelOf(field, load()[field]);
@@ -45,6 +49,13 @@
       el.textContent = chipText(el.getAttribute('data-mastery'));
       el.hidden = false;
     });
+  }
+  /* 더 필요한 레벨을 돌려준다. 0 이면 들어갈 수 있다 */
+  function need(kind, index) {
+    if (!on) return 0;
+    var n = M.gateNeed(kind, index);
+    if (!n || (kind === 'region' && (load(), index <= kept))) return 0;
+    return M.levelOf(M.GATES[kind].field, load()[M.GATES[kind].field]).level >= n ? 0 : n;
   }
   function announce() {
     timer = 0;
@@ -81,12 +92,14 @@
       if (totals[f] == null || !isFinite(Number(totals[f]))) return;
       if (synced[f]) set(f, totals[f]); else { state[f] = M.r1(totals[f]); synced[f] = true; }
     });
+    if (isFinite(Number(totals.region))) kept = Number(totals.region);
     paint();
   }
 
   window.ClawMastery = {
     get on() { return on; },
     level: function (field) { return on && M.TABLES[field] ? M.levelOf(field, load()[field]).level : 0; },
+    need: need,
     paint: paint,
     sync: sync,
     harvest: function (seedId) { return on ? add('farm', M.farmPoints(seedId)) : 0; },

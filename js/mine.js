@@ -3271,6 +3271,13 @@
     if(r.rainbow) parts.push('<span>🌈 ' + fmt(r.rainbow) + '</span>');
     return parts.join('');
   }
+  /* 탐험 지역 숙련도 조건 — 별이 하나라도 있는 지역은 막지 않는다 */
+  function regionNeed(st){
+    if(!window.ClawMastery || !st || st.mode !== 'normal') return 0;
+    var prog = stagesProg() || {};
+    for(var id in prog) if(id.indexOf('n' + (st.zone + 1) + '_') === 0 && starsOfId(prog, id) > 0) return 0;
+    return window.ClawMastery.need('region', st.zone);
+  }
   function stagePopHTML(st, cell){
     var MS = Stages();
     var stars = cell ? (cell.stars | 0) : 0;
@@ -3305,7 +3312,9 @@
         '<span class="mn-spop-rv">' + stageRewardChips(r) + '</span><small>+' + fmt(xp[k - 1] || 0) + ' XP</small></li>';
     }
     h += '</ul>';
-    if(!u) h += '<p class="mn-spop-lock">🔒 ' + (isEn() ? 'Clear the previous stage first' : '이전 스테이지를 먼저 클리어해 주세요') + '</p>';
+    var needLv = u ? regionNeed(st) : 0;
+    if(needLv){ u = false; h += '<p class="mn-spop-lock">🔒 ' + (isEn() ? 'Mining Lv.' + needLv : '광산 Lv.' + needLv) + '</p>'; }
+    else if(!u) h += '<p class="mn-spop-lock">🔒 ' + (isEn() ? 'Clear the previous stage first' : '이전 스테이지를 먼저 클리어해 주세요') + '</p>';
     h += '<button type="button" class="mn-btn primary mn-spop-go" id="mnSpopGo" data-spop-go="' + st.id + '"' + (u ? '' : ' disabled aria-disabled="true"') + '>' +
       (isEn() ? 'Challenge' : '도전') + '</button>';
     h += '</div>';
@@ -3434,7 +3443,8 @@
     } else if(cont && cont.stage){
       if(cReg) cReg.textContent = cont.stage.region;
       if(cNo) cNo.textContent = cont.stage.no;
-      if(cMeta) cMeta.textContent = '★ ' + starsOfId(prog, cont.stage.id) + '/3 · ' +
+      var contNeed = regionNeed(cont.stage);
+      if(cMeta) cMeta.textContent = contNeed ? (isEn() ? '🔒 Mining Lv.' + contNeed : '🔒 광산 Lv.' + contNeed) : '★ ' + starsOfId(prog, cont.stage.id) + '/3 · ' +
         (isEn() ? 'Goal ' + fmt(cont.stage.targets[0]) : '목표 ' + fmt(cont.stage.targets[0]) + '점');
     } else {
       if(cReg) cReg.textContent = '새싹 광산';
@@ -3612,6 +3622,8 @@
       toast('앞 스테이지를 먼저 클리어해 주세요');
       return false;
     }
+    var needLv = regionNeed(st);
+    if(needLv){ toast('광산 Lv.' + needLv + '에 들어갈 수 있어요'); return false; }
     if(!U.party.length) restoreParty();
     if(U.party.length !== 3) U.party = autoParty();
     if(U.party.length !== 3){ toast('탐험대를 먼저 골라 주세요'); return false; }
