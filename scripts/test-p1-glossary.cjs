@@ -304,14 +304,15 @@ const sql = read(sqlPath);
   ];
   need.forEach(([s, m]) => ok(i18n.includes(s), m));
   /* 캐시버스터 — 2026-12-25 SoundVol1 로 갱신된 파일 + VoiceFix1(변경 없음) · BalPolish1 · P1Glossary1 유지 파일 */
-  const soundVol = ['js/voice.js', 'js/audio.js'];
+  const soundVol = ['js/voice.js'];
+  ok(/js\/audio\.js\?v=TabPop1/.test(idx), '캐시버스터 TabPop1 js/audio.js');
   ok(/js\/game\.js\?v=HudCoin1/.test(idx), '캐시버스터 Mastery2 js/game.js');
   ok(/js\/i18n-en\.js\?v=JanSet1/.test(idx), '캐시버스터 Mastery2 js/i18n-en.js');
   soundVol.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1 ' + f);
   });
   /* 2026-12-25 Seasons1 — game-shell.css 는 계절 배경 배포로 갱신 */
-  ok(/css\/game-shell\.css\?v=Seasons1/.test(idx), '캐시버스터 Seasons1 css/game-shell.css');
+  ok(/css\/game-shell\.css\?v=TabPop1/.test(idx), '캐시버스터 Seasons1 css/game-shell.css');
   const voiceFix = ['js/feature-guides.js'];
   voiceFix.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=VoiceFix1').test(idx), '캐시버스터 VoiceFix1 ' + f);
