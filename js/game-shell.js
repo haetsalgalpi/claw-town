@@ -34,6 +34,18 @@
     var tab = event.target.closest('button');
     if (tab) tab.classList.remove('is-pop');
   });
+  /* 마을 성 — 누르면 연기가 피어오르고 한마디가 뜬다 */
+  var castle = document.getElementById('castleTap');
+  var castleTimer = 0;
+  castle.addEventListener('click', function () {
+    if (castleTimer) return;
+    var puff = document.createElement('div');
+    puff.className = 'castle-puff';
+    puff.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><p role="status"></p>';
+    castle.after(puff);
+    puff.lastChild.textContent = '곧 들어갈 수 있을 거 같다..';
+    castleTimer = setTimeout(function () { puff.remove(); castleTimer = 0; }, 2600);
+  });
   document.getElementById('hudGuide').addEventListener('click', function () {
     document.getElementById('settingsSheet').close();
     window.ClawTownGuide.open();
