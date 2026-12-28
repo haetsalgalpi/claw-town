@@ -225,7 +225,7 @@ eq(M.isBossCount === undefined, true, '내부 카운터 없음');
 eq(M.CONFIG.DAILY_REFILL_TARGET, 5, '입장권 자정 충전 기준선 5 (단일 풀 · 상한 아님)');
 eq(M.CONFIG.DAILY_FREE_TICKETS, 5, '옛 이름 DAILY_FREE_TICKETS = 5 별칭 유지');
 eq(M.CONFIG.BONUS_TICKET_CAP, null, '입장권 상한 없음 (BONUS_TICKET_CAP null)');
-eq(M.CONFIG.REVIVE_MAX_STARS, 1, '부활 별 상한 1★');
+ok(!('REVIVE_MAX_STARS' in M.CONFIG), '부활 별 상한 없음');
 eq(M.CONFIG.HARD_DEPTH_CAP, null, '50m 제한 없음');
 eq(M.CONFIG.DAILY_AD_TOTAL_CAP, null, '하루 총 광고 상한 없음 — 슬롯별 상한만 (시은 님 [#47409])');
 eq(M.CONFIG.MINE_TICKETS_ENFORCED, true, 'P3 라이브 — 입장권 강제 ON (서버 tickets_enforced=true 와 같은 시점)');
@@ -374,11 +374,11 @@ const progOf = (idList, stars = 2) => {
   eq(M.starsForScore(st, NaN), 0, 'NaN = 0★');
   eq(M.starsForScore(st, -5), 0, '음수 = 0★');
   eq(M.starsForScore(st, 100, { revived: false }), 3, '부활 아님 = 3★ 유지');
-  eq(M.starsForScore(st, 65, { revived: true }), 1, '부활: 2★ → 1★ 상한');
-  eq(M.starsForScore(st, 100, { revived: true }), 1, '부활: 3★ → 1★ 상한');
+  eq(M.starsForScore(st, 65, { revived: true }), 2, '부활: 2★ 그대로');
+  eq(M.starsForScore(st, 100, { revived: true }), 3, '부활: 3★ 그대로');
   eq(M.starsForScore(st, 35, { revived: true }), 1, '부활: 1★ 그대로');
   eq(M.starsForScore(st, 34, { revived: true }), 0, '부활: 0★ 그대로');
-  eq(M.starsForScore(M.getStage('h1_1'), M.getStage('h1_1').targets[2], { revived: true }), 1, '심연 부활도 1★ 상한');
+  eq(M.starsForScore(M.getStage('h1_1'), M.getStage('h1_1').targets[2], { revived: true }), 3, '심연 부활도 3★');
 
   const zero = { coins: 0, ore: 0, cloth: 0, relic: 0, rainbow: 0 };
   const d23 = M.firstClearDiff(st, 0, 3);
@@ -595,20 +595,20 @@ const progOf = (idList, stars = 2) => {
    ========================================================= */
 {
   const idx = read('index.html');
-  const posStages = idx.indexOf('js/mine-stages-data.js?v=Region1Ease');
+  const posStages = idx.indexOf('js/mine-stages-data.js?v=P97Dec28b');
   const posData = idx.indexOf('js/mine-data.js?v=');
   const posLink = idx.indexOf('js/mine-link.js?v=');
   const posMine = idx.indexOf('js/mine.js?v=');
-  ok(posStages > 0, 'index.html 에 mine-stages-data.js?v=Region1Ease 포함');
+  ok(posStages > 0, 'index.html 에 mine-stages-data.js?v=P97Dec28b 포함');
   ok(posData < posStages && posStages < posLink && posStages < posMine, 'mine-stages-data.js 는 mine-data 뒤 · mine-link/mine.js 앞');
-  ok(idx.includes('js/mine-stages-data.js?v=Region1Ease"></script>'), 'script 태그 형식');
+  ok(idx.includes('js/mine-stages-data.js?v=P97Dec28b"></script>'), 'script 태그 형식');
   /* 🎫 입장권 단일 풀 — 허브 배지 N/5 단일 숫자 (별도 +N 배지 제거) */
   ok(!idx.includes('mnHubTicketBonus'), 'index.html 에 옛 +N 입장권 배지(mnHubTicketBonus) 없음');
   ok(idx.includes('id="mnHubTicketN">5/5</b>'), 'index.html 입장권 배지 기본값 5/5');
   ok(read('js/mine.js').includes("tk.count + '/' + tk.refillTarget"), 'mine.js 허브 배지 = count/refillTarget (예: 3/5 · 5/5 · 172/5)');
   ok(!read('js/mine.js').includes('mnHubTicketBonus'), 'mine.js +N 배지 코드 제거');
   ok(idx.includes('css/mine.css?v=Rescue1'), 'mine.css 캐시버스터 EnergyBar1');
-  ok(idx.includes('js/mine.js?v=P88Dec28') && idx.includes('js/mine-link.js?v=SettleRetry1') && idx.includes('js/i18n-en.js?v=HeartPay1'), 'MineHubKit1 mine.js · mine-link.js MineP3Live1 · i18n-en.js TicketsArt1');
+  ok(idx.includes('js/mine.js?v=P97Dec28b') && idx.includes('js/mine-link.js?v=SettleRetry1') && idx.includes('js/i18n-en.js?v=P97Dec28c'), 'MineHubKit1 mine.js · mine-link.js MineP3Live1 · i18n-en.js TicketsArt1');
   ok(idx.includes('js/encounter.js?v=MineRebal1'), 'encounter.js 캐시버스터 MineRebal1 (리나 대사)');
   /* P2-fix 구불구불 스테이지 맵 허브 · HUD · 정산 마크업 */
   ['mnHub', 'mnHubBody', 'mnHubContinue', 'mnHubContinueRegion', 'mnHubContinueNo', 'mnHubContinueMeta', 'mnHubContinueGo',
@@ -708,7 +708,7 @@ const progOf = (idList, stars = 2) => {
     '계속 캐기': 'Keep mining', '클리어 정산': 'Clear & settle', '1★ 달성 · 정산': '1★ reached · Settle',
     '3★ 달성! 🎉': '3★ reached! 🎉', '다음 별까지 {0}점': 'Next star in {0}', '스테이지 정산': 'Stage payout',
     '다음 스테이지': 'Next stage', '다시 도전': 'Retry stage', '광산으로': 'Back to mine',
-    '부활 사용 · 최대 1★': 'Revived · max 1★', '이미 받은 별 보상': 'Star rewards already claimed', '지급 완료': 'Granted',
+    '부활 사용': 'Revived', '이미 받은 별 보상': 'Star rewards already claimed', '지급 완료': 'Granted',
     '탐험 30판을 모두 클리어하면 열려요 · {0}': 'Clear all 30 Explore stages to unlock · {0}',
     '상점에서 입장권 받기 →': 'Get tickets at the shop →', '상점 광고 입장권은 곧 열려요': 'Shop ad tickets are coming soon',
     '무한 탐험': 'Endless Expedition', '내 최고 {0}점': 'Best {0}', '아직 도전 전': 'Not played yet',
@@ -1145,7 +1145,7 @@ const progOf = (idList, stars = 2) => {
     eq(global.ClawTown.game.state.mine.stageClaims.n1_2, 3, 'stageClaims 3 유지');
   }
 
-  /* 부활 판: 3★ 점수여도 별은 1★ 상한 · 차액도 1★만 */
+  /* 부활 판: 점수대로 3★ · 이미 받은 별은 빼고 차액만 */
   {
     resetWorld();
     T.begin(true, { mode: 'abyss', stageId: 'h1_1' });
@@ -1155,11 +1155,11 @@ const progOf = (idList, stars = 2) => {
     const r = T.finish('revived');
     eq(r.revived, true, 'revived 결과 true');
     eq(r.score, 1200, '부활 판 점수는 그대로 1200 (500×2+100×2)');
-    eq(r.stars, 1, '부활 판 별 상한 = 1★');
-    eq(r.firstClearDiff.gainedStars, [1], '부활 판 차액 = 1★ 만');
+    eq(r.stars, 3, '부활 판도 3★');
+    eq(r.firstClearDiff.gainedStars, [1, 2, 3], '부활 판 차액 = 1~3★');
     eq(r.firstClearDiff.reward.rainbow, 0, '부활 h1_1 차액 rainbow 0 (비보스)');
-    eq(r.firstClearDiff.xpBonus, 10, '부활 심연 1★ XP 10');
-    eq(global.ClawTown.game.state.mine.stages.h1_1, { stars: 1, best: 1200 }, '부활 기록 저장');
+    eq(r.firstClearDiff.xpBonus, 50, '부활 심연 3★ XP 50');
+    eq(global.ClawTown.game.state.mine.stages.h1_1, { stars: 3, best: 1200 }, '부활 기록 저장');
     eq(global.ClawTown.game.state.mine.stageLast, { mode: 'abyss', id: 'h1_1' }, 'stageLast 심연 저장');
   }
 
@@ -1245,10 +1245,10 @@ const progOf = (idList, stars = 2) => {
     info = T.stageHudInfo();
     eq([info.score, info.stars, info.next, info.need], [140, 3, null, 0], 'HUD 3★: 다음 별 없음');
     eq(T.stageSettleEmphasis(), { text: '클리어 정산', cls: 'star3' }, '3★ — 뚜렷한 강조 라벨');
-    /* 부활 판 — 점수가 높아도 별은 1★ 상한이 HUD·라벨에도 반영 */
+    /* 부활 판 — HUD·라벨도 점수대로 */
     S.revived = true; S.deep = 200;
-    eq(T.stageHudInfo().stars, 1, '부활 판 HUD 별 1★ 상한');
-    eq(T.stageSettleEmphasis().cls, 'star1', '부활 판은 1★ 강조');
+    eq(T.stageHudInfo().stars, 3, '부활 판 HUD 별 3★');
+    eq(T.stageSettleEmphasis().cls, 'star3', '부활 판도 3★ 강조');
     /* 무한 모드는 HUD 없음 */
     freshRun(null);
     eq(T.stageHudInfo(), null, '무한 모드 stageHudInfo null');
