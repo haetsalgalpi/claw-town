@@ -1115,6 +1115,7 @@
     var cards = ads.SHOP_SLOTS.map(function(s){ return adGiftCard(ads, s, now); }).join('');
     var note = '';
     if(!st.ready) note = '<p class="adgift-note">' + esc(ads.notice('coin', now)) + '</p>';
+    if(ads.SHOP_SLOTS.some(function(s){ return s.kind === 'dia'; })) note += '<p class="adgift-note">다이아는 8~20개가 같은 확률로 나와요</p>';
     host.innerHTML = '<div class="adgift-head"><b>📺 광고 보상</b></div>' +
       '<div class="adgift-grid">' + cards + '</div>' + note;
   }
@@ -1216,12 +1217,16 @@
           : r.reason === 'busy' ? '광고를 준비하고 있어요 · 잠시 뒤 다시 눌러 주세요'
           : r.reason === 'pending' ? '서버 준비 중이에요'
           : r.reason === 'choice-required' ? '받을 재료를 골라 주세요'
-          : r.reason === 'unavailable' ? '지금은 받을 수 없어요 · 잠시 뒤 다시 시도해 주세요'
+          : r.reason === 'login' ? '로그인하면 받을 수 있어요'
+          : r.reason === 'unavailable' || r.reason === 'server' ? '지금은 받을 수 없어요 · 잠시 뒤 다시 시도해 주세요'
           : ads.notice(kind));
         renderInterior();
         return;
       }
-      if(r.kind === 'coin'){
+      if(r.kind === 'dia'){
+        g.sfx && g.sfx('gotRare');
+        toast('다이아 ' + r.count + '개를 받았어요');
+      } else if(r.kind === 'coin'){
         g.sfx && g.sfx('gotRare');
         toast('🪙 광고 보상 · 코인 ' + fmt(ads.COIN_REWARD) + '개를 받았어요');
       } else if(r.kind === 'ticket'){

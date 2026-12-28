@@ -88,7 +88,7 @@ function simReady(ads, extra) {
   /* ========== 2) 슬롯 표 · 총 상한 ↔ ClawMineStages.CONFIG.AD_SLOTS ========== */
   {
     const { ads } = freshEnv();
-    eq(Object.keys(ads.LIMITS).sort(), ['awaken', 'coin', 'item', 'rainbow', 'revive', 'starlight', 'ticket'], '7 ad kinds (부활 포함 · 보상 2배 없음)');
+    eq(Object.keys(ads.LIMITS).sort(), ['awaken', 'coin', 'dia', 'item', 'rainbow', 'revive', 'starlight', 'ticket'], '8 ad kinds (부활 포함 · 보상 2배 없음)');
     for (const k of Object.keys(MS.CONFIG.AD_SLOTS)) {
       eq(ads.limit(k), MS.CONFIG.AD_SLOTS[k].limit, 'limit ' + k);
       eq(ads.PERIODS[k], MS.CONFIG.AD_SLOTS[k].period, 'period ' + k);
@@ -270,7 +270,7 @@ function simReady(ads, extra) {
     const mine = read('js/mine.js');
     const cssM = read('css/mine.css');
     const cssR = read('css/renewal-v2.css');
-    ok(idx.includes('js/ads.js?v=DiaPrice1'), 'index.html loads js/ads.js (TicketsArt1)');
+    ok(idx.includes('js/ads.js?v=B8Dec28'), 'index.html loads js/ads.js (TicketsArt1)');
     ok(idx.indexOf('js/ads.js?v=') < idx.indexOf('js/myroom.js?v=') && idx.indexOf('js/ads.js?v=') < idx.indexOf('js/mine.js?v='), 'ads.js loads before myroom.js/mine.js');
     ok(idx.includes('id="mnRevive"'), 'index.html mnRevive button in mine panel');
     ok(my.includes('shop-adgift') && my.includes('renderAdGift') && my.includes('openAdGift'), 'myroom.js shop ad reward section');

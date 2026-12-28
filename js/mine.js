@@ -25,6 +25,8 @@
     return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]; }); }
   function sfx(n){ try{ if(game() && game().sfx) game().sfx(n); }catch(e){} }
   function toast(m){ try{ if(game() && game().toast) game().toast(m); }catch(e){} }
+  /* 원석 그림 — 별빛 보석(💎)과 헷갈리지 않게 광산에서는 이 그림을 쓴다 */
+  var ORE = '<img class="mn-ore" src="assets/mine/tiles/t03.webp" alt="">';
   function fmt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
   /* ---------------- ✨ 가구 효과(광산) ----------------
@@ -146,7 +148,7 @@
     var lane = 0;
     if(info.gain > 0) floatText(pt, '+' + '⚡' + info.gain, 'gain', lane++);
     if(info.cost > 0) floatText(pt, '-' + '⚡' + info.cost, 'cost', lane++);
-    if(info.loot > 0) floatText(pt, '+' + '💎' + info.loot, 'gem', lane++);
+    if(info.loot > 0) floatText(pt, '+' + info.loot, 'gem ore', lane++);
     if(info.rare > 0) floatText(pt, '+' + '🌈' + info.rare, 'rare', lane++);
     if(info.relic > 0) floatText(pt, '+' + '🏺' + info.relic, 'relic', lane++);
   }
@@ -1435,7 +1437,7 @@
     if(out.lockUsed) extra += ' 🔑-' + out.lockUsed;
     var head = mode === 5 ? '⏪ 복귀' : mode === true ? '💥 폭파' : t === 19 ? '🔑 열쇠 +1' : D.TILES[t].name;
     var msg = head + '　⚡ ' + (S.energy > old ? '+' : '') + (S.energy - old) +
-      (S.loot > before ? '　💎 +' + (S.loot - before) : '') + extra +
+      (S.loot > before ? '　⛏️ +' + (S.loot - before) : '') + extra +
       (lavaFx ? ' · 🌋 용암 확산' : '');
     var info = { t:t, i:a, j:b, blast:mode === true, cost:cost,
       gain:Math.max(0, S.energy - old + cost), loot:S.loot - before,
@@ -1625,7 +1627,7 @@
         shield:S.shield, discount:Array.from(S.discount), discCut:Array.from(S.discCut || []), perks:S.perks, gate:S.gate, gateStep:CAMP_STEP,
         limit:S.limit, lives:S.lives, used:S.used, historyList:S.historyList,
         keys:S.keys, web:!!S.web, lavaTurn:S.lavaTurn || 0,
-        waiting:S.waiting, settling:!!settling, pCut:S.pCut, furn:S.furn, scoreSession:S.scoreSession,
+        waiting:S.waiting, settling:!!settling, pCut:S.pCut, furn:S.furn, toolScore:S.toolScore, scoreSession:S.scoreSession,
         mode:S.mode, stageId:S.stageId, revived:!!S.revived,
         stageSession:S.stageSession, stageStartedAt:S.stageStartedAt
       }));
@@ -1671,6 +1673,7 @@
     S.pCut = (data.pCut && typeof data.pCut === 'object') ? data.pCut : {};
     /* 광산 가구 효과 스냅샷 — 예전 세이브에는 없으니 0으로 */
     S.furn = cleanFurn(data.furn);
+    S.toolScore = Math.max(0, Math.min(5, Number(data.toolScore) || 0));
     S.scoreSession = (typeof data.scoreSession === 'string') ? data.scoreSession : '';
     S.stageSession = (stDef && typeof data.stageSession === 'string') ? data.stageSession : '';
     S.stageStartedAt = (S.stageSession && isFinite(Number(data.stageStartedAt))) ? Number(data.stageStartedAt) : 0;
@@ -1798,6 +1801,9 @@
     /* 스테이지는 시작 에너지 고정(스테이지별) · 무한은 기존 30 + 사파이어·가구 31 */
     var baseEnergy = stDef ? stDef.energy : START_ENERGY;
     S.energy = S.cap = baseEnergy + (S.bonus[6] || 0) + S.furn.start + (window.ClawTools ? window.ClawTools.energy() : 0);
+    /* ⛏️ 곡괭이 스탯 — 시작할 때 읽은 값을 그 판 내내 쓴다. 꺼져 있으면 0 */
+    S.toolScore = window.ClawTools?.mineScore() || 0;
+    S.furn.rainbow = Math.min(100, S.furn.rainbow + (window.ClawTools?.mineLuck() || 0));
     S.used = false; S.armed = false; S.over = false; S.settling = false;
     S.trail = {}; S.limit = 18;
     /* 탐험 시작은 풀충전이 아니라 50% 충전 상태에서 출발한다 */
@@ -2021,8 +2027,17 @@
         '</div>' +
         '<p class="mn-bonus-note">같은 종류의 장신구를 여러 인형이 착용하면 효과가 큰 순서대로 100% · 60% · 40%만 적용돼요</p>' +
         (am.length ? '<p class="mn-bonus-note">자수정 팔찌는 착용한 인형마다 따로 적용돼요 · 패시브 재능 제외 · 충전 하한 6칸(치유·수호천사 12칸)</p>' : '') +
-        furnBonusHTML(fc) +
+        furnBonusHTML(fc) + toolBonusHTML() +
       '</div>';
+  }
+  /* ⛏️ 곡괭이 스탯 — 도구 화면이 켜져 있을 때만 */
+  function toolBonusHTML(){
+    var T = window.ClawTools;
+    if(!T || !T.on) return '';
+    var chips = [['시작 에너지 +', T.energy(), ''], ['광산 점수 +', T.mineScore(), '%'], ['무지개 전환 +', T.mineLuck(), '%p']]
+      .filter(function(c){ return c[1]; })
+      .map(function(c){ return '<span class="mn-bonus-chip furn">' + c[0] + fmtBonus(c[1]) + c[2] + '</span>'; });
+    return chips.length ? '<p class="mn-bonus-head"><i aria-hidden="true">⛏️</i><span>곡괭이</span></p><div class="mn-bonus-chips">' + chips.join('') + '</div>' : '';
   }
 
   /* ✨ 가구 효과(광산) — 마이룸 '가구 효과' 슬롯에 담은 광산 가구가 있으면 합산값을 보여 준다 */
@@ -2134,7 +2149,7 @@
     } else if(rescue){
       result = byDia() ? '<span>이 자리에서 이어서 캘 수 있어요</span>' : '<span>광고를 보면 이 자리에서 이어서 캘 수 있어요</span>';
     } else if(S.seed){
-      var tail = S.deep + ' m · 💎 ' + S.loot + ' · 🌈 ' + S.rare + (S.relic ? ' · 🏺 ' + S.relic : '');
+      var tail = S.deep + ' m · ' + ORE + ' ' + S.loot + ' · 🌈 ' + S.rare + (S.relic ? ' · 🏺 ' + S.relic : '');
       if(S.practice) tail += ' · 연습 지형 (보상 없음)';
       result = '<span>지난 탐험</span> <b>' + tail + '</b>';
     } else if(!bag().first25){
@@ -2198,7 +2213,9 @@
   function cloudAcc(){ var c = cloudApi(); return (c && c.account) ? c.account : null; }
   /* 광산 경험치(t=10 · 가넷 귀걸이) / 광산 점수(t=11 · 토파즈 브로치) 보너스 %
      시작(begin) 때 sum() 으로 고정한 S.bonus 를 쓰고, 예전 체크포인트처럼 없으면 장착 목록에서 다시 계산한다. */
-  function accBonusPct(type){
+  /* 점수(11)에는 이 판을 시작할 때의 곡괭이 스탯을 더한다 — 서버 세션의 점수 보너스와 같은 값이어야 한다 */
+  function accBonusPct(type){ return ownAccPct(type) + (type === 11 ? S.toolScore || 0 : 0); }
+  function ownAccPct(type){
     if(S.bonus && S.bonus[type] != null && isFinite(Number(S.bonus[type]))) return Number(S.bonus[type]);
     var M = window.ClawMineScore;
     if(!M) return 0;
@@ -2523,7 +2540,7 @@
     }
     var cards = [];
     if(!d.practice){
-      if(d.loot > 0) cards.push({ icon:'💎', n:'+' + d.loot, label:'보석' });
+      if(d.loot > 0) cards.push({ icon:ORE, n:'+' + d.loot, label:'원석' });
       if(d.rare > 0) cards.push({ icon:'🌈', n:'+' + d.rare, label:'무지개 원석' });
       if(d.relic > 0) cards.push({ icon:'🏺', n:'+' + d.relic, label:'유물' });
       if(d.bonus) cards.push({ icon:'🎁', n:'+1', label:'첫 25m 보너스' });
@@ -2573,7 +2590,7 @@
     if(accNote){
       var accParts = [];
       if(!d.practice){
-        var xpPct = accBonusPct(10), scPct = accBonusPct(11);
+        var xpPct = accBonusPct(10), scPct = ownAccPct(11);
         if(xpPct) accParts.push('<span>' + esc('경험치 +' + fmtBonus(xpPct) + '%') + '</span>');
         if(scPct) accParts.push('<span>' + esc('점수 +' + fmtBonus(scPct) + '%') + '</span>');
       }
@@ -2581,6 +2598,10 @@
       accNote.innerHTML = accParts.length
         ? '<b>💍 ' + esc('장신구 보너스') + '</b>' + accParts.join('<i> · </i>')
         : '';
+      if(!d.practice && S.toolScore){
+        accNote.hidden = false;
+        accNote.innerHTML += (accParts.length ? '<br>' : '') + '<b>⛏️ ' + esc('곡괭이') + '</b><span>' + esc('점수 +' + fmtBonus(S.toolScore) + '%') + '</span>';
+      }
     }
     $('mnSumTeam').innerHTML = d.team.map(function(id){
       var k = talentOf(id);
@@ -2710,7 +2731,7 @@
             }
             S.armed = false;
             if(count) S.charge[k] = 0;
-            finish(count ? tr('💎 ' + count + '칸 변환') + noteFx(k, grade) : tr('주변에 흙이나 돌이 없어'));
+            finish(count ? tr('원석 ' + count + '칸 변환') + noteFx(k, grade) : tr('주변에 흙이나 돌이 없어'));
           });
         }
         if(k === 1){
@@ -2922,17 +2943,20 @@
     if(!(zoneP >= 0 && zoneP <= 1)) zoneP = 0.02;
     var furnP = 0;
     try { var f = furnFx(); furnP = Math.max(0, Number(f.rainbow) || 0); } catch(e){}
+    var toolP = window.ClawTools?.mineLuck() || 0;
+    var toolTxt = toolP > 0 ? ' <span>· 곡괭이</span> <b>+' + fmtBonus(toolP) + '%p</b>' : '';
     var hit = null;
     (team || []).forEach(function(id){ if(!hit && talentOf(id) === 11) hit = id; });
     if(!hit){
       return '<span>지역 전환율</span> <b>2~12%</b>' +
-        (furnP > 0 ? ' <span>· 가구 33</span> <b>+' + fmtBonus(furnP) + '%p</b>' : '');
+        (furnP > 0 ? ' <span>· 가구 33</span> <b>+' + fmtBonus(furnP) + '%p</b>' : '') + toolTxt;
     }
     var tp = D.talentParams ? D.talentParams(11, (window.DollAwaken ? window.DollAwaken.levelOf(hit) : 0), (dollStars(hit) || 1)) : {};
     var talP = Number(tp.rainbow) || 0;
+    furnP += toolP;
     var cur = Math.min(1, Math.max(zoneP, talP) + furnP / 100);
     return '<span>현재 지역 전환율</span> <b>' + (Math.round(cur * 1000) / 10) + '%</b>' +
-      '<span> · 별을 읽는 자·가구 33 반영</span>';
+      '<span> · 별을 읽는 자·가구 33 반영</span>' + toolTxt;
   }
   function guideHTML(){
     /* 내 탐험대 3인 재능 → 전체 재능 12종 → 이번 탐험·강화 → 블록 순서 */
@@ -3310,7 +3334,7 @@
     var parts = [];
     if(!r) return '';
     if(r.coins) parts.push('<span>🪙 ' + fmt(r.coins) + '</span>');
-    if(r.ore) parts.push('<span>💎 ' + fmt(r.ore) + '</span>');
+    if(r.ore) parts.push('<span>' + ORE + ' ' + fmt(r.ore) + '</span>');
     if(r.cloth) parts.push('<span>🧵 ' + fmt(r.cloth) + '</span>');
     if(r.relic) parts.push('<span>🏺 ' + fmt(r.relic) + '</span>');
     if(r.rainbow) parts.push('<span>🌈 ' + fmt(r.rainbow) + '</span>');
@@ -3359,7 +3383,7 @@
     h += '</ul>';
     var needLv = u ? regionNeed(st) : 0;
     if(needLv){ u = false; h += '<p class="mn-spop-lock">🔒 ' + (isEn() ? 'Mining Lv.' + needLv : '광산 Lv.' + needLv) + '</p>'; }
-    else if(!u) h += '<p class="mn-spop-lock">🔒 ' + (isEn() ? 'Clear the previous stage first' : '이전 스테이지를 먼저 클리어해 주세요') + '</p>';
+    else if(!u) h += '<p class="mn-spop-lock">🔒 ' + (MS && MS.starNeed(st.id) > 1 ? tr('앞 스테이지 ★' + MS.starNeed(st.id)) : isEn() ? 'Clear the previous stage first' : '이전 스테이지를 먼저 클리어해 주세요') + '</p>';
     h += '<button type="button" class="mn-btn primary mn-spop-go" id="mnSpopGo" data-spop-go="' + st.id + '"' + (u ? '' : ' disabled aria-disabled="true"') + '>' +
       (isEn() ? 'Challenge' : '도전') + '</button>';
     h += '</div>';
@@ -3664,7 +3688,7 @@
     var MS = Stages(), st = MS && MS.getStage(stageId);
     if(!st) return false;
     if(!MS.isUnlocked(st.id, stagesProg())){
-      toast('앞 스테이지를 먼저 클리어해 주세요');
+      toast(MS.starNeed(st.id) > 1 ? '앞 스테이지에서 별 ' + MS.starNeed(st.id) + '개가 필요해요' : '앞 스테이지를 먼저 클리어해 주세요');
       return false;
     }
     var needLv = regionNeed(st);
@@ -3749,7 +3773,7 @@
     U.sumNext = null;
     if(!stageMode){
       if($('mnSummaryTitle')) $('mnSummaryTitle').textContent = '탐험 정산';
-      if($('mnSumNext')){ $('mnSumNext').hidden = false; $('mnSumNext').textContent = '인형·지형 고르기'; $('mnSumNext').className = 'mn-btn primary'; }
+      if($('mnSumNext')){ $('mnSumNext').hidden = false; $('mnSumNext').disabled = false; $('mnSumNext').textContent = '인형·지형 고르기'; $('mnSumNext').className = 'mn-btn primary'; }
       if($('mnSumRetry')) $('mnSumRetry').hidden = true;
       if($('mnSumMine')) $('mnSumMine').hidden = true;
       if($('mnSumTown')) $('mnSumTown').hidden = false;
@@ -3769,7 +3793,7 @@
         var r = diff.reward || {};
         var parts = [];
         if(r.coins) parts.push('<span>🪙 +' + fmt(r.coins) + '</span>');
-        if(r.ore) parts.push('<span>💎 +' + fmt(r.ore) + '</span>');
+        if(r.ore) parts.push('<span>' + ORE + ' +' + fmt(r.ore) + '</span>');
         if(r.cloth) parts.push('<span>🧵 +' + fmt(r.cloth) + '</span>');
         if(r.relic) parts.push('<span>🏺 +' + fmt(r.relic) + '</span>');
         if(r.rainbow) parts.push('<span>🌈 +' + fmt(r.rainbow) + '</span>');
@@ -3793,7 +3817,8 @@
     }
     var nbtn = $('mnSumNext'), rbtn = $('mnSumRetry'), mbtn = $('mnSumMine');
     if(nbtn){
-      if(next){ nbtn.hidden = false; nbtn.textContent = '다음 스테이지'; nbtn.className = 'mn-btn primary'; }
+      if(next){ nbtn.hidden = false; nbtn.disabled = false; nbtn.textContent = '다음 스테이지'; nbtn.className = 'mn-btn primary'; }
+      else if(MS && nx && d.stars >= 1 && MS.starNeed(nx.id) > d.stars){ nbtn.hidden = false; nbtn.disabled = true; nbtn.textContent = '🔒 다음 스테이지 ★' + MS.starNeed(nx.id); nbtn.className = 'mn-btn ghost'; }
       else { nbtn.hidden = true; nbtn.textContent = ''; }
     }
     if(rbtn){ rbtn.hidden = false; rbtn.textContent = '다시 도전'; rbtn.className = 'mn-btn' + (next ? '' : ' primary'); }

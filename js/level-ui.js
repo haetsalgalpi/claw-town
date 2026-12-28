@@ -510,14 +510,16 @@
        · 샌드위치 알바: 5접시 완주(perfect) = 완벽(ratio 1) · 미완주/포기 = 0
        · 서버는 '완료 횟수(shiftsCompleted+sandwichShifts) 증가'가 없으면 XP를 주지 않는다.
      반환: 이번에 오른 XP(0~4). 어떤 실패에도 reject 하지 않는다. */
-  function startPartTime(){
+  function startPartTime(job){
     var c = cloud(), acc = account();
     if (!acc || !c || !c.rpcRaw) return Promise.resolve('');
-    return c.rpcRaw('start_parttime_session', { p_player_id: acc.id, p_token: acc.token }).then(function(r){
+    /* 숙련도가 켜져 있으면 어떤 알바인지도 세션에 적는다 */
+    var on = !!(window.ClawMasteryCloud && window.ClawMastery.on);
+    return c.rpcRaw(on ? 'start_parttime_job' : 'start_parttime_session', Object.assign({ p_player_id: acc.id, p_token: acc.token }, on ? { p_job: job } : null)).then(function(r){
       return (r && r.ok && typeof r.data === 'string' && r.data.length >= 16) ? r.data : '';
     }).catch(function(){ return ''; });
   }
-  function settlePartTime(sessionToken, ratio, quit){
+  function settlePartTime(sessionToken, ratio, quit, baseCoins){
     var c = cloud(), acc = account();
     if (!sessionToken || !acc || !c || !c.rpcRaw || !c.pushSave) return Promise.resolve(0);
     var pRatio = Math.max(0, Math.min(1, Number(ratio) || 0));
@@ -525,12 +527,14 @@
       /* 세이브(shiftsCompleted 증가)를 save_player 로 먼저 올린다 — 서버가 완료 횟수 증가를 확인할 수 있게 */
       return Promise.resolve(c.pushSave()).then(function(saved){
         if (!saved || !saved.ok || account() !== acc) return 0;
-        return c.rpcRaw('settle_parttime_xp', {
+        var on = !!(window.ClawMasteryCloud && window.ClawMastery.on);
+        return c.rpcRaw(on ? 'settle_parttime_job' : 'settle_parttime_xp', Object.assign({
           p_player_id: acc.id, p_token: acc.token, p_session_token: sessionToken,
           p_ratio: pRatio, p_quit: !!quit
-        }).then(function(r){
+        }, on ? { p_base_coins: Math.max(0, Math.floor(Number(baseCoins) || 0)) } : null)).then(function(r){
           if (r && r.ok) {
-            var gained = Number(r.data) || 0;
+            if (on && r.data) window.ClawMastery.sync(r.data.mastery);
+            var gained = Number(on ? r.data && r.data.xp : r.data) || 0;
             if (gained > 0) return sync().then(function(){ return gained; });
             return 0;
           }
@@ -565,6 +569,7 @@
       p_player_id: acc.id, p_token: acc.token, p_harvests: payload
     }).then(function(r){
       if (!(r && r.ok)) return 0;
+      window.ClawMasteryCloud?.refresh();
       var gained = Math.max(0, Math.round((Number(r.data) || 0) * 100) / 100);
       if (gained > 0) {
         /* 상단 캡슐·레벨 카드 즉시 갱신(낙관 반영) 뒤 서버 누적 XP 로 확정한다 */
@@ -615,7 +620,7 @@
 
   window.ClawLevelUI = {
     sync: function(){ return sync(); },
-    refresh: function(){ return sync(); },
+    refresh: function(){ window.ClawMasteryCloud?.refresh(); return sync(); },
     ensure: ensure,
     xp: function(){ return state.xp; },
     level: function(){ var i = info(); return i ? i.level : null; },
