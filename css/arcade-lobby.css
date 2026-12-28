@@ -111,14 +111,14 @@
 /* 3) 기계 하단 출구통 옆 빈 패널에 들어가는 가격 라벨 */
 #screen-lobby .am-pill {
   position:absolute; display:flex; align-items:center; justify-content:center;
-  box-sizing:content-box; min-width:0; padding:0 5px; margin-left:-1px;
+  box-sizing:content-box; min-width:0; padding:0 6px; margin-left:-1.5px;
   border-radius:1.05cqw; background:#fff7e8f2; border:.22cqw solid #fff;
   box-shadow:0 .2cqw 0 #c79b8b66, 0 .35cqw .7cqw #6b40501f;
-  color:#6b4750; font-size:max(9.5px, 2.05cqw); font-weight:900; line-height:1.05;
-  letter-spacing:-.03em; white-space:nowrap; pointer-events:none;
+  color:#6b4750; font-size:max(min(9.5px, 3.15cqw), 2.05cqw); font-weight:900; line-height:1.05;   /* 34/34 · 1코인 까지 들어가는 크기 */
+  letter-spacing:-.05em; white-space:nowrap; pointer-events:none;
   overflow:hidden;
 }
-html[data-lang="en"] #screen-lobby .am-pill { font-size:max(8.5px, 2.05cqw); letter-spacing:-.05em; }
+html[data-lang="en"] #screen-lobby .am-pill { font-size:max(min(8.5px, 3cqw), 2.05cqw); }
 #screen-lobby .arcade-machine.now .am-pill {
   background:#fff0f4; border-color:#ffd7e4; color:#b23a66;
 }
