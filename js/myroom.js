@@ -1384,9 +1384,18 @@
   function doShopSell(key, qty){
     var api = sellApi();
     if(!api) return 0;
-    var gained = api.sell(key, qty === 'all' ? 'all' : Number(qty));
-    if(gained > 0){ syncCoins(); renderInterior(); }
-    return gained;
+    var sold = api.sell(key, qty === 'all' ? 'all' : Number(qty));
+    if(sold && sold.then){
+      /* 서버 답을 기다리는 동안 판매 버튼을 잠근다. 팔리지 않았어도 바뀐 보유량을 다시 그린다 */
+      document.querySelectorAll('#shopProducts .shop-sell-go').forEach(function(b){ b.disabled = true; });
+      return sold.then(function(gain){
+        syncCoins();
+        if(currentScreen() === 'myroom-interior') renderInterior();
+        return gain;
+      });
+    }
+    if(sold > 0){ syncCoins(); renderInterior(); }
+    return sold;
   }
 
   /* =========================================================
