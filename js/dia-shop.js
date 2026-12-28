@@ -12,7 +12,6 @@
   var ITEMS = [
     { id: 'mine_ticket', group: 'ticket', name: '광산 입장권', n: 1, img: 'assets/ui/tickets/mine.png', price: 40, limit: 2, period: 'day' },
     { id: 'awaken', group: 'ticket', name: '각성 티켓', n: 1, img: 'assets/ui/tickets/awaken.png', price: 200, limit: 1, period: 'week' },
-    { id: 'reset_ticket', group: 'ticket', name: '초기화 티켓', n: 5, img: 'assets/ui/tickets/reset.png', price: 25, limit: 2, period: 'day' },
     { id: 'gem', group: 'mat', name: '별빛 보석', n: 1, img: 'assets/workshop/gem.webp', price: 25, limit: 3, period: 'day' },
     { id: 'button', group: 'mat', name: '별빛 단추', n: 1, img: 'assets/workshop/button.webp', price: 70, limit: 1, period: 'day' },
     { id: 'rainbow', group: 'mat', name: '무지개 원석', n: 1, img: 'assets/mine/tiles/t09.webp', price: 15, limit: 5, period: 'day' },
