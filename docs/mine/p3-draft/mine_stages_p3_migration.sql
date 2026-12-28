@@ -67,7 +67,7 @@ immutable
 as $$
   select t.max_count, t.period_kind, t.amount
     from (values
-      ('coin',      5, 'day',  300),
+      ('coin',      5, 'day',  250),
       ('item',      5, 'day',  1),
       ('ticket',    3, 'day',  1),
       ('revive',    5, 'day',  20),
