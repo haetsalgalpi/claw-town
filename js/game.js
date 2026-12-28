@@ -410,7 +410,7 @@
       if(w.def.stars>=3 && window.ClawCloud) window.ClawCloud.postPull(w.def.name,w.def.stars);
     });
     if(shot.dupFx) toast(fxTag('07') + ' · ' + shot.dupFx + ' 1마리 더 받았어요');
-    if(wins.length === 1 && wins[0].had > 0){ toast(wins[0].name + ' 또 뽑음! (보유 ' + wins[0].count + '개)'); return; }
+    if(wins.length === 1 && wins[0].had > 0) return;
     confetti();
     if(wins.length === 1){ openWinModal(wins[0].def,'push'); return; }
     openMultiWin(wins);
@@ -2370,7 +2370,7 @@
     if(claw.hold) releaseHold('slip');
     claw.open = 1;
     phase = 'idle';
-    finishAttempt(false, { silent:false });
+    finishAttempt(false);
     toast('그 자리에 그대로 섰어요 ✋');
   }
 
@@ -2482,8 +2482,7 @@
     savePit();
   }
 
-  function finishAttempt(win, opt){
-    opt = opt || {};
+  function finishAttempt(win){
     phase = 'idle';
     claw.open = 1;
     document.getElementById('cabHint').innerHTML = '← → 이동 · <b>뽑기</b> · 복귀 중 2번 탭하면 정지';
@@ -2494,9 +2493,6 @@
       S.pity = Math.min(PITY_MAX, S.pity + 1);
       saveProfile(); updateHud();
       SND.play('slip');
-      if(!opt.silent){
-        toast(S.pity >= PITY_MAX ? '앗, 놓쳤어요 — 다음 뽑기는 확정! 🎯' : '앗, 놓쳤어요… 다시 노려볼까요?');
-      }
     }
   }
 
@@ -2556,8 +2552,8 @@
       openWinModal(def, source, dup);
     } else {
       saveProfile(); updateWallet();
-      toast(def.name + ' 또 뽑음! (보유 ' + (had+1) + '개)' + (dup ? ' · ' + fxTag('07') + '! 같은 인형 1마리 더' : ''));
-      /* 중복 획득은 모달이 없으니 토스트를 본 뒤 조용히 알린다 */
+      if(dup) toast(fxTag('07') + ' · ' + def.name + ' 1마리 더 받았어요');
+      /* 중복 획득은 모달 없이 끝난다 — 반짝임이 지나간 뒤 조용히 알린다 */
       setTimeout(function(){ emitDollWon(reaction); }, 600);
     }
     burst((world.geo.chute.x0 + world.geo.chute.x1)/2, world.geo.chute.yTop + 10, 14,
@@ -2774,7 +2770,6 @@
       for(var wi=0;wi<won.length;wi++){
         SND.play('chute');
         winDoll(won[wi], 'roll');
-        toast('어?! 굴러서 배출구로 들어갔어요! 🎉');
       }
     }
 

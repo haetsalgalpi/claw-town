@@ -134,6 +134,20 @@ html[data-theme="dark"] .village-night img.snow-layer { filter:brightness(.76) s
 }
 .atlas button:active span,.quick-menu button:active svg { scale:.94; }
 .map-pin span { transition:scale .15s; }
+/* 마을 성 — 연기와 한마디 (js/game-shell.js) */
+.atlas .castle-tap { position:absolute; left:21.6851%; top:1.7495%; width:57.4586%; height:16.2063%; z-index:1; padding:0; border:0; background:none; box-shadow:none; }
+.castle-puff { position:absolute; left:21.6851%; top:1.7495%; width:57.4586%; height:16.2063%; z-index:2; pointer-events:none; }
+.castle-puff i { position:absolute; left:var(--l); top:var(--t); width:23cqw; height:23cqw; margin:-11.5cqw; border-radius:50%; opacity:0; background:radial-gradient(circle at 46% 42%,#fff 0 26%,#f6effaf0 42%,#ded0ecb0 56%,#ded0ec00 70%); animation:castle-puff 1.9s ease-out var(--d,0s) both; }
+.castle-puff i:nth-child(1) { --l:12%; --t:84%; }
+.castle-puff i:nth-child(2) { --l:32%; --t:92%; --d:.12s; }
+.castle-puff i:nth-child(3) { --l:52%; --t:86%; --d:.04s; }
+.castle-puff i:nth-child(4) { --l:72%; --t:93%; --d:.2s; }
+.castle-puff i:nth-child(5) { --l:89%; --t:82%; --d:.1s; }
+.castle-puff i:nth-child(6) { --l:24%; --t:62%; --d:.34s; }
+.castle-puff i:nth-child(7) { --l:78%; --t:60%; --d:.42s; }
+.castle-puff p { position:absolute; left:50%; top:80%; width:max-content; max-width:88cqw; margin:0; padding:1.8cqw 3.2cqw; translate:-50% -50%; border-radius:99px; background:#fffaf0f2; color:#563b34; font-size:clamp(12px,3.6cqw,17px); line-height:1.3; text-align:center; box-shadow:0 .5cqw 1.4cqw #654a3640; animation:castle-word 2.6s ease both; }
+@keyframes castle-puff { 0% { opacity:0; transform:translateY(20%) scale(.35); } 20%,55% { opacity:.95; } 100% { opacity:0; transform:translateY(-85%) scale(1.45); } }
+@keyframes castle-word { 0%,100% { opacity:0; } 12%,85% { opacity:1; } }
 .game-sheet { width:min(420px,92vw); max-height:80dvh; padding:18px; border:3px solid #fff9e9; border-radius:22px; background:#fff4e8; color:#624751; box-shadow:0 12px 50px #55374466; }
 .game-sheet::backdrop { background:#44344966; }
 .game-sheet header { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
@@ -155,7 +169,7 @@ html[data-theme="dark"] .village-night img.snow-layer { filter:brightness(.76) s
  .game-hud .lv-strip #profileName { font-size:12px; }
  .game-hud .prof-lv, .game-hud .prof-pct { font-size:9.5px; }
 }
-@media(prefers-reduced-motion:reduce){ .map-pin span { transition:none; } }
+@media(prefers-reduced-motion:reduce){ .map-pin span { transition:none; } .castle-puff i { display:none; } .castle-puff p { animation:none; } }
 
 /* On the home screen the wallpaper extends behind the floating HUD. */
 body[data-screen="myroom"] .game-hud {

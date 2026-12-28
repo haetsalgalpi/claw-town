@@ -448,7 +448,7 @@
           const fx = window.FurnitureFX && window.FurnitureFX.hasEffect(id) ? window.FurnitureFX : null;
           const fxLine = fx
             ? '<br><span class="ws-fx"><b>' + (fx.grade(id) || '') + '</b> ' +
-              (fx.effect(id)?.icon || '✨') + ' ' + fx.label(id) + '</span>'
+              fx.iconHtml(fx.effect(id)?.no) + ' ' + fx.label(id) + '</span>'
             : '';
           const title =
             img('plan' + p.rank, 36) +
