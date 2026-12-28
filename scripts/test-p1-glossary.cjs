@@ -307,7 +307,7 @@ const sql = read(sqlPath);
   const soundVol = ['js/voice.js'];
   ok(/js\/audio\.js\?v=TabPop1/.test(idx), '캐시버스터 TabPop1 js/audio.js');
   ok(/js\/game\.js\?v=P64Dec28/.test(idx), '캐시버스터 Mastery2 js/game.js');
-  ok(/js\/i18n-en\.js\?v=P64Dec28e/.test(idx), '캐시버스터 Mastery2 js/i18n-en.js');
+  ok(/js\/i18n-en\.js\?v=P64Dec28f/.test(idx), '캐시버스터 Mastery2 js/i18n-en.js');
   soundVol.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1 ' + f);
   });
@@ -317,7 +317,7 @@ const sql = read(sqlPath);
   voiceFix.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=VoiceFix1').test(idx), '캐시버스터 VoiceFix1 ' + f);
   });
-  ok(/js\/encounter\.js\?v=MineRebal1/.test(idx) && /js\/mine-stages-data\.js\?v=P97Dec28b/.test(idx), '캐시버스터 MineRebal1 js/encounter.js · js/mine-stages-data.js (리밸런싱 · 리나 대사)');
+  ok(/js\/encounter\.js\?v=MineRebal1/.test(idx) && /js\/mine-stages-data\.js\?v=DiaPrice1/.test(idx), '캐시버스터 MineRebal1 js/encounter.js · js/mine-stages-data.js (리밸런싱 · 리나 대사)');
   const balPolish = ['css/dish.css',
     'js/level-data.js', 'js/mine-score.js'];
   ok(/css\/renewal-v2\.css\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 css/renewal-v2.css');
