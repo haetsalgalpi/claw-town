@@ -36,6 +36,7 @@ function round(kind, seed, sec, mode) {
   const c0 = g.coins, n0 = count(g), opened = K.openShop(g, sec); assert(opened.ok); eq(K.craft(g, 'postcard', null, 1).error, 'open');
   let paid = 0, items = 0; const ids = new Set();
   const ev = play(g, (st, e) => {
+    eq(new Set(st.guests.map(x => x.who)).size, st.guests.length, '같은 주민이 동시에 둘 없음');
     e.filter(x => x.type === 'paid').forEach(x => { assert(!ids.has(x.id)); ids.add(x.id); paid += x.coins; items += x.items; });
     const r = K.ready(st); if (mode !== 'staff' && r && (mode === 'direct' || st.till > 500)) { const a = K.pay(st, 'direct', r.id); assert(a.ok && !ids.has(a.id)); ids.add(a.id); paid += a.coins; items += a.items; eq(K.pay(st, 'staff', a.id).ok, false, '같은 손님 두 번 결제 안 됨'); }
   });

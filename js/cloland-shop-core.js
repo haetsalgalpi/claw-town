@@ -164,7 +164,9 @@
   }
   function liking(g, a) { var t = C.tastes[g.who], c = productOf(a.key).cat; return c === t[0] ? C.taste.main : c === t[1] ? C.taste.sub : C.taste.other; }
   function enter(s) {
-    var who = rint(s, 0, C.tastes.length - 1), r = rnd(s), want = 0;
+    /* 매장 안에 이미 있는 주민은 빼고 고른다 */
+    var free = C.tastes.map(function (x, i) { return i; }).filter(function (i) { return !s.guests.some(function (g) { return g.who === i; }); });
+    var who = free.length ? free[rint(s, 0, free.length - 1)] : rint(s, 0, C.tastes.length - 1), r = rnd(s), want = 0;
     for (var acc = C.want[0]; want < 3 && r >= acc;) acc += C.want[++want];
     var g = { id: ++s.nextGuest, who: who, x: SPOT.door[0], y: SPOT.door[1], want: want, cart: [], mode: 'walk', path: [], hold: 0, face: 'front', dir: 1, look: null };
     /* 관심 매대 1~2곳 — 좋아하는 상품이 있는 곳에 더 자주 간다 */
