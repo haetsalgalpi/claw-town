@@ -20,4 +20,45 @@ b.rewards.flat().forEach(r => {
 });
 eq([sum.coin, sum.ticket, sum.dia, sum['mat:gem']], [1850, 6, 100, 12], '합계');
 eq([7, 14, 21, 28].map(n => b.rewards[n - 1][0][0]), ['dia', 'dia', 'dia', 'dia'], '7칸마다 다이아');
-console.log('attendance OK');
+
+/* 받는 중에 계정이 바뀔 때 — 시각을 1월 2일로 고정하고 가짜 서버로만 시험한다 */
+const tick = () => new Promise(r => setImmediate(r));
+async function run(when, change, order) {
+  const src = read('js/attendance.js'), sent = [], toasts = [], D2 = class extends Date { static now() { return Date.parse('2027-01-02T12:00:00+09:00'); } };
+  let saveDone, claimDone, readDone, acc = { id: 'a', token: 't1' }, refreshed = 0;
+  const cloud = {
+    get account() { return acc; }, pushSave: () => new Promise(r => { saveDone = r; }), refresh: () => { refreshed++; return Promise.resolve(); },
+    rpcRaw: (name, p) => { sent.push([name, p.p_player_id, p.p_token]); return new Promise(r => { const f = d => r({ ok: true, data: d }); if (name === 'claim_attendance') claimDone = f; else if (order === 'slow-read') readDone = f; else f({ board: '2027-01', days: p.p_player_id === 'a' ? 1 : 0, today: false }); }); }
+  };
+  const win = { ClawCloud: cloud, ClawWishData: w.ClawWishData, ClawTools: { dia: 7 }, location: { search: '' }, ClawTown: { game: { toast: m => toasts.push(m) } } };
+  const d = { readyState: 'loading', addEventListener() {}, getElementById: () => null };
+  new Function('window', 'document', 'Date', src)(win, d, D2);
+  const T = win.ClawAttend;
+  T.ensure(); await tick();
+  if (order === 'slow-read') { acc = change; T.ensure(); readDone({ board: '2027-01', days: 9, today: false }); await tick(); return { sent, info: T.info }; }
+  eq(T.ready(), true, '받기 전 준비');
+  T.claim(); T.claim();
+  if (when === 'save') acc = change;
+  saveDone({ ok: true }); await tick();
+  const claims = () => sent.filter(s => s[0] === 'claim_attendance');
+  if (when === 'reply') acc = change;
+  if (claimDone) claimDone({ ok: true, board: '2027-01', days: 2, today: true, dia: 75 });
+  await tick(); await tick();
+  return { claims: claims(), last: sent[sent.length - 1], info: T.info, dia: win.ClawTools.dia, toasts, refreshed, busyFree: T.ready() };
+}
+(async () => {
+  let r = await run();
+  eq([r.claims.length, r.info.days, r.info.today, r.dia, r.toasts, r.refreshed], [1, 2, true, 75, ['출석 보상을 받았어요'], 1], '같은 계정은 한 번만 요청하고 받는다');
+  for (const [name, to] of [['로그아웃', null], ['다른 계정', { id: 'b', token: 't2' }], ['같은 계정 재로그인', { id: 'a', token: 't2' }]]) {
+    for (const when of ['save', 'reply']) {
+      r = await run(when, to);
+      eq([r.claims.length, r.dia, r.toasts, r.refreshed], [when === 'save' ? 0 : 1, 7, [], 0], name + ' ' + when + ' — 새 세션으로 요청·반영하지 않는다');
+      if (when === 'reply') eq(r.claims[0], ['claim_attendance', 'a', 't1'], name + ' — 요청은 처음 계정으로만');
+      if (to) eq([r.last, r.info.days, r.info.today, r.busyFree], [['get_attendance', to.id, 't2'], to.id === 'a' ? 1 : 0, false, true], name + ' ' + when + ' — 새 출석 정보를 다시 읽고 누를 수 있다');
+      else eq(r.info, null, name + ' ' + when + ' — 옛 정보를 지운다');
+    }
+  }
+  r = await run('', { id: 'a', token: 't2' }, 'slow-read');
+  eq([r.info, r.sent.map(s => s[2])], [null, ['t1', 't2']], '늦게 온 옛 조회는 버리고 새 세션으로 다시 읽는다');
+  console.log('attendance OK');
+})().catch(e => { console.error(e); process.exit(1); });
