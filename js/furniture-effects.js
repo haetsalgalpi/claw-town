@@ -370,6 +370,10 @@
     fabric: ['패브릭','🧷'],      paint:  ['페인트','🎨'],   parts:  ['장식 부품','⚙️'],
     gem:    ['별빛 보석','💎'],   piece:  ['도안 조각','📜']
   };
+  /* 화면에 그릴 효과 아이콘 — 별빛 보석은 다이아와 헷갈리지 않게 그림으로 */
+  function iconHtml(id){
+    return id === '19' || id === '30' ? '<img class="lr-inline-ico" src="assets/workshop/gem.webp" alt="" width="16" height="16">' : (EFFECTS[id] ? EFFECTS[id].icon : '✨');
+  }
   /* 하루치 우편 내용 — 로컬(게스트) 우편함과 서버 SQL 이 같은 값을 내도록 규칙은 여기 하나 */
   function dailyMail(day, c){
     c = c || current();
@@ -569,6 +573,7 @@
     ITEM_ROWS: ITEM_ROWS,
     of: of,
     effect: effect,
+    iconHtml: iconHtml,
     hasEffect: hasEffect,
     grade: grade,
     acquireOf: acquireOf,
