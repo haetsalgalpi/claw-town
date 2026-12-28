@@ -1341,7 +1341,8 @@
     if(currentScreen==='potato' && name!=='potato' && POT.active && window.ResidentTour?.active()) stopPotato(false);
     if(currentScreen === 'room' && name !== 'room' && phase !== 'idle'){
       /* 뽑기 도중에 나가면 잡고 있던 인형을 내려놓고 정리한다 */
-      if(claw.hold) releaseHold('slip');
+      /* 이탈 시에는 아래 savePull에서 프로필 성공 후 판을 한 번만 쓴다. */
+      if(claw.hold) releaseHold('slip', true);
       recordPullResult(false);
       phase = 'idle'; claw.open = 1;
       claw.y = world.geo.railY + world.geo.baseR*0.85;
@@ -2492,7 +2493,7 @@
       : rnd(-0.5, 0.5) + (off > 0.22 ? Math.sign(dd - claw.x)*1.0 : 0);
   }
 
-  function releaseHold(mode){
+  function releaseHold(mode, deferPitSave){
     var h = claw.hold;
     if(!h) return;
     var b = h.b, g = world.geo;
@@ -2522,7 +2523,7 @@
     b.vy = rnd(10,55) + Math.abs(h.tiltVel)*34;
     b.av = clamp(h.tiltVel*2.9 + b.vx/b.r*0.65 + rnd(-5,5), -12, 12);
     dust(b.x, b.y, 4);
-    savePit();
+    if(!deferPitSave) savePit();
   }
 
   function finishAttempt(win){
