@@ -453,8 +453,9 @@
 
   function startTimer(){
     clearTimer();
-    G.deadline = now() + CFG.timeLimit * 1000;
-    G.left = CFG.timeLimit;
+    var limit = CFG.timeLimit + (window.ClawTools?.jobTime() || 0);   /* 조리도구 제한 시간 스탯 */
+    G.deadline = now() + limit * 1000;
+    G.left = limit;
     renderHud();
     G.timerId = setInterval(tick, 200);
   }

@@ -578,7 +578,11 @@
 
   function coinNow() { try { return game().coins(); } catch (e) { return 0; } }
   function wallet() { return { coins: coinNow(), gems: stockOf('gem') }; }
-  function canMul(lv) { return D.canByLevel(lv || G().can).mul; }
+  /* 도구 스탯이 켜지면 배율은 찍은 성장 속도에서, 꺼져 있으면 물뿌리개 레벨에서 온다 */
+  function canMul(lv) { return window.ClawTools?.growth() || D.canByLevel(lv || G().can).mul; }
+
+  /* 물뿌리개 레벨 — 도구 화면이 켜지면 그쪽 값을 쓴다 */
+  function canLv() { return window.ClawTools?.on ? window.ClawTools.level('can') : G().can; }
 
   function renderWallet() {
     var el = $('gdCoins'); if (el) el.textContent = fmt(coinNow());
@@ -587,16 +591,17 @@
   }
 
   function renderCan() {
-    var g = G(), look = D.canByLevel(g.can), next = g.can < 10 ? D.canByLevel(g.can + 1) : null;
+    var on = window.ClawTools?.on, g = { can: canLv() }, look = D.canByLevel(g.can), next = g.can < 10 ? D.canByLevel(g.can + 1) : null;
     var face = $('gdCanFace');
     if (face) face.innerHTML = imgOr(look.img) + canArt(g.can);
     var name = $('gdCanName');
     if (name) name.innerHTML = look.name + ' <em>Lv.' + g.can + '</em>';
     var eff = $('gdCanEffect');
-    if (eff) eff.textContent = '물 주면 성장 ×' + canMul(g.can) + (next ? ' → ×' + canMul(g.can + 1) : ' (최고)');
+    if (eff) eff.textContent = '물 주면 성장 ×' + canMul(g.can) + (on ? '' : next ? ' → ×' + canMul(g.can + 1) : ' (최고)');
     var btn = $('gdCanUp');
     if (btn) {
-      if (!next) { btn.textContent = 'MAX'; btn.classList.add('is-max'); btn.disabled = true; }
+      if (on) { btn.textContent = '도구'; btn.disabled = false; btn.classList.remove('is-max'); }
+      else if (!next) { btn.textContent = 'MAX'; btn.classList.add('is-max'); btn.disabled = true; }
       else {
         btn.disabled = false; btn.classList.remove('is-max');
         var lock = window.ClawMastery?.need('can', g.can) || 0;
@@ -736,7 +741,7 @@
   function earn(n) { game().earnCoins(n); }
 
   function rollPlant(seed) {
-    var grade = weighted(seed.odds);
+    var grade = weighted(window.ClawTools?.odds(seed) || seed.odds);
     var list = D.plantsByGrade(grade);
     if (!list.length) list = D.plantsByGrade('common');
     return pick(list).id;
@@ -887,7 +892,7 @@
     var fx = fxctx();
     var multiEffect = fx && fx.any ? fx.any() : false;
     var matPct = multiEffect ? (fx.up('12') || 0) : 0;   /* 전체 수확 재료 % (한 번만) */
-    var double = multiEffect ? fx.chance('13') : false;  /* 수확 결과 2배 (한 번만) */
+    var double = (multiEffect ? fx.chance('13') : false) || Math.random() * 100 < (window.ClawTools?.doubleHarvest() || 0);  /* 수확 결과 2배 (한 번만) */
     var out = { cotton: 0, thread: 0, cloth: 0, button: 0 };
     var notes = [];
     ['cotton', 'thread', 'cloth'].forEach(function (k) {
@@ -1002,6 +1007,7 @@
 
   /* ---------- 물뿌리개 · 밭 ---------- */
   function upgradeCan() {
+    if (window.ClawTools?.on) { openCanSheet(); return false; }
     var g = G(), next = g.can < 10 ? D.canByLevel(g.can + 1) : null;
     if (!next) { say('물뿌리개는 이미 최고 레벨이에요'); return false; }
     var lv = window.ClawMastery?.need('can', g.can) || 0;
@@ -1060,7 +1066,7 @@
       var odds = D.GRADE_ORDER.filter(function (k) { return s.odds[k] > 0; }).map(function (k) {
         return D.GRADES[k].label + s.odds[k] + '%';
       }).join('·');
-      var locked = g.can < (s.reqCanLv || 1);
+      var locked = canLv() < (s.reqCanLv || 1);
       var buy = locked
         ? '<div class="gd-seed-lock"><b>🔒 물뿌리개 Lv.' + s.reqCanLv + ' 해금</b></div>'
         : '<div class="gd-buy"><span class="gd-qty"><button type="button" data-step="-1" aria-label="줄이기">−</button><b>' +
@@ -1080,7 +1086,7 @@
   function buySeed(id, qty) {
     var g = G(), seed = D.seedById(id);
     qty = clamp(num(qty, 1), 1, 99);
-    if (g.can < (seed.reqCanLv || 1)) {
+    if (canLv() < (seed.reqCanLv || 1)) {
       say('🔒 물뿌리개 Lv.' + seed.reqCanLv + ' 해금 — 물뿌리개를 먼저 강화해 주세요');
       sound('clawMiss');
       return false;
@@ -1308,6 +1314,7 @@
   /* ---------- 물뿌리개 강화 ---------- */
   function openCanSheet() {
     var g = G(), body = $('gdCanBody');
+    if (window.ToolSheet?.open('can', render)) return;
     if (!body) return;
     var lv = g.can, cur = D.canByLevel(lv), next = lv < 10 ? D.canByLevel(lv + 1) : null;
     var coins = coinNow(), gems = stockOf('gem'), lock = next ? window.ClawMastery?.need('can', lv) || 0 : 0;

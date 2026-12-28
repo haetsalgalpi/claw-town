@@ -306,8 +306,8 @@ const sql = read(sqlPath);
   /* 캐시버스터 — 2026-12-25 SoundVol1 로 갱신된 파일 + VoiceFix1(변경 없음) · BalPolish1 · P1Glossary1 유지 파일 */
   const soundVol = ['js/voice.js'];
   ok(/js\/audio\.js\?v=TabPop1/.test(idx), '캐시버스터 TabPop1 js/audio.js');
-  ok(/js\/game\.js\?v=P64Dec28h/.test(idx), '캐시버스터 Mastery2 js/game.js');
-  ok(/js\/i18n-en\.js\?v=P60Dec28h/.test(idx), '캐시버스터 Mastery2 js/i18n-en.js');
+  ok(/js\/game\.js\?v=P66Dec28h/.test(idx), '캐시버스터 Mastery2 js/game.js');
+  ok(/js\/i18n-en\.js\?v=P66Dec28h/.test(idx), '캐시버스터 Mastery2 js/i18n-en.js');
   soundVol.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1 ' + f);
   });
@@ -321,14 +321,14 @@ const sql = read(sqlPath);
   const balPolish = ['css/dish.css',
     'js/level-data.js', 'js/mine-score.js'];
   ok(/css\/renewal-v2\.css\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 css/renewal-v2.css');
-  ok(/js\/mine\.js\?v=P73Dec28e/.test(idx), '캐시버스터 MineConflict1 js/mine.js');
+  ok(/js\/mine\.js\?v=P66Dec28e/.test(idx), '캐시버스터 MineConflict1 js/mine.js');
   balPolish.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f);
   });
   ok(/css\/mine\.css\?v=P73Dec28/.test(idx), '캐시버스터 EnergyBar1 css/mine.css');
   const keepP1 = ['css/workshop.css', 'js/workshop-mine.js'];
   ok(idx.includes('js/workshop.js?v=CastlePuff1'), '캐시버스터 CastlePuff1 js/workshop.js');
-  ok(idx.includes('js/dish.js?v=HeartPay1') && idx.includes('js/garden.js?v=CastlePuff1'), '캐시버스터 dish.js HeartPay1 · garden.js CastlePuff1');
+  ok(idx.includes('js/dish.js?v=P66Dec28d') && idx.includes('js/garden.js?v=P66Dec28h'), '캐시버스터 dish.js HeartPay1 · garden.js CastlePuff1');
   /* 2026-12-26 LevelTitles4 — cloud.js 는 레벨 칭호 4종 원화 연결로 갱신 */
   ok(/js\/cloud\.js\?v=CoinReset1/.test(idx), '캐시버스터 CoinReset1 js/cloud.js');
   ok(/js\/myroom\.js\?v=CastlePuff1/.test(idx), '캐시버스터 TicketsArt1 js/myroom.js');

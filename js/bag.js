@@ -145,7 +145,20 @@
       ul.append(...(rows.length ? rows.map(gearRow) : [node('li',empty)]));
       detail.append(head,ul);
     };
-    block('내 도구',g.tools.map(t=>({img:t.img,name:t.name,level:t.level,sub:t.next,value:t.effect})),'garden','');
+    if(window.ClawTools?.on){
+      const box=node('div');
+      box.className='bag-tools';
+      for(const t of ToolSheet.cards()){
+        const btn=node('button');
+        btn.innerHTML=t.html;
+        btn.append(node('span',t.name),node('small','Lv.'+t.lv));
+        if(t.badge) btn.append(node('b',t.badge));
+        btn.onclick=()=>ToolSheet.open(t.id,gear);
+        box.append(btn);
+      }
+      detail.append(box);
+    }
+    else block('내 도구',g.tools.map(t=>({img:t.img,name:t.name,level:t.level,sub:t.next,value:t.effect})),'garden','');
     block('생활 효과',g.life.map(r=>({icon:r.icon,name:r.name,sub:r.from,value:r.value})),'myroom','켜진 효과가 없어요');
     block('광산 효과',g.mine.map(r=>({img:r.img,name:r.name,sub:r.from,value:r.value})),'mine','켜진 효과가 없어요');
   }
