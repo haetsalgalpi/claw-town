@@ -1519,6 +1519,7 @@
   }
   function close(){
     if (!modal || deletePending) return;
+    clearAgeWatch();
     if (welcomeMode) { markWelcomeClosed(); welcomeMode = false; }
     modal.classList.remove('on');
     modal.setAttribute('aria-hidden', 'true');
@@ -1771,7 +1772,50 @@
     else if (b.dataset.label) { b.textContent = b.dataset.label; }
   }
 
+  var stopAgeWatch = null;
+  function clearAgeWatch(){
+    if (stopAgeWatch) stopAgeWatch();
+    stopAgeWatch = null;
+  }
+  // 제출 버튼이 이미 잠겨 있어도 연도 경계를 반영한다.
+  function watchAgeYear(form, refresh){
+    var select = form.birthyear;
+    var shown = Number(select.options[1].value);
+    var timer;
+    function sync(){
+      clearTimeout(timer);
+      if (!form.isConnected) { clearAgeWatch(); return; }
+      var now = new Date(), year = now.getFullYear();
+      if (year !== shown) {
+        var previous = select.value;
+        var hadAgeNotice = ['birthAgeBlock', 'birthdayAskNote'].some(function(id){
+          var note = document.getElementById(id);
+          return note && !note.hidden;
+        });
+        // 번역된 첫 안내 옵션은 유지한다.
+        select.options.length = 1;
+        for (var y = year; y >= 1930; y--) select.add(new Option(String(y), String(y)));
+        select.value = Number(previous) > year ? '' : previous;
+        shown = year;
+        if (form.birthdaypassed) form.birthdaypassed.value = '';
+        refresh();
+        if (hadAgeNotice) errEl('');
+      }
+      var remaining = new Date(year + 1, 0, 1).getTime() - now.getTime();
+      timer = setTimeout(sync, Math.min(2147483647, remaining + 50));
+    }
+    stopAgeWatch = function(){
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('focus', sync);
+    };
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('focus', sync);
+    sync();
+  }
+
   function bindAuth(){
+    clearAgeWatch();
     body.querySelectorAll('[data-auth]').forEach(function(btn){
       btn.addEventListener('click', function(){
         var to = btn.getAttribute('data-auth');
@@ -1807,6 +1851,7 @@
       return status;
     }
     if (form.birthyear) {
+      watchAgeYear(form, refreshAgeGate);
       form.birthyear.addEventListener('change', function(){
         if (form.birthdaypassed) form.birthdaypassed.value = '';
         var status = refreshAgeGate();
@@ -1870,6 +1915,7 @@
           return;
         }
         if (r.restored) {
+          clearAgeWatch();
           body.innerHTML = '<div class="cloud-done"><div class="cd-emoji">☁️</div>' +
             '<h2>' + esc(me.nickname) + '님, 다시 오셨네요!</h2>' +
             '<p>클라우드에 저장된 코인·도감·마이룸을 불러오는 중이에요…</p></div>';
