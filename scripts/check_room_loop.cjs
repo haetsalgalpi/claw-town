@@ -46,7 +46,7 @@ console.log('PASS: 300 room cycles including zero and unsigned wrap');
 const adapter = fs.readFileSync(require.resolve('../js/storage.js'), 'utf8');
 const pullState = src.match(/  var pullSave = \{[^\n]+\};/);
 assert.ok(pullState, 'review pull save state');
-const saves = ['recordPullResult', 'saveProfile', 'savePit', 'savePull', 'pullSavePending',
+const saves = ['releaseHold', 'recordPullResult', 'saveProfile', 'savePit', 'savePull', 'pullSavePending',
   'flushPullSave', 'warnPullSave', 'retryPullSave', 'resetPullSave'].map(name => {
   const fn = src.match(new RegExp('  function ' + name + '\\([\\s\\S]*?\\n  }'));
   assert.ok(fn, name);
@@ -129,10 +129,11 @@ for (const first of [0, 1, 0xffffffff]) {
         reconcileWish: noop, Collections: {remember:noop}, updateCollectionBadges: noop,
         Hidden: {state: s => s, result(s, won) { assert.equal(won, false); results++; s.misses++; }},
         ResidentTour: { free: () => free },
-        claw: { hold: held ? {} : null, open: 0, y: 123 },
-        world: { geo: { railY: 10, baseR: 20 },
+        claw: { hold: held ? {b:{r:10}, dx:0, dy:0, tilt:0, tiltVel:0} : null, x:100, open: 0, y: 123 },
+        world: { wake(b) { assert.equal(b.held, false); releases++; }, geo: { prongLen:10, railY: 10, baseR: 20 },
           serialize() { return { held: Boolean(app.claw.hold), marker:phase }; } },
-        releaseHold(reason) { assert.equal(reason, 'slip'); releases++; app.claw.hold = null; },
+        rnd: () => 0, clamp: (x, min, max) => Math.max(min, Math.min(x, max)),
+        dust: noop, PH: { CLUTCH: { momentum:0, throwBase:0, throwDist:0 } },
       });
       app.window.ResidentTour = app.ResidentTour;
       app.showScreen('room');
@@ -160,7 +161,8 @@ for (const first of [0, 1, 0xffffffff]) {
       assert.equal(app.claw.open, 1);
       assert.equal(app.claw.y, 27);
       assert.equal(app.pullPending, false);
-      assert.equal(memory.size, 2);
+      assert.deepEqual([...memory.keys()].map(k => k.slice(app.Store.namespace.length)),
+        ['profile', 'pit:a1'], 'exit must persist the profile before the released pit');
       app.S.misses = 999;
       assert.equal(app.Store.get('profile').misses, 1);
       const restored = app.Store.get('pit:a1');
