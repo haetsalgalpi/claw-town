@@ -1326,7 +1326,11 @@
       if(roll(i, j, 9) < relicP){ S.relic++; out.relic = true; }
       else S.loot += 2;
     }
-    if(v === 15){ S.cap += 5; S.energy += indirect ? 2 : 5; }
+    if(v === 15){
+      /* 탐험 1지역만 +3 — 먹은 판과 못 먹은 판의 차이를 줄인다. 심연·무한과 다른 지역은 +5 */
+      var goldUp = isStageRun() && !isAbyssRun() && zone(j) === 0 ? 3 : 5;
+      S.cap += goldUp; S.energy += indirect ? Math.floor(goldUp / 2) : goldUp;
+    }
     S.energy = Math.min(S.cap, S.energy);
   }
 

@@ -1711,7 +1711,7 @@ window.I18N_EN = {
     "비용 6": "Cost 6",
     "재능 완충": "Fully recharge talent",
     "30%로 유물, 그 외 원석 2개": "30% chance of a relic, otherwise 2 ore",
-    "최대 에너지 +5": "Max energy +5",
+    "최대 에너지 +5 · 탐험 1지역은 +3": "Max energy +5 · +3 in Explore region 1",
     "반경 2칸 광물 수집": "Collect minerals within 2 tiles",
     "반딧불 동굴": "Firefly Cave",
     "수정 광산": "Crystal Mine",
