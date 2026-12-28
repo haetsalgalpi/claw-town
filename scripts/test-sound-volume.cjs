@@ -482,7 +482,7 @@ console.log('\n[3] UI · game.js · CSS · EN 번역');
   /* 캐시버스터 SoundVol1 (game-shell.css 는 2026-12-25 Seasons1 계절 배경 배포로 갱신) */
   [
     ['css/game-shell.css', 'CastlePuff1'], ['js/i18n-en.js', 'P78Dec28h'], ['js/audio.js', 'TabPop1'],
-    ['js/voice.js', 'SoundVol1'], ['js/game.js', 'CastlePuff1'],
+    ['js/voice.js', 'SoundVol1'], ['js/game.js', 'P67Dec28h'],
   ].forEach(([f, v]) => {
     ok(new RegExp(f.replace(/[.]/g, '\\.').replace(/\//g, '\\/') + '\\?v=' + v).test(idx), '캐시버스터 ' + v + ' ' + f);
   });
@@ -524,7 +524,7 @@ console.log('\n[3] UI · game.js · CSS · EN 번역');
     '끄기', '기본 (50)', '기본값 (50)', '0 끄기 · 50 기본 · 100 더 크게'];
   const miss = keys.filter((k) => !flat[k] || /[가-힣]/.test(flat[k]));
   eq(miss.length, 0, 'EN 번역 누락 0 (' + (miss.join(' | ') || '없음') + ')');
-  ok(EN.meta.total === 4239 && EN.meta.filled === 3920, 'i18n meta 갱신 4239/3920 (Mastery2)');
+  ok(EN.meta.total === 4291 && EN.meta.filled === 3972, 'i18n meta 갱신 4291/3972 (Mastery2)');
   n++; console.log('  ✓ UI·CSS·EN 번역·캐시버스터 검증');
 }
 

@@ -4357,7 +4357,7 @@
       desc:'60초 안에 주문서대로 5접시를 완성해요',
       tags:['접시 +2~8', '완주 40~60'], art:'sandwich' },
     { id:'dish', go:'dish', name:'접시 정리',
-      desc:'30초 동안 접시를 알맞은 곳에 정리해요 · 기본 보상 150코인 상한, 콤보 보너스는 가구 효과 제외',
+      desc:'30초 동안 접시를 알맞은 곳에 정리해요',
       tags:['정답 +1', '황금 +5', '콤보 보너스'], art:'dish' }
   ];
   function albaArt(kind){
@@ -5255,19 +5255,20 @@
     }
     Hidden.state(S).jobActive = true;
     saveProfile();
-    POT.active = true; POT.left = 45; POT.earned = 0; POT.count = 0; POT.complete = false;
+    POT.active = true; POT.left = 45 + (window.ClawTools?.jobTime() || 0);   /* 조리도구 제한 시간 스탯 */
+    POT.earned = 0; POT.count = 0; POT.complete = false;
     POT.tipsShown = {};
     /* 🎖️ 알바 성과 XP — 서버 세션 토큰 발급(실패해도 알바는 그대로 진행) */
     POT.xpSession = '';
     var xpSid = ++POT.xpSid;
     if(window.ClawLevelUI && window.ClawLevelUI.startPartTime){
-      window.ClawLevelUI.startPartTime().then(function(tok){
+      window.ClawLevelUI.startPartTime('potato').then(function(tok){
         if(tok && POT.active && POT.xpSid === xpSid) POT.xpSession = tok;
       });
     }
     $('btnPotatoLabel').textContent = '그만두기';
     $('btnPotato').classList.add('running');
-    $('potatoShift').textContent = '남은 시간 0:45';
+    $('potatoShift').textContent = '남은 시간 0:' + POT.left;
     newPotato();
     startPotLoop();
     clearInterval(POT.timer);
@@ -5300,7 +5301,7 @@
     var xpTok = POT.xpSession || '';
     POT.xpSession = '';
     if(xpTok && window.ClawLevelUI && window.ClawLevelUI.settlePartTime){
-      window.ClawLevelUI.settlePartTime(xpTok, completed ? 1 : 0, !completed).then(function(xp){
+      window.ClawLevelUI.settlePartTime(xpTok, completed ? 1 : 0, !completed, POT.earned).then(function(xp){
         if(!(xp > 0)) return;
         var en = false; try { en = !!(window.I18n && window.I18n.getLang && window.I18n.getLang() === 'en'); } catch(e){}
         var line = (en ? '✨ Shift XP +' : '✨ 알바 경험치 +') + xp + ' XP';

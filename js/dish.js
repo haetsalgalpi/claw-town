@@ -228,7 +228,7 @@
     G.session = '';
     var sid = ++G.sid;
     if(!window.ClawLevelUI || !window.ClawLevelUI.startPartTime) return;
-    window.ClawLevelUI.startPartTime().then(function(tok){
+    window.ClawLevelUI.startPartTime('dish').then(function(tok){
       if(tok && G.sid === sid && G.phase === 'playing') G.session = tok;
     });
   }
@@ -241,7 +241,7 @@
     var tok = G.session || '';
     G.session = '';
     if(!tok || !window.ClawLevelUI || !window.ClawLevelUI.settlePartTime) return;
-    window.ClawLevelUI.settlePartTime(tok, Math.max(0, Math.min(1, Number(ratio) || 0)), !!quit).then(function(xp){
+    window.ClawLevelUI.settlePartTime(tok, Math.max(0, Math.min(1, Number(ratio) || 0)), !!quit, G.base).then(function(xp){
       if(!(xp > 0)) return;
       var brk = $('dsResBreak');
       if(!leaving && G.phase === 'result' && brk){
@@ -453,8 +453,9 @@
 
   function startTimer(){
     clearTimer();
-    G.deadline = now() + CFG.timeLimit * 1000;
-    G.left = CFG.timeLimit;
+    var limit = CFG.timeLimit + (window.ClawTools?.jobTime() || 0);   /* 조리도구 제한 시간 스탯 */
+    G.deadline = now() + limit * 1000;
+    G.left = limit;
     renderHud();
     G.timerId = setInterval(tick, 200);
   }
