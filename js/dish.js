@@ -9,7 +9,7 @@
         금 간 접시  → ↓ 쓰레기통   (열린 어두운 입구 0.50, 0.805 — 조용한 와장창)
         황금 접시   → ↑ VIP 찬장   (붉은 벨벳 쿠션 0.50, 0.228 — 금빛 반짝 · +5코인)
    · 접시 1장 = 1코인(황금 5코인), 콤보 5/10/20 연속 정답 = +1/+1/+3코인(실수 시 초기화).
-     기본 접시 보상은 판당 150코인 상한, 콤보 보너스는 상한 밖 · 가구 효과(01·02) 배수 제외.
+     기본 접시 보상은 판당 150코인 상한, 콤보 보너스·남은 하트 보너스는 상한 밖 · 가구 효과(01·02) 배수 제외.
    · 황금 접시는 PRD(점진 확률 + 천장): 새 판 시작·황금 직후 첫 접시 1% → 일반 접시가
      한 장 나올 때마다 +1%p → 황금 이후 25번째 접시(goldenMiss 24)에 100% 확정.
      정상 상태 기대 확률 ≈ 8.26%(평균 12.1장에 1장), 30장 안에 0장은 불가능.
@@ -29,6 +29,7 @@
     name: '접시 정리',
     timeLimit: 30,          /* 제한 시간(초) — 접시 정리 30초 (감자 알바 45초와 별개) */
     lives: 3,               /* 목숨 ♥♥♥ */
+    heartCoin: 5,           /* 끝까지 하면 남은 하트 하나당 +5코인 (최대 +15) */
     normalCoin: 1,          /* 일반 접시 정답 */
     goldenCoin: 5,          /* 황금 접시 정답 */
     goldenBase: 0.01,       /* 황금 PRD 기본 확률 — 새 판 시작·황금 직후 첫 접시 1% */
@@ -93,6 +94,10 @@
   function comboBonusFor(combo){
     var n = Math.floor(Number(combo) || 0);
     return Object.prototype.hasOwnProperty.call(CFG.comboMilestones, n) ? CFG.comboMilestones[n] : 0;
+  }
+  /* 남은 하트 보너스 — 제한 시간까지 했을 때만. 150 상한 밖이고 가구 효과로 늘지 않는다 */
+  function heartBonusFor(reason, lives){
+    return reason === 'time' ? Math.min(CFG.lives, Math.max(0, Math.floor(Number(lives) || 0))) * CFG.heartCoin : 0;
   }
   function capBase(raw){
     var v = Math.max(0, Math.floor(Number(raw) || 0));
@@ -835,7 +840,9 @@
     recordRun(complete);
     window.ClawMastery?.job('dish', G.base, complete);
     var fx = settleFx();
-    var total = G.base + G.comboBonus + fx.extra;
+    var hearts = heartBonusFor(reason, G.lives);
+    if(hearts > 0){ var g = game(); if(g && g.earnCoins) g.earnCoins(hearts); }
+    var total = G.base + G.comboBonus + hearts + fx.extra;
     G.total = total;
     G.endReason = reason || 'time';
     var perfect = G.miss === 0 && G.correct >= 10;
@@ -853,6 +860,7 @@
         var html = '<span>접시 보상 <b>+' + G.base + '</b></span>';
         if(G.golden > 0) html += ' <span class="ds-sub">황금 ' + G.golden + '장</span>';
         html += '<br><span>콤보 보너스 <b>+' + G.comboBonus + '</b></span>';
+        if(hearts > 0) html += '<br><span>남은 하트 보너스 <b>+' + hearts + '</b></span>';
         if(fx.line) html += '<br><span>' + fx.line + '</span>';
         if(!complete) html += '<br><span class="ds-sub ds-no-xp">하트를 다 써서 알바 횟수·XP는 쌓이지 않았어요</span>';
         brk.innerHTML = html;
@@ -1033,6 +1041,7 @@
     coinFor: coinFor,
     comboBonusFor: comboBonusFor,
     capBase: capBase,
+    heartBonusFor: heartBonusFor,
     xpRatio: xpRatio,
     swipeDirection: swipeDirection,
     isEdgeStart: isEdgeStart,
