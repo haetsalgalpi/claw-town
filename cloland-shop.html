@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#fffaed" />
+<title>기념품점 시험판 · 클로 타운</title>
+<link rel="stylesheet" href="css/cloland-shop.css?v=ShopTest1" />
+</head>
+<body>
+<main id="shop" hidden>
+  <header class="top">
+    <button id="back" class="icon-btn" type="button">‹</button>
+    <div class="title"><h1 id="name"></h1><p id="status" role="status"></p></div>
+    <div class="coins"><i>★</i><b id="coins"></b></div>
+    <button id="menu" class="icon-btn" type="button">☰</button>
+  </header>
+  <div class="fame" role="progressbar" id="fame" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  <p id="saveWarn" class="save-warn" role="alert" hidden><span></span><button type="button"></button></p>
+  <section class="stage">
+    <div id="view" class="view" tabindex="0"><div id="world" class="world"></div></div>
+    <button id="alert" class="chip chip-alert" type="button" hidden></button>
+    <button id="payNow" class="chip chip-pay" type="button" hidden></button>
+    <button id="openNow" class="chip chip-open" type="button"></button>
+    <p id="toast" role="status" aria-live="polite"></p>
+  </section>
+  <nav id="tabs" class="tabs"></nav>
+  <section id="panel" class="panel"></section>
+</main>
+<dialog id="box"></dialog>
+<script src="js/cloland-gate.js?v=ShopTest1"></script>
+<script src="js/cloland-shop-config.js?v=ShopTest1"></script>
+<script src="js/cloland-shop-core.js?v=ShopTest1"></script>
+<script src="js/cloland-shop-art.js?v=ShopTest1"></script>
+<script src="js/cloland-shop.js?v=ShopTest1"></script>
+</body>
+</html>

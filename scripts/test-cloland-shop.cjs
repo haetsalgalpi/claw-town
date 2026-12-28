@@ -1,0 +1,90 @@
+/* 기념품점 시험판 화면 · 성 5번 누르기 → 암호 → 제작·진열·영업·계산·마감
+   실행: node scripts/test-cloland-shop.cjs (playwright-core · CHROME_BIN, SHOT=폴더 이면 화면 저장) */
+'use strict';
+const { chromium } = require('playwright-core'), assert = require('assert'), path = require('path');
+const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8097/', eq = assert.deepStrictEqual, CODE = process.env.CLOLAND_CODE || String(9 * 1111);
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined });
+  try {
+    await Promise.all([[390, 844, 'ko', 'light'], [320, 568, 'ko', 'dark'], [320, 568, 'en', 'light'], [390, 844, 'en', 'dark']].map(async ([w, h, lang, theme]) => {
+      const tag = `${w}-${lang}-${theme}`, c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true });
+      await c.addInitScript(l => localStorage.setItem('clawtown_lang', l), lang);
+      const p = await c.newPage(), errors = [], bad = [];
+      p.setDefaultTimeout(20000); p.on('pageerror', e => errors.push(e.message)); p.on('dialog', d => d.accept());
+      await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => { if (p.url().includes('cloland')) bad.push(r.request().url()); return r.abort(); });
+      await p.route(URL0 + '**', r => { const f = decodeURIComponent(new URL(r.request().url()).pathname); return r.fulfill({ path: ROOT + (f === '/' ? '/index.html' : f) }).catch(() => { bad.push(f); return r.abort(); }); });
+      const shot = n => process.env.SHOT && p.screenshot({ path: path.join(process.env.SHOT, `${n}-${tag}.png`) });
+      const act = a => p.locator(`[data-a="${a}"]`).first().click(), state = () => p.evaluate(() => JSON.parse(JSON.stringify(ClolandShopTest.state())));
+      const fits = async n => { const r = await p.evaluate(() => { const W = innerWidth, H = innerHeight, out = []; document.querySelectorAll('.top *, .tabs button, .chip:not([hidden]), .panel .go, .panel .seg button, .panel .cells button, .panel .step').forEach(e => { const q = e.getBoundingClientRect(), box = e.closest('.card'); if (q.width && (q.left < -1 || q.right > W + 1 || (!box && q.bottom > H + 1))) out.push([e.className, e.textContent, Math.round(q.left), Math.round(q.right), Math.round(q.bottom)]); }); return { out, wide: document.documentElement.scrollWidth, card: [...document.querySelectorAll('.card')].map(e => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]) }; }); eq(r.out, [], n); assert(r.wide <= w, n + ' 가로 넘침'); if (process.env.SHOT) console.log(tag, n, JSON.stringify(r.card)); const bent = await p.evaluate(() => [...document.querySelectorAll('.panel .go')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.clientHeight > 60).map(e => e.textContent)); eq(bent, [], n + ' 버튼 글자'); r.card.forEach(x => assert(x[1] <= 1, n + ' 카드 가로 넘침')); };
+
+      /* 1. 암호 없이 주소로 바로 들어오면 마을로 돌려보낸다 */
+      await p.goto(URL0 + 'cloland-shop.html', { waitUntil: 'domcontentloaded' }); await p.waitForURL(URL0);
+      await p.waitForFunction(() => window.ClawTown && ClawTown.game && window.ClolandGate);
+      await p.addStyleTag({ content: '#dailyBannerModal { display: none !important; }' });
+      await p.evaluate(th => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); const s = ClawTown.game.state; s.residentTour = { index: 99, done: true, skipped: true }; s.featureGuides = { mine: true, dex: true, events: true, workshop: true, garden: true }; document.documentElement.dataset.theme = th; ClawTown.game.showScreen('map'); document.querySelector('.village-scroll').scrollTop = 0; }, theme);
+      await p.waitForTimeout(300);
+      const spot = await p.evaluate(() => { const r = document.getElementById('castleTap').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * .85]; });
+      for (let i = 0; i < 4; i++) await p.mouse.click(...spot);
+      eq([await p.locator('.cloland-gate').count(), await p.locator('.castle-puff').count()], [0, 1], '4번까지는 연기만');
+      await p.waitForTimeout(1700); await p.mouse.click(...spot); eq(await p.locator('.cloland-gate').count(), 0, '쉬었다 누르면 처음부터 센다');
+      for (let i = 0; i < 4; i++) await p.mouse.click(...spot);
+      eq(await p.locator('.cloland-gate[open]').count(), 1); await shot('0-code');
+      await p.fill('.cloland-gate input', '1234'); await p.click('.cloland-gate [type=submit]'); eq(await p.locator('.cloland-gate form p').innerText(), lang === 'en' ? 'Wrong code' : '암호가 달라요');
+      eq(await p.evaluate(() => location.pathname), '/');
+      const game = await p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => !/cloland/.test(k)).map(([k]) => k).sort()));
+      await p.fill('.cloland-gate input', CODE); await p.keyboard.press('Enter'); await p.waitForURL(/cloland-shop/); await p.waitForFunction(() => window.ClolandShopTest);
+      eq(await p.evaluate(() => document.documentElement.dataset.theme), theme);
+      const real = () => p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== 'clawtown_cloland_shop_test')));
+      const real0 = await real();
+      await p.evaluate(() => { const n = ClolandShopCore.create('early', 7); ClolandShopTest.set(n); });
+
+      /* 2. 제작 — 5초 기다리면 창고에만 들어간다 */
+      await act('tab:craft'); await act('product:badge'); await act('doll:redpanda'); await fits('제작'); await shot('1-craft');
+      await act('craft:1'); assert((await state()).craft); await p.waitForTimeout(400); await shot('2-crafting');
+      await p.waitForFunction(() => !ClolandShopTest.state().craft, null, { timeout: 7000 });
+      let s = await state(); eq([s.stock, s.stands.shelf.filter(Boolean).length], [{ 'badge:redpanda': 1 }, 0]);
+
+      /* 3. 진열 — 빈칸 고르기 → 상품 고르기 → 채우기 */
+      await p.click('#openNow'); await act('start'); eq((await state()).phase, 'prep', '빈 매장은 못 연다');
+      await p.evaluate(() => { const n = ClolandShopTest.state(); n.stock.postcard = 20; n.stock.bouquet = 20; ClolandShopTest.set(n); });
+      await act('tab:show'); await act('slot:0'); await act('key:postcard'); await act('amount:-1'); await act('fill:2'); eq((await state()).stands.shelf[0], { key: 'postcard', n: 2, held: 0 });
+      await act('fill:1'); eq((await state()).stands.shelf[0].n, 3); await act('slot:1'); await act('key:badge:redpanda'); await act('fill:1');
+      for (let i = 2; i < 9; i++) { await act('slot:' + i); await act('key:' + (i % 2 ? 'bouquet' : 'postcard')); await p.locator('[data-a^="fill:"]').click(); }
+      s = await state(); eq(s.stands.shelf.map(a => a.n), [3, 1, 3, 3, 3, 3, 3, 3, 3]); await fits('진열'); await p.waitForTimeout(500); await shot('3-display');
+      await act('take'); eq((await state()).stands.shelf[8], null); await act('key:postcard'); await act('fill:3');
+
+      /* 4. 나머지 탭 */
+      for (const [k, n] of [['store', '4-store'], ['order', '5-order'], ['book', '6-book0']]) { await act('tab:' + k); await fits(n); await shot(n); }
+      await act('tab:store'); for (const f of ['bench', 'round', 'counter', 'door']) { await act('furn:' + f); await fits('가구 ' + f); if (f === 'counter') { await p.waitForTimeout(500); await shot('4-counter'); } }
+      const c0 = (await state()).coins; await act('up'); s = await state(); eq([s.furn.door, s.coins < c0], [2, true]);
+
+      /* 5. 영업 — 계산은 어느 탭에서든, 두 번 눌러도 한 번 */
+      await p.click('#openNow'); await shot('7-hours'); await act('start'); eq((await state()).phase, 'open'); await act('tab:show');
+      await p.evaluate(() => { ClolandShopTest.ui.speed = 4; }); await p.waitForFunction(() => ClolandShopTest.state().line.length >= 1 && ClolandShopCore.ready(ClolandShopTest.state()), null, { timeout: 20000 });
+      await p.evaluate(() => { ClolandShopTest.ui.speed = 0; }); await p.waitForTimeout(250); await fits('영업'); await shot('8-open');
+      s = await state(); await p.evaluate(() => { const e = document.getElementById('payNow'); e.click(); e.click(); }); let s2 = await state(); eq([s2.today.buyers, s2.today.direct], [1, s2.coins - s.coins]); assert(s2.today.direct > 0);
+      /* 다시 열어도 이어지고, 가려진 동안에는 시간이 흐르지 않는다 */
+      s = await state(); await p.reload(); await p.waitForFunction(() => window.ClolandShopTest); s2 = await state(); assert(s2.phase === 'open' && s.left - s2.left < 1500 && s2.today.buyers === 1 && s2.day === s.day);
+      const hid = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)); let hidden = true; Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+        document.dispatchEvent(new Event('visibilitychange')); await wait(80); const snap = () => JSON.stringify(ClolandShopTest.state()), a = snap(); await wait(1500); const same = a === snap();
+        const left = ClolandShopTest.state().left; hidden = false; document.dispatchEvent(new Event('visibilitychange')); await wait(400); return [same, left - ClolandShopTest.state().left];
+      }); eq(hid[0], true, '가려지면 그대로'); assert(hid[1] >= 250 && hid[1] <= 450, '돌아오면 원래 속도 ' + hid[1]);
+      /* 저장 실패는 보여 주고, 다시 저장된다 */
+      await p.evaluate(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('full'); }; }); await act('tab:book'); eq(await p.locator('#saveWarn').isVisible(), true); await fits('저장 실패'); await p.evaluate(() => { Storage.prototype.setItem = window.__set; }); await p.click('#saveWarn button'); eq(await p.locator('#saveWarn').isVisible(), false);
+      await shot('9-book');
+      /* 마감까지 */
+      await p.evaluate(() => { ClolandShopTest.ui.speed = 60; window.__pay = setInterval(() => { const e = document.getElementById('payNow'); if (!e.hidden && !e.disabled) e.click(); }, 20); });
+      await p.waitForFunction(() => ClolandShopTest.state().phase === 'prep' && document.getElementById('box').open, null, { timeout: 40000 }); await p.evaluate(() => clearInterval(window.__pay)); await shot('10-closed');
+      s = await state(); eq([s.history.length, s.history[0].net, s.guests.length], [1, s.history[0].direct, 0]); await act('close'); await act('tab:book'); await fits('장부'); 
+      /* 만렙 가득 찬 매장 */
+      await p.evaluate(() => { const K = ClolandShopCore, n = K.create('late', 5); ClolandShopTest.ui.speed = 0; const ks = ['snowglobe', 'badge:tuxedo', 'keyring:redpanda', 'mini:cactus_bear', 'pouch:tulip_duck', 'mug', 'ring', 'castle', 'bouquet']; K.STANDS.forEach(d => n.stands[d].forEach((a, i) => { n.stock[ks[i]] = 10; K.fill(n, d, i, ks[i], 10); })); Object.keys(n.skin).forEach((k, i) => { n.skin[k] = (i % 5) + 1; }); K.hire(n, true); K.openShop(n, 300); for (let i = 0; i < 900; i++) K.step(n, 50); ClolandShopTest.set(n); });
+      await act('tab:show'); await act('stand:round'); await p.waitForTimeout(600); await fits('만렙'); await shot('11-late'); await act('piece:clock'); await fits('벽시계');
+      await p.click('#menu'); await shot('12-menu'); await act('close');
+      eq(await real(), real0, '게임 저장은 그대로'); void game;
+      await p.click('#back'); await p.waitForURL(URL0);
+      eq(errors, []); eq(bad, []); await c.close(); console.log('ok', tag);
+    }));
+    console.log('PASS test-cloland-shop');
+  } finally { await b.close(); }
+})().catch(e => { console.error(e); process.exit(1); });
