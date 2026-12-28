@@ -1,0 +1,124 @@
+/* 뽑기 저장 실패 — node scripts/test-pull-save.cjs
+   브라우저·네트워크·플레이어 데이터 없이 game.js 의 실제 저장 함수를 가짜 저장소로 돌린다. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const src = fs.readFileSync(require.resolve('../js/game.js'), 'utf8');
+const adapter = fs.readFileSync(require.resolve('../js/storage.js'), 'utf8');
+const state = src.match(/  var pullSave = \{[^\n]+\};/)[0];
+const fns = ['recordPullResult', 'saveProfile', 'savePit', 'savePull', 'pullSavePending', 'flushPullSave', 'warnPullSave',
+  'retryPullSave', 'resetPullSave', 'refillAtOf', 'fillPit', 'loadMachine', 'winDoll', 'releaseHold', 'finishAttempt', 'enterMachine']
+  .map(n => { const m = src.match(new RegExp('  function ' + n + '\\([\\s\\S]*?\\n  }')); assert.ok(m, n); return m[0]; });
+const noop = () => {};
+const NS = 'claw_town_orig_v1:';
+
+function boot(disk) {
+  const fail = { profile: false, pit: false }, writes = [], toasts = [], timers = new Map();
+  let tid = 0;
+  const doll = id => ({ id, def: { id, name: id, stars: 1, grade: 'easy' }, r: 10, x: 0, y: 0 });
+  const BY = { a: doll('a').def, b: doll('b').def, c: doll('c').def };
+  const app = {
+    window: { localStorage: {
+      getItem: k => disk.has(k) ? disk.get(k) : null,
+      setItem(k, v) {
+        const kind = k.slice(NS.length).split(':')[0];
+        if (fail[kind]) throw new Error('quota');
+        writes.push(kind); disk.set(k, v);
+      } } },
+    document: { getElementById: () => ({}), dispatchEvent: noop }, Event: class {},
+    toast: t => toasts.push(t),
+    setTimeout(fn, ms) { timers.set(++tid, { fn, ms }); return tid; },
+    clearTimeout(id) { timers.delete(id); },
+    checkHidden: noop, reconcileCollectionClaims: noop, reconcileWish: noop, updateCollectionBadges: noop,
+    Collections: { remember: noop, machines: [] }, SND: { play: noop }, winSfx: noop, foundOf: () => true,
+    fxctx: () => null, updateWallet: noop, updateHud: noop, confetti: noop, openWinModal: noop,
+    burst: noop, currentSkin: () => null, emitDollWon: noop, dust: noop, rnd: () => 0, clamp: (v, a, b) => Math.min(b, Math.max(a, v)),
+    PH: { CLUTCH: { momentum: 0, throwBase: 0, throwDist: 0 } }, resetCrane: noop, showScreen: noop,
+    seasonVisible: () => true, seasonOpen: () => true, MACHINE_BY: { a1: { id: 'a1' }, a2: { id: 'a2' } },
+    machineById: () => ({ target: 3 }), DATA: { MACHINE_TARGET: 3 }, REFILL_MS: 3600000, PITY_MAX: 15, pickTypeForMachine: noop,
+    Hidden: { state: s => s, result(s, won) { s.results++; }, acquire: noop },
+    pullPending: true, firstPull: false, paidPull: false, attemptWon: false, phase: 'release', DOLLS_BY: BY,
+    claw: { hold: null, x: 0, y: 0 },
+    world: {
+      pit: [doll('a'), doll('b'), doll('c')], dropping: [], wake: noop,
+      geo: { prongLen: 1, chute: { x0: 0, x1: 1, yTop: 0 } },
+      serialize() { return { list: this.pit.map(p => ({ id: p.id })) }; },
+      load(d) { this.pit = d.list.map(x => doll(x.id)); return true; },
+      makePit() { this.pit = [doll('a'), doll('b'), doll('c')]; }
+    }
+  };
+  vm.runInNewContext([adapter, state, ...fns].join('\n'), app);
+  app.Store = app.window.ClawTown.storage;
+  app.S = app.Store.get('profile', { machine: 'a1', got: {}, found: {}, pity: 0, results: 0 });
+  return { app, fail, writes, toasts, timers,
+    ids: () => app.world.pit.map(p => p.id).join(''),
+    win() {
+      const b = app.world.pit[0];
+      app.pullPending = true; app.phase = 'release';
+      app.claw.hold = { b, dx: 0, dy: 0, tilt: 0, tiltVel: 0 };
+      app.releaseHold('win');
+      return b.id;
+    },
+    retry() { const [id, t] = timers.entries().next().value; timers.delete(id); t.fn(); return t.ms; } };
+}
+const onDisk = disk => {
+  const g = k => JSON.parse(disk.get(NS + k) || 'null');
+  return { got: (g('profile') || { got: {} }).got, pit: (g('pit:a1') || { list: [] }).list.map(x => x.id).join(''), refill: g('refill:a1') };
+};
+const start = () => { const disk = new Map(); const t = boot(disk); t.app.saveProfile(); t.app.fillPit(); t.writes.length = 0; return { disk, t }; };
+
+{ // 정상: 프로필 → 판 순서, 알림·재시도 없음
+  const { disk, t } = start();
+  t.win();
+  assert.equal(t.writes[0], 'profile');
+  assert.ok(t.writes.indexOf('pit') > t.writes.indexOf('profile'));
+  assert.deepEqual(onDisk(disk).got, { a: 1 }); assert.equal(onDisk(disk).pit, 'bc');
+  assert.equal(t.toasts.length, 0); assert.equal(t.timers.size, 0);
+}
+for (const mode of ['profile', 'both']) { // 프로필 실패: 판도 쓰지 않아 인형이 사라지지 않는다
+  const { disk, t } = start();
+  t.fail.profile = true; t.fail.pit = mode === 'both';
+  t.win();
+  assert.deepEqual(onDisk(disk).got, {}); assert.equal(onDisk(disk).pit, 'abc', '판만 저장되면 안 된다');
+  assert.equal(t.toasts.length, 1); assert.equal(t.timers.size, 1);
+  // 이 상태에서 앱이 꺼졌다 켜지면 인형은 판에 그대로 있다
+  const again = boot(new Map(disk)); again.app.loadMachine(); assert.equal(again.ids(), 'abc');
+  // 방을 나갔다 들어와도 뽑은 인형이 되살아나지 않는다
+  t.app.loadMachine(); assert.equal(t.ids(), 'bc');
+  assert.equal(t.retry(), 5000); assert.equal(t.retry(), 10000);
+  assert.equal(t.toasts.length, 1, '알림은 한 번'); assert.equal(t.timers.size, 1);
+  t.fail.profile = t.fail.pit = false;
+  t.retry();
+  assert.deepEqual(onDisk(disk).got, { a: 1 }, '재시도로 두 번 지급하지 않는다'); assert.equal(onDisk(disk).pit, 'bc');
+  assert.equal(t.app.S.results, 1); assert.equal(t.toasts.length, 2); assert.equal(t.timers.size, 0);
+}
+{ // 판만 실패: 인형은 저장됨, 다른 기계로 옮겨도 원래 판을 기억한다
+  const { disk, t } = start();
+  t.fail.pit = true;
+  t.win();
+  assert.deepEqual(onDisk(disk).got, { a: 1 }); assert.equal(t.toasts.length, 0); assert.equal(t.timers.size, 1);
+  t.app.phase = 'idle'; t.app.enterMachine('a2'); t.app.loadMachine();
+  t.app.enterMachine('a1'); t.app.loadMachine(); assert.equal(t.ids(), 'bc');
+  t.fail.pit = false; t.retry();
+  assert.equal(onDisk(disk).pit, 'bc'); assert.ok(disk.has(NS + 'pit:a2')); assert.equal(t.timers.size, 0);
+}
+{ // 실패가 남은 채 놓치거나 새로 채워도 판이 프로필보다 먼저 저장되지 않는다
+  const { disk, t } = start();
+  const old = onDisk(disk).refill;
+  t.fail.profile = true; t.win();
+  t.app.attemptWon = false; t.app.pullPending = true; t.app.finishAttempt(false);
+  t.app.fillPit();
+  assert.equal(onDisk(disk).pit, 'abc'); assert.equal(onDisk(disk).refill, old);
+  t.app.world.pit.pop(); t.app.savePit();
+  t.fail.profile = false; t.retry();
+  assert.equal(onDisk(disk).pit, 'ab'); assert.ok(onDisk(disk).refill >= old);
+  assert.deepEqual(onDisk(disk).got, { a: 1 }); assert.equal(t.app.S.pity, 1);
+}
+{ // 계정 전환·복원: 들고 있던 판과 재시도를 버린다
+  const { disk, t } = start();
+  t.fail.profile = true; t.win();
+  t.app.resetPullSave(); t.fail.profile = false;
+  assert.equal(t.timers.size, 0); assert.equal(onDisk(disk).pit, 'abc'); assert.equal(t.app.pullSavePending(), false);
+  assert.equal(src.split('resetPullSave();').length - 1, 3, '저장 완료 · 로그아웃 · 복원');
+}
+console.log('PASS: 뽑기 저장 순서 · 실패 · 재시도 · 기계 이동 · 계정 전환');
