@@ -214,9 +214,14 @@
 
   function refreshConsent(){
     var yearSel = $('toBirthYear');
-    if (yearSel && !yearSel.dataset.filled) {
+    var now = String(currentYear());
+    if (yearSel && yearSel.dataset.filled !== now) {
+      // Keep the translated placeholder and selection across New Year.
+      var selected = yearSel.value;
+      yearSel.options.length = 1;
       yearSel.insertAdjacentHTML('beforeend', birthYearOptions());
-      yearSel.dataset.filled = '1';
+      yearSel.value = selected;
+      yearSel.dataset.filled = now;
     }
     var year = parseInt(yearSel && yearSel.value, 10) || 0;
     var passedSel = $('toBirthdayPassed');
@@ -359,6 +364,8 @@
   }
 
   function submitConsent(){
+    // The sheet can remain open across midnight without a change event.
+    refreshConsent();
     var yearSel = $('toBirthYear');
     var passedSel = $('toBirthdayPassed');
     var year = parseInt(yearSel && yearSel.value, 10) || 0;
