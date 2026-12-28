@@ -194,8 +194,24 @@ body[data-screen="myroom"] .room-name { top:calc(65px + env(safe-area-inset-top)
   flex:1 1 0; max-width:110px; min-height:49px; padding:2px 0; font:700 12px/1.2 system-ui;
   color:#735c62; background:transparent; border:0; border-radius:13px;
 }
-.game-dock button[aria-current="page"],
-body:has(#cloudModal[aria-hidden="false"]) #tabProfile { background:#f8e2de; color:#6d394b; }
+/* 프로필 창이 열린 동안에는 프로필 탭만 표시한다 */
+body:not(:has(#cloudModal[aria-hidden="false"])) .game-dock button[aria-current],
+body:has(#cloudModal[aria-hidden="false"]) #tabProfile { background:#f6d5d0; color:#6d394b; }
+/* 지금 탭 — 아래 짧은 밑줄 */
+body:not(:has(#cloudModal[aria-hidden="false"])) .game-dock button[aria-current]::after,
+body:has(#cloudModal[aria-hidden="false"]) #tabProfile::after {
+  content:""; position:absolute; bottom:1px; left:50%; width:22px; height:3px; margin-left:-11px;
+  border-radius:3px; background:#d9657c;
+}
+.game-dock .game-icon { transition:transform .1s ease-out; }
+.game-dock button:active .game-icon { transform:scale(.84); }
+.game-dock .is-pop .game-icon { animation:dock-pop .28s ease-out; }
+@keyframes dock-pop { 0% { transform:scale(.8); } 45% { transform:scale(1.16) rotate(-5deg); } 72% { transform:scale(.95) rotate(2deg); } 100% { transform:none; } }
+@media (prefers-reduced-motion:reduce) {
+  .game-dock .game-icon { transition:none; }
+  .game-dock button:active .game-icon { transform:none; }
+  .game-dock .is-pop .game-icon { animation:none; }
+}
 .game-dock button .claim-count, .game-dock .wish-dot { top:0; left:calc(50% + 7px); right:auto; }
 .wish-dot:not([hidden]) { position:absolute; width:10px; height:10px; border:2px solid white; border-radius:50%; background:#df3652; }
 /* 눈(감상) 버튼 — 왼쪽 위, '마이룸' 이름표와 한 줄 소개 칩 아래 시계 위 빈 벽면 */
