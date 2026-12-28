@@ -213,3 +213,74 @@ for (const state of ['hidden', 'left']) {
   }
 }
 console.log('PASS: 200 inactive callback cycles before cancellation');
+
+// Switch machines while the first save is blocked. Reopening must use the
+// newest pending snapshot, then the durable copy after the retry succeeds.
+for (const blocked of ['profile', 'pit:a1', 'refill:a1']) {
+  const disk = new Map(), timers = new Set();
+  let fail = false, marker = 'new-a1', loaded;
+  const app = vm.createContext({
+    window: {localStorage: {
+      getItem: key => disk.get(key) ?? null,
+      setItem(key, value) {
+        if (fail && key.endsWith(':' + blocked)) throw Error('quota');
+        disk.set(key, value);
+      }
+    }},
+    S: {machine: 'a1', misses: 1}, MACHINE_BY: {}, DOLLS_BY: {},
+    checkHidden: noop, reconcileCollectionClaims: noop, reconcileWish: noop,
+    Collections: {remember: noop}, updateCollectionBadges: noop, toast: noop,
+    Date: {now: () => 10000}, REFILL_MS: 5000, resetCrane: noop,
+    fillPit() { assert.fail('unexpected refill during recovery: ' + blocked); },
+    setTimeout(fn) { timers.add(fn); return fn; },
+    clearTimeout(fn) { timers.delete(fn); },
+    world: {
+      serialize: () => ({marker}),
+      load(pit) { loaded = pit.marker; return true; }
+    }
+  });
+  const loaders = ['loadMachine', 'refillAtOf'].map(name => {
+    const fn = src.match(new RegExp('  function ' + name + '\\([\\s\\S]*?\\n  }'));
+    assert.ok(fn, name);
+    return fn[0];
+  });
+  vm.runInContext([adapter, pullState[0], ...saves, ...loaders].join('\n'), app);
+  const store = app.Store = app.window.ClawTown.storage;
+  store.set('pit:a1', {marker: 'stale'});
+  store.set('refill:a1', 1);
+  fail = true;
+  app.savePull();
+  // A refill while storage is blocked must survive subsequent pit updates.
+  app.savePit(9000);
+  marker = 'latest-a1';
+  app.savePit();
+  app.S.machine = 'a2';
+  marker = 'new-a2';
+  app.savePit(9500);
+  function reopen() {
+    for (const [mid, expected] of [['a1', 'latest-a1'], ['a2', 'new-a2']]) {
+      app.S.machine = mid;
+      loaded = null;
+      app.loadMachine();
+      assert.equal(loaded, expected, blocked);
+    }
+  }
+  function retry() {
+    assert.equal(timers.size, 1);
+    const [fn] = timers;
+    timers.delete(fn);
+    fn();
+  }
+  retry();
+  assert.ok(app.pullSavePending());
+  reopen();
+  fail = false;
+  retry();
+  assert.equal(timers.size, 0);
+  assert.equal(app.pullSavePending(), false);
+  assert.equal(store.get('profile').misses, 1);
+  assert.equal(store.get('refill:a1'), 9000);
+  assert.equal(store.get('refill:a2'), 9500);
+  reopen();
+}
+console.log('PASS: machine switching across profile, pit and refill write failures');
