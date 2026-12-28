@@ -35,6 +35,10 @@
     DAILY_REFILL_TARGET: 5,       /* 입장권 단일 풀 — KST 00:00 에 count < 5 이면 5로만 채운다 (5 이상이면 그대로 · 상한 없음) — 시은 님 [#47285] */
     DAILY_FREE_TICKETS: 5,        /* 옛 이름 별칭 = DAILY_REFILL_TARGET (기존 코드 호환) */
     BONUS_TICKET_CAP: null,       /* 상한 없음 — 우편·광고로 받은 입장권을 그대로 쌓는다 (옛 99 상한 제거) */
+    /* 다음 판을 열 때 앞 판에서 필요한 별. 서버 규칙과 같은 때에만 켠다.
+       꺼져 있으면 지금처럼 앞 판 1★. 뒤 지역은 1★ 자체가 어려워 1 로 둔다 */
+    STAR_GATE: false,
+    STAR_NEED: { normal: [1, 2, 2, 1, 1, 1], abyss: [1, 1, 1, 1, 1, 1] },   /* 앞 판이 속한 지역(1~6) 기준 */
     HARD_DEPTH_CAP: null,         /* 한 판 종료 조건: 50m 제한 없음 (에너지<6·막힘 or 수동 정산) */
     DAILY_AD_TOTAL_CAP: null,     /* 하루 총 상한 없음 — 슬롯별 한도(AD_SLOTS)만 적용 (시은 님 [#47409] "광고 걍 슬롯별 상한만") */
     MINE_TICKETS_ENFORCED: true,  /* P3 라이브(2026-12-26): 입장권 소모 ON — 서버 mine_ticket_config.tickets_enforced=true 와 같은 시점 전환.
@@ -53,7 +57,8 @@
       revive:    { amount: 20,  limit: 5, period: 'day' },
       rainbow:   { amount: 1,   limit: 1, period: 'day' },
       starlight: { amount: 1,   limit: 1, period: 'day' },
-      awaken:    { amount: 1,   limit: 1, period: 'week' }
+      awaken:    { amount: 1,   limit: 1, period: 'week' },
+      dia:       { amount: 0,   limit: 5, period: 'day' }   /* 개수는 서버가 8~20 사이로 뽑는다 */
     }
   };
 
@@ -190,20 +195,26 @@
     for(var i = 0; i < list.length; i++) if(starsOf(progress, list[i].id) < 1) return false;
     return true;
   }
+  /* 이 판을 열려면 앞 판에서 별이 몇 개 필요한가 (첫 판은 0) */
+  function starNeed(id){
+    var pv = prevStage(id);
+    if(!pv) return 0;
+    return CONFIG.STAR_GATE ? CONFIG.STAR_NEED[pv.mode][pv.zone] : 1;
+  }
+  /* 별이 있는 판은 조건이 바뀌어도 닫지 않는다 */
+  function chainOpen(st, progress){
+    var pv = prevStage(st.id);
+    if(!pv) return true;
+    return starsOf(progress, pv.id) >= starNeed(st.id) || (CONFIG.STAR_GATE && starsOf(progress, st.id) >= 1);
+  }
   function isUnlocked(id, progress){
     if(id === 'abyss' || id === 'endless' || id === '무한' || id === '심연') return isAbyssAndEndlessUnlocked(progress);
     var st = getStage(id);
     if(!st) return false;
-    if(st.mode === 'normal'){
-      if(st.id === 'n1_1') return true;
-      var pv = prevStage(st.id);
-      return !!pv && starsOf(progress, pv.id) >= 1;
-    }
+    if(st.mode === 'normal') return chainOpen(st, progress);
     /* abyss: 탐험 30/30 전에는 전부 잠김 · 해금 후에는 자체 선형 */
     if(!isAbyssAndEndlessUnlocked(progress)) return false;
-    if(st.id === 'h1_1') return true;
-    var pa = prevStage(st.id);
-    return !!pa && starsOf(progress, pa.id) >= 1;
+    return chainOpen(st, progress);
   }
   /* 점수 → 별 (별 판정). 부활한 판도 같은 기준 */
   function starsForScore(stage, score){
@@ -269,6 +280,12 @@
      · 탐험을 다 깼으면 심연 첫 미클리어 판 → 60판 모두 깼으면 무한 탭({ mode:"endless" }).
      · stageLast 가 없거나 무효면 탐험 첫 미클리어(신규는 n1_1). */
   function getContinueTarget(progress, stageLast){
+    var t = pickTarget(progress, stageLast);
+    /* 앞 판 별이 모자라 잠긴 판이면 앞 판을 다시 권한다 */
+    if(CONFIG.STAR_GATE && t.stage && !chainOpen(t.stage, progress)) return targetObj(t.mode, prevStage(t.stageId), 'stars');
+    return t;
+  }
+  function pickTarget(progress, stageLast){
     var last = normalizeStageLast(stageLast);
     var N = BY_MODE.normal, A = BY_MODE.abyss;
     var normalDone = isAbyssAndEndlessUnlocked(progress);
@@ -405,7 +422,7 @@
     STAGES: STAGES, stageId: stageId, getStage: getStage, listByMode: listByMode,
     nextStage: nextStage, prevStage: prevStage,
     starsForScore: starsForScore, firstClearDiff: firstClearDiff,
-    isUnlocked: isUnlocked, isAbyssAndEndlessUnlocked: isAbyssAndEndlessUnlocked,
+    isUnlocked: isUnlocked, starNeed: starNeed, isAbyssAndEndlessUnlocked: isAbyssAndEndlessUnlocked,
     regionsSummary: regionsSummary, getContinueTarget: getContinueTarget,
     kstDay: kstDay, normalizeTickets: normalizeTickets, getTickets: getTickets,
     spendTicket: spendTicket, grantBonusTickets: grantBonusTickets, grantTickets: grantBonusTickets,
