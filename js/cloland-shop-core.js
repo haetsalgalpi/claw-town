@@ -141,8 +141,8 @@
   /* 열린 진열대 전부 — 가장 많이 빈 칸부터 채운다 */
   function refillAll(s) {
     var list = [], sum = 0;
-    STANDS.forEach(function (d) { if (hasFurn(s, d)) s.stands[d].forEach(function (a, i) { list.push([a ? a.n - a.held : 0, d, i]); }); });
-    list.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (x) { sum += refill(s, x[1], x[2]); });
+    STANDS.forEach(function (d) { if (hasFurn(s, d)) s.stands[d].forEach(function (a, i) { list.push([slotCap(s, d) - (a ? a.n - a.held : 0), d, i]); }); });
+    list.sort(function (a, b) { return b[0] - a[0]; }).forEach(function (x) { sum += refill(s, x[1], x[2]); });
     return sum;
   }
   /* 상품을 칸에 놓는다. 다른 상품이 있으면 창고로 빼고 바꾼다 */
@@ -339,7 +339,7 @@
       s.left -= ms;
       while (s.plan.length && s.plan[0] <= s.at) { s.plan.shift(); s.wait++; }
       s.gap -= ms;
-      if (s.left < C.lastEntryMs && s.wait + s.plan.length) { s.today.noEntry += s.wait + s.plan.length; s.wait = 0; s.plan = []; }
+      if (s.left <= C.lastEntryMs && s.wait + s.plan.length) { s.today.noEntry += s.wait + s.plan.length; s.wait = 0; s.plan = []; }
       if (s.left <= 0) { s.left = 0; s.phase = 'closing'; out.push({ type: 'closing' }); }
       else if (s.wait > 0 && s.gap <= 0 && s.guests.length < C.maxInside && !s.guests.some(function (g) { return g.mode === 'walk' && Math.abs(g.x - SPOT.enter[0]) < C.apart.x && g.y < SPOT.lane + C.apart.y; })) { s.wait--; s.gap = C.enterGapMs; enter(s); }
     } else s.today.overMs += ms;
