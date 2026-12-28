@@ -3,7 +3,7 @@
 const assert = require('assert'), C = require('../js/cloland-shop-config.js'), K = require('../js/cloland-shop-core.js'), eq = assert.deepStrictEqual;
 const count = s => { const t = {}; const add = (k, n) => { t[k] = (t[k] || 0) + n; }; Object.entries(s.stock).forEach(([k, n]) => add(k, n)); K.STANDS.forEach(d => s.stands[d].forEach(a => a && add(a.key, a.n))); if (s.craft) add(s.craft.key, s.craft.n); return Object.values(t).reduce((a, b) => a + b, 0); };
 const fillAll = (s, keys) => { K.STANDS.forEach(d => s.stands[d].forEach((a, i) => { const key = a ? a.key : keys[i % keys.length]; const n = Math.min(K.slotCap(s, d) - (a ? a.n : 0), 99); if (n > 0 && K.hasFurn(s, d)) { s.stock[key] = (s.stock[key] || 0) + n; assert(K.fill(s, d, i, key, n).ok); } })); };
-const check = s => K.STANDS.forEach(d => s.stands[d].forEach(a => { if (a) { assert(a.n >= 1 && a.held >= 0 && a.held <= a.n && a.n <= K.slotCap(s, d)); } }));
+const check = s => K.STANDS.forEach(d => s.stands[d].forEach(a => { if (a) { assert(a.n >= 1 && a.held >= 0 && a.held <= a.n && a.n - a.held <= K.slotCap(s, d)); } }));
 function play(s, onStep) { const ev = []; let n = 0; while (s.phase !== 'prep') { const e = K.step(s, 50); ev.push(...e); check(s); if (onStep) onStep(s, e); assert(++n < 40000, '영업이 끝나지 않음'); } return ev; }
 
 /* 1. 상품·가격 — 만들면 그냥 파는 것보다 항상 더 벌고, 상점 정가로 사서 만들면 언제나 손해 */
@@ -80,6 +80,10 @@ s = K.create('late', 1); s.today = { staff: 400, direct: 600 }; eq(K.wage(s), 40
 /* 4. 만렙 — 150칸, 125명까지, 강화해도 재고 그대로 */
 s = K.create('late', 5); eq([K.capacity(s), K.batch(s), K.visitorRange(s, 300), K.visitorRange(s, 120), K.hours(s).length, K.staffMs(s)], [150, 10, [175, 200], [70, 80], 6, C.staff.fastMs]);
 s = K.create('early', 5); s.coins = 1e6; s.stock = { postcard: 5 }; K.fill(s, 'shelf', 0, 'postcard', 3);
+{ const g = K.create('early', 6), all = () => count(g); g.stock = { postcard: 10, bouquet: 2 }; assert(K.put(g, 'shelf', 0, 'postcard').ok && K.put(g, 'shelf', 1, 'bouquet').ok); const n = all();
+  eq(K.put(g, 'shelf', 0, 'postcard').error, 'filled'); eq(K.put(g, 'shelf', 0, 'mug').error, 'none'); g.stands.shelf[0].held = 2; eq(K.refill(g, 'shelf', 0), 2, '손님이 든 만큼 더 놓을 수 있다'); g.stock.bouquet = 1; eq(K.put(g, 'shelf', 0, 'bouquet').error, 'held');
+  g.stands.shelf[0].held = 0; g.stands.shelf[0].n = 3; assert(K.put(g, 'shelf', 0, 'bouquet').ok); eq([g.stands.shelf[0], g.stock], [{ key: 'bouquet', n: 1, held: 0 }, { postcard: 8 }]);
+  g.stands.shelf[0] = null; g.stock.bouquet = 9; eq([K.refillAll(g), g.stands.shelf[0].n, g.stands.shelf[2]], [4, 3, null], '비워 둔 칸은 그대로'); assert(K.takeBack(g, 'shelf', 0).ok); eq([K.lastKey(g, 'shelf', 0), K.refillAll(g)], [null, 0], '일부러 뺀 칸은 다시 채우지 않는다'); }
 for (let i = 1; i < 50; i++) { assert(K.upgradeFurniture(s, 'shelf').ok); if (i === 6) eq(K.slotCap(s, 'shelf'), 3); if (i === 7) eq(K.slotCap(s, 'shelf'), 4); } eq(K.upgradeFurniture(s, 'shelf').error, 'max'); eq(s.stands.shelf[0], { key: 'postcard', n: 3, held: 0 }); eq(K.slotCap(s, 'shelf'), 10); eq(K.skins(s, 'shelf'), 5); assert(K.setSkin(s, 'shelf', 5).ok); eq(K.setSkin(s, 'door', 1).error, 'locked');
 s.coins = 0; eq(K.upgradeFurniture(s, 'door').error, 'coins'); eq(s.furn.door, 1); eq(K.upgradeFurniture(s, 'round').error, 'locked');
 /* 명성 — 여러 단계를 한 번에 넘어도 빠짐없이 */

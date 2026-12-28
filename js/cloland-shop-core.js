@@ -122,7 +122,7 @@
   function fillMax(s, stand, i, key) {
     var a = slotAt(s, stand, i); if (a === undefined || !hasFurn(s, stand)) return 0;
     if (a && a.key !== key) return 0;
-    return Math.min(s.stock[key] || 0, slotCap(s, stand) - (a ? a.n : 0));
+    return Math.max(0, Math.min(s.stock[key] || 0, slotCap(s, stand) - (a ? a.n - a.held : 0)));  /* 손님이 들고 있는 몫은 자리를 차지하지 않는다 */
   }
   function fill(s, stand, i, key, n) {
     var a = slotAt(s, stand, i);
@@ -131,7 +131,31 @@
     if (!(n >= 1) || n !== Math.floor(n) || n > fillMax(s, stand, i, key)) return no('amount');
     s.stock[key] -= n; if (!s.stock[key]) delete s.stock[key];
     if (a) a.n += n; else s.stands[stand][i] = { key: key, n: n, held: 0 };
+    (s.last || (s.last = {}))[stand + i] = key;
     return YES;
+  }
+  /* 이 칸에 있던(마지막으로 놓은) 상품 */
+  function lastKey(s, stand, i) { var a = slotAt(s, stand, i); return a ? a.key : s.last && s.last[stand + i] || null; }
+  /* 있던 상품으로 가득 채운다. 채운 수를 돌려준다 */
+  function refill(s, stand, i) { var k = lastKey(s, stand, i), n = k ? fillMax(s, stand, i, k) : 0; return n && fill(s, stand, i, k, n).ok ? n : 0; }
+  /* 열린 진열대 전부 — 가장 많이 빈 칸부터 채운다 */
+  function refillAll(s) {
+    var list = [], sum = 0;
+    STANDS.forEach(function (d) { if (hasFurn(s, d)) s.stands[d].forEach(function (a, i) { list.push([a ? a.n - a.held : 0, d, i]); }); });
+    list.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (x) { sum += refill(s, x[1], x[2]); });
+    return sum;
+  }
+  /* 상품을 칸에 놓는다. 다른 상품이 있으면 창고로 빼고 바꾼다 */
+  function put(s, stand, i, key) {
+    var a = slotAt(s, stand, i);
+    if (a === undefined || !hasFurn(s, stand)) return no('locked');
+    if (!s.stock[key]) return no('none');
+    if (a && a.key !== key) {
+      if (a.held) return no('held');
+      if (stored(s) + a.n - Math.min(s.stock[key], slotCap(s, stand)) > C.warehouse) return no('full');
+      s.stock[a.key] = (s.stock[a.key] || 0) + a.n; s.stands[stand][i] = null;
+    }
+    var n = fillMax(s, stand, i, key); return n ? fill(s, stand, i, key, n) : no('filled');
   }
   /* 손님이 맡아 둔 몫은 회수하지 못한다 */
   function takeBack(s, stand, i) {
@@ -140,6 +164,7 @@
     if (stored(s) + n > C.warehouse) return no('full');
     s.stock[a.key] = (s.stock[a.key] || 0) + n; a.n -= n;
     if (!a.n) s.stands[stand][i] = null;
+    if (s.last) delete s.last[stand + i];
     return { ok: true, n: n };
   }
   function shown(s) { var n = 0; STANDS.forEach(function (d) { s.stands[d].forEach(function (a) { if (a) n += a.n; }); }); return n; }
@@ -373,6 +398,6 @@
 
   return { create: create, valid: valid, upgrade: upgrade, hurry: hurry, clone: clone, step: step, products: P, STANDS: STANDS, SPOT: SPOT, priceBase: priceBase, priceAt: priceAt, price: price, craftCost: craftCost, benchCost: benchCost, upgradeCost: upgradeCost,
     fameOf: fameOf, fame: fame, satFor: satFor, hasFurn: hasFurn, hasProduct: hasProduct, slotCap: slotCap, batch: batch, hours: hours, visitorRange: visitorRange, visitorMean: visitorMean, satOf: satOf, staffMs: staffMs, lerp: lerp,
-    upgradeFurniture: upgradeFurniture, upgradeProduct: upgradeProduct, skins: skins, setSkin: setSkin, keyOf: keyOf, productOf: productOf, stored: stored, craftMax: craftMax, craft: craft, fillMax: fillMax, fill: fill, takeBack: takeBack,
+    upgradeFurniture: upgradeFurniture, upgradeProduct: upgradeProduct, skins: skins, setSkin: setSkin, keyOf: keyOf, productOf: productOf, stored: stored, craftMax: craftMax, craft: craft, fillMax: fillMax, fill: fill, lastKey: lastKey, refill: refill, refillAll: refillAll, put: put, takeBack: takeBack,
     shown: shown, capacity: capacity, openShop: openShop, ready: ready, pay: pay, wage: wage, hire: hire };
 });

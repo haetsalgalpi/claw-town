@@ -44,14 +44,18 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8097/', eq 
       await p.waitForFunction(() => !ClolandShopTest.state().craft, null, { timeout: 7000 });
       let s = await state(); eq([s.stock, s.stands.shelf.filter(Boolean).length], [{ 'badge:redpanda': 1 }, 0]);
 
-      /* 3. 진열 — 빈칸 고르기 → 상품 고르기 → 채우기 */
+      /* 3. 진열 — 상품을 누르면 놓이고 다음 빈칸으로, 칸을 누르면 채워지고, 모두 채우기 */
       await p.click('#openNow'); await act('start'); eq((await state()).phase, 'prep', '빈 매장은 못 연다');
       await p.evaluate(() => { const n = ClolandShopTest.state(); n.stock.postcard = 20; n.stock.bouquet = 20; ClolandShopTest.set(n); });
-      await act('tab:show'); await act('slot:0'); await act('key:postcard'); await act('amount:-1'); await act('fill:2'); eq((await state()).stands.shelf[0], { key: 'postcard', n: 2, held: 0 });
-      await act('fill:1'); eq((await state()).stands.shelf[0].n, 3); await act('slot:1'); await act('key:badge:redpanda'); await act('fill:1');
-      for (let i = 2; i < 9; i++) { await act('slot:' + i); await act('key:' + (i % 2 ? 'bouquet' : 'postcard')); await p.locator('[data-a^="fill:"]').click(); }
+      await act('tab:show'); await act('slot:0'); await act('key:postcard'); eq((await state()).stands.shelf[0], { key: 'postcard', n: 3, held: 0 });
+      await act('key:badge:redpanda');
+      for (let i = 2; i < 9; i++) await act('key:' + (i % 2 ? 'bouquet' : 'postcard'));
       s = await state(); eq(s.stands.shelf.map(a => a.n), [3, 1, 3, 3, 3, 3, 3, 3, 3]); await fits('진열'); await p.waitForTimeout(500); await shot('3-display');
-      await act('take'); eq((await state()).stands.shelf[8], null); await act('key:postcard'); await act('fill:3');
+      await act('take'); eq((await state()).stands.shelf[8], null); await act('key:postcard'); eq((await state()).stands.shelf[8].n, 3);
+      const rig = f => p.evaluate(f => { const n = ClolandShopTest.state(); Function('n', f)(n); ClolandShopTest.set(n); }, f);
+      await rig('n.stands.shelf[0].n = 1; n.stands.shelf[2] = null; n.stands.shelf[3].n = 1'); await act('slot:0'); eq((await state()).stands.shelf[0].n, 3, '칸을 누르면 채워진다');
+      await act('fillAll'); s = await state(); eq([s.stands.shelf[2], s.stands.shelf[3].n], [{ key: 'postcard', n: 3, held: 0 }, 3], '다 팔린 칸도 있던 상품으로');
+      await act('slot:8'); await act('key:bouquet'); eq((await state()).stands.shelf[8].key, 'bouquet', '다른 상품으로 바꾸기'); await act('key:postcard');
 
       /* 4. 나머지 탭 */
       for (const [k, n] of [['store', '4-store'], ['order', '5-order'], ['book', '6-book0']]) { await act('tab:' + k); await fits(n); await shot(n); }

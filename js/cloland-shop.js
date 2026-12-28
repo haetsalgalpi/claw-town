@@ -25,7 +25,7 @@
   s = load() || K.create('early', Date.now() % 100000);
 
   /* ---------- 화면 상태 ---------- */
-  var ui = { tab: 'show', furn: 'shelf', stand: 'shelf', slot: 0, key: null, amount: 0, product: 'postcard', doll: C.dolls[0][0], n: 0, day: 0, speed: 1 };
+  var ui = { tab: 'show', furn: 'shelf', stand: 'shelf', slot: 0, product: 'postcard', doll: C.dolls[0][0], n: 0, day: 0, speed: 1 };
   var TABS = [['store', '🏠', '매장', 'Store'], ['show', '🧺', '진열', 'Display'], ['craft', '🧵', '제작', 'Craft'], ['order', '🎫', '주문', 'Orders'], ['book', '📒', '장부', 'Ledger']];
   var toastTimer = 0;
   function toast(text) { var b = $('toast'); b.textContent = text; b.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { b.classList.remove('on'); }, 1900); }
@@ -43,6 +43,8 @@
       case 'full': return t('창고가 가득 찼어요', 'Storage is full');
       case 'busy': return t('지금 만드는 중이에요', 'Already crafting');
       case 'open': return t('영업이 끝나면 할 수 있어요', 'Available after closing');
+      case 'none': return t('창고에 없어요. 제작해 주세요', 'None in storage. Craft more');
+      case 'filled': return t('가득 찼어요', 'Already full');
       case 'held': return t('손님이 고른 상품이에요', 'Reserved by a guest');
       case 'empty': return t('진열대에 상품을 먼저 채워 주세요', 'Stock a display first');
       default: return t('지금은 할 수 없어요', 'Not available now');
@@ -74,11 +76,11 @@
   var drawn = {};
   function drawFurniture() {
     Object.keys(PLACE).forEach(function (id) {
-      var open = K.hasFurn(s, id), slots = s.stands[id], sig = [open, s.skin[id], id === 'counter' ? 0 : JSON.stringify(slots && slots.map(function (a) { return a && a.key; }))].join('|');
+      var open = K.hasFurn(s, id), slots = s.stands[id], sig = [open, s.skin[id], id === 'counter' ? 0 : JSON.stringify(slots && slots.map(function (a) { return a && a.n > a.held && a.key; }))].join('|');
       if (drawn[id] === sig) return; drawn[id] = sig;
       var html = ART.draw(id, s.skin[id]);
       if (open && slots) slots.forEach(function (a, i) {
-        if (!a) return; var q = PUT[id][i], z = SIZE[id], k = PLACE[id][2] / z[0];
+        if (!a || a.n <= a.held) return; var q = PUT[id][i], z = SIZE[id], k = PLACE[id][2] / z[0];
         html += '<span class="put" style="left:' + q[0] / z[0] * 100 + '%;top:' + q[1] / z[1] * 100 + '%;--s:' + u(q[2] * k) + '">' + item(a.key) + '</span>';
       });
       if (id === 'glass') html += '<span class="front">' + ART.draw('glassFront', 0) + '</span>';
@@ -167,18 +169,16 @@
     return html + '<div class="row end">' + btn('up', top ? t('최고 레벨', 'Max level') : t('강화 · ', 'Upgrade · ') + num(cost) + t('코인', ' coins'), 'go', top || s.coins < cost) + '</div></div>';
   }
   function showTab() {
-    var d = ui.stand, open = K.hasFurn(s, d), a = s.stands[d][ui.slot], cap = K.slotCap(s, d), keys = Object.keys(s.stock).sort(function (x, y) { return C.products.indexOf(K.productOf(x)) - C.products.indexOf(K.productOf(y)) || (x < y ? -1 : 1); });
-    if (a) ui.key = a.key; else if (!ui.key || !s.stock[ui.key]) ui.key = keys[0] || null;
-    var max = ui.key ? K.fillMax(s, d, ui.slot, ui.key) : 0, n = Math.max(1, Math.min(ui.amount || max, max || 1));
+    var d = ui.stand, open = K.hasFurn(s, d), a = s.stands[d][ui.slot], cap = K.slotCap(s, d), now = K.lastKey(s, d, ui.slot), free = function (x) { return x ? x.n - x.held : 0; };
     var html = '<div class="left"><div class="seg">' + K.STANDS.map(function (k) { return '<button type="button" data-a="stand:' + k + '" aria-pressed="' + (k === d) + '">' + { shelf: t('일반', 'Shelf'), round: t('중앙', 'Round'), glass: t('유리', 'Glass') }[k] + (K.hasFurn(s, k) ? '' : ' 🔒') + '</button>'; }).join('') + '</div>';
     if (!open) return html + '</div><div class="card"><h2>' + nm(C.furniture[d]) + '</h2><p class="muted">' + t('명성 ' + C.furniture[d].fame + '이 되면 열려요', 'Opens at Fame ' + C.furniture[d].fame) + '</p></div>';
-    html += '<div class="cells">' + s.stands[d].map(function (x, i) { return '<button type="button" data-a="slot:' + i + '" aria-pressed="' + (i === ui.slot) + '" class="' + (d === 'round' && !i ? 'top-cell ' : '') + (x && x.n - x.held <= 1 ? 'low' : '') + '" aria-label="' + (i + 1) + ' · ' + (x ? itemName(x.key) + ' ' + x.n + '/' + cap : t('빈칸', 'Empty')) + '">' + (x ? item(x.key) + '<sub>' + x.n + '/' + cap + '</sub>' : '+') + '</button>'; }).join('') + '</div></div>';
-    html += '<div class="card" data-keep="s"><h2>' + (ui.key ? itemName(ui.key) : t('빈칸', 'Empty slot')) + '<small>' + (a ? a.n : 0) + '/' + cap + '</small></h2>';
-    if (!a) html += keys.length ? '<div class="picks" data-keep="p">' + keys.map(function (k) { return '<button type="button" data-a="key:' + k + '" aria-pressed="' + (k === ui.key) + '" aria-label="' + itemName(k) + '">' + item(k) + '<sub>' + s.stock[k] + '</sub></button>'; }).join('') + '</div>' : '<p class="muted">' + t('창고가 비었어요. 제작 탭에서 만들어 주세요', 'Storage is empty. Make something in Craft') + '</p>';
-    else html += '<p class="muted">' + t('창고 ', 'In storage ') + (s.stock[a.key] || 0) + (a.held ? ' · ' + t('손님이 고름 ', 'reserved ') + a.held : '') + '</p>';
-    html += '<div class="row end">' + stepper('amount', n, max) + btn('fill:' + n, t('채우기', 'Restock'), 'go', !max) + '</div>';
-    if (a) html += btn('take', t('창고로 빼기', 'Return to storage'), 'go alt', a.n <= a.held);
-    return html + '</div>';
+    html += '<div class="cells">' + s.stands[d].map(function (x, i) { var k = K.lastKey(s, d, i), n = free(x); return '<button type="button" data-a="slot:' + i + '" aria-pressed="' + (i === ui.slot) + '" class="' + (k && n <= 1 ? 'low ' : '') + (k && !n ? 'gone' : '') + '" aria-label="' + (i + 1) + ' · ' + (k ? itemName(k) + ' ' + n + '/' + cap : t('빈칸', 'Empty')) + '">' + (k ? item(k) + '<sub>' + n + '/' + cap + '</sub>' : '+') + '</button>'; }).join('') + '</div></div>';
+    /* 진열 중인 상품은 창고에 없어도 자리를 지켜, 연달아 누를 때 단추가 밀리지 않는다 */
+    var seen = {}; Object.keys(s.stock).forEach(function (k) { seen[k] = 1; }); K.STANDS.forEach(function (q) { s.stands[q].forEach(function (x, i) { var k = K.lastKey(s, q, i); if (k) seen[k] = 1; }); });
+    var keys = Object.keys(seen).sort(function (x, y) { return C.products.indexOf(K.productOf(x)) - C.products.indexOf(K.productOf(y)) || (x < y ? -1 : 1); }), can = K.refillAll(K.clone(s));
+    html += '<div class="card show"><h2><span>' + (now ? itemName(now) : t('빈칸', 'Empty slot')) + '</span><small>' + free(a) + '/' + cap + '</small></h2><div class="row"><span class="muted">' + t('창고 ', 'Stored ') + K.stored(s) + '/' + C.warehouse + '</span>' + btn('take', t('빼기', 'Remove'), 'pull', !free(a)) + '</div>';
+    html += keys.length ? '<div class="picks wrap" data-keep="p">' + keys.map(function (k) { var n = s.stock[k] || 0; return '<button type="button" data-a="key:' + k + '" aria-pressed="' + (k === now) + '"' + (n ? '' : ' class="off"') + ' aria-label="' + itemName(k) + ' ' + n + '">' + item(k) + '<sub>' + n + '</sub></button>'; }).join('') + '</div>' : '<p class="muted">' + t('창고가 비었어요. 제작 탭에서 만들어 주세요', 'Storage is empty. Make something in Craft') + '</p>';
+    return html + '<div class="end">' + btn('fillAll', t('모두 채우기', 'Restock all') + (can ? ' +' + can : ''), 'go', !can) + '</div></div>';
   }
   function craftTab() {
     var id = ui.product, p = K.products[id], open = K.hasProduct(s, id), max = Math.max(1, K.craftMax(s, id)), n = Math.max(1, Math.min(ui.n || max, max)), lv = s.prod[id], cost = K.upgradeCost('product', lv), top = lv >= C.maxLevel;
@@ -241,6 +241,7 @@
 
   /* ---------- 누르기 ---------- */
   function done(r, ok) { if (r.ok) { if (ok) toast(ok); } else toast(why(r)); return r.ok; }
+  function filled() { if (s.today) s.today.fills++; }
   function paid(r) { if (r.ok) toast('+' + num(r.coins) + t('코인', ' coins') + (r.fame ? ' · ' + t('명성 ' + r.fame + ' 달성!', 'Fame ' + r.fame + '!') : '')); }
   function look(x) { var v = $('view'); v.scrollTo({ left: x * world.offsetWidth / 1350 - v.clientWidth / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
   var ACT = {
@@ -261,11 +262,15 @@
     up: function () { done(K.upgradeFurniture(s, ui.furn), t('강화했어요', 'Upgraded')); },
     skin: function (n) { done(K.setSkin(s, ui.furn, +n)); },
     hire: function () { done(K.hire(s, !s.hired), s.hired ? t('알바가 쉬러 갔어요', 'Staff went home') : t('알바가 왔어요', 'Staff is here')); },
-    stand: function (k) { if (ui.stand !== k) { ui.stand = k; ui.slot = 0; ui.amount = 0; } look(PLACE[k][0]); },
-    slot: function (i) { ui.slot = +i; ui.amount = 0; },
-    key: function (k, d) { ui.key = d ? k + ':' + d : k; ui.amount = 0; },
-    amount: function (d) { var m = K.fillMax(s, ui.stand, ui.slot, ui.key); ui.amount = Math.max(1, Math.min(m, (ui.amount || m) + +d)); },
-    fill: function (n) { if (done(K.fill(s, ui.stand, ui.slot, ui.key, +n))) { ui.amount = 0; if (s.today) s.today.fills++; } },
+    stand: function (k) { if (ui.stand !== k) { ui.stand = k; ui.slot = 0; } look(PLACE[k][0]); },
+    slot: function (i) { ui.slot = +i; var k = K.lastKey(s, ui.stand, ui.slot), a = s.stands[ui.stand][ui.slot]; if (K.refill(s, ui.stand, ui.slot)) filled(); else if (k && !(s.stock[k] > 0) && (!a || a.n - a.held < K.slotCap(s, ui.stand))) toast(why({ error: 'none' })); },
+    key: function (k, d) {
+      var was = s.stands[ui.stand][ui.slot]; if (!done(K.put(s, ui.stand, ui.slot, d ? k + ':' + d : k))) return;
+      filled(); if (was) return;
+      /* 빈칸을 채웠으면 다음 빈칸으로 넘어간다 */
+      var a = s.stands[ui.stand], n = a.length; for (var j = 1; j < n; j++) if (!a[(ui.slot + j) % n]) { ui.slot = (ui.slot + j) % n; return; }
+    },
+    fillAll: function () { var n = K.refillAll(s); if (n) { filled(); toast(t(n + '개 채웠어요', n + ' restocked')); } },
     take: function () { var r = K.takeBack(s, ui.stand, ui.slot); done(r, r.ok && t(r.n + '개를 창고로 옮겼어요', r.n + ' returned')); },
     product: function (k) { ui.product = k; ui.n = 0; }, doll: function (k) { ui.doll = k; },
     n: function (d) { var m = Math.max(1, K.craftMax(s, ui.product)); ui.n = Math.max(1, Math.min(m, (ui.n || m) + +d)); },
@@ -279,7 +284,7 @@
     speed: function () { ui.speed = { 1: 2, 2: 4, 4: 1 }[ui.speed]; menuBox(); },
     night: function () { theme(root.dataset.theme === 'dark' ? 'light' : 'dark'); menuBox(); },
     'new': function (kind) { resetBox(kind, parseInt($('seed').value, 10) >>> 0); },
-    reset: function (kind, seed) { s = K.create(kind, +seed); ui.day = 0; ui.slot = 0; ui.key = null; ui.amount = 0; ui.n = 0; box.close(); toast(t('새로 시작했어요', 'Started over')); }
+    reset: function (kind, seed) { s = K.create(kind, +seed); ui.day = 0; ui.slot = 0; ui.n = 0; box.close(); toast(t('새로 시작했어요', 'Started over')); }
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
@@ -291,7 +296,7 @@
   $('openNow').addEventListener('click', askOpen);
   $('payNow').dataset.a = 'pay';
   $('menu').addEventListener('click', menuBox);
-  $('alert').addEventListener('click', function () { var l = lowSlots()[0]; if (!l) return; ui.tab = 'show'; ACT.stand(l[0]); ui.slot = l[1]; ui.amount = 0; drawTabs(); drawAll(true); });
+  $('alert').addEventListener('click', function () { var l = lowSlots()[0]; if (!l) return; ui.tab = 'show'; ACT.stand(l[0]); ui.slot = l[1]; drawTabs(); drawAll(true); });
   $('back').addEventListener('click', function () { save(); if (history.length > 1 && document.referrer.indexOf(location.origin) === 0) history.back(); else location.href = './'; });
   $('saveWarn').querySelector('button').addEventListener('click', function () { if (save()) toast(t('저장했어요', 'Saved')); });
 
