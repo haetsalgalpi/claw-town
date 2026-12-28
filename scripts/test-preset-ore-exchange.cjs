@@ -128,7 +128,7 @@ function freshLink(mine) {
   ok(/function planSet\(/.test(my) && /function cutMessage\(/.test(my) && /function applyGearFromSet\(/.test(my), '프리셋 계획·경고·장신구 검증 함수');
   ok(/function ownsPresetItem\(/.test(my) && /presetDollCount\(/.test(my), '보유 검증 함수');
   const idx = read('index.html');
-  ok(/js\/myroom\.js\?v=HudCoin1/.test(idx) && /js\/workshop\.js\?v=P1Glossary1/.test(idx) &&
+  ok(/js\/myroom\.js\?v=PresetFx1/.test(idx) && /js\/workshop\.js\?v=P1Glossary1/.test(idx) &&
      /js\/workshop-core\.js\?v=PresetOreEx1/.test(idx) && /js\/workshop-data\.js\?v=PresetOreEx1/.test(idx) &&
      /js\/mine-link\.js\?v=SettleRetry1/.test(idx) && /js\/i18n-en\.js\?v=HeartPay1/.test(idx) &&
      /css\/workshop\.css\?v=P1Glossary1/.test(idx), '캐시버스터 P1Glossary1 (+ workshop-core/data PresetOreEx1 · mine-link MineP3Live1 · i18n-en MineRebal1)');
