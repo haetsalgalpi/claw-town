@@ -229,7 +229,7 @@
       "slot": "main_display",
       "name": {
        "ko": "못 보낸 편지 책장",
-       "en": "Unsent Letter Bookcase"
+       "en": "Unsent-Letters Bookcase"
       },
       "price": null,
       "rank": 3
@@ -259,7 +259,7 @@
       "slot": "decor_left",
       "name": {
        "ko": "구겨진 편지 바구니",
-       "en": "Crumpled Letter Basket"
+       "en": "Basket of Crumpled Letters"
       },
       "price": null,
       "rank": 1
@@ -279,7 +279,7 @@
       "slot": "decor_center",
       "name": {
        "ko": "문 앞에서 멈춘 발자국",
-       "en": "Footprints That Stopped at the Door"
+       "en": "Hesitant Footprints at the Door"
       },
       "price": null,
       "rank": 1
@@ -289,7 +289,7 @@
       "slot": "decor_right",
       "name": {
        "ko": "스탠드 마이크 조명",
-       "en": "Mic Stand Lamp"
+       "en": "Microphone-Stand Lamp"
       },
       "price": null,
       "rank": 3
@@ -318,7 +318,7 @@
       "id": "cfr_rug",
       "slot": "rug",
       "name": {
-       "ko": "무대 앞 반달 발판",
+       "ko": "무대 앞 반달 매트",
        "en": "Half-Moon Stage Mat"
       },
       "price": null,
@@ -339,7 +339,7 @@
       "slot": "room_fx",
       "name": {
        "ko": "연습실 스탠드 조명",
-       "en": "Rehearsal Spotlight"
+       "en": "Rehearsal Stage Light"
       },
       "price": null,
       "rank": 4,
@@ -615,7 +615,7 @@
       "slot": "decor_center",
       "name": {
        "ko": "집게통",
-       "en": "Clothespin Jar"
+       "en": "Clothespin Caddy"
       },
       "price": 50
      },
@@ -660,7 +660,7 @@
       "slot": "special_display",
       "name": {
        "ko": "이불 보관함",
-       "en": "Quilt Chest"
+       "en": "Blanket Chest"
       },
       "price": 170
      }
