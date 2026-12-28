@@ -14,6 +14,11 @@
     "end": "2027-03-01T00:00:00+09:00",
     "status": "confirmed"
    },
+   "workshopSeason": {
+    "start": "2027-02-01T00:00:00+09:00",
+    "end": "2027-04-01T00:00:00+09:00",
+    "status": "confirmed"
+   },
    "palette": {
     "main": "#E98B84",
     "cream": "#FFF4E6",
@@ -661,6 +666,326 @@
       "name": {
        "ko": "이불 보관함",
        "en": "Blanket Chest"
+      },
+      "price": 170
+     }
+    ]
+   }
+  },
+  {
+   "id": "starlight_train",
+   "cat": "theme",
+   "prefix": "slt_",
+   "name": {
+    "ko": "별밤 심야 열차",
+    "en": "Starlight Midnight Train"
+   },
+   "season": null,
+   "palette": {
+    "main": "#2C3E66",
+    "cream": "#F5E4B8",
+    "brass": "#C99D5B",
+    "point": "#D9786C",
+    "mist": "#B8D0D4"
+   },
+   "title": {
+    "ko": "별빛 막차 승객",
+    "en": "Last Train to the Stars"
+   },
+   "dolls": [
+    {
+     "id": "slt_ticket",
+     "grade": "easy",
+     "stars": 1,
+     "name": {
+      "ko": "별구멍 승차권",
+      "en": "Star-Punched Ticket"
+     },
+     "line": {
+      "ko": "아직 종착역이 안 찍혀 있어요. 그래서 어디든 갈 수 있대요.",
+      "en": "No final stop punched yet. That means we can go anywhere."
+     },
+     "look": "가로세로 2:1 크림색 차표. 양 끝의 둥근 홈과 별 모양 구멍, 접힌 귀퉁이 없음"
+    },
+    {
+     "id": "slt_bell",
+     "grade": "easy",
+     "stars": 1,
+     "name": {
+      "ko": "출발 종",
+      "en": "Departure Bell"
+     },
+     "line": {
+      "ko": "딸랑 한 번이면 별빛 레일이 열려요.",
+      "en": "One ring, and the starlight tracks open."
+     },
+     "look": "넓은 종구의 둥근 황동 종과 짧은 나무 손잡이, 한 번만 울리려 숨 고르는 표정"
+    },
+    {
+     "id": "slt_slug",
+     "grade": "mid",
+     "stars": 2,
+     "name": {
+      "ko": "침낭 민달팽이",
+      "en": "Sleeping-Bag Slug"
+     },
+     "line": {
+      "ko": "침대칸까지 걸어가기엔 너무 졸렸거든요.",
+      "en": "The sleeper car felt way too far tonight."
+     },
+     "look": "남색·연보라 줄무늬 침낭을 감고 길게 누워 느긋이 눈 뜬 민달팽이"
+    },
+    {
+     "id": "slt_anteater",
+     "grade": "mid",
+     "stars": 2,
+     "name": {
+      "ko": "개찰구 개미핥기",
+      "en": "Gatekeeper Anteater"
+     },
+     "line": {
+      "ko": "차표 구멍은 코끝으로 재서 반듯하게 뚫어 드려요.",
+      "en": "I measure with my nose and punch every ticket straight."
+     },
+     "look": "두 색 긴 코끝을 차표까지 위로 올려 꼼꼼히 살피는 역무원"
+    },
+    {
+     "id": "slt_firefly",
+     "grade": "mid",
+     "stars": 2,
+     "name": {
+      "ko": "신호등 반딧불",
+      "en": "Signal Lantern Firefly"
+     },
+     "line": {
+      "ko": "앞칸에 별이 많이 모였대요. 출발해요!",
+      "en": "Stars ahead on the line. All clear!"
+     },
+     "look": "코랄빛 꼬리 랜턴을 정면에 비추고 한 손을 들어 출발 신호를 보냄"
+    },
+    {
+     "id": "slt_beaver",
+     "grade": "mid",
+     "stars": 2,
+     "name": {
+      "ko": "트렁크 비버",
+      "en": "Trunk-Toting Beaver"
+     },
+     "line": {
+      "ko": "두고 온 게 없는지 세 번이나 세었어요.",
+      "en": "I counted my luggage three times. Still sure."
+     },
+     "look": "넓적한 꼬리 위에 가죽 트렁크를 올려 받치고 흔들리는 객차에 몸을 기댐"
+    },
+    {
+     "id": "slt_seal",
+     "grade": "mid",
+     "stars": 2,
+     "name": {
+      "ko": "차창 하프물범",
+      "en": "Window-Seat Harp Seal"
+     },
+     "line": {
+      "ko": "방금 별이 세 개나 나를 지나쳤어.",
+      "en": "Three stars just raced past my window."
+     },
+     "look": "둥근 차창에 볼이 눌린 채 창밖 별을 세는 하얀 하프물범"
+    },
+    {
+     "id": "slt_badger",
+     "grade": "hard",
+     "stars": 3,
+     "name": {
+      "ko": "차장 오소리",
+      "en": "Conductor Badger"
+     },
+     "line": {
+      "ko": "안개역에서 타신 분, 이쪽 빈자리 있어요.",
+      "en": "Boarded at Fog Station? There is a seat right here."
+     },
+     "look": "금테 차장 모자를 비스듬히 쓰고 작은 손전등을 아래로 든 든든한 오소리"
+    },
+    {
+     "id": "slt_shiba",
+     "grade": "hard",
+     "stars": 3,
+     "name": {
+      "ko": "역 도시락 시바",
+      "en": "Station Bento Shiba"
+     },
+     "line": {
+      "ko": "다음 역 정차 3분 동안 다 먹을 수 있을까?",
+      "en": "Three minutes at the next stop. Can I finish this bento?"
+     },
+     "look": "노끈으로 묶은 네모 나무 도시락을 두 앞발 위에 얹고 귀가 쫑긋 선 시바견"
+    },
+    {
+     "id": "slt_raccoon",
+     "grade": "hard",
+     "stars": 3,
+     "name": {
+      "ko": "안개역 라쿤",
+      "en": "Fog-Station Raccoon"
+     },
+     "line": {
+      "ko": "비 맞은 모자 털어 낼 자리만 있으면 충분해요.",
+      "en": "Just a corner to shake out my paper hat is enough."
+     },
+     "look": "크게 접은 신문지 모자와 낡은 손가방을 든 라쿤"
+    },
+    {
+     "id": "slt_puffin",
+     "grade": "hard",
+     "stars": 3,
+     "name": {
+      "ko": "꼬마 기관사 퍼핀",
+      "en": "Little Engineer Puffin"
+     },
+     "line": {
+      "ko": "굴뚝에서 구름 대신 은하수가 나와요!",
+      "en": "The Milky Way puffs out of the chimney instead of smoke!"
+     },
+     "look": "둥근 오렌지 부리와 이마의 황동 고글, 짧은 날개로 옆의 레버를 당김"
+    },
+    {
+     "id": "slt_moth",
+     "grade": "secret",
+     "stars": 4,
+     "name": {
+      "ko": "별빛 침대칸 나방",
+      "en": "Starlight Sleeper Moth"
+     },
+     "line": {
+      "ko": "창문 커튼이 닫히면 꿈속 역이 열려요.",
+      "en": "When the curtains close, the dream station opens."
+     },
+     "look": "심야 남색·크림색 비대칭 날개가 커튼처럼 드리운 세로형"
+    },
+    {
+     "id": "slt_stag",
+     "grade": "secret",
+     "stars": 4,
+     "name": {
+      "ko": "막차 사슴 기관차",
+      "en": "Last-Train Stag Locomotive"
+     },
+     "line": {
+      "ko": "막차는 늘 마지막 한 명을 기다린 뒤 떠나요.",
+      "en": "The midnight train always waits for one last passenger."
+     },
+     "look": "뿔 사이로 황동 등불과 연통 굴뚝이 이어진 늠름한 가로형 차체"
+    }
+   ],
+   "furniture": {
+    "acquire": "shop",
+    "craftOnly": false,
+    "total": 1550,
+    "items": [
+     {
+      "id": "slt_wall_left",
+      "slot": "wall_left",
+      "name": {
+       "ko": "출발 시간표",
+       "en": "Departure Board"
+      },
+      "price": 70
+     },
+     {
+      "id": "slt_main_display",
+      "slot": "main_display",
+      "name": {
+       "ko": "짐칸 선반",
+       "en": "Luggage Rack"
+      },
+      "price": 280
+     },
+     {
+      "id": "slt_rest_area",
+      "slot": "rest_area",
+      "name": {
+       "ko": "벨벳 객차 소파",
+       "en": "Velvet Carriage Sofa"
+      },
+      "price": 230
+     },
+     {
+      "id": "slt_wall_right",
+      "slot": "wall_right",
+      "name": {
+       "ko": "둥근 별빛 차창",
+       "en": "Round Starlit Window"
+      },
+      "price": 90
+     },
+     {
+      "id": "slt_decor_left",
+      "slot": "decor_left",
+      "name": {
+       "ko": "가죽 트렁크",
+       "en": "Leather Trunk"
+      },
+      "price": 50
+     },
+     {
+      "id": "slt_table",
+      "slot": "table",
+      "name": {
+       "ko": "접이식 탁자",
+       "en": "Fold-Down Table"
+      },
+      "price": 120
+     },
+     {
+      "id": "slt_decor_center",
+      "slot": "decor_center",
+      "name": {
+       "ko": "황동 랜턴",
+       "en": "Brass Lantern"
+      },
+      "price": 50
+     },
+     {
+      "id": "slt_decor_right",
+      "slot": "decor_right",
+      "name": {
+       "ko": "승차권 펀치대",
+       "en": "Ticket Punch Stand"
+      },
+      "price": 70
+     },
+     {
+      "id": "slt_background",
+      "slot": "background",
+      "name": {
+       "ko": "심야 목재 벽",
+       "en": "Midnight Wood Paneling"
+      },
+      "price": 230
+     },
+     {
+      "id": "slt_floor",
+      "slot": "floor",
+      "name": {
+       "ko": "짙은 청록 카펫",
+       "en": "Deep Teal Carpet"
+      },
+      "price": 120
+     },
+     {
+      "id": "slt_rug",
+      "slot": "rug",
+      "name": {
+       "ko": "별자리 통로 매트",
+       "en": "Constellation Aisle Mat"
+      },
+      "price": 70
+     },
+     {
+      "id": "slt_special_display",
+      "slot": "special_display",
+      "name": {
+       "ko": "은하수 행선판",
+       "en": "Milky Way Destination Sign"
       },
       "price": 170
      }

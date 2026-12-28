@@ -10,11 +10,11 @@ const live = read('js/data.js') + read('js/myroom-data.js');
 const ids = new Set([...live.matchAll(/\bid:\s*'([^']+)'/g)].map(m => m[1]));
 const names = new Set([...live.matchAll(/\bname:\s*'([^']+)'/g)].map(m => m[1]));
 assert.ok(ids.size > 300 && names.size > 300, '기존 데이터를 읽지 못했다');
-const wired = ids.has('confession_room') || ids.has('laundry_lane');   /* 게임에 넣은 뒤에는 중복 검사를 건너뛴다 */
+const wired = ['confession_room', 'laundry_lane', 'starlight_train'].some(id => ids.has(id));   /* 게임에 넣은 뒤에는 중복 검사를 건너뛴다 */
 
 const SLOTS = ['wall_left', 'main_display', 'rest_area', 'wall_right', 'decor_left', 'table',
   'decor_center', 'decor_right', 'background', 'floor', 'rug', 'special_display'];
-const EXPECT = { confession_room: [4, 4, 3, 1], laundry_lane: [2, 5, 4, 2] };
+const EXPECT = { confession_room: [4, 4, 3, 1], laundry_lane: [2, 5, 4, 2], starlight_train: [2, 5, 4, 2] };
 const GRADES = ['easy', 'mid', 'hard', 'secret'];
 const seenId = new Set(), seenName = new Set();
 const HEX = /^#[0-9A-F]{6}$/;
@@ -34,6 +34,9 @@ for (const m of spec.machines) {
   Object.values(m.palette).forEach(c => assert.match(c, HEX));
   assert.equal(m.cat === 'season', !!m.season);
   if (m.season) assert.ok(Date.parse(m.season.start) < Date.parse(m.season.end));
+  /* 공방 뽑기는 기계와 함께 열고, 기계보다 먼저 닫지 않는다 */
+  assert.equal(!!m.workshopSeason, m.furniture.craftOnly, m.id + ' 공방 기간');
+  if (m.workshopSeason) assert.ok(m.workshopSeason.start === m.season.start && Date.parse(m.workshopSeason.end) >= Date.parse(m.season.end));
   assert.deepEqual(GRADES.map(g => m.dolls.filter(d => d.grade === g).length), EXPECT[m.id], m.id + ' 등급 구성');
   for (const d of m.dolls) {
     assert.ok(d.id.startsWith(m.prefix), d.id);
@@ -55,4 +58,5 @@ for (const m of spec.machines) {
 /* 잃은 조각 11개가 시크릿 곰에게 모이는 구성 */
 assert.equal(spec.machines[0].dolls.filter(d => d.lostPiece).length, 11);
 assert.ok(!read('index.html').includes('gacha-feb-2027'), '기획 데이터는 게임이 읽지 않아야 한다');
-console.log('PASS gacha-feb-2027 spec: 인형 25 · 가구 25 · 중복 0');
+const total = k => spec.machines.reduce((a, m) => a + (k === 'dolls' ? m.dolls : m.furniture.items).length, 0);
+console.log(`PASS gacha-feb-2027 spec: 인형 ${total('dolls')} · 가구 ${total('furniture')} · 중복 0`);
