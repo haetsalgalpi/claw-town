@@ -1,0 +1,671 @@
+{
+ "note": "원화 합본 전 기획 데이터. 게임은 이 파일을 읽지 않는다.",
+ "machines": [
+  {
+   "id": "confession_room",
+   "cat": "season",
+   "prefix": "cfr_",
+   "name": {
+    "ko": "고백 연습실",
+    "en": "Confession Rehearsal Room"
+   },
+   "season": {
+    "start": "2027-02-01T00:00:00+09:00",
+    "end": "2027-03-01T00:00:00+09:00",
+    "status": "proposed"
+   },
+   "palette": {
+    "main": "#E98B84",
+    "cream": "#FFF4E6",
+    "sub": "#9A5B57",
+    "butter": "#F3D08A"
+   },
+   "title": {
+    "ko": "백한 번째 고백",
+    "en": "The Hundred-and-First Time"
+   },
+   "dolls": [
+    {
+     "id": "cfr_letter",
+     "grade": "easy",
+     "stars": 1,
+     "name": {
+      "ko": "아홉 번 고친 편지",
+      "en": "Nine-Revision Letter"
+     },
+     "line": {
+      "ko": "이번엔 이름까지 썼어요. 받는 사람 이름은 아직이고요.",
+      "en": "I signed my name this time. Yours comes next."
+     },
+     "look": "네모난 편지지, 지운 자국이 볼터치",
+     "lostPiece": "편지 귀퉁이"
+    },
+    {
+     "id": "cfr_paper",
+     "grade": "easy",
+     "stars": 1,
+     "name": {
+      "ko": "구겨진 첫 문장",
+      "en": "Crumpled First Line"
+     },
+     "line": {
+      "ko": "휴지통까지 갔다가 다시 나왔어요. 첫 문장이 꽤 괜찮았거든요.",
+      "en": "I climbed back out of the bin. It was a good first line."
+     },
+     "look": "둥근 주름의 종이공",
+     "lostPiece": "둥근 바느질 한 땀"
+    },
+    {
+     "id": "cfr_daisy",
+     "grade": "easy",
+     "stars": 1,
+     "name": {
+      "ko": "마지막 꽃잎 데이지",
+      "en": "Last-Petal Daisy"
+     },
+     "line": {
+      "ko": "한 장 남았어요. 답은 직접 물어보려고요.",
+      "en": "One petal left. I think I will just ask."
+     },
+     "look": "한쪽으로 치우친 꽃잎 한 장",
+     "lostPiece": "꽃잎"
+    },
+    {
+     "id": "cfr_mic",
+     "grade": "easy",
+     "stars": 1,
+     "name": {
+      "ko": "떨리는 마이크",
+      "en": "Jittery Mic"
+     },
+     "line": {
+      "ko": "아직 안 켰어요. 켜진 줄 알고 다 말했지만요.",
+      "en": "I was never switched on. I said everything anyway."
+     },
+     "look": "타원 머리, 넓은 밑판, 꼭 모은 받침다리",
+     "lostPiece": "스위치 단추"
+    },
+    {
+     "id": "cfr_parrot",
+     "grade": "mid",
+     "stars": 2,
+     "name": {
+      "ko": "카드 숨긴 앵무",
+      "en": "Card-Hiding Parrot"
+     },
+     "line": {
+      "ko": "뒤에 뭐 없어요. 정말이에요. 보지 마세요.",
+      "en": "Nothing behind me. Really. Please do not look."
+     },
+     "look": "날개로 부리를 가리고 등 뒤 카드 모서리가 날개 밖으로 보임",
+     "lostPiece": "깃털"
+    },
+    {
+     "id": "cfr_crab",
+     "grade": "mid",
+     "stars": 2,
+     "name": {
+      "ko": "뒷걸음 꽃게",
+      "en": "Backstep Crab"
+     },
+     "line": {
+      "ko": "꽃은 제대로 가고 있죠? 저는 신경 쓰지 마세요.",
+      "en": "The flowers are getting closer, right? Never mind me."
+     },
+     "look": "집게 2개로 꽃을 내밀고 걷는 다리 8개는 뒤로",
+     "lostPiece": "꽃받침 모양 천"
+    },
+    {
+     "id": "cfr_sloth",
+     "grade": "mid",
+     "stars": 2,
+     "name": {
+      "ko": "녹은 초코 나무늘보",
+      "en": "Melted-Choco Sloth"
+     },
+     "line": {
+      "ko": "거의 다 왔는데, 초콜릿이 먼저 녹았네요.",
+      "en": "Almost there. The chocolate melted first."
+     },
+     "look": "앞으로 뻗은 손끝에만 초코색",
+     "lostPiece": "초콜릿 포장지"
+    },
+    {
+     "id": "cfr_flamingo",
+     "grade": "mid",
+     "stars": 2,
+     "name": {
+      "ko": "한 발만 내민 홍학",
+      "en": "One-Step Flamingo"
+     },
+     "line": {
+      "ko": "한 발은 갔어요. 나머지 한 발을 설득하는 중이에요.",
+      "en": "One foot is in. I am still talking to the other."
+     },
+     "look": "들린 발과 디딘 발 사이가 빔",
+     "lostPiece": "구두끈"
+    },
+    {
+     "id": "cfr_giraffe",
+     "grade": "hard",
+     "stars": 3,
+     "name": {
+      "ko": "목이 먼저 간 기린",
+      "en": "Neck-First Giraffe"
+     },
+     "line": {
+      "ko": "인사만 하고 갈게요. 몸은 밖에 있어요.",
+      "en": "Just saying hello. The rest of me is outside."
+     },
+     "look": "몸을 감싼 짧은 천 문짝 뒤에서 목을 굽혀 한 덩어리",
+     "lostPiece": "무늬 한 칸"
+    },
+    {
+     "id": "cfr_kangaroo",
+     "grade": "hard",
+     "stars": 3,
+     "name": {
+      "ko": "주머니 꽉 찬 캥거루",
+      "en": "Full-Pocket Kangaroo"
+     },
+     "line": {
+      "ko": "하나만 고르려고 했는데, 다 어울려서요.",
+      "en": "I meant to pick one gift. They all suited you."
+     },
+     "look": "주머니 밖으로 선물 두 개만",
+     "lostPiece": "주머니 단추"
+    },
+    {
+     "id": "cfr_stove",
+     "grade": "hard",
+     "stars": 3,
+     "name": {
+      "ko": "볼 빨개진 꼬마 난로",
+      "en": "Blushing Little Stove"
+     },
+     "line": {
+      "ko": "불은 안 땠어요. 이름을 들었을 뿐이에요.",
+      "en": "No fire in here. I only heard your name."
+     },
+     "look": "불꽃 없이 두 볼과 연통 끝만 홍조",
+     "lostPiece": "작은 손잡이"
+    },
+    {
+     "id": "cfr_bear",
+     "grade": "secret",
+     "stars": 4,
+     "name": {
+      "ko": "백 번째 곰",
+      "en": "Hundredth Bear"
+     },
+     "line": {
+      "ko": "백 번 다 들었어요. 전부 좋은 말이었어요.",
+      "en": "I heard all one hundred. Every one of them was lovely."
+     },
+     "look": "낡은 곰. 한쪽 귀의 편지 귀퉁이, 가슴의 꽃잎, 발바닥의 깃털 3곳만 크게 기움. 뜯긴 표현 없음",
+     "completeLine": {
+      "ko": "이번 건 연습이 아니라고요? 다시 한번 말해 줄래요?",
+      "en": "This one is not practice? Would you say it again?"
+     }
+    }
+   ],
+   "furniture": {
+    "acquire": "workshop_season",
+    "craftOnly": true,
+    "rankStatus": "proposed",
+    "items": [
+     {
+      "id": "cfr_wall_left",
+      "slot": "wall_left",
+      "name": {
+       "ko": "연습 횟수 달력",
+       "en": "Rehearsal Tally Calendar"
+      },
+      "price": null,
+      "rank": 1
+     },
+     {
+      "id": "cfr_main_display",
+      "slot": "main_display",
+      "name": {
+       "ko": "못 보낸 편지 책장",
+       "en": "Unsent Letter Bookcase"
+      },
+      "price": null,
+      "rank": 3
+     },
+     {
+      "id": "cfr_rest_area",
+      "slot": "rest_area",
+      "name": {
+       "ko": "산호색 벨벳 소파",
+       "en": "Coral Velvet Sofa"
+      },
+      "price": null,
+      "rank": 2
+     },
+     {
+      "id": "cfr_wall_right",
+      "slot": "wall_right",
+      "name": {
+       "ko": "커튼 드리운 창",
+       "en": "Curtained Window"
+      },
+      "price": null,
+      "rank": 2
+     },
+     {
+      "id": "cfr_decor_left",
+      "slot": "decor_left",
+      "name": {
+       "ko": "구겨진 편지 바구니",
+       "en": "Crumpled Letter Basket"
+      },
+      "price": null,
+      "rank": 1
+     },
+     {
+      "id": "cfr_table",
+      "slot": "table",
+      "name": {
+       "ko": "편지 쓰는 책상",
+       "en": "Letter-Writing Desk"
+      },
+      "price": null,
+      "rank": 2
+     },
+     {
+      "id": "cfr_decor_center",
+      "slot": "decor_center",
+      "name": {
+       "ko": "문 앞에서 멈춘 발자국",
+       "en": "Footprints That Stopped at the Door"
+      },
+      "price": null,
+      "rank": 1
+     },
+     {
+      "id": "cfr_decor_right",
+      "slot": "decor_right",
+      "name": {
+       "ko": "스탠드 마이크 조명",
+       "en": "Mic Stand Lamp"
+      },
+      "price": null,
+      "rank": 3
+     },
+     {
+      "id": "cfr_background",
+      "slot": "background",
+      "name": {
+       "ko": "장미빛 연습실 벽",
+       "en": "Rosy Rehearsal Wall"
+      },
+      "price": null,
+      "rank": 3
+     },
+     {
+      "id": "cfr_floor",
+      "slot": "floor",
+      "name": {
+       "ko": "낮은 무대 마루",
+       "en": "Low Stage Floor"
+      },
+      "price": null,
+      "rank": 1
+     },
+     {
+      "id": "cfr_rug",
+      "slot": "rug",
+      "name": {
+       "ko": "무대 앞 반달 발판",
+       "en": "Half-Moon Stage Mat"
+      },
+      "price": null,
+      "rank": 1
+     },
+     {
+      "id": "cfr_special_display",
+      "slot": "special_display",
+      "name": {
+       "ko": "전신 거울",
+       "en": "Full-Length Mirror"
+      },
+      "price": null,
+      "rank": 2
+     },
+     {
+      "id": "cfr_room_fx",
+      "slot": "room_fx",
+      "name": {
+       "ko": "연습실 스탠드 조명",
+       "en": "Rehearsal Spotlight"
+      },
+      "price": null,
+      "rank": 4,
+      "look": "가장자리의 크림색 조명이 천천히 켜졌다 잦아들고, 접힌 종이 하트가 드문드문 내려온다. 동작 줄이기에서는 멈춘 빛만"
+     }
+    ]
+   }
+  },
+  {
+   "id": "laundry_lane",
+   "cat": "theme",
+   "prefix": "ll_",
+   "name": {
+    "ko": "빨래가 마르는 골목",
+    "en": "Laundry Lane"
+   },
+   "season": null,
+   "palette": {
+    "main": "#A9DAD2",
+    "sub": "#C5BDE3",
+    "ink": "#465572",
+    "point": "#ECA493"
+   },
+   "title": {
+    "ko": "마을을 덮어 준 밤",
+    "en": "The Night That Tucked Us In"
+   },
+   "dolls": [
+    {
+     "id": "ll_soap",
+     "grade": "easy",
+     "stars": 1,
+     "name": {
+      "ko": "닳은 모서리 비누",
+      "en": "Worn-Corner Soap"
+     },
+     "line": {
+      "ko": "미끄럼은 자신 있는데 멈추는 건 처음이야.",
+      "en": "Sliding is easy. How do I stop?"
+     },
+     "look": "민트색 모서리가 닳은 직사각형, 한눈을 찡긋하고 옆으로 미끄러짐"
+    },
+    {
+     "id": "ll_drop",
+     "grade": "easy",
+     "stars": 1,
+     "name": {
+      "ko": "끝물방울",
+      "en": "Last Drop"
+     },
+     "line": {
+      "ko": "내가 떨어지면 다 마른 거야.",
+      "en": "When I let go, the wash is dry."
+     },
+     "look": "파란 물방울 몸, 입을 오므리고 한 발끝으로 버팀"
+    },
+    {
+     "id": "ll_shoebill",
+     "grade": "mid",
+     "stars": 2,
+     "name": {
+      "ko": "집게부리 슈빌",
+      "en": "Clothespin Shoebill"
+     },
+     "line": {
+      "ko": "바람이 세면 부리에도 힘이 들어가요.",
+      "en": "A stiff breeze calls for a firm grip."
+     },
+     "look": "회청색 큰 부리로 시트 끝을 집고 정면 차렷, 엄숙한 눈"
+    },
+    {
+     "id": "ll_puffer",
+     "grade": "mid",
+     "stars": 2,
+     "name": {
+      "ko": "거품복어",
+      "en": "Bubble Puffer"
+     },
+     "line": {
+      "ko": "비눗방울이랑 누가 더 동그랗나 내기했어.",
+      "en": "I challenged a bubble to a roundness contest."
+     },
+     "look": "살구색 공 모양, 양 볼을 부풀리고 작은 지느러미를 활짝, 놀란 눈"
+    },
+    {
+     "id": "ll_armadillo",
+     "grade": "mid",
+     "stars": 2,
+     "name": {
+      "ko": "솔등 아르마딜로",
+      "en": "Scrub Brush Armadillo"
+     },
+     "line": {
+      "ko": "손이 안 닿는 데는 등이 닿거든.",
+      "en": "My back can reach where my paws cannot."
+     },
+     "look": "밤색 등판 세 줄이 솔처럼 솟고 엎드려 등을 쓱 비빔, 눈썹을 모음"
+    },
+    {
+     "id": "ll_sock",
+     "grade": "mid",
+     "stars": 2,
+     "name": {
+      "ko": "뒤집힌 양말",
+      "en": "Inside-Out Sock"
+     },
+     "line": {
+      "ko": "안쪽에도 예쁜 무늬가 있었네.",
+      "en": "Look at the pattern I was hiding inside!"
+     },
+     "look": "뒤꿈치가 코인 자주색 ㄴ자 통몸, 발목을 접으며 수줍게 웃음"
+    },
+    {
+     "id": "ll_kiwi",
+     "grade": "mid",
+     "stars": 2,
+     "name": {
+      "ko": "보풀 키위새",
+      "en": "Lint Kiwi"
+     },
+     "line": {
+      "ko": "한 알만 더 주우면 내 방석이야.",
+      "en": "One more puff and my cushion is ready."
+     },
+     "look": "오트밀색 배에 둥근 보풀, 긴 부리를 발치로 낮추고 곁눈질"
+    },
+    {
+     "id": "ll_pelican",
+     "grade": "hard",
+     "stars": 3,
+     "name": {
+      "ko": "바구니 펠리컨",
+      "en": "Hamper Pelican"
+     },
+     "line": {
+      "ko": "접어서 넣으면 한 장 더 들어가.",
+      "en": "Fold it first and there is room for one more."
+     },
+     "look": "청록 격자 목주머니에 접은 천 두 장, 한쪽 날개로 받치며 으쓱"
+    },
+    {
+     "id": "ll_bat",
+     "grade": "hard",
+     "stars": 3,
+     "name": {
+      "ko": "그늘막 과일박쥐",
+      "en": "Sunshade Fruit Bat"
+     },
+     "line": {
+      "ko": "색이 바랠까 봐 내가 그늘을 맡았어.",
+      "en": "I keep the colors from fading."
+     },
+     "look": "포도색 긴 날개 한 쪽을 차양처럼 펴고 반대쪽은 몸에 감음, 졸린 미소"
+    },
+    {
+     "id": "ll_sealion",
+     "grade": "hard",
+     "stars": 3,
+     "name": {
+      "ko": "돌돌 바다사자",
+      "en": "Towel Roll Sea Lion"
+     },
+     "line": {
+      "ko": "수건이 먼저 굴러갈까, 내가 먼저 굴러갈까?",
+      "en": "Which of us will roll away first?"
+     },
+     "look": "회갈색 몸을 뒤로 휘고 코끝에 줄무늬 수건 한 롤을 얹음, 위로 모인 눈"
+    },
+    {
+     "id": "ll_fan",
+     "grade": "hard",
+     "stars": 3,
+     "name": {
+      "ko": "바람부채 도마뱀",
+      "en": "Breeze-Fan Frill Lizard"
+     },
+     "line": {
+      "ko": "골목 끝 양말까지 바람 한 번 더!",
+      "en": "One more gust for the sock at the end of the lane!"
+     },
+     "look": "비취색 주름 목깃을 반원으로 세우고 앞발을 벌려 바람을 밀어냄, 입을 벌린 웃음"
+    },
+    {
+     "id": "ll_alpaca",
+     "grade": "secret",
+     "stars": 4,
+     "name": {
+      "ko": "한 뼘 구름 알파카",
+      "en": "Handspan Cloud Alpaca"
+     },
+     "line": {
+      "ko": "아침엔 폭이 한 뼘이었어. 그 뒤로 햇볕을 잔뜩 먹었지.",
+      "en": "I started out a handspan wide. Then I soaked up all this sun."
+     },
+     "look": "가느다란 긴 목 아래 흰 테리 천이 계단처럼 세 겹으로 펼쳐진 몸, 턱을 포개고 만족한 눈"
+    },
+    {
+     "id": "ll_ray",
+     "grade": "secret",
+     "stars": 4,
+     "name": {
+      "ko": "이불가오리",
+      "en": "Quilt Ray"
+     },
+     "line": {
+      "ko": "빨랫줄에서 사라진 이불이 저녁마다 마을을 덮어 줘요.",
+      "en": "The quilt that slipped off the line tucks the town in every night."
+     },
+     "look": "남보라 테두리의 넓은 마름모 이불, 앞으로 말린 양 날개 아래 조각보 배와 짧은 곡선 꼬리, 느긋한 반달눈"
+    }
+   ],
+   "furniture": {
+    "acquire": "shop",
+    "craftOnly": false,
+    "total": 1550,
+    "items": [
+     {
+      "id": "ll_wall_left",
+      "slot": "wall_left",
+      "name": {
+       "ko": "환기창",
+       "en": "Vent Window"
+      },
+      "price": 70
+     },
+     {
+      "id": "ll_main_display",
+      "slot": "main_display",
+      "name": {
+       "ko": "수건장",
+       "en": "Towel Cabinet"
+      },
+      "price": 280
+     },
+     {
+      "id": "ll_rest_area",
+      "slot": "rest_area",
+      "name": {
+       "ko": "테리 천 스툴",
+       "en": "Terry Cloth Stool"
+      },
+      "price": 230
+     },
+     {
+      "id": "ll_wall_right",
+      "slot": "wall_right",
+      "name": {
+       "ko": "빨랫줄",
+       "en": "Clothesline"
+      },
+      "price": 90
+     },
+     {
+      "id": "ll_decor_left",
+      "slot": "decor_left",
+      "name": {
+       "ko": "세탁 바구니",
+       "en": "Laundry Basket"
+      },
+      "price": 50
+     },
+     {
+      "id": "ll_table",
+      "slot": "table",
+      "name": {
+       "ko": "다림질대",
+       "en": "Ironing Board"
+      },
+      "price": 120
+     },
+     {
+      "id": "ll_decor_center",
+      "slot": "decor_center",
+      "name": {
+       "ko": "집게통",
+       "en": "Clothespin Jar"
+      },
+      "price": 50
+     },
+     {
+      "id": "ll_decor_right",
+      "slot": "decor_right",
+      "name": {
+       "ko": "접이식 건조대",
+       "en": "Folding Drying Rack"
+      },
+      "price": 70
+     },
+     {
+      "id": "ll_background",
+      "slot": "background",
+      "name": {
+       "ko": "골목 벽돌",
+       "en": "Alley Brick Wall"
+      },
+      "price": 230
+     },
+     {
+      "id": "ll_floor",
+      "slot": "floor",
+      "name": {
+       "ko": "물기 마른 판석",
+       "en": "Sun-Dried Flagstones"
+      },
+      "price": 120
+     },
+     {
+      "id": "ll_rug",
+      "slot": "rug",
+      "name": {
+       "ko": "조각보 러그",
+       "en": "Patchwork Rug"
+      },
+      "price": 70
+     },
+     {
+      "id": "ll_special_display",
+      "slot": "special_display",
+      "name": {
+       "ko": "이불 보관함",
+       "en": "Quilt Chest"
+      },
+      "price": 170
+     }
+    ]
+   }
+  }
+ ]
+}
