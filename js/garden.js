@@ -29,6 +29,7 @@
   }
   function sound(name) { try { if (window.ClawAudio) window.ClawAudio.sfx(name); } catch (e) {} }
   var toastTimer = null;
+  var GEM_ICO = '<img class="lr-inline-ico" src="assets/workshop/gem.webp" alt="" width="16" height="16">';
   function say(msg) {
     var t = $('toast');
     if (!t) return;
@@ -604,7 +605,7 @@
       else {
         btn.disabled = false; btn.classList.remove('is-max');
         var lock = window.ClawMastery?.need('can', g.can) || 0;
-        btn.innerHTML = '강화<i>' + (lock ? '🔒 농사 Lv.' + lock : fmt(next.coins) + (next.gems ? ' · 💎' + next.gems : '')) + '</i>';
+        btn.innerHTML = '강화<i>' + (lock ? '🔒 농사 Lv.' + lock : fmt(next.coins) + (next.gems ? ' · ' + GEM_ICO + next.gems : '')) + '</i>';
       }
     }
   }
@@ -1013,7 +1014,7 @@
     if (lv) { say('농사 Lv.' + lv + '에 강화할 수 있어요'); return false; }
     var coins = coinNow(), gems = stockOf('gem');
     if (coins < next.coins) { say('코인이 모자라요 · ' + fmt(next.coins) + '코인 필요'); sound('clawMiss'); return false; }
-    if (gems < next.gems) { say('별빛 보석이 모자라요 · 💎' + next.gems + ' 필요 (도감 보상·공방)'); sound('clawMiss'); return false; }
+    if (gems < next.gems) { say('별빛 보석이 모자라요 · ' + next.gems + '개 필요 (도감 보상·공방)'); sound('clawMiss'); return false; }
     if (next.coins && !spend(next.coins)) return false;
     if (next.gems) {
       var bag = workshopBag(true);
@@ -1323,7 +1324,7 @@
       (next
         ? '<p class="gd-cannext">다음 <b>Lv.' + (lv + 1) + '</b> · ' + next.name +
           '<br>물 주면 성장 ×' + next.mul + ' (지금 ×' + cur.mul + ')' +
-          '<br>비용 ' + fmt(next.coins) + '🪙' + (next.gems ? ' + 💎' + next.gems + ' (보유 💎' + fmt(gems) + ')' : '') + '</p>' +
+          '<br>비용 ' + fmt(next.coins) + '🪙' + (next.gems ? ' + ' + GEM_ICO + next.gems + ' (보유 ' + GEM_ICO + fmt(gems) + ')' : '') + '</p>' +
           '<button type="button" class="gd-big" id="gdCanBuy"' + (lock || coins < next.coins || gems < next.gems ? ' disabled' : '') + '>' + (lock ? '🔒 농사 Lv.' + lock : '강화하기') + '</button>'
         : '<p class="gd-cannext is-max">최고 레벨이에요 ✨</p>') +
       '<div class="gd-canlooks">' + [1, 3, 5, 7, 9].map(function (base) {

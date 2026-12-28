@@ -1967,7 +1967,7 @@
     if(!text) return '';
     var def = FX.effect(id);
     return '<span class="' + (cls || 'fx-badge') + '"><i aria-hidden="true">' +
-      (def ? def.icon : '✨') + '</i>' + esc(text) + '</span>';
+      (def ? FX.iconHtml(def.no) : '✨') + '</i>' + esc(text) + '</span>';
   }
   function fxOwnedList(){
     if(!FX) return [];
@@ -2032,13 +2032,13 @@
     /* ---- 합산 요약 ---- */
     var effectChips = sum.list.filter(function(x){ return x.type !== 'daily'; }).map(function(x){
       return '<span class="fx-sum-chip" data-t="' + x.type + '">' +
-          '<i aria-hidden="true">' + x.icon + '</i>' +
+          '<i aria-hidden="true">' + FX.iconHtml(x.e) + '</i>' +
           '<b>' + esc(x.text) + '</b>' +
           (x.capped ? '<small>최대 ' + x.cap + (x.unit || '') + '</small>' : '') +
         '</span>';
     }).join('');
     var dailyChips = sum.dailyList.map(function(d){
-      return '<span class="fx-daily-chip"><i aria-hidden="true">' + d.icon + '</i>' + esc(d.text) + '</span>';
+      return '<span class="fx-daily-chip"><i aria-hidden="true">' + FX.iconHtml(d.e) + '</i>' + esc(d.text) + '</span>';
     }).join('');
 
     var dailyBox = sum.dailyList.length
