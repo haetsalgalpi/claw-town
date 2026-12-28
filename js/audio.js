@@ -451,6 +451,10 @@
       case 'tap':
         tone({ freq:1180, type:'sine', dur:0.045, gain:0.022, delay:d, attack:0.004 });
         break;
+      case 'tab':                                    /* 하단 탭 — 말랑하게 톡 튀는 두 음 */
+        tone({ freq:hz('E5'), to:hz('A5'), type:'triangle', dur:0.09, gain:0.04, delay:d, attack:0.004, glide:0.6 });
+        tone({ freq:hz('E6'), type:'sine', dur:0.12, gain:0.018, delay:d + 0.05, attack:0.004 });
+        break;
       case 'ticket':
         tone({ freq:900, type:'square', dur:0.07, gain:0.018, delay:d });
         tone({ freq:1240, type:'square', dur:0.09, gain:0.015, delay:d + 0.07 });
