@@ -320,7 +320,7 @@
       var nm = SEED_NAMES[id] || [id, id];
       out.push('🌱 ' + (ko ? (nm[0] + ' ' + r.seeds[id]) : (nm[1] + ' ×' + r.seeds[id])));
     });
-    if (r.gems) out.push('💎 ' + (ko ? ('별빛 보석 ' + r.gems) : ('Starlight gems ×' + r.gems)));
+    if (r.gems) out.push('<img class="lr-inline-ico" src="assets/workshop/gem.webp" alt="" width="16" height="16"> ' + (ko ? ('별빛 보석 ' + r.gems) : ('Starlight gems ×' + r.gems)));
     if (r.rainbow) out.push('🌈 ' + (ko ? ('무지개 원석 ' + r.rainbow) : ('Rainbow Ore ×' + r.rainbow)));
     if (r.awakenTicket) out.push('<img class="lr-inline-ico" src="' + TICKET_IMG + '" alt="" width="18" height="18"> ' +
       (ko ? ('각성 티켓 ' + r.awakenTicket) : ('Awakening Ticket ×' + r.awakenTicket)));
