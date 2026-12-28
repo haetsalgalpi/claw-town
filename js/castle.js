@@ -45,6 +45,8 @@
     if (!pin) return;
     var s = stats();
     pin.hidden = !C.canEnter(s);
+    var tap = document.getElementById('castleTap');
+    if (tap) tap.hidden = !pin.hidden;   /* 들어갈 수 있으면 '곧 들어갈 수 있을 거 같다' 연출을 뺀다 */
     list.innerHTML = C.rooms(s).map(function (r) {
       return '<li class="castle-room' + (r.open ? ' is-open' : '') + '"><b>' + r.name + '</b><span>' +
         (r.open ? '열림' : r.missing.join(' · ') || '잠김') + '</span></li>';
