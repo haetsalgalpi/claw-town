@@ -226,6 +226,22 @@ eq(M.CONFIG.DAILY_REFILL_TARGET, 5, '입장권 자정 충전 기준선 5 (단일
 eq(M.CONFIG.DAILY_FREE_TICKETS, 5, '옛 이름 DAILY_FREE_TICKETS = 5 별칭 유지');
 eq(M.CONFIG.BONUS_TICKET_CAP, null, '입장권 상한 없음 (BONUS_TICKET_CAP null)');
 ok(!('REVIVE_MAX_STARS' in M.CONFIG), '부활 별 상한 없음');
+/* 별 조건(StarGate1) — 기본 꺼짐 · 켜면 앞 판 별 개수로 연다 */
+eq(M.CONFIG.STAR_GATE, false, '별 조건 기본 꺼짐');
+eq([M.starNeed('n1_1'), M.starNeed('n1_2'), M.starNeed('n2_2'), M.starNeed('h1_1')], [0, 1, 1, 0], '꺼짐: 지금처럼 1★');
+{
+  const p = {}, put = (z, n, s) => { for (let i = 1; i <= n; i++) p['n' + z + '_' + i] = { stars: s, best: 1 }; };
+  put(1, 5, 1); p.n2_1 = { stars: 1, best: 1 };
+  ok(M.isUnlocked('n2_2', p), '꺼짐: 1★ 이면 다음 판');
+  M.CONFIG.STAR_GATE = true;
+  try {
+    eq([M.starNeed('n1_2'), M.starNeed('n2_1'), M.starNeed('n2_2'), M.starNeed('n4_1'), M.starNeed('n4_2'), M.starNeed('h2_1')], [1, 1, 2, 2, 1, 1], '지역별 필요 별');
+    ok(!M.isUnlocked('n2_2', p), '켜짐: 1★ 로는 안 열림');
+    const t = M.getContinueTarget(p, null); eq([t.stageId, t.reason], ['n2_1', 'stars'], '이어하기는 앞 판');
+    p.n2_1.stars = 2; ok(M.isUnlocked('n2_2', p), '2★ 이면 열림'); eq(M.getContinueTarget(p, null).stageId, 'n2_2');
+    p.n2_1.stars = 1; p.n2_2 = { stars: 1, best: 1 }; ok(M.isUnlocked('n2_2', p), '이미 별이 있는 판은 유지');
+  } finally { M.CONFIG.STAR_GATE = false; }
+}
 eq(M.CONFIG.HARD_DEPTH_CAP, null, '50m 제한 없음');
 eq(M.CONFIG.DAILY_AD_TOTAL_CAP, null, '하루 총 광고 상한 없음 — 슬롯별 상한만 (시은 님 [#47409])');
 eq(M.CONFIG.MINE_TICKETS_ENFORCED, true, 'P3 라이브 — 입장권 강제 ON (서버 tickets_enforced=true 와 같은 시점)');
@@ -595,13 +611,13 @@ const progOf = (idList, stars = 2) => {
    ========================================================= */
 {
   const idx = read('index.html');
-  const posStages = idx.indexOf('js/mine-stages-data.js?v=DiaPrice1');
+  const posStages = idx.indexOf('js/mine-stages-data.js?v=P59Dec28f');
   const posData = idx.indexOf('js/mine-data.js?v=');
   const posLink = idx.indexOf('js/mine-link.js?v=');
   const posMine = idx.indexOf('js/mine.js?v=');
-  ok(posStages > 0, 'index.html 에 mine-stages-data.js?v=DiaPrice1 포함');
+  ok(posStages > 0, 'index.html 에 mine-stages-data.js?v=P59Dec28f 포함');
   ok(posData < posStages && posStages < posLink && posStages < posMine, 'mine-stages-data.js 는 mine-data 뒤 · mine-link/mine.js 앞');
-  ok(idx.includes('js/mine-stages-data.js?v=DiaPrice1"></script>'), 'script 태그 형식');
+  ok(idx.includes('js/mine-stages-data.js?v=P59Dec28f"></script>'), 'script 태그 형식');
   /* 🎫 입장권 단일 풀 — 허브 배지 N/5 단일 숫자 (별도 +N 배지 제거) */
   ok(!idx.includes('mnHubTicketBonus'), 'index.html 에 옛 +N 입장권 배지(mnHubTicketBonus) 없음');
   ok(idx.includes('id="mnHubTicketN">5/5</b>'), 'index.html 입장권 배지 기본값 5/5');
@@ -719,8 +735,8 @@ const progOf = (idList, stars = 2) => {
   /* 탭 이름은 MODE_LABELS(탐험 Explore · 심연 Abyss · 무한 Endless)로 코드가 직접 그린다 */
   eq([M.MODE_LABELS.normal.en, M.MODE_LABELS.abyss.en, M.MODE_LABELS.endless.en], ['Explore', 'Abyss', 'Endless'], 'P2 3탭 EN 이름');
   eq([M.MODE_LABELS.normal.ko, M.MODE_LABELS.abyss.ko, M.MODE_LABELS.endless.ko], ['탐험', '심연', '무한'], 'P2 3탭 KO 이름');
-  eq(global.I18N_EN.meta.total, 4288, 'i18n meta total 4288 (TicketsArt1 · 티켓 원화 · 재료 선택)');
-  eq(global.I18N_EN.meta.filled, 3969, 'i18n meta filled 3969');
+  eq(global.I18N_EN.meta.total, 4291, 'i18n meta total 4291 (TicketsArt1 · 티켓 원화 · 재료 선택)');
+  eq(global.I18N_EN.meta.filled, 3972, 'i18n meta filled 3972');
   const guide = Object.keys(flat).find(k => k.indexOf('원석 블록을 캘 때 깊이에 따라') === 0);
   ok(!!guide && guide.includes('별빛 은하굴 30%') && flat[guide].includes('Starlit Galaxy Cave 30%'), 'i18n-en 안내 문구 교체 일치');
   /* P2-fix 신규 문구 KO→EN */
