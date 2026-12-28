@@ -54,7 +54,7 @@ for (const [kind, sec] of [['early', 120], ['late', 120], ['late', 300]]) for (l
     for (let i = 0; i < st.guests.length; i++) for (let j = 0; j < i; j++) { const a = st.guests[i], b = st.guests[j], k = b.id + '-' + a.id, hit = Math.abs(a.x - b.x) < 26 && Math.abs(a.y - b.y) < 9; frames++; if (hit) { pairs++; run[k] = (run[k] || 0) + 50; longest = Math.max(longest, run[k]); if (process.env.WHERE) console.log(kind, seed, k, a.mode, Math.round(a.x), Math.round(a.y), b.mode, Math.round(b.x), Math.round(b.y)); } else run[k] = 0; } });
 }
 if (process.env.REPORT) console.log('겹침', pairs, '/', frames, '최장', longest + 'ms', '가장 오래 멈춤', stuck + 'ms', '평균 매장 안 인원', Object.keys(crowd).map(k => k + ' ' + (crowd[k] / ticks[k]).toFixed(1)).join(' · '));
-assert(longest <= 300, '손님 겹침 최장 ' + longest + 'ms'); assert(stuck < C.apart.patienceMs, '길 막힘 ' + stuck);
+assert(longest <= 100, '손님 겹침 최장 ' + longest + 'ms'); assert(stuck < C.apart.patienceMs, '길 막힘 ' + stuck);
 const A = round('early', 7, 120, 'direct'); eq(A, round('early', 7, 120, 'direct')); eq(A.staff, 0); assert(A.visits >= 9);
 round('late', 3, 300, 'mix');
 /* 두드리면 그만큼 빨라지고, 완성은 한 번만 */
@@ -69,7 +69,7 @@ assert(K.craft(s, 'postcard', null, 1).ok); s.left = 50; K.step(s, 50); assert(s
 s = K.create('late', 1); s.today = { staff: 400, direct: 600 }; eq(K.wage(s), 40); s.today = { staff: 20, direct: 0 }; eq(K.wage(s), 2);
 
 /* 4. 만렙 — 150칸, 125명까지, 강화해도 재고 그대로 */
-s = K.create('late', 5); eq([K.capacity(s), K.batch(s), K.visitorRange(s, 300), K.visitorRange(s, 120), K.hours(s).length, K.staffMs(s)], [150, 10, [100, 125], [40, 50], 6, 2500]);
+s = K.create('late', 5); eq([K.capacity(s), K.batch(s), K.visitorRange(s, 300), K.visitorRange(s, 120), K.hours(s).length, K.staffMs(s)], [150, 10, [175, 200], [70, 80], 6, C.staff.fastMs]);
 s = K.create('early', 5); s.coins = 1e6; s.stock = { postcard: 5 }; K.fill(s, 'shelf', 0, 'postcard', 3);
 for (let i = 1; i < 50; i++) { assert(K.upgradeFurniture(s, 'shelf').ok); if (i === 6) eq(K.slotCap(s, 'shelf'), 3); if (i === 7) eq(K.slotCap(s, 'shelf'), 4); } eq(K.upgradeFurniture(s, 'shelf').error, 'max'); eq(s.stands.shelf[0], { key: 'postcard', n: 3, held: 0 }); eq(K.slotCap(s, 'shelf'), 10); eq(K.skins(s, 'shelf'), 5); assert(K.setSkin(s, 'shelf', 5).ok); eq(K.setSkin(s, 'door', 1).error, 'locked');
 s.coins = 0; eq(K.upgradeFurniture(s, 'door').error, 'coins'); eq(s.furn.door, 1); eq(K.upgradeFurniture(s, 'round').error, 'locked');

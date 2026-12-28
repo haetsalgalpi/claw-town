@@ -143,7 +143,7 @@
     enter: [155, 276], exit: [105, 276], lane: 320, front: 386, line: 412, out: 437, pay: 505, turn: 1205,
     stands: { window: { xs: [440, 488, 536], y: 286, lane: 320, at: 392 }, shelf: { xs: [586, 634, 682, 730, 778], y: 286, lane: 320, at: 545 }, round: { xs: [897, 945, 993], y: 352, lane: 386, at: 845 }, glass: { xs: [1060, 1108, 1156], y: 352, lane: 386, at: 1026 } }
   };
-  function queueSpot(i) { return [SPOT.pay + i * 46, SPOT.line]; }
+  function queueSpot(i) { return [SPOT.pay + i * 41, SPOT.line]; }
 
   /* ---------- 영업 ---------- */
   function newDay() { return { visits: 0, buyers: 0, sold: 0, missed: 0, direct: 0, staff: 0, staffCost: 0, sat: 0, maxQueue: 0, maxInside: 0, maxWait: 0, noEntry: 0, byItem: {}, soldOut: {}, fills: 0, overMs: 0 }; }
@@ -274,8 +274,14 @@
       return !(h.id > g.id && !h.hold && h.path.length && h.ux != null && h.ux * g.ux + h.uy * g.uy < 0.5);
     });
   }
+  /* 매대 앞이나 계산대에서 길로 나설 때는 다가오는 손님이 지나간 뒤에 나간다 */
+  function merging(s, g) {
+    var p = g.path[0]; if (!p || Math.abs(p[0] - g.x) > 1 || p[1] - g.y < 20) return false;
+    var way = p[1] === SPOT.out ? -1 : 1, far = C.apart.x + (p[1] - g.y);
+    return s.guests.some(function (h) { var back = (g.x - h.x) * way; return h !== g && !h.hold && Math.abs(h.y - p[1]) < C.apart.y && back > -30 && back < far; });
+  }
   function walk(s, g, dist, ms) {
-    if (blocked(s, g, dist) && (g.stuck = (g.stuck || 0) + ms) < C.apart.patienceMs) { g.still = true; return null; }
+    if ((merging(s, g) || blocked(s, g, dist)) && (g.stuck = (g.stuck || 0) + ms) < C.apart.patienceMs) { g.still = true; return null; }
     g.stuck = 0; g.still = false; return move(g, dist);
   }
   function move(g, dist) {
