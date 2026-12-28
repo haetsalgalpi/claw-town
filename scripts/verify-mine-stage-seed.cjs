@@ -120,7 +120,7 @@ ok(sqlRows.filter(r => r.mode === 'normal').length === 30 && sqlRows.filter(r =>
 ok(new Set(sqlRows.map(r => r.stage_id)).size === 60, 'stage_id unique');
 ok(byId.h2_5 && byId.h2_5.targets[2] === 420, 'h2_5 3★ target = 420 (리밸런싱 2026-12-26 · got ' + (byId.h2_5 && byId.h2_5.targets[2]) + ')');
 ok(byId.h2_5 && byId.h2_5.targets[0] === 180 && byId.h2_5.targets[1] === 300, 'h2_5 1★/2★ = 180/300 (리밸런싱 2026-12-26)');
-ok(byId.n1_1 && byId.n1_1.energy === 12 && JSON.stringify(byId.n1_1.targets) === '[35,65,100]', 'n1_1 E=12 · 35/65/100 (리밸런싱 2026-12-26 · got ' + (byId.n1_1 && byId.n1_1.energy + ' ' + JSON.stringify(byId.n1_1.targets)) + ')');
+ok(byId.n1_1 && byId.n1_1.energy === 16 && JSON.stringify(byId.n1_1.targets) === '[35,65,100]', 'n1_1 E=16 · 35/65/100 (Region1Ease 2026-12-27 · got ' + (byId.n1_1 && byId.n1_1.energy + ' ' + JSON.stringify(byId.n1_1.targets)) + ')');
 ok(byId.h6_5 && byId.h6_5.energy === 30 && JSON.stringify(byId.h6_5.targets) === '[350,515,680]', 'h6_5 E=30 · 350/515/680 (리밸런싱 2026-12-26)');
 ok(byId.n1_2 && JSON.stringify(byId.n1_2.targets) === '[45,85,130]', 'n1_2 45/85/130 — 시은 님 132점이 3★ (리밸런싱 2026-12-26)');
 const bossAbyss = sqlRows.filter(r => r.mode === 'abyss' && r.is_boss);
