@@ -25,6 +25,8 @@
     return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]; }); }
   function sfx(n){ try{ if(game() && game().sfx) game().sfx(n); }catch(e){} }
   function toast(m){ try{ if(game() && game().toast) game().toast(m); }catch(e){} }
+  /* 원석 그림 — 별빛 보석(💎)과 헷갈리지 않게 광산에서는 이 그림을 쓴다 */
+  var ORE = '<img class="mn-ore" src="assets/mine/tiles/t03.webp" alt="">';
   function fmt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
   /* ---------------- ✨ 가구 효과(광산) ----------------
@@ -146,7 +148,7 @@
     var lane = 0;
     if(info.gain > 0) floatText(pt, '+' + '⚡' + info.gain, 'gain', lane++);
     if(info.cost > 0) floatText(pt, '-' + '⚡' + info.cost, 'cost', lane++);
-    if(info.loot > 0) floatText(pt, '+' + '💎' + info.loot, 'gem', lane++);
+    if(info.loot > 0) floatText(pt, '+' + info.loot, 'gem ore', lane++);
     if(info.rare > 0) floatText(pt, '+' + '🌈' + info.rare, 'rare', lane++);
     if(info.relic > 0) floatText(pt, '+' + '🏺' + info.relic, 'relic', lane++);
   }
@@ -1435,7 +1437,7 @@
     if(out.lockUsed) extra += ' 🔑-' + out.lockUsed;
     var head = mode === 5 ? '⏪ 복귀' : mode === true ? '💥 폭파' : t === 19 ? '🔑 열쇠 +1' : D.TILES[t].name;
     var msg = head + '　⚡ ' + (S.energy > old ? '+' : '') + (S.energy - old) +
-      (S.loot > before ? '　💎 +' + (S.loot - before) : '') + extra +
+      (S.loot > before ? '　⛏️ +' + (S.loot - before) : '') + extra +
       (lavaFx ? ' · 🌋 용암 확산' : '');
     var info = { t:t, i:a, j:b, blast:mode === true, cost:cost,
       gain:Math.max(0, S.energy - old + cost), loot:S.loot - before,
@@ -2147,7 +2149,7 @@
     } else if(rescue){
       result = byDia() ? '<span>이 자리에서 이어서 캘 수 있어요</span>' : '<span>광고를 보면 이 자리에서 이어서 캘 수 있어요</span>';
     } else if(S.seed){
-      var tail = S.deep + ' m · 💎 ' + S.loot + ' · 🌈 ' + S.rare + (S.relic ? ' · 🏺 ' + S.relic : '');
+      var tail = S.deep + ' m · ' + ORE + ' ' + S.loot + ' · 🌈 ' + S.rare + (S.relic ? ' · 🏺 ' + S.relic : '');
       if(S.practice) tail += ' · 연습 지형 (보상 없음)';
       result = '<span>지난 탐험</span> <b>' + tail + '</b>';
     } else if(!bag().first25){
@@ -2538,7 +2540,7 @@
     }
     var cards = [];
     if(!d.practice){
-      if(d.loot > 0) cards.push({ icon:'💎', n:'+' + d.loot, label:'보석' });
+      if(d.loot > 0) cards.push({ icon:ORE, n:'+' + d.loot, label:'원석' });
       if(d.rare > 0) cards.push({ icon:'🌈', n:'+' + d.rare, label:'무지개 원석' });
       if(d.relic > 0) cards.push({ icon:'🏺', n:'+' + d.relic, label:'유물' });
       if(d.bonus) cards.push({ icon:'🎁', n:'+1', label:'첫 25m 보너스' });
@@ -2729,7 +2731,7 @@
             }
             S.armed = false;
             if(count) S.charge[k] = 0;
-            finish(count ? tr('💎 ' + count + '칸 변환') + noteFx(k, grade) : tr('주변에 흙이나 돌이 없어'));
+            finish(count ? tr('원석 ' + count + '칸 변환') + noteFx(k, grade) : tr('주변에 흙이나 돌이 없어'));
           });
         }
         if(k === 1){
@@ -3332,7 +3334,7 @@
     var parts = [];
     if(!r) return '';
     if(r.coins) parts.push('<span>🪙 ' + fmt(r.coins) + '</span>');
-    if(r.ore) parts.push('<span>💎 ' + fmt(r.ore) + '</span>');
+    if(r.ore) parts.push('<span>' + ORE + ' ' + fmt(r.ore) + '</span>');
     if(r.cloth) parts.push('<span>🧵 ' + fmt(r.cloth) + '</span>');
     if(r.relic) parts.push('<span>🏺 ' + fmt(r.relic) + '</span>');
     if(r.rainbow) parts.push('<span>🌈 ' + fmt(r.rainbow) + '</span>');
@@ -3791,7 +3793,7 @@
         var r = diff.reward || {};
         var parts = [];
         if(r.coins) parts.push('<span>🪙 +' + fmt(r.coins) + '</span>');
-        if(r.ore) parts.push('<span>💎 +' + fmt(r.ore) + '</span>');
+        if(r.ore) parts.push('<span>' + ORE + ' +' + fmt(r.ore) + '</span>');
         if(r.cloth) parts.push('<span>🧵 +' + fmt(r.cloth) + '</span>');
         if(r.relic) parts.push('<span>🏺 +' + fmt(r.relic) + '</span>');
         if(r.rainbow) parts.push('<span>🌈 +' + fmt(r.rainbow) + '</span>');
