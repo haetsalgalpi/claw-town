@@ -60,8 +60,9 @@
     dolls: [['tuxedo', '턱시도 고양이', 'Tuxedo cat'], ['redpanda', '레서판다', 'Red panda'], ['snow_bunny', '눈사람 토끼', 'Snow bunny'], ['cactus_bear', '선인장 곰돌이', 'Cactus bear'],
       ['cloud_sheep', '하얀 아기 고래', 'Baby white whale'], ['tulip_duck', '튤립 오리', 'Tulip duck'], ['moss_frog', '개구리 탈 곰돌이', 'Frog-hood bear'], ['aurora_fox', '오로라 여우', 'Aurora fox']],
 
-    /* 제작 — 한 번에 sec 초를 기다리고 batch 개를 만든다 (제작대 레벨 → 개수) */
-    craft: { sec: 5, batch: [[1, 1], [5, 2], [10, 3], [15, 4], [20, 5], [26, 6], [32, 7], [38, 8], [44, 9], [50, 10]], whileOpen: false },
+    /* 제작 — 한 번에 sec 초를 기다리고 batch 개를 만든다 (제작대 레벨 → 개수). whileOpen: 영업 중에도 제작,
+       tapMs: 제작대를 한 번 누를 때마다 줄어드는 시간 */
+    craft: { sec: 5, tapMs: 400, batch: [[1, 1], [5, 2], [10, 3], [15, 4], [20, 5], [26, 6], [32, 7], [38, 8], [44, 9], [50, 10]], whileOpen: true },
     warehouse: 300,
 
     /* 가구 — fame: 열리는 명성. 강화 비용 = base + rate × 레벨^1.5 */
@@ -82,9 +83,12 @@
 
     /* 영업 — 벽시계 레벨 → 고를 수 있는 초 */
     hours: [[1, 120], [10, 150], [20, 180], [30, 210], [40, 240], [50, 300]],
-    visitors: { lv1: [10, 15], lv50: [40, 50], perSec: 120 },
-    group: [2, 4], maxInside: 14, enterGapMs: 450,
-    walk: { lv1: 105, lv50: 190 }, browseMs: 1500, payStepMs: 300,
+    visitors: { lv1: [25, 30], lv50: [40, 50], perSec: 120 },
+    group: [3, 5], maxInside: 16, enterGapMs: 450,
+    walk: { lv1: 105, lv50: 190 }, browseMs: 3000, lookAgain: 0.7, windowLook: 0.6,
+    /* lookAgain: 같은 매대에서 자리를 옮겨 한 번 더 구경할 확률, windowLook: 들어오며 창밖을 볼 확률 */
+    /* 손님끼리 띄우는 간격(좌우·앞뒤)과, 길이 막혔을 때 기다리는 최대 시간 */
+    apart: { x: 40, y: 14, patienceMs: 4000 },
     /* 0·1·2·3개를 사고 싶어 하는 비율 */
     want: [0.2, 0.4, 0.28, 0.12],
     taste: { main: 6, sub: 3, other: 1 },

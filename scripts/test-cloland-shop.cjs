@@ -40,7 +40,7 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8097/', eq 
 
       /* 2. 제작 — 5초 기다리면 창고에만 들어간다 */
       await act('tab:craft'); await act('product:badge'); await act('doll:redpanda'); await fits('제작'); await shot('1-craft');
-      await act('craft:1'); assert((await state()).craft); await p.waitForTimeout(400); await shot('2-crafting');
+      await act('craft:1'); assert((await state()).craft); await p.waitForTimeout(400); const l0 = (await state()).craft.left; for (let i = 0; i < 3; i++) await act('hurry'); await p.waitForTimeout(300); await act('piece:bench'); const l1 = (await state()).craft.left; assert(l0 - l1 >= 1600, '두드리면 빨라짐 ' + (l0 - l1)); await fits('제작 중'); await shot('2-crafting');
       await p.waitForFunction(() => !ClolandShopTest.state().craft, null, { timeout: 7000 });
       let s = await state(); eq([s.stock, s.stands.shelf.filter(Boolean).length], [{ 'badge:redpanda': 1 }, 0]);
 
@@ -59,7 +59,8 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8097/', eq 
       const c0 = (await state()).coins; await act('up'); s = await state(); eq([s.furn.door, s.coins < c0], [2, true]);
 
       /* 5. 영업 — 계산은 어느 탭에서든, 두 번 눌러도 한 번 */
-      await p.click('#openNow'); await shot('7-hours'); await act('start'); eq((await state()).phase, 'open'); await act('tab:show');
+      await p.click('#openNow'); await shot('7-hours'); await act('start'); eq((await state()).phase, 'open');
+      const had = (await state()).stock.bouquet; await act('tab:craft'); await act('product:bouquet'); await act('craft:1'); await fits('영업 중 제작'); await shot('7-craft-open'); await p.waitForFunction(() => !ClolandShopTest.state().craft, null, { timeout: 15000 }); s = await state(); eq([s.phase, s.stock.bouquet], ['open', had + 1], '영업 중 제작'); await act('tab:show');
       await p.evaluate(() => { ClolandShopTest.ui.speed = 4; }); await p.waitForFunction(() => ClolandShopTest.state().line.length >= 1 && ClolandShopCore.ready(ClolandShopTest.state()), null, { timeout: 20000 });
       await p.evaluate(() => { ClolandShopTest.ui.speed = 0; }); await p.waitForTimeout(250); await fits('영업'); await shot('8-open');
       s = await state(); await p.evaluate(() => { const e = document.getElementById('payNow'); e.click(); e.click(); }); let s2 = await state(); eq([s2.today.buyers, s2.today.direct], [1, s2.coins - s.coins]); assert(s2.today.direct > 0);

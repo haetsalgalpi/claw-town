@@ -94,7 +94,7 @@
   function craft(s, id, doll, n) {
     if (!hasProduct(s, id)) return no('locked');
     if (s.craft) return no('busy');
-    if (s.phase !== 'prep' && !s.craftOpen) return no('open');
+    if (s.phase !== 'prep' && !C.craft.whileOpen) return no('open');
     if (!(n >= 1) || n !== Math.floor(n) || n > batch(s)) return no('batch');
     if (P[id].doll && !C.dolls.some(function (d) { return d[0] === doll; })) return no('doll');
     if (stored(s) + n > C.warehouse) return no('full');
@@ -107,6 +107,8 @@
     s.craft = { key: keyOf(id, doll), n: n, left: C.craft.sec * 1000 };
     return YES;
   }
+  /* 제작대를 누를 때마다 남은 시간이 줄어든다 */
+  function hurry(s) { if (!s.craft) return no('none'); s.craft.left = Math.max(0, s.craft.left - C.craft.tapMs); return YES; }
   function slotAt(s, stand, i) { return s.stands[stand] && i >= 0 && i < s.stands[stand].length ? s.stands[stand][i] : undefined; }
   function fillMax(s, stand, i, key) {
     var a = slotAt(s, stand, i); if (a === undefined || !hasFurn(s, stand)) return 0;
@@ -134,12 +136,14 @@
   function shown(s) { var n = 0; STANDS.forEach(function (d) { s.stands[d].forEach(function (a) { if (a) n += a.n; }); }); return n; }
   function capacity(s) { return STANDS.reduce(function (t, d) { return t + (hasFurn(s, d) ? C.furniture[d].slots * slotCap(s, d) : 0); }, 0); }
 
-  /* ---------- 매장 동선 (배경 1350×440 좌표) ---------- */
+  /* ---------- 매장 동선 (배경 1350×440 좌표) ----------
+     한 방향으로만 돈다: 문 → 안쪽 길(오른쪽) → 매대 앞 → 오른쪽 끝 → 줄 또는 앞쪽 나가는 길(왼쪽) → 문.
+     길마다 앞뒤로 25 넘게 떨어져 있고, 매대 앞에는 한 자리에 한 명만 선다. */
   var SPOT = {
-    door: [130, 268], hall: [215, 404], back: [520, 404], shelf: [682, 300], turn: [1190, 392], pay: [392, 366], out: [215, 420],
-    round: [945, 384], glass: [1108, 384]
+    enter: [155, 276], exit: [105, 276], lane: 320, front: 386, line: 412, out: 437, pay: 505, turn: 1205,
+    stands: { window: { xs: [440, 488, 536], y: 286, lane: 320, at: 392 }, shelf: { xs: [586, 634, 682, 730, 778], y: 286, lane: 320, at: 545 }, round: { xs: [897, 945, 993], y: 352, lane: 386, at: 845 }, glass: { xs: [1060, 1108, 1156], y: 352, lane: 386, at: 1026 } }
   };
-  function queueSpot(i) { return [SPOT.pay[0] + i * 44, SPOT.pay[1] + (i ? 6 : 0)]; }
+  function queueSpot(i) { return [SPOT.pay + i * 46, SPOT.line]; }
 
   /* ---------- 영업 ---------- */
   function newDay() { return { visits: 0, buyers: 0, sold: 0, missed: 0, direct: 0, staff: 0, staffCost: 0, sat: 0, maxQueue: 0, maxInside: 0, maxWait: 0, noEntry: 0, byItem: {}, soldOut: {}, fills: 0, overMs: 0 }; }
@@ -168,7 +172,7 @@
     var free = C.tastes.map(function (x, i) { return i; }).filter(function (i) { return !s.guests.some(function (g) { return g.who === i; }); });
     var who = free.length ? free[rint(s, 0, free.length - 1)] : rint(s, 0, C.tastes.length - 1), r = rnd(s), want = 0;
     for (var acc = C.want[0]; want < 3 && r >= acc;) acc += C.want[++want];
-    var g = { id: ++s.nextGuest, who: who, x: SPOT.door[0], y: SPOT.door[1], want: want, cart: [], mode: 'walk', path: [], hold: 0, face: 'front', dir: 1, look: null };
+    var g = { id: ++s.nextGuest, who: who, x: SPOT.enter[0], y: SPOT.enter[1], want: want, cart: [], mode: 'walk', path: [], hold: 0, face: 'front', dir: 1, look: null };
     /* 관심 매대 1~2곳 — 좋아하는 상품이 있는 곳에 더 자주 간다 */
     var stands = STANDS.filter(function (d) { return hasFurn(s, d); }), stops = [], n = Math.min(stands.length, rint(s, 1, 2));
     while (stops.length < n) {
@@ -177,18 +181,34 @@
       });
       stops.push(d);
     }
-    var j = rint(s, -26, 26), w = rint(s, -5, 5), path = [SPOT.hall, SPOT.back];
-    if (stops.indexOf('shelf') >= 0) path.push([SPOT.shelf[0] + j, SPOT.shelf[1] + w, 'shelf']);
-    if (stops.indexOf('round') >= 0) path.push([SPOT.round[0] + j, SPOT.round[1] + w, 'round']);
-    if (stops.indexOf('glass') >= 0) path.push([SPOT.glass[0] + j, SPOT.glass[1] + w, 'glass']);
-    path.push([SPOT.turn[0] + j, SPOT.turn[1] + w], [SPOT.turn[0] - 30 + j, 424], [660, 426, 'end']);
-    g.path = path.map(function (p) { return p.slice(); });
+    var path = [[178, SPOT.lane]];
+    if (rnd(s) < C.windowLook) path.push([SPOT.stands.window.at, SPOT.lane, 'window']);
+    if (stops.indexOf('shelf') >= 0) path.push([SPOT.stands.shelf.at, SPOT.lane, 'shelf']);
+    path.push([800, SPOT.lane], [830, SPOT.front]);
+    ['round', 'glass'].forEach(function (d) { if (stops.indexOf(d) >= 0) path.push([SPOT.stands[d].at, SPOT.front, d]); });
+    path.push([SPOT.turn, SPOT.front, 'end']);
+    g.path = path;
     s.guests.push(g); s.today.visits++;
     s.today.maxInside = Math.max(s.today.maxInside, s.guests.length);
   }
+  /* 매대에 다다르면 빈자리로 간다. 자리가 다 차 있으면 지나가며 고른다 */
+  function approach(s, g, stand) {
+    var d = SPOT.stands[stand], free = d.xs.map(function (x, i) { return i; }).filter(function (i) { return !s.guests.some(function (h) { return h.spot === stand + i; }); });
+    if (!free.length) return stand === 'window' ? undefined : browse(s, g, stand);
+    var i = free[rint(s, 0, free.length - 1)];
+    g.spot = stand + i;
+    var more = free.filter(function (k) { return k > i; }), steps = [[d.xs[i], d.lane], [d.xs[i], d.y, stand === 'window' ? 'gaze' : 'look:' + stand], [d.xs[i], d.lane, 'free']];
+    if (more.length && rnd(s) < C.lookAgain) { var m = more[rint(s, 0, more.length - 1)]; steps.push([d.xs[m] - 1, d.lane, 'again:' + stand + ':' + m]); }
+    g.path = steps.concat(g.path);
+  }
+  function again(s, g, a) {
+    var d = SPOT.stands[a[1]], x = d.xs[+a[2]], spot = a[1] + a[2];
+    if (s.guests.some(function (h) { return h.spot === spot; })) return;
+    g.spot = spot; g.path.unshift([x, d.lane], [x, d.y, 'gaze'], [x, d.lane, 'free']);
+  }
   /* 매대 앞에서 고른다 — 아직 맡아 두지는 않는다 */
   function browse(s, g, stand) {
-    var last = !g.path.some(function (p) { return p[2] && p[2] !== 'end'; }), need = g.want - g.cart.length;
+    var last = !g.path.some(function (p) { return STANDS.indexOf(p[2]) >= 0; }), need = g.want - g.cart.length;
     if (stand === 'round' && g.want > 0 && g.want < 3 && rnd(s) < lerp(0, C.roundBonusMax, s.furn.round)) { g.want++; need++; }
     var n = last ? need : Math.ceil(need / 2);
     for (var k = 0; k < n; k++) {
@@ -207,10 +227,10 @@
     });
     s.today.missed += g.want - g.cart.length; g.look = null;
     if (!g.cart.length) return leave(g);
-    g.mode = 'line'; g.path = []; g.waited = 0; s.line.push(g.id);
+    g.mode = 'line'; g.path = [[SPOT.turn, SPOT.line]]; g.waited = 0; s.line.push(g.id);
     s.today.maxQueue = Math.max(s.today.maxQueue, s.line.length);
   }
-  function leave(g) { g.mode = 'leave'; g.path = [[SPOT.out[0] + 60, SPOT.out[1]], SPOT.out.slice(), SPOT.door.slice()]; }
+  function leave(g) { g.mode = 'leave'; g.path = [[g.x, SPOT.out], [165, SPOT.out], [SPOT.exit[0], 330], SPOT.exit.slice()]; }
   function guest(s, id) { return s.guests.filter(function (g) { return g.id === id; })[0]; }
   function ready(s) { var g = s.line.length && guest(s, s.line[0]); return g && g.atPay ? g : null; }
 
@@ -242,6 +262,22 @@
     s.phase = 'prep'; s.today = null; s.costToday = 0; s.guests = []; s.line = []; s.plan = []; s.wait = 0; s.left = 0;
     return row;
   }
+  /* 가려는 쪽에 다른 손님이 있으면 선다. 엇갈릴 때는 먼저 온 손님이 먼저 간다 */
+  function blocked(s, g, dist) {
+    var p = g.path[0]; if (!p) return false;
+    var dx = p[0] - g.x, dy = p[1] - g.y, d = Math.sqrt(dx * dx + dy * dy); if (d < 0.01) return false;
+    g.ux = dx / d; g.uy = dy / d;
+    return s.guests.some(function (h) {
+      if (h === g) return false;
+      var rx = h.x - g.x, ry = h.y - g.y; if (rx * g.ux + ry * g.uy <= 0) return false;
+      if (Math.abs(rx - g.ux * dist) >= C.apart.x || Math.abs(ry - g.uy * dist) >= C.apart.y) return false;
+      return !(h.id > g.id && !h.hold && h.path.length && h.ux != null && h.ux * g.ux + h.uy * g.uy < 0.5);
+    });
+  }
+  function walk(s, g, dist, ms) {
+    if (blocked(s, g, dist) && (g.stuck = (g.stuck || 0) + ms) < C.apart.patienceMs) { g.still = true; return null; }
+    g.stuck = 0; g.still = false; return move(g, dist);
+  }
   function move(g, dist) {
     while (dist > 0 && g.path.length) {
       var p = g.path[0], dx = p[0] - g.x, dy = p[1] - g.y, d = Math.sqrt(dx * dx + dy * dy);
@@ -264,20 +300,25 @@
       while (s.plan.length && s.plan[0] <= s.at) { s.plan.shift(); s.wait++; }
       s.gap -= ms;
       if (s.left <= 0) { s.left = 0; s.today.noEntry = s.wait + s.plan.length; s.wait = 0; s.plan = []; s.phase = 'closing'; out.push({ type: 'closing' }); }
-      else if (s.wait > 0 && s.gap <= 0 && s.guests.length < C.maxInside) { s.wait--; s.gap = C.enterGapMs; enter(s); }
+      else if (s.wait > 0 && s.gap <= 0 && s.guests.length < C.maxInside && !s.guests.some(function (g) { return g.mode === 'walk' && Math.abs(g.x - SPOT.enter[0]) < C.apart.x && g.y < SPOT.lane + C.apart.y; })) { s.wait--; s.gap = C.enterGapMs; enter(s); }
     } else s.today.overMs += ms;
     var speed = lerp(C.walk.lv1, C.walk.lv50, s.furn.floor) * ms / 1000;
     s.guests.forEach(function (g) {
       if (g.hold > 0) { g.hold -= ms; if (g.hold <= 0) g.look = null; return; }
       if (g.mode === 'line') {
         var i = s.line.indexOf(g.id), q = queueSpot(i); g.waited += ms;
-        g.path = [q]; move(g, speed * 1.2);
-        if (Math.abs(g.x - q[0]) < 1 && Math.abs(g.y - q[1]) < 1) { g.path = []; g.face = i ? 'side' : 'back'; g.dir = -1; g.atPay = i === 0; }
+        if (g.y !== SPOT.line) { walk(s, g, speed, ms); return; }
+        g.path = [q]; walk(s, g, speed, ms);
+        if (Math.abs(g.x - q[0]) < 1 && Math.abs(g.y - q[1]) < 1) { g.path = []; g.face = 'side'; g.dir = -1; g.atPay = i === 0; }
         return;
       }
-      var hit = move(g, speed);
+      var hit = walk(s, g, speed, ms);
       if (hit === 'end') { if (g.want && g.cart.length) joinLine(s, g); else { s.today.missed += g.want; leave(g); } }
-      else if (hit) { g.face = 'back'; g.hold = C.browseMs; browse(s, g, hit); }
+      else if (hit === 'free') g.spot = null;
+      else if (hit && hit.indexOf('look:') === 0) { g.face = 'back'; g.hold = C.browseMs; browse(s, g, hit.slice(5)); }
+      else if (hit && hit.indexOf('again:') === 0) again(s, g, hit.split(':'));
+      else if (hit === 'gaze') { g.face = 'back'; g.hold = C.browseMs; g.look = g.cart.length ? g.cart[g.cart.length - 1].key : null; }
+      else if (hit) approach(s, g, hit);
       else if (g.mode === 'leave' && !g.path.length) g.done = true;
     });
     s.guests = s.guests.filter(function (g) { return !g.done; });
@@ -296,8 +337,8 @@
 
   function create(kind, seed) {
     var b = C.starts[kind] || C.starts.early, s = {
-      v: 1, kind: kind, seed: seed >>> 0, rng: seed | 0, coins: b.coins, sat: satFor(b.fame), mats: {}, furn: {}, skin: {}, prod: {}, stock: {}, stands: {},
-      craft: null, craftOpen: C.craft.whileOpen, hired: false, phase: 'prep', day: 0, left: 0, guests: [], line: [], plan: [], wait: 0, till: 0, nextGuest: 0, today: null, costToday: 0, history: []
+      v: 2, kind: kind, seed: seed >>> 0, rng: seed | 0, coins: b.coins, sat: satFor(b.fame), mats: {}, furn: {}, skin: {}, prod: {}, stock: {}, stands: {},
+      craft: null, hired: false, phase: 'prep', day: 0, left: 0, guests: [], line: [], plan: [], wait: 0, till: 0, nextGuest: 0, today: null, costToday: 0, history: []
     };
     Object.keys(C.mats).forEach(function (k) { s.mats[k] = b.mats; });
     Object.keys(C.furniture).forEach(function (k) { s.furn[k] = b.level; s.skin[k] = 0; });
@@ -305,9 +346,16 @@
     STANDS.forEach(function (d) { s.stands[d] = Array(C.furniture[d].slots).fill(null); });
     return s;
   }
-  function valid(s) { return !!s && s.v === 1 && !!s.stands && !!s.furn && Array.isArray(s.guests) && isFinite(s.coins); }
+  /* 동선을 바꾸기 전(v1) 저장 — 매장 안 손님만 내보내고 그날을 정산한다. 재고·코인·성장은 그대로 */
+  function upgrade(s) {
+    if (!s || s.v !== 1) return s;
+    STANDS.forEach(function (d) { s.stands[d].forEach(function (a) { if (a) a.held = 0; }); });
+    if (s.phase !== 'prep' && s.today) settle(s);
+    delete s.craftOpen; s.v = 2; return s;
+  }
+  function valid(s) { return !!s && s.v === 2 && !!s.stands && !!s.furn && Array.isArray(s.guests) && isFinite(s.coins); }
 
-  return { create: create, valid: valid, clone: clone, step: step, products: P, STANDS: STANDS, SPOT: SPOT, priceBase: priceBase, priceAt: priceAt, price: price, craftCost: craftCost, benchCost: benchCost, upgradeCost: upgradeCost,
+  return { create: create, valid: valid, upgrade: upgrade, hurry: hurry, clone: clone, step: step, products: P, STANDS: STANDS, SPOT: SPOT, priceBase: priceBase, priceAt: priceAt, price: price, craftCost: craftCost, benchCost: benchCost, upgradeCost: upgradeCost,
     fameOf: fameOf, fame: fame, satFor: satFor, hasFurn: hasFurn, hasProduct: hasProduct, slotCap: slotCap, batch: batch, hours: hours, visitorRange: visitorRange, satOf: satOf, staffMs: staffMs, lerp: lerp,
     upgradeFurniture: upgradeFurniture, upgradeProduct: upgradeProduct, skins: skins, setSkin: setSkin, keyOf: keyOf, productOf: productOf, stored: stored, craftMax: craftMax, craft: craft, fillMax: fillMax, fill: fill, takeBack: takeBack,
     shown: shown, capacity: capacity, openShop: openShop, ready: ready, pay: pay, wage: wage, hire: hire };

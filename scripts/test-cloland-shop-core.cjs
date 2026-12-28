@@ -18,7 +18,7 @@ eq([K.priceAt('badge', 1) - K.craftCost('badge', 1), K.priceAt('badge', 50) - K.
 /* 2. 제작 → 창고 → 직접 진열 */
 let s = K.create('early', 7);
 eq(C.products.filter(p => K.hasProduct(s, p.id)).map(p => p.id), ['postcard', 'bouquet', 'badge']);
-eq([K.batch(s), K.hours(s), K.visitorRange(s, 120), K.capacity(s)], [1, [120], [10, 15], 27]);
+eq([K.batch(s), K.hours(s), K.visitorRange(s, 120), K.capacity(s)], [1, [120], [25, 30], 27]);
 let before = JSON.stringify(s); eq(K.craft(s, 'keyring', 'tuxedo', 1).error, 'locked'); eq(K.craft(s, 'badge', 'x', 1).error, 'doll'); eq(K.craft(s, 'postcard', null, 2).error, 'batch');
 s.mats.cotton = 1; before = JSON.stringify(s); eq(K.craft(s, 'postcard', null, 1), { ok: false, error: 'mats', lack: { cotton: 1 } }); eq(JSON.stringify(s), before, '부족하면 그대로'); s.mats.cotton = 120;
 const coins = s.coins; assert(K.craft(s, 'postcard', null, 1).ok); eq([s.mats.cotton, s.mats.thread, s.coins], [118, 119, coins - K.craftCost('postcard', 1)]);
@@ -33,7 +33,7 @@ s.stock = { postcard: 299 }; assert(K.craft(s, 'postcard', null, 1).ok); eq(K.st
 /* 3. 한 판 — 재고·코인·급여가 정확히 맞고 같은 씨앗이면 같은 결과 */
 function round(kind, seed, sec, mode) {
   const g = K.create(kind, seed); fillAll(g, ['postcard', 'bouquet', 'badge:tuxedo', 'badge:redpanda']); if (mode !== 'direct') assert(K.hire(g, true).ok);
-  const c0 = g.coins, n0 = count(g), opened = K.openShop(g, sec); assert(opened.ok); eq(K.craft(g, 'postcard', null, 1).error, 'open');
+  const c0 = g.coins, n0 = count(g), opened = K.openShop(g, sec); assert(opened.ok);
   let paid = 0, items = 0; const ids = new Set();
   const ev = play(g, (st, e) => {
     eq(new Set(st.guests.map(x => x.who)).size, st.guests.length, '같은 주민이 동시에 둘 없음');
@@ -46,8 +46,25 @@ function round(kind, seed, sec, mode) {
   K.STANDS.forEach(d => g.stands[d].forEach(a => a && eq(a.held, 0)));
   return row;
 }
+/* 동선 — 손님끼리 거의 같은 자리에 겹치지 않는다. 겹침 = 좌우 26·앞뒤 9 안쪽 */
+let pairs = 0, crowd = {}, ticks = {}, frames = 0, longest = 0, stuck = 0;
+for (const [kind, sec] of [['early', 120], ['late', 120], ['late', 300]]) for (let seed = 1; seed <= 12; seed++) for (const staff of [false, true]) {
+  const g = K.create(kind, seed); fillAll(g, ['postcard', 'bouquet', 'badge:tuxedo']); if (staff && kind === 'late') K.hire(g, true); K.openShop(g, sec); const run = {};
+  play(g, st => { if (st.phase === 'open') { crowd[kind + sec] = (crowd[kind + sec] || 0) + st.guests.length; ticks[kind + sec] = (ticks[kind + sec] || 0) + 1; } const r = K.ready(st); if (r && !st.hired && r.waited > 4000) K.pay(st, 'direct', r.id); stuck = Math.max(stuck, ...st.guests.map(x => x.stuck || 0));
+    for (let i = 0; i < st.guests.length; i++) for (let j = 0; j < i; j++) { const a = st.guests[i], b = st.guests[j], k = b.id + '-' + a.id, hit = Math.abs(a.x - b.x) < 26 && Math.abs(a.y - b.y) < 9; frames++; if (hit) { pairs++; run[k] = (run[k] || 0) + 50; longest = Math.max(longest, run[k]); if (process.env.WHERE) console.log(kind, seed, k, a.mode, Math.round(a.x), Math.round(a.y), b.mode, Math.round(b.x), Math.round(b.y)); } else run[k] = 0; } });
+}
+if (process.env.REPORT) console.log('겹침', pairs, '/', frames, '최장', longest + 'ms', '가장 오래 멈춤', stuck + 'ms', '평균 매장 안 인원', Object.keys(crowd).map(k => k + ' ' + (crowd[k] / ticks[k]).toFixed(1)).join(' · '));
+assert(longest <= 300, '손님 겹침 최장 ' + longest + 'ms'); assert(stuck < C.apart.patienceMs, '길 막힘 ' + stuck);
 const A = round('early', 7, 120, 'direct'); eq(A, round('early', 7, 120, 'direct')); eq(A.staff, 0); assert(A.visits >= 9);
 round('late', 3, 300, 'mix');
+/* 두드리면 그만큼 빨라지고, 완성은 한 번만 */
+s = K.create('early', 9); K.craft(s, 'postcard', null, 1); for (let i = 0; i < 20; i++) assert(K.hurry(s).ok); eq(s.stock, {}); K.step(s, 50); eq(s.stock, { postcard: 1 }); eq(K.hurry(s).ok, false); K.step(s, 6000); eq(s.stock, { postcard: 1 });
+/* 예전 저장(v1)은 재고·코인을 지킨 채 이어진다 */
+s = K.create('early', 9); s.stock = { postcard: 5 }; K.fill(s, 'shelf', 0, 'postcard', 3); K.openShop(s, 120); K.step(s, 30000); s.v = 1; { const n = count(s), m = s.coins, u = K.upgrade(JSON.parse(JSON.stringify(s))); assert(K.valid(u)); eq([count(u), u.coins, u.phase, u.guests.length], [n, m, 'prep', 0]); }
+/* 영업 중 제작 — 창고에만 들어가고, 직접 채워야 진열된다 */
+s = K.create('early', 9); s.stock = { postcard: 3 }; K.fill(s, 'shelf', 0, 'postcard', 3); K.openShop(s, 120); K.step(s, 1000);
+assert(K.craft(s, 'bouquet', null, 1).ok); eq(K.craft(s, 'bouquet', null, 1).error, 'busy'); K.step(s, 5000); eq([s.phase, s.stock, K.shown(s) <= 3], ['open', { bouquet: 1 }, true]); assert(K.fill(s, 'shelf', 1, 'bouquet', 1).ok);
+assert(K.craft(s, 'postcard', null, 1).ok); s.left = 50; K.step(s, 50); assert(s.phase !== 'open' && s.craft, '마감해도 만들던 것은 이어진다'); K.step(s, 5000); eq(s.stock.postcard, 1);
 /* 직접 600 · 알바 400 → 급여 40 */
 s = K.create('late', 1); s.today = { staff: 400, direct: 600 }; eq(K.wage(s), 40); s.today = { staff: 20, direct: 0 }; eq(K.wage(s), 2);
 

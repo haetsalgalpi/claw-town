@@ -16,7 +16,7 @@
 
   /* ---------- 저장 ---------- */
   var s, saveBad = false, dirty = false;
-  function load() { try { var o = JSON.parse(read(C.saveKey)); return K.valid(o) ? o : null; } catch (e) { return null; } }
+  function load() { try { var o = K.upgrade(JSON.parse(read(C.saveKey))); return K.valid(o) ? o : null; } catch (e) { return null; } }
   function save() {
     try { localStorage.setItem(C.saveKey, JSON.stringify(s)); saveBad = false; dirty = false; } catch (e) { saveBad = true; }
     $('saveWarn').hidden = !saveBad;
@@ -50,13 +50,13 @@
   }
 
   /* ---------- 매장 ---------- */
-  var PLACE = { door: [130, 272, 110], clock: [212, 104, 46], shelf: [682, 276, 170], counter: [370, 338, 190], round: [945, 360, 150], glass: [1108, 360, 150], bench: [1262, 292, 150] };
+  var PLACE = { door: [130, 272, 110], clock: [212, 104, 46], shelf: [682, 276, 170], counter: [370, 400, 190], round: [945, 330, 150], glass: [1108, 330, 150], bench: [1262, 292, 150] };
   var PUT = {
     shelf: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return [43 + i % 3 * 42, 75 + Math.floor(i / 3) * 38, 33]; }),
     round: [[85, 24, 40], [44, 74, 38], [126, 74, 38]], glass: [[40, 62, 42], [85, 62, 42], [130, 62, 42]]
   };
   var SIZE = { door: [110, 176], clock: [60, 60], shelf: [170, 196], counter: [190, 96], round: [170, 134], glass: [170, 128], bench: [160, 112] };
-  var world = $('world'), nodes = {}, guests = {}, clerk;
+  var world = $('world'), nodes = {}, guests = {}, clerk, work;
   function u(n) { return 'calc(' + n + '*var(--u))'; }
   function buildWorld() {
     world.innerHTML = '<i class="wall-tint"></i><i class="floor-tint"></i>';
@@ -67,7 +67,8 @@
       world.appendChild(b); nodes[id] = b;
     });
     clerk = document.createElement('div'); clerk.className = 'guest'; clerk.innerHTML = '<span style="background-image:url(assets/residents/residents-front.webp);background-position:0 ' + 100 / 17 + '%"></span>';
-    clerk.style.transform = at(345, 318); clerk.style.zIndex = 337; world.appendChild(clerk);
+    clerk.style.transform = at(345, 380); clerk.style.zIndex = 399; world.appendChild(clerk);
+    work = document.createElement('div'); work.className = 'work'; work.hidden = true; work.style.cssText = 'left:' + u(PLACE.bench[0]) + ';top:' + u(172); world.appendChild(work);
   }
   function at(x, y) { return 'translate(' + u((x - 57.5).toFixed(1)) + ',' + u((y - 109).toFixed(1)) + ')'; }
   var drawn = {};
@@ -86,13 +87,19 @@
     });
     [['wall', '.wall-tint', 2], ['floor', '.floor-tint', 4]].forEach(function (r) { world.querySelector(r[1]).style.background = s.skin[r[0]] ? ART.swatch(s.skin[r[0]])[r[2]] : 'none'; });
     clerk.hidden = !s.hired;
+    work.hidden = !s.craft;
+    if (s.craft) {
+      if (work._k !== s.craft.key) { work._k = s.craft.key; work.innerHTML = item(s.craft.key) + '<div class="bar"><i></i></div>'; }
+      var done = Math.min(100, 100 - s.craft.left / C.craft.sec / 10) + '%'; work.lastChild.firstChild.style.width = done;
+      if ($('craftBar')) $('craftBar').style.width = done;
+    }
   }
   function drawGuests() {
     var seen = {};
     s.guests.forEach(function (g) {
       seen[g.id] = 1; var n = guests[g.id];
       if (!n) { n = guests[g.id] = document.createElement('div'); n.className = 'guest'; n.innerHTML = '<span></span><b class="say" hidden></b><i class="bag" hidden>🛍️</i>'; n.dataset.a = 'pay'; world.appendChild(n); }
-      var art = n.firstChild, moving = g.hold <= 0 && !!g.path.length, frame = moving ? Math.floor((g.gone || 0) / 16) % 4 : 0, pos = frame * 100 / 3 + '% ' + g.who * 100 / 17 + '%';
+      var art = n.firstChild, moving = g.hold <= 0 && !g.still && !!g.path.length, frame = moving ? Math.floor((g.gone || 0) / 16) % 4 : 0, pos = frame * 100 / 3 + '% ' + g.who * 100 / 17 + '%';
       if (n._f !== g.face) { n._f = g.face; art.style.backgroundImage = 'url(assets/residents/residents-' + (g.face === 'side' ? 'v2' : g.face) + '.webp)'; }
       if (n._p !== pos) { n._p = pos; art.style.backgroundPosition = pos; }
       art.style.transform = g.face === 'side' && g.dir < 0 ? 'scaleX(-1)' : '';
@@ -170,15 +177,15 @@
   }
   function craftTab() {
     var id = ui.product, p = K.products[id], open = K.hasProduct(s, id), max = Math.max(1, K.craftMax(s, id)), n = Math.max(1, Math.min(ui.n || max, max)), lv = s.prod[id], cost = K.upgradeCost('product', lv), top = lv >= C.maxLevel;
-    var rise = 0; for (var l = lv + 1; l <= C.maxLevel && !rise; l++) if (K.priceAt(id, l) > K.priceAt(id, lv)) rise = l;
+    var shut = s.phase !== 'prep' && !C.craft.whileOpen, rise = 0; for (var l = lv + 1; l <= C.maxLevel && !rise; l++) if (K.priceAt(id, l) > K.priceAt(id, lv)) rise = l;
     var html = '<div class="list" data-keep="c">' + C.products.map(function (x) {
       var ok = K.hasProduct(s, x.id); return '<button type="button" data-a="product:' + x.id + '" aria-pressed="' + (x.id === id) + '"' + (ok ? '' : ' class="off"') + '>' + item(K.keyOf(x.id, x.id === id ? ui.doll : C.dolls[0][0])) + '<span>' + nm(x) + '<small>' + (ok ? 'Lv.' + s.prod[x.id] + ' · ' + K.price(s, x.id) + t('코인', ' coins') : '🔒 ' + t('명성 ', 'Fame ') + x.fame) + '</small></span></button>';
     }).join('') + '</div><div class="card" data-keep="cc"><h2>' + nm(p) + '<small>' + t('창고 ', 'Stored ') + K.stored(s) + '/' + C.warehouse + '</small></h2>';
     if (!open) return html + '<p class="muted">' + t('명성 ' + p.fame + '이 되면 열려요', 'Opens at Fame ' + p.fame) + '</p></div>';
     if (p.doll) html += '<div class="picks" data-keep="d">' + C.dolls.map(function (d) { return '<button type="button" data-a="doll:' + d[0] + '" aria-pressed="' + (d[0] === ui.doll) + '" aria-label="' + (en ? d[2] : d[1]) + '">' + item(K.keyOf(id, d[0])) + '</button>'; }).join('') + '</div>';
     html += '<div class="mats">' + Object.keys(p.mats).map(function (k) { var need = p.mats[k] * n; return '<span class="' + (s.mats[k] < need ? 'bad' : '') + '" title="' + nm(C.mats[k]) + '">' + matIcon(C.mats[k]) + nm(C.mats[k]) + ' ' + need + '/' + num(s.mats[k]) + '</span>'; }).join('') + '<span>' + t('제작비 ', 'Cost ') + num(K.benchCost(s, id) * n) + '</span><span>' + t('판매가 ', 'Price ') + K.price(s, id) + (rise ? ' → Lv.' + rise + ' ' + K.priceAt(id, rise) : '') + '</span></div>';
-    if (s.craft) html += '<p class="muted">' + t(itemName(s.craft.key) + ' ' + s.craft.n + '개 만드는 중', 'Making ' + s.craft.n + ' × ' + itemName(s.craft.key)) + '</p><div class="bar"><i id="craftBar"></i></div>';
-    else html += '<div class="row">' + stepper('n', n, max) + btn('craft:' + n, s.phase !== 'prep' && !s.craftOpen ? t('영업 뒤에', 'Closed only') : t('만들기', 'Craft'), 'go', s.phase !== 'prep' && !s.craftOpen) + '</div>';
+    if (s.craft) html += '<p class="muted">' + t(itemName(s.craft.key) + ' ' + s.craft.n + '개 만드는 중', 'Making ' + s.craft.n + ' × ' + itemName(s.craft.key)) + '</p><button type="button" class="go tap" data-a="hurry"><i id="craftBar"></i><span>' + t('🔨 누르면 빨라져요', '🔨 Tap to speed up') + '</span></button>';
+    else html += '<div class="row">' + stepper('n', n, max) + btn('craft:' + n, shut ? t('영업 뒤에', 'Closed only') : t('만들기', 'Craft'), 'go', shut) + '</div>';
     return html + '<div class="row end">' + btn('upProduct', top ? t('최고 레벨', 'Max level') : t('강화 · ', 'Upgrade · ') + num(cost) + t('코인', ' coins'), 'go alt', top || s.coins < cost) + '</div></div>';
   }
   function report(r, w) {
@@ -193,7 +200,7 @@
     var rows = (s.today ? [null] : []).concat(s.history); ui.day = Math.min(ui.day, Math.max(0, rows.length - 1));
     if (!rows.length) return '<div class="card"><h2>' + t('장부', 'Ledger') + '</h2><p class="muted">' + t('첫 영업을 마치면 기록이 생겨요', 'Records appear after your first day') + '</p></div>';
     var r = rows[ui.day] || s.today, live = !rows[ui.day];
-    return '<div class="list" data-keep="b" style="flex-basis:28%">' + rows.map(function (x, i) { return '<button type="button" data-a="day:' + i + '" aria-pressed="' + (i === ui.day) + '"><span>' + (x ? t(x.day + '일째', 'Day ' + x.day) : t('오늘', 'Today')) + '<small>' + num(x ? x.net : s.today.direct + s.today.staff) + '</small></span></button>'; }).join('') + '</div><div class="card" data-keep="bc">' + report(r, live ? K.wage(s) : r.wage) + (live ? '' : '<p class="muted">' + t('이번 판 전에 쓴 제작비 ', 'Crafting cost before this day ') + num(r.cost) + '</p>') + '</div>';
+    return '<div class="list" data-keep="b" style="flex-basis:28%">' + rows.map(function (x, i) { return '<button type="button" data-a="day:' + i + '" aria-pressed="' + (i === ui.day) + '"><span>' + (x ? t(x.day + '일째', 'Day ' + x.day) : t('오늘', 'Today')) + '<small>' + num(x ? x.net : s.today.direct + s.today.staff) + '</small></span></button>'; }).join('') + '</div><div class="card" data-keep="bc">' + report(r, live ? K.wage(s) : r.wage) + (live ? '' : '<p class="muted">' + t('쓴 제작비 ', 'Crafting cost ') + num(r.cost) + '</p>') + '</div>';
   }
   var VIEW = { store: storeTab, show: showTab, craft: craftTab, book: bookTab, order: function () { return '<div class="card"><h2>' + t('주문', 'Orders') + '</h2><p class="muted">' + t('준비 중이에요', 'Coming soon') + '</p></div>'; } };
   var lastHtml = '', pressing = false;
@@ -220,7 +227,7 @@
   function menuBox() {
     openBox('<h2>' + t('시험 메뉴', 'Test menu') + '</h2><div class="col"><p class="muted">' + t('실제 게임의 코인과 재료는 바뀌지 않아요.', 'Your real game coins and materials never change.') + '</p>' +
       btn('gift', t('시험 재료 100개씩 · 코인 1,000 받기', 'Get 100 of each material · 1,000 coins'), 'go alt') +
-      btn('speed', t('빠르기 ×', 'Speed ×') + ui.speed, 'go alt') + btn('craftOpen', t('영업 중 제작: ', 'Craft while open: ') + (s.craftOpen ? t('켬', 'On') : t('끔', 'Off')), 'go alt') +
+      btn('speed', t('빠르기 ×', 'Speed ×') + ui.speed, 'go alt') +
       btn('night', root.dataset.theme === 'dark' ? t('낮으로', 'Day view') : t('밤으로', 'Night view'), 'go alt') +
       '<label>' + t('손님 번호 (같은 번호면 같은 손님)', 'Guest seed (same seed, same guests)') + '<input id="seed" inputmode="numeric" maxlength="9" value="' + s.seed + '"></label><div class="row">' + btn('new:early', t('처음부터', 'New start')) + btn('new:late', t('만렙으로', 'Max level')) + '</div>' + btn('close', t('닫기', 'Close'), 'go alt') + '</div>');
   }
@@ -232,9 +239,15 @@
   function paid(r) { if (r.ok) toast('+' + num(r.coins) + t('코인', ' coins') + (r.fame ? ' · ' + t('명성 ' + r.fame + ' 달성!', 'Fame ' + r.fame + '!') : '')); }
   function look(x) { var v = $('view'); v.scrollTo({ left: x * world.offsetWidth / 1350 - v.clientWidth / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
   var ACT = {
-    tab: function (k) { ui.tab = k; drawTabs(); },
+    tab: function (k) { ui.tab = k; drawTabs(); if (k === 'craft') look(PLACE.bench[0]); },
+    /* 제작대 두드리기 — 매장의 제작대를 눌러도, 제작 탭 단추를 눌러도 같다 */
+    hurry: function () {
+      if (!K.hurry(s).ok) return;
+      nodes.bench.classList.remove('hit'); void nodes.bench.offsetWidth; nodes.bench.classList.add('hit');
+    },
     piece: function (id) {
       if (id === 'counter' && s.line.length) return ACT.pay();
+      if (id === 'bench' && s.craft) return ACT.hurry();
       if (K.STANDS.indexOf(id) >= 0) { ACT.stand(id); ui.tab = 'show'; } else if (id === 'bench') ui.tab = 'craft'; else { ui.tab = 'store'; ui.furn = id; }
       drawTabs();
     },
@@ -260,7 +273,6 @@
     gift: function () { Object.keys(s.mats).forEach(function (k) { s.mats[k] += 100; }); s.coins += 1000; box.close(); toast(t('시험 재료를 받았어요', 'Test materials added')); },
     speed: function () { ui.speed = { 1: 2, 2: 4, 4: 1 }[ui.speed]; menuBox(); },
     night: function () { theme(root.dataset.theme === 'dark' ? 'light' : 'dark'); menuBox(); },
-    craftOpen: function () { s.craftOpen = !s.craftOpen; menuBox(); },
     'new': function (kind) { resetBox(kind, parseInt($('seed').value, 10) >>> 0); },
     reset: function (kind, seed) { s = K.create(kind, +seed); ui.day = 0; ui.slot = 0; ui.key = null; ui.amount = 0; ui.n = 0; box.close(); toast(t('새로 시작했어요', 'Started over')); }
   };
@@ -293,7 +305,6 @@
       if (e.type !== 'paid') dirty = true;
     });
     drawTop(); drawFurniture(); drawGuests();
-    if (s.craft && $('craftBar')) $('craftBar').style.width = 100 - s.craft.left / C.craft.sec / 10 + '%';
     sinceSave += ms; sincePanel += ms;
     if (sincePanel > 200) { sincePanel = 0; drawPanel(); }
     if (dirty || sinceSave > 1000) { sinceSave = 0; save(); }
