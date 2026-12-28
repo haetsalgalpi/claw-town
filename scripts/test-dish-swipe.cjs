@@ -486,6 +486,6 @@ NEED.forEach(k => {
 const htmlKeys = [];
 idx.replace(/data-i18n-html="([^"]+)"/g, (m, v) => { htmlKeys.push(v.replace(/&quot;/g, '"').replace(/&amp;/g, '&')); return m; });
 htmlKeys.filter(k => /접시|하트|스와이프|황금/.test(k)).forEach(k => ok(typeof flat[k] === 'string' && !/[가-힣]/.test(flat[k]), 'EN html 번역 ' + k.slice(0, 24)));
-ok(EN.meta.total === 4247 && EN.meta.filled === 3928, 'i18n meta 카운트 갱신 (TicketsArt1 · 4247/3928)');
+ok(EN.meta.total === 4299 && EN.meta.filled === 3980, 'i18n meta 카운트 갱신 (TicketsArt1 · 4299/3980)');
 
 console.log('🍽️ test-dish-swipe: ' + n + ' checks OK');
