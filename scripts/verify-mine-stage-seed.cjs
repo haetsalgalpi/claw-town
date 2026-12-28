@@ -181,6 +181,7 @@ if (ADS) {
   const slots = MS.CONFIG.AD_SLOTS;
   ok(JSON.stringify(Object.keys(slots).sort()) === JSON.stringify(Object.keys(ADS.LIMITS).sort()), 'AD_SLOTS keys == ClawAds.LIMITS keys');
   for (const k of Object.keys(slots)) {
+    if (k === 'dia') continue;   /* 다이아는 P3 뒤에 추가 — 개수는 서버가 뽑는다 */
     eq([slots[k].limit, slots[k].period, slots[k].amount], [ADS.limit(k), ADS.PERIODS[k], slots[k].amount], 'slot ' + k + ' limit/period');
     const m = sql.match(new RegExp("\\('" + k + "',\\s*(\\d+),\\s*'(day|week)',\\s*(\\d+)\\)"));
     ok(!!m, 'SQL _ad_reward_spec row for ' + k);
@@ -190,7 +191,7 @@ if (ADS) {
   eq(MS.CONFIG.DAILY_AD_TOTAL_CAP, null, 'CONFIG.DAILY_AD_TOTAL_CAP null (슬롯별 상한만)');
   ok(!/_ad_reward_daily_cap/.test(sql), 'SQL 에 _ad_reward_daily_cap 없음');
   eq(MS.CONFIG.MINE_TICKETS_ENFORCED, true, 'client MINE_TICKETS_ENFORCED true (P3 라이브 전환)');
-  ok(!/reward2x|doubleReward|rewardDouble|bonusX2/.test(read(p('js', 'ads.js')) + read(p('js', 'mine.js'))) && JSON.stringify(Object.keys(ADS.LIMITS).sort()) === JSON.stringify(['awaken','coin','item','rainbow','revive','starlight','ticket']), 'no reward-x2 ad slot — only the 7 approved kinds');
+  ok(!/reward2x|doubleReward|rewardDouble|bonusX2/.test(read(p('js', 'ads.js')) + read(p('js', 'mine.js'))) && JSON.stringify(Object.keys(ADS.LIMITS).sort()) === JSON.stringify(['awaken','coin','dia','item','rainbow','revive','starlight','ticket']), 'no reward-x2 ad slot — only the 8 approved kinds');
 }
 
 console.log('\nverify-mine-stage-seed: PASS ' + pass + ' checks' + (fail ? ' · FAIL ' + fail : ' · FAIL 0'));

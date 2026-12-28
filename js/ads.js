@@ -59,17 +59,17 @@
 
   /* ---------- 슬롯 표 (ClawMineStages.CONFIG.AD_SLOTS 와 같은 값 · 테스트로 일치 확인) ----------
      period 'day' = KST 00:00 리셋 · 'week' = KST 월요일 00:00 리셋 */
-  var LIMITS = { coin: 5, item: 5, ticket: 3, revive: 5, rainbow: 1, starlight: 1, awaken: 1 };
-  var PERIODS = { coin: 'day', item: 'day', ticket: 'day', revive: 'day', rainbow: 'day', starlight: 'day', awaken: 'week' };
+  var LIMITS = { coin: 5, item: 5, ticket: 3, revive: 5, rainbow: 1, starlight: 1, awaken: 1, dia: 5 };
+  var PERIODS = { coin: 'day', item: 'day', ticket: 'day', revive: 'day', rainbow: 'day', starlight: 'day', awaken: 'week', dia: 'day' };
   var DAILY_TOTAL_CAP = null;        /* 하루 총 상한 없음 — 슬롯별 한도만 (시은 님 [#47409]) */
   var COIN_REWARD = 250;
   var KST = 9 * 3600000;
   var DEFAULTS = {
-    coin: 250, item: 1, ticket: 1, revive: 20, rainbow: 1, starlight: 1, awaken: 1
+    coin: 250, item: 1, ticket: 1, revive: 20, rainbow: 1, starlight: 1, awaken: 1, dia: 0
   };
   /* 아직 서버 RPC(claim_ad_reward)가 배포되지 않은 슬롯 — DB 적용 전까지 잠가 둔다.
      claim_ad_reward 가 운영 적용되면 false 로 바꾸면 된다 (각성 티켓 = 서버 원장 지급). */
-  var PENDING = { awaken: true };
+  var PENDING = { awaken: true, dia: true };   /* dia: 다이아 서버 원장이 적용되면 연다. 그 전에는 상점 카드도 보이지 않는다 */
 
   /* 상점 → 광고 보상 라인업 (표시 순서 · 아이콘 · 짧은 이름 — 부제 없음!)
      · img 가 있으면 실제 게임 아트(WebP/PNG)로 그리고, 없으면 icon 이모지를 쓴다
@@ -80,8 +80,10 @@
     { kind: 'item',      icon: '🎁', img: 'assets/workshop/cloth.webp',  name: '재료 선택' },
     { kind: 'rainbow',   icon: '🌈', img: 'assets/mine/tiles/t09.webp',  name: '무지개 원석 +1' },
     { kind: 'starlight', icon: '✨', img: 'assets/workshop/gem.webp',    name: '별빛 보석 +1' },
-    { kind: 'awaken',    icon: '💠', img: 'assets/ui/tickets/awaken.png?v=TicketsArt1', name: '각성 티켓 +1' }
+    { kind: 'awaken',    icon: '💠', img: 'assets/ui/tickets/awaken.png?v=TicketsArt1', name: '각성 티켓 +1' },
+    { kind: 'dia',       icon: '💗', img: 'assets/ui/currency/diamond.png', name: '다이아 8~20' }   /* 8~20 균등 — 서버가 뽑는다 */
   ];
+  function shopSlots() { return SHOP_SLOTS.filter(function (s) { return s.kind !== 'dia' || !pendingOf('dia'); }); }
 
   /* 🎁 재료 선택 상자 — 상점 광고 보상 kind 'item' (10종 중 택1 · 시은 님 [#48622]).
      지급은 기존 헬퍼만 쓴다 — 공방 재료·원석(MineLink().apply), 공방 재료함(giveMaterials),
@@ -187,7 +189,7 @@
     a.total = nonNeg(a.total);
     a.counts = a.counts && typeof a.counts === 'object' ? a.counts : {};
     a.weekCounts = a.weekCounts && typeof a.weekCounts === 'object' ? a.weekCounts : {};
-    ['coin', 'item', 'revive', 'ticket', 'rainbow', 'starlight'].forEach(function (k) { a.counts[k] = nonNeg(a.counts[k]); });
+    ['coin', 'item', 'revive', 'ticket', 'rainbow', 'starlight', 'dia'].forEach(function (k) { a.counts[k] = nonNeg(a.counts[k]); });
     a.weekCounts.awaken = nonNeg(a.weekCounts.awaken);
     return a;
   }
@@ -423,6 +425,8 @@
     } else if (kind === 'awaken') {
       if (!grantAwaken()) return { ok: false, kind: kind, reason: 'pending' };
       out.count = spec.amount || 1;
+    } else if (kind === 'dia') {
+      return { ok: false, kind: kind, reason: 'server' };   /* 기기에서는 절대 주지 않는다 */
     }
     /* kind === 'revive' — 효과(⚡+20)는 부르는 쪽(광산 화면)이 직접 준다 */
     mark(kind);
@@ -459,6 +463,32 @@
       .catch(function () { return grant('ticket'); });
   }
 
+  /* 💗 다이아 — 서버만 개수를 뽑고 적립한다. 답을 못 받으면 같은 번호로 다시 보내서 두 번 받지 않는다 */
+  function hasAccount() {
+    var C = root.ClawCloud, acc = C && C.account;
+    return !!(C && C.rpcRaw && acc && acc.id && acc.token);
+  }
+  var diaClaim = '', diaOwner = '';   /* 아직 답을 못 받은 번호. 앱을 끄면 사라진다 */
+  function diaAdServer(tries) {
+    var C = root.ClawCloud, acc = C.account;
+    if (diaOwner !== acc.id) { diaClaim = ''; diaOwner = acc.id; }
+    diaClaim = diaClaim || 'addia_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+    return C.rpcRaw('claim_ad_reward', { p_player_id: acc.id, p_token: acc.token, p_claim_id: diaClaim, p_kind: 'dia' })
+      .catch(function () { return null; })
+      .then(function (r) {
+        var d = r && r.ok ? r.data : null;
+        if (!d) {
+          if (tries > 1) return new Promise(function (go) { setTimeout(go, 1500); }).then(function () { return diaAdServer(tries - 1); });
+          return { ok: false, kind: 'dia', reason: 'server' };
+        }
+        diaClaim = '';
+        if (d.ok !== true) return { ok: false, kind: 'dia', reason: d.error === 'limit' ? 'daily-limit' : 'server' };
+        mark('dia');
+        if (root.ClawTools && isFinite(d.dia)) root.ClawTools.dia = Number(d.dia);
+        return { ok: true, kind: 'dia', count: d.amount };
+      });
+  }
+
   /* 광고를 본 뒤 선택값과 함께 보상을 받는 단일 출구.
      예: claim('item', { choice: 'ore' }) — 나중에 AdMob ID 만 채우면 show() 가 이 함수로 바로 내려온다.
      한도(blockReason)를 다시 확인하고, kind 'item' 은 opts.choice 가 ITEM_REWARDS 에 있어야만 지급한다. */
@@ -475,6 +505,10 @@
     if (!LIMITS[kind]) return Promise.resolve({ ok: false, kind: kind, reason: 'unknown-kind' });
     if (kind === 'item' && !itemReward(opts.choice)) return Promise.resolve({ ok: false, kind: kind, reason: 'choice-required' });
     if (busy) return Promise.resolve({ ok: false, kind: kind, reason: 'busy' });
+    if (kind === 'dia' && !pendingOf('dia')) {
+      if (!hasAccount()) return Promise.resolve({ ok: false, kind: kind, reason: 'login' });   /* 못 받을 광고는 보여 주지 않는다 */
+      if (diaClaim && diaOwner === root.ClawCloud.account.id) return diaAdServer(3);   /* 지난번에 본 광고 몫을 먼저 받는다 */
+    }
     var why = blockReason(kind);
     if (why) return Promise.resolve({ ok: false, kind: kind, reason: why });
     var st = status();
@@ -492,6 +526,7 @@
         busy = false;
         if (!earned) return { ok: false, kind: kind, reason: 'not-earned' };
         if (kind === 'ticket' && canServerTicket()) return ticketAdServer();
+        if (kind === 'dia') return diaAdServer(3);
         return claim(kind, opts);
       })
       .catch(function (e) {
@@ -506,7 +541,7 @@
     LIMITS: LIMITS,
     PERIODS: periods(),
     PENDING: PENDING,
-    SHOP_SLOTS: SHOP_SLOTS,
+    get SHOP_SLOTS() { return shopSlots(); },
     ITEM_REWARDS: ITEM_REWARDS,
     itemReward: itemReward,
     claim: claim,

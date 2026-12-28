@@ -307,7 +307,7 @@ const sql = read(sqlPath);
   const soundVol = ['js/voice.js'];
   ok(/js\/audio\.js\?v=TabPop1/.test(idx), '캐시버스터 TabPop1 js/audio.js');
   ok(/js\/game\.js\?v=P67Dec28h/.test(idx), '캐시버스터 Mastery2 js/game.js');
-  ok(/js\/i18n-en\.js\?v=P67Dec28h/.test(idx), '캐시버스터 Mastery2 js/i18n-en.js');
+  ok(/js\/i18n-en\.js\?v=P78Dec28h/.test(idx), '캐시버스터 Mastery2 js/i18n-en.js');
   soundVol.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1 ' + f);
   });
@@ -317,7 +317,7 @@ const sql = read(sqlPath);
   voiceFix.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=VoiceFix1').test(idx), '캐시버스터 VoiceFix1 ' + f);
   });
-  ok(/js\/encounter\.js\?v=MineRebal1/.test(idx) && /js\/mine-stages-data\.js\?v=P59Dec28f/.test(idx), '캐시버스터 MineRebal1 js/encounter.js · js/mine-stages-data.js (리밸런싱 · 리나 대사)');
+  ok(/js\/encounter\.js\?v=MineRebal1/.test(idx) && /js\/mine-stages-data\.js\?v=P78Dec28f/.test(idx), '캐시버스터 MineRebal1 js/encounter.js · js/mine-stages-data.js (리밸런싱 · 리나 대사)');
   const balPolish = ['css/dish.css',
     'js/level-data.js', 'js/mine-score.js'];
   ok(/css\/renewal-v2\.css\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 css/renewal-v2.css');
@@ -331,7 +331,7 @@ const sql = read(sqlPath);
   ok(idx.includes('js/dish.js?v=P67Dec28d') && idx.includes('js/garden.js?v=P66Dec28h'), '캐시버스터 dish.js HeartPay1 · garden.js CastlePuff1');
   /* 2026-12-26 LevelTitles4 — cloud.js 는 레벨 칭호 4종 원화 연결로 갱신 */
   ok(/js\/cloud\.js\?v=CoinReset1/.test(idx), '캐시버스터 CoinReset1 js/cloud.js');
-  ok(/js\/myroom\.js\?v=CastlePuff1/.test(idx), '캐시버스터 TicketsArt1 js/myroom.js');
+  ok(/js\/myroom\.js\?v=P78Dec28h/.test(idx), '캐시버스터 TicketsArt1 js/myroom.js');
   ok(/js\/data\.js\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 js/data.js (상점 초기화 티켓 원화)');
   ok(idx.includes('js/furniture-effects.js?v=CastlePuff1'), '캐시버스터 JobCap1 js/furniture-effects.js');
   ok(/js\/mine-data\.js\?v=P73Dec28b/.test(idx), '캐시버스터 Region1Ease js/mine-data.js');

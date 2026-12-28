@@ -57,7 +57,8 @@
       revive:    { amount: 20,  limit: 5, period: 'day' },
       rainbow:   { amount: 1,   limit: 1, period: 'day' },
       starlight: { amount: 1,   limit: 1, period: 'day' },
-      awaken:    { amount: 1,   limit: 1, period: 'week' }
+      awaken:    { amount: 1,   limit: 1, period: 'week' },
+      dia:       { amount: 0,   limit: 5, period: 'day' }   /* 개수는 서버가 8~20 사이로 뽑는다 */
     }
   };
 
