@@ -7,8 +7,9 @@ const src = fs.readFileSync(require.resolve('../js/game.js'), 'utf8');
 const adapter = fs.readFileSync(require.resolve('../js/storage.js'), 'utf8');
 const state = src.match(/  var pullSave = \{[^\n]+\};/)[0];
 const fns = ['recordPullResult', 'saveProfile', 'savePit', 'savePull', 'pullSavePending', 'flushPullSave', 'warnPullSave',
-  'retryPullSave', 'resetPullSave', 'refillAtOf', 'fillPit', 'loadMachine', 'winDoll', 'releaseHold', 'finishAttempt', 'enterMachine']
+  'retryPullSave', 'resetPullSave', 'refillAtOf', 'fillPit', 'loadMachine', 'winDoll', 'winDolls', 'grantDoll', 'celebrateDoll', 'releaseHold', 'finishAttempt', 'enterMachine']
   .map(n => { const m = src.match(new RegExp('  function ' + n + '\\([\\s\\S]*?\\n  }')); assert.ok(m, n); return m[0]; });
+const collect = src.match(/    var won = world\.collectChute\(\);\n    if\(won\.length\)\{[\s\S]*?\n    \}\n/)[0];
 const noop = () => {};
 const NS = 'claw_town_orig_v1:';
 
@@ -59,6 +60,8 @@ function boot(disk) {
       app.releaseHold('win');
       return b.id;
     },
+    /* 굴러 나온 인형 — game.js update() 의 회수 줄을 그대로 실행한다 */
+    roll(n) { const won = app.world.pit.splice(0, n); app.world.collectChute = () => won; vm.runInContext(collect, app); },
     retry() { const [id, t] = timers.entries().next().value; timers.delete(id); t.fn(); return t.ms; } };
 }
 const onDisk = disk => {
@@ -121,4 +124,22 @@ for (const mode of ['profile', 'both']) { // 프로필 실패: 판도 쓰지 않
   assert.equal(t.timers.size, 0); assert.equal(onDisk(disk).pit, 'abc'); assert.equal(t.app.pullSavePending(), false);
   assert.equal(src.split('resetPullSave();').length - 1, 3, '저장 완료 · 로그아웃 · 복원');
 }
-console.log('PASS: 뽑기 저장 순서 · 실패 · 재시도 · 기계 이동 · 계정 전환');
+{ // 두 개가 같은 순간에 나올 때: 어느 쓰기 직후에 꺼져도 인형이 사라지지 않는다
+  for (const same of [false, true]) for (let cut = 0; cut <= 4; cut++) for (const mode of ['kill', 'pit']) {
+    const { disk, t } = start();
+    if (same) { t.app.world.pit[1] = { ...t.app.world.pit[0] }; t.app.savePit(); }
+    const total = s => Object.values(s.got).reduce((a, b) => a + b, 0) + s.pit.length, first = t.app.world.pit.map(p => p.id);
+    t.writes.length = 0;
+    const ls = t.app.window.localStorage, set = ls.setItem; let n = 0;
+    ls.setItem = (k, v) => { if (n >= cut || (mode === 'pit' && k.includes('pit:'))) throw new Error('quota'); n++; set.call(ls, k, v); };
+    t.roll(2);
+    const now = onDisk(disk); assert.ok(total(now) >= 3, `사라진 인형 ${mode} ${cut} ${JSON.stringify(now)}`);
+    if (now.pit.length === 1) assert.equal(total(now), 3);
+    assert.ok([0, 2].includes(Object.values(now.got).reduce((a, b) => a + b, 0)), '하나만 지급된 상태는 기록되지 않는다');
+    ls.setItem = set; for (const [id, x] of [...t.timers]) { if (x.ms === 5000) { t.timers.delete(id); x.fn(); } else t.timers.delete(id); } /* 600ms 는 획득 알림 */
+    const end = onDisk(disk); assert.equal(total(end), 3); assert.equal(end.pit, first[2]); assert.equal(t.timers.size, 0);
+    assert.deepEqual(end.got, same ? { a: 2 } : { a: 1, b: 1 }); assert.equal(t.app.S.results, 1);
+  }
+  const { t } = start(); t.roll(2); assert.deepEqual(t.writes.slice(0, 2), ['profile', 'pit']); assert.equal(t.writes.filter(x => x === 'pit').length, 1, '판은 한 번만 쓴다');
+}
+console.log('PASS: 뽑기 저장 순서 · 동시 획득 · 실패 · 재시도 · 기계 이동 · 계정 전환');

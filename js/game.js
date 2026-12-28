@@ -2540,9 +2540,22 @@
     }
   }
 
-  function winDoll(b, source){
+  function winDoll(b, source){ winDolls([b], source); }
+  /* 같은 순간에 나온 인형은 모두 지급한 뒤 한 번만 저장한다.
+     하나씩 저장하면 판에서는 전부 빠졌는데 뒤쪽 인형은 아직 보유 목록에 없는 상태가 기록된다. */
+  function winDolls(list, source){
+    var wins = list.map(grantDoll).filter(Boolean);
+    if(!wins.length) return;
+    var saved = savePull();
+    updateWallet();
+    /* 🛡️ 방금 뽑은 인형은 5초 디바운스를 기다리지 않고 바로 서버에 올린다 */
+    var immediatePush = (saved && window.ClawCloud && window.ClawCloud.pushSave) ? window.ClawCloud.pushSave() : null;
+    wins.forEach(function(w){ celebrateDoll(w, source, saved, immediatePush); });
+  }
+  /* 보유 목록에 더하기만 한다 — 저장은 winDolls 가 모아서 한다 */
+  function grantDoll(b){
     var def = b.def || DOLLS_BY[b.id];
-    if(!def) return;
+    if(!def) return null;
     attemptWon = true;
     Hidden.acquire(Hidden.state(S), def, pullPending && firstPull);
     recordPullResult(true);
@@ -2559,10 +2572,10 @@
     window.ResidentTour?.won(def.id);
     S.found[def.id] = true;
     S.pity = 0; S.streak = 0;
-    var saved = savePull();
-    updateWallet();
-    /* 🛡️ 방금 뽑은 인형은 5초 디바운스를 기다리지 않고 바로 서버에 올린다 */
-    var immediatePush = (saved && window.ClawCloud && window.ClawCloud.pushSave) ? window.ClawCloud.pushSave() : null;
+    return { def: def, had: had, firstDiscovery: firstDiscovery, dup: dup };
+  }
+  function celebrateDoll(win, source, saved, immediatePush){
+    var def = win.def, had = win.had, firstDiscovery = win.firstDiscovery, dup = win.dup;
     if(saved && firstDiscovery && window.ClawCloud){
       Collections.machines.forEach(function(group){
         if(group.claimTitle && group.members.includes(def.id) && Collections.progress(S,group,0).ready){
@@ -2811,10 +2824,8 @@
     for(var s2=0;s2<PH.PHYS.SUB;s2++) world.physStep(dt/PH.PHYS.SUB);
     var won = world.collectChute();
     if(won.length){
-      for(var wi=0;wi<won.length;wi++){
-        SND.play('chute');
-        winDoll(won[wi], 'roll');
-      }
+      SND.play('chute');
+      winDolls(won, 'roll');
     }
 
     /* 집게 이동 (idle) */
