@@ -101,7 +101,7 @@ function simReady(ads, extra) {
     ok(!ads.SHOP_SLOTS.some(s => s.kind === 'revive'), 'shop section has NO revive slot');
     eq(ads.SHOP_SLOTS.map(s => s.kind), ['ticket', 'coin', 'item', 'rainbow', 'starlight', 'awaken'], 'shop slot order: ticket first');
     eq(MS.CONFIG.MINE_TICKETS_ENFORCED, true, 'MINE_TICKETS_ENFORCED true (P3 라이브 · 서버 tickets_enforced=true 와 같은 시점)');
-    eq(MS.starsForScore('h6_5', 999999, { revived: true }), 1, 'revived run capped at 1★ (h6_5)');
+    eq(MS.starsForScore('h6_5', 999999, { revived: true }), 3, 'revived run can reach 3★ (h6_5)');
     eq(MS.starsForScore('n1_1', 999999, { revived: false }), 3, 'non-revived run can reach 3★');
   }
 

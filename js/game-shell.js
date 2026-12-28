@@ -20,6 +20,20 @@
   document.getElementById('tabProfile').addEventListener('click', function () {
     document.getElementById('btnProfile').click();
   });
+  /* 하단 탭 — 누르면 아이콘이 움찔하고 짧은 소리가 한 번 난다 */
+  dock.addEventListener('click', function (event) {
+    var tab = event.target.closest('button');
+    if (!tab) return;
+    if (window.ClawAudio) window.ClawAudio.sfx('tab');
+    tab.classList.remove('is-pop');
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    void tab.offsetWidth;
+    tab.classList.add('is-pop');
+  });
+  dock.addEventListener('animationend', function (event) {
+    var tab = event.target.closest('button');
+    if (tab) tab.classList.remove('is-pop');
+  });
   document.getElementById('hudGuide').addEventListener('click', function () {
     document.getElementById('settingsSheet').close();
     window.ClawTownGuide.open();
@@ -40,8 +54,11 @@
     setRoomView(false);
     document.body.dataset.screen = name;
     dock.hidden = ['room', 'work', 'push', 'myroom-visit', 'garden'].includes(name);
-    dock.querySelectorAll('[data-go]').forEach(function (tab) {
-      if (tab.dataset.go === name) tab.setAttribute('aria-current', 'page');
+    /* 탭 안의 다른 화면(마을 → 광산 등)에서는 들어온 탭 표시를 남긴다 */
+    var tabs = Array.from(dock.querySelectorAll('[data-go]'));
+    var current = tabs.find(function (tab) { return tab.dataset.go === name; });
+    tabs.forEach(function (tab) {
+      if (current ? tab === current : tab.hasAttribute('aria-current')) tab.setAttribute('aria-current', current ? 'page' : 'true');
       else tab.removeAttribute('aria-current');
     });
     if (tabScreens.includes(name)) {
