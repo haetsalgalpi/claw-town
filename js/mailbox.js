@@ -298,7 +298,8 @@
     });
     (m.reward_items || []).forEach(function(it){
       var meta = itemMeta(it.key);
-      out.push('<span class="mi-rw item">' + esc((meta && meta.icon) || it.icon || '🎁') + ' ' +
+      out.push('<span class="mi-rw item">' +
+        (it.key === 'gem' ? '<img class="lr-inline-ico" src="assets/workshop/gem.webp" alt="" width="16" height="16">' : esc((meta && meta.icon) || it.icon || '🎁')) + ' ' +
         esc((meta && meta.name) || it.name || it.key) + ' ×' + num(it.amount) + '</span>');
     });
     return out.length ? '<span class="mi-rewards">' + out.join('') + '</span>' : '';
