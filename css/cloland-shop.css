@@ -32,7 +32,7 @@ button { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation;
 .item img { display:block; width:86%; height:86%; object-fit:contain; pointer-events:none; }
 .item.badge { border:max(1px,calc(var(--s)*.07)) solid #d2a24c; border-radius:50%; background:#fff5ea; overflow:hidden; } .item.badge img { width:82%; height:82%; }
 .item.keyring { position:relative; border:max(1px,calc(var(--s)*.04)) solid #b9d4e2; border-radius:24%; background:#f3fbffd9; } .item.keyring::before { content:''; position:absolute; top:-16%; width:22%; height:22%; border:max(1px,calc(var(--s)*.05)) solid #a8a2ad; border-radius:50%; }
-.item.pouch { border-radius:16% 16% 34% 34%; background:linear-gradient(#c65f80 0 20%,#f4bccb 20%); padding-top:14%; } .item.pouch img { width:70%; height:76%; }
+.item.pouch { border-radius:16% 16% 34% 34%; background:linear-gradient(#c65f80 0 20%,#f4bccb 20%); padding-top:calc(var(--s)*.14); } .item.pouch img { width:70%; height:76%; }
 .item.mini { position:relative; } .item.mini::after { content:''; position:absolute; bottom:0; width:80%; height:16%; border-radius:30%; background:#9a5f45; border-bottom:1px solid #6d3f2f; } .item.mini img { margin-bottom:12%; }
 .work { position:absolute; z-index:450; display:grid; justify-items:center; gap:2px; width:calc(80*var(--u)); transform:translate(-50%,-100%); pointer-events:none; --s:calc(44*var(--u)); } .work .bar { width:100%; height:8px; border:1px solid #fff; }
 .piece.hit { animation:hit .16s ease-out; } @keyframes hit { 40% { transform:translate(-50%,-100%) scale(1.05,.93); } }

@@ -10,10 +10,18 @@ function play(s, onStep) { const ev = []; let n = 0; while (s.phase !== 'prep') 
 eq(C.products.length, 24); eq(C.tastes.length, 18);
 for (const p of C.products) {
   const b = K.priceBase(p.id); let last = 0;
-  for (let lv = 1; lv <= 50; lv++) { const v = K.priceAt(p.id, lv); assert(v >= last, p.id); last = v; for (const w of [1, 25, 50]) { const net = v - K.craftCost(p.id, w); assert(net > b.sell && net < b.buy, `${p.id} ${lv}/${w} ${net} ${b.sell}~${b.buy}`); } }
+  for (let lv = 1; lv <= 50; lv++) { const v = K.priceAt(p.id, lv); assert(v > last, p.id + ' Lv.' + lv + ' 판매가가 오름'); last = v; for (const w of [1, 25, 50]) { const net = v - K.craftCost(p.id, w); assert(net > b.sell && net < b.buy, `${p.id} ${lv}/${w} ${net} ${b.sell}~${b.buy}`); } }
   assert(K.priceAt(p.id, 50) > K.priceAt(p.id, 1), p.id + ' 강화하면 비싸짐');
 }
-eq([K.priceAt('badge', 1) - K.craftCost('badge', 1), K.priceAt('badge', 50) - K.craftCost('badge', 50)], [34, 42]);
+eq([K.priceAt('badge', 1) - K.craftCost('badge', 1), Math.round((K.priceAt('badge', 50) - K.craftCost('badge', 50)) * 100) / 100], [34, 42]);
+
+/* 빈 구간 없음 — 어떤 가구든 한 레벨 올리면 능력치가 반드시 좋아진다 */
+{ const m = K.create('early', 1), at = { door: x => K.visitorMean(x), clock: x => K.hours(x).pop(), shelf: x => K.satOf(x, 'postcard', 'shelf'), round: x => K.lerp(0, C.roundBonusMax, x.furn.round), glass: x => K.satOf(x, 'postcard', 'glass'), bench: x => -K.benchCost(x, 'postcard'), counter: x => -K.staffMs(x), floor: x => K.lerp(C.walk.lv1, C.walk.lv50, x.furn.floor), wall: x => K.satOf(x, 'postcard', 'round') };
+  eq(Object.keys(at).sort(), Object.keys(C.furniture).sort());
+  for (const id in at) { let was = -Infinity; for (let lv = 1; lv <= 50; lv++) { m.furn[id] = lv; const v = at[id](m); assert(v > was, id + ' Lv.' + lv); was = v; } m.furn[id] = 1; }
+  for (const p of C.products) { let was = Infinity; for (let lv = 1; lv <= 50; lv++) { const v = K.craftCost(p.id, lv); assert(v < was, p.id + ' 제작비 Lv.' + lv); was = v; } }
+  /* 소수 가격도 새지 않는다 — 여러 번 나눠 만들어도 합이 맞다 */
+  m.furn.bench = 7; const c0 = m.coins, unit = K.benchCost(m, 'postcard'); for (let i = 0; i < 40; i++) { K.craft(m, 'postcard', null, 1); K.step(m, 5000); } eq(c0 - m.coins, Math.floor(unit * 40 + 1e-9)); }
 
 /* 2. 제작 → 창고 → 직접 진열 */
 let s = K.create('early', 7);
@@ -22,6 +30,7 @@ eq([K.batch(s), K.hours(s), K.visitorRange(s, 120), K.capacity(s)], [1, [120], [
 let before = JSON.stringify(s); eq(K.craft(s, 'keyring', 'tuxedo', 1).error, 'locked'); eq(K.craft(s, 'badge', 'x', 1).error, 'doll'); eq(K.craft(s, 'postcard', null, 2).error, 'batch');
 s.mats.cotton = 1; before = JSON.stringify(s); eq(K.craft(s, 'postcard', null, 1), { ok: false, error: 'mats', lack: { cotton: 1 } }); eq(JSON.stringify(s), before, '부족하면 그대로'); s.mats.cotton = 120;
 const coins = s.coins; assert(K.craft(s, 'postcard', null, 1).ok); eq([s.mats.cotton, s.mats.thread, s.coins], [118, 119, coins - K.craftCost('postcard', 1)]);
+
 eq(K.craft(s, 'postcard', null, 1).error, 'busy'); K.step(s, 4950); assert(s.craft); const done = K.step(s, 50); eq(done, [{ type: 'crafted', key: 'postcard', n: 1 }]); eq(s.stock, { postcard: 1 }); eq(K.shown(s), 0, '자동 진열 없음');
 s.stock = { postcard: 12, 'badge:tuxedo': 4, 'badge:redpanda': 2 };
 eq(K.fill(s, 'shelf', 0, 'postcard', 4).error, 'amount'); assert(K.fill(s, 'shelf', 0, 'postcard', 3).ok); assert(K.fill(s, 'shelf', 1, 'postcard', 3).ok); eq(K.fill(s, 'shelf', 0, 'badge:tuxedo', 1).error, 'mixed'); eq(K.fill(s, 'round', 0, 'postcard', 1).error, 'locked');
@@ -76,7 +85,7 @@ s.coins = 0; eq(K.upgradeFurniture(s, 'door').error, 'coins'); eq(s.furn.door, 1
 /* 명성 — 여러 단계를 한 번에 넘어도 빠짐없이 */
 eq(K.fameOf(K.satFor(17)).level, 17); eq(K.fameOf(K.satFor(17) - 1).level, 16); eq(K.fameOf(1e9).level, 50);
 /* 쇼케이스 보너스는 그 칸에서만 */
-s = K.create('late', 5); assert(K.satOf(s, 'postcard', 'glass') > K.satOf(s, 'postcard', 'shelf')); eq(K.satOf(s, 'postcard', 'round'), K.satOf(s, 'postcard', 'shelf'));
+s = K.create('late', 5); assert(K.satOf(s, 'postcard', 'glass') > K.satOf(s, 'postcard', 'shelf')); assert(K.satOf(s, 'postcard', 'shelf') > K.satOf(s, 'postcard', 'round'));
 
 /* 5. 영업 중 저장했다가 이어 해도, 시간을 크게 잘라 넘겨도 결과가 같다 */
 const run = (chunk, reload) => { let g = K.create('late', 11); fillAll(g, ['postcard', 'mug']); K.hire(g, true); K.openShop(g, 180); let n = 0; while (g.phase !== 'prep') { K.step(g, chunk); if (reload && ++n % 40 === 0) g = JSON.parse(JSON.stringify(g)); } return [g.history, g.coins, g.sat, count(g)]; };

@@ -41,10 +41,13 @@
     return { sell: sell, buy: buy, cost: cost, first: first, top: top };
   }
   function benchCost(s, id) { return craftCost(id, s.furn.bench); }
-  function craftCost(id, benchLv) { var b = priceBase(id); return b.cost - Math.min(b.top - b.first, Math.floor(b.cost * lerp(0, C.discountMax, benchLv))); }
+  /* 레벨마다 조금씩이라도 오르도록 가격은 소수 둘째 자리까지 쓰고, 주고받을 때 남는 소수는 carry 로 모은다 */
+  function cent(v) { return Math.round(v * 100) / 100; }
+  function craftCost(id, benchLv) { var b = priceBase(id); return cent(b.cost - Math.min(b.top - b.first, b.cost * lerp(0, C.discountMax, benchLv))); }
+  function whole(s, key, v) { var f = s.frac || (s.frac = {}), t = cent((f[key] || 0) + v), n = Math.floor(t + 1e-9); f[key] = cent(t - n); return n; }
   function priceAt(id, lv) {
     var b = priceBase(id), room = Math.max(0, b.top - b.first - (b.cost - craftCost(id, MAX)));
-    return b.cost + b.first + Math.floor(lerp(0, room, lv) + 1e-9);
+    return cent(b.cost + b.first + lerp(0, room, lv));
   }
   function price(s, id) { return priceAt(id, s.prod[id] || 1); }
   function upgradeCost(kind, lv) { var u = C.upgradeCost[kind]; return Math.round(u.base + u.rate * Math.pow(lv, 1.5)); }
@@ -58,13 +61,18 @@
   function hasProduct(s, id) { return !!P[id] && fame(s) >= P[id].fame; }
   function slotCap(s, stand) { return table(C.slotCap, s.furn[stand]); }
   function batch(s) { return table(C.craft.batch, s.furn.bench); }
-  function hours(s) { return C.hours.filter(function (h) { return s.furn.clock >= h[0]; }).map(function (h) { return h[1]; }); }
+  function hours(s) {
+    var list = C.hours.filter(function (h) { return s.furn.clock >= h[0]; }).map(function (h) { return h[1]; }), most = Math.round(lerp(C.hours[0][1], C.clockMax, s.furn.clock));
+    if (most > list[list.length - 1]) list.push(most);
+    return list;
+  }
+  function visitorMean(s) { return (lerp(C.visitors.lv1[0], C.visitors.lv50[0], s.furn.door) + lerp(C.visitors.lv1[1], C.visitors.lv50[1], s.furn.door)) / 2; }
   function visitorRange(s, sec) {
     return [0, 1].map(function (i) { return Math.round(Math.round(lerp(C.visitors.lv1[i], C.visitors.lv50[i], s.furn.door)) * sec / C.visitors.perSec); });
   }
   function satOf(s, id, stand) {
     var sum = 0; Object.keys(s.furn).forEach(function (k) { sum += s.furn[k] - 1; });
-    return P[id].sat * (1 + sum * C.furnitureSatPerLevel) * (1 + lerp(0, C.wallSatMax, s.furn.wall) + (stand === 'glass' ? lerp(0, C.glassSatMax, s.furn.glass) : 0));
+    return P[id].sat * (1 + sum * C.furnitureSatPerLevel) * (1 + lerp(0, C.wallSatMax, s.furn.wall) + (stand === 'glass' ? lerp(0, C.glassSatMax, s.furn.glass) : stand === 'shelf' ? lerp(0, C.shelfSatMax, s.furn.shelf) : 0));
   }
   function staffMs(s) { return lerp(C.staff.slowMs, C.staff.fastMs, s.furn.counter); }
   function upgradeFurniture(s, id) {
@@ -87,7 +95,7 @@
   function productOf(key) { return P[String(key).split(':')[0]]; }
   function stored(s) { var n = 0; Object.keys(s.stock).forEach(function (k) { n += s.stock[k]; }); return n + (s.craft ? s.craft.n : 0); }
   function craftMax(s, id) {
-    var c = benchCost(s, id), n = Math.min(batch(s), C.warehouse - stored(s), Math.floor(s.coins / c));
+    var c = benchCost(s, id), n = Math.min(batch(s), C.warehouse - stored(s), Math.floor((s.coins + 1e-9) / c));
     Object.keys(P[id].mats).forEach(function (k) { n = Math.min(n, Math.floor((s.mats[k] || 0) / P[id].mats[k])); });
     return Math.max(0, n);
   }
@@ -101,8 +109,9 @@
     var lack = {}, c = benchCost(s, id) * n;
     Object.keys(P[id].mats).forEach(function (k) { var d = P[id].mats[k] * n - (s.mats[k] || 0); if (d > 0) lack[k] = d; });
     if (Object.keys(lack).length) return no('mats', { lack: lack });
-    if (s.coins < c) return no('coins', { need: c - s.coins });
+    if (s.coins < c) return no('coins', { need: Math.ceil(c - s.coins) });
     Object.keys(P[id].mats).forEach(function (k) { s.mats[k] -= P[id].mats[k] * n; });
+    c = whole(s, 'cost', c);
     s.coins -= c; s.costToday += c;
     s.craft = { key: keyOf(id, doll), n: n, left: C.craft.sec * 1000 };
     return YES;
@@ -151,7 +160,7 @@
     if (s.phase !== 'prep') return no('open');
     if (hours(s).indexOf(sec) < 0) return no('locked');
     if (!shown(s)) return no('empty');
-    var r = visitorRange(s, sec), total = rint(s, r[0], r[1]), ms = sec * 1000, plan = [], groups = [];
+    var r = visitorRange(s, sec), mean = visitorMean(s) * sec / C.visitors.perSec, total = Math.max(r[0], Math.min(r[1], Math.floor(mean + (rnd(s) - 0.5) * (r[1] - r[0]) + rnd(s)))), ms = sec * 1000, plan = [], groups = [];
     for (var left = total; left > 0;) { var g = Math.min(left, rint(s, C.group[0], C.group[1])); groups.push(g); left -= g; }
     groups.forEach(function (g, i) {
       var at = i ? Math.round((i + rnd(s) * 0.7) / groups.length * ms * 0.96) : 600;
@@ -244,7 +253,7 @@
       sum += price(s, pid); cost += benchCost(s, pid); sat += satOf(s, pid, c.stand);
       s.today.byItem[c.key] = (s.today.byItem[c.key] || 0) + 1;
     });
-    sat = Math.round(sat);
+    sat = whole(s, 'sat', sat); sum = whole(s, 'coins', sum);
     var before = fame(s);
     s.coins += sum; s.sat += sat; s.today.sat += sat; s.today[by] += sum; if (by === 'staff') s.today.staffCost += cost;
     s.today.sold += g.cart.length; s.today.buyers++; s.today.maxWait = Math.max(s.today.maxWait, Math.round(g.waited));
@@ -362,7 +371,7 @@
   function valid(s) { return !!s && s.v === 2 && !!s.stands && !!s.furn && Array.isArray(s.guests) && isFinite(s.coins); }
 
   return { create: create, valid: valid, upgrade: upgrade, hurry: hurry, clone: clone, step: step, products: P, STANDS: STANDS, SPOT: SPOT, priceBase: priceBase, priceAt: priceAt, price: price, craftCost: craftCost, benchCost: benchCost, upgradeCost: upgradeCost,
-    fameOf: fameOf, fame: fame, satFor: satFor, hasFurn: hasFurn, hasProduct: hasProduct, slotCap: slotCap, batch: batch, hours: hours, visitorRange: visitorRange, satOf: satOf, staffMs: staffMs, lerp: lerp,
+    fameOf: fameOf, fame: fame, satFor: satFor, hasFurn: hasFurn, hasProduct: hasProduct, slotCap: slotCap, batch: batch, hours: hours, visitorRange: visitorRange, visitorMean: visitorMean, satOf: satOf, staffMs: staffMs, lerp: lerp,
     upgradeFurniture: upgradeFurniture, upgradeProduct: upgradeProduct, skins: skins, setSkin: setSkin, keyOf: keyOf, productOf: productOf, stored: stored, craftMax: craftMax, craft: craft, fillMax: fillMax, fill: fill, takeBack: takeBack,
     shown: shown, capacity: capacity, openShop: openShop, ready: ready, pay: pay, wage: wage, hire: hire };
 });

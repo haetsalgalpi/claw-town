@@ -136,11 +136,11 @@
   function pct(v) { return (Math.round(v * 1000) / 10) + '%'; }
   function effect(id, lv) {
     var x = Object.assign({}, s, { furn: Object.assign({}, s.furn) }); x.furn[id] = lv;
-    var cap = function () { return t('칸당 ', '') + K.slotCap(x, id) + t('개', ' per slot'); };
+    var cap = function () { return t('칸당 ', '') + K.slotCap(x, id) + t('개', ' per slot'); }, one = function (v) { return v.toFixed(1); };
     switch (id) {
-      case 'door': var r = K.visitorRange(x, 120); return t('2분에 손님 ', 'Guests per 2m: ') + r[0] + '~' + r[1] + t('명', '');
+      case 'door': return t('2분에 손님 평균 ', 'Guests per 2m: ~') + one(K.visitorMean(x)) + t('명', '');
       case 'clock': return t('최대 ', 'Up to ') + dur(K.hours(x).pop());
-      case 'shelf': return cap();
+      case 'shelf': return cap() + t(' · 만족도 +', ' · joy +') + pct(K.lerp(0, C.shelfSatMax, lv));
       case 'round': return cap() + t(' · 하나 더 살 확률 ', ' · extra buy ') + pct(K.lerp(0, C.roundBonusMax, lv));
       case 'glass': return cap() + t(' · 만족도 +', ' · joy +') + pct(K.lerp(0, C.glassSatMax, lv));
       case 'bench': return t('한 번에 ' + K.batch(x) + '개 · 제작비 할인 ', K.batch(x) + ' at once · craft cost −') + pct(K.lerp(0, C.discountMax, lv));
@@ -149,6 +149,11 @@
       default: return t('모든 만족도 +', 'All joy +') + pct(K.lerp(0, C.wallSatMax, lv));
     }
   }
+  /* 칸 수량·제작 개수처럼 몇 레벨마다 오르는 것은 다음 레벨을 따로 알려 준다 */
+  function nextStep(id, lv) {
+    var rows = id === 'bench' ? C.craft.batch : K.STANDS.indexOf(id) >= 0 ? C.slotCap : null, n = rows && rows.filter(function (r) { return r[0] > lv; })[0];
+    return n ? '<p class="muted">Lv.' + n[0] + ': ' + (id === 'bench' ? t('한 번에 ' + n[1] + '개', n[1] + ' at once') : t('칸당 ' + n[1] + '개', n[1] + ' per slot')) + '</p>' : '';
+  }
   function storeTab() {
     var id = ui.furn, f = C.furniture[id], open = K.hasFurn(s, id), lv = s.furn[id], cost = K.upgradeCost('furniture', lv), top = lv >= C.maxLevel;
     var html = '<div class="list" data-keep="f">' + Object.keys(C.furniture).map(function (k) {
@@ -156,7 +161,7 @@
       return '<button type="button" data-a="furn:' + k + '" aria-pressed="' + (k === id) + '"' + (ok ? '' : ' class="off"') + '>' + ART.draw(k, s.skin[k]) + '<span>' + nm(C.furniture[k]) + '<small>' + (ok ? 'Lv.' + s.furn[k] : '🔒 ' + t('명성 ', 'Fame ') + C.furniture[k].fame) + '</small></span></button>';
     }).join('') + '</div><div class="card" data-keep="fc"><h2>' + nm(f) + '<small>Lv.' + lv + '</small></h2>';
     if (!open) return html + '<p class="muted">' + t('명성 ' + f.fame + '이 되면 열려요', 'Opens at Fame ' + f.fame) + '</p></div>';
-    html += '<p>' + effect(id, lv) + '</p>' + (top ? '' : '<p class="muted">→ ' + effect(id, lv + 1) + '</p>');
+    html += '<p>' + effect(id, lv) + '</p>' + (top ? '' : '<p class="muted">→ ' + effect(id, lv + 1) + '</p>') + nextStep(id, lv);
     if (id === 'counter') html += '<p class="muted">' + t('알바 급여는 알바가 계산한 매출의 10%', 'Staff wage: 10% of sales they ring up') + '</p>' + btn('hire', s.hired ? t('알바 쉬게 하기', 'Send staff home') : K.fame(s) < C.staff.fame ? '🔒 ' + t('알바 · 명성 ', 'Staff · Fame ') + C.staff.fame : t('알바 고용', 'Hire staff'), 'go alt', K.fame(s) < C.staff.fame);
     html += '<div class="swatches">' + [0, 1, 2, 3, 4, 5].map(function (n) { var ok = n <= K.skins(s, id), w = ART.swatch(n); return '<button type="button" data-a="skin:' + n + '" aria-pressed="' + (s.skin[id] === n) + '" aria-label="' + t('외형 ', 'Look ') + (n + 1) + '" style="background:linear-gradient(135deg,' + w[0] + ' 50%,' + w[2] + ' 50%)"' + (ok ? '' : ' disabled') + '>' + (ok ? '' : 'Lv.' + n * C.skinEvery) + '</button>'; }).join('') + '</div>';
     return html + '<div class="row end">' + btn('up', top ? t('최고 레벨', 'Max level') : t('강화 · ', 'Upgrade · ') + num(cost) + t('코인', ' coins'), 'go', top || s.coins < cost) + '</div></div>';
@@ -177,13 +182,13 @@
   }
   function craftTab() {
     var id = ui.product, p = K.products[id], open = K.hasProduct(s, id), max = Math.max(1, K.craftMax(s, id)), n = Math.max(1, Math.min(ui.n || max, max)), lv = s.prod[id], cost = K.upgradeCost('product', lv), top = lv >= C.maxLevel;
-    var shut = s.phase !== 'prep' && !C.craft.whileOpen, rise = 0; for (var l = lv + 1; l <= C.maxLevel && !rise; l++) if (K.priceAt(id, l) > K.priceAt(id, lv)) rise = l;
+    var shut = s.phase !== 'prep' && !C.craft.whileOpen;
     var html = '<div class="list" data-keep="c">' + C.products.map(function (x) {
       var ok = K.hasProduct(s, x.id); return '<button type="button" data-a="product:' + x.id + '" aria-pressed="' + (x.id === id) + '"' + (ok ? '' : ' class="off"') + '>' + item(K.keyOf(x.id, x.id === id ? ui.doll : C.dolls[0][0])) + '<span>' + nm(x) + '<small>' + (ok ? 'Lv.' + s.prod[x.id] + ' · ' + K.price(s, x.id) + t('코인', ' coins') : '🔒 ' + t('명성 ', 'Fame ') + x.fame) + '</small></span></button>';
     }).join('') + '</div><div class="card" data-keep="cc"><h2>' + nm(p) + '<small>' + t('창고 ', 'Stored ') + K.stored(s) + '/' + C.warehouse + '</small></h2>';
     if (!open) return html + '<p class="muted">' + t('명성 ' + p.fame + '이 되면 열려요', 'Opens at Fame ' + p.fame) + '</p></div>';
     if (p.doll) html += '<div class="picks" data-keep="d">' + C.dolls.map(function (d) { return '<button type="button" data-a="doll:' + d[0] + '" aria-pressed="' + (d[0] === ui.doll) + '" aria-label="' + (en ? d[2] : d[1]) + '">' + item(K.keyOf(id, d[0])) + '</button>'; }).join('') + '</div>';
-    html += '<div class="mats">' + Object.keys(p.mats).map(function (k) { var need = p.mats[k] * n; return '<span class="' + (s.mats[k] < need ? 'bad' : '') + '" title="' + nm(C.mats[k]) + '">' + matIcon(C.mats[k]) + nm(C.mats[k]) + ' ' + need + '/' + num(s.mats[k]) + '</span>'; }).join('') + '<span>' + t('제작비 ', 'Cost ') + num(K.benchCost(s, id) * n) + '</span><span>' + t('판매가 ', 'Price ') + K.price(s, id) + (rise ? ' → Lv.' + rise + ' ' + K.priceAt(id, rise) : '') + '</span></div>';
+    html += '<div class="mats">' + Object.keys(p.mats).map(function (k) { var need = p.mats[k] * n; return '<span class="' + (s.mats[k] < need ? 'bad' : '') + '" title="' + nm(C.mats[k]) + '">' + matIcon(C.mats[k]) + nm(C.mats[k]) + ' ' + need + '/' + num(s.mats[k]) + '</span>'; }).join('') + '<span>' + t('제작비 ', 'Cost ') + (Math.round(K.benchCost(s, id) * n * 100) / 100) + '</span><span>' + t('판매가 ', 'Price ') + K.price(s, id) + (top ? '' : ' → ' + K.priceAt(id, lv + 1)) + '</span></div>';
     if (s.craft) html += '<p class="muted">' + t(itemName(s.craft.key) + ' ' + s.craft.n + '개 만드는 중', 'Making ' + s.craft.n + ' × ' + itemName(s.craft.key)) + '</p><button type="button" class="go tap" data-a="hurry"><i id="craftBar"></i><span>' + t('🔨 누르면 빨라져요', '🔨 Tap to speed up') + '</span></button>';
     else html += '<div class="row">' + stepper('n', n, max) + btn('craft:' + n, shut ? t('영업 뒤에', 'Closed only') : t('만들기', 'Craft'), 'go', shut) + '</div>';
     return html + '<div class="row end">' + btn('upProduct', top ? t('최고 레벨', 'Max level') : t('강화 · ', 'Upgrade · ') + num(cost) + t('코인', ' coins'), 'go alt', top || s.coins < cost) + '</div></div>';

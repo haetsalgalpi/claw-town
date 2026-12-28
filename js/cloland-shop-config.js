@@ -77,15 +77,16 @@
       floor:   { ko: '바닥', en: 'Floor', fame: 1 },
       wall:    { ko: '벽지', en: 'Wallpaper', fame: 1 }
     },
-    upgradeCost: { furniture: { base: 40, rate: 1.5 }, product: { base: 25, rate: 0.6 } },
+    upgradeCost: { furniture: { base: 60, rate: 3 }, product: { base: 40, rate: 1.2 } },
     skinEvery: 10,
     slotCap: [[1, 3], [8, 4], [15, 5], [22, 6], [29, 7], [36, 8], [43, 9], [50, 10]],
 
     /* 영업 — 벽시계 레벨 → 고를 수 있는 초 */
+    clockMax: 300,
     hours: [[1, 120], [10, 150], [20, 180], [30, 210], [40, 240], [50, 300]],
     visitors: { lv1: [25, 30], lv50: [70, 80], perSec: 120 },
     group: [3, 5], maxInside: 18, enterGapMs: 450,
-    walk: { lv1: 105, lv50: 190 }, browseMs: 3000, lookAgain: 0.7, windowLook: 0.6,
+    walk: { lv1: 105, lv50: 137 }, browseMs: 3000, lookAgain: 0.7, windowLook: 0.6,
     /* lookAgain: 같은 매대에서 자리를 옮겨 한 번 더 구경할 확률, windowLook: 들어오며 창밖을 볼 확률 */
     /* 손님끼리 띄우는 간격(좌우·앞뒤)과, 길이 막혔을 때 기다리는 최대 시간 */
     apart: { x: 40, y: 14, patienceMs: 4000 },
@@ -93,6 +94,7 @@
     want: [0.2, 0.4, 0.28, 0.12],
     taste: { main: 6, sub: 3, other: 1 },
     roundBonusMax: 0.3,       /* 중앙 매대 만렙: 하나 더 고를 확률 */
+    shelfSatMax: 0.15,        /* 일반 진열대 만렙: 그 진열대 상품의 추가 만족도 */
     glassSatMax: 0.3,         /* 쇼케이스 만렙: 그 칸 상품의 추가 만족도 */
     wallSatMax: 0.2,          /* 벽지 만렙: 모든 구매의 추가 만족도 */
     furnitureSatPerLevel: 0.001, /* 가구 레벨 1마다 기본 만족도 */
