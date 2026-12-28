@@ -97,3 +97,41 @@ for (const first of [0, 1, 0xffffffff]) {
   }
 }
 console.log('PASS: 300 screen/visibility cycles through game handlers');
+
+// A frame may observe the new state before the visibility listener runs.
+// Exercise the callback guards independently of cancellation by the listener.
+for (const state of ['hidden', 'left']) {
+  const queue = new Map();
+  let next = 0, draws = 0;
+  const steps = [];
+  const app = {
+    document: {hidden: false},
+    requestAnimationFrame(fn) { const id = next++; queue.set(id, fn); return id; },
+    cancelAnimationFrame(id) { queue.delete(id); },
+    update(dt) { steps.push(dt); }, drawScene() { draws++; }
+  };
+  vm.runInNewContext([init[0], ...functions].join('\n'), app);
+  app.currentScreen = 'room';
+  function deliver(ts) {
+    assert.equal(queue.size, 1, state + ': exactly one pending frame');
+    const [id, fn] = queue.entries().next().value;
+    queue.delete(id);
+    fn(ts);
+  }
+  for (let i = 0; i < 100; i++) {
+    app.startRoomLoop();
+    const start = 60000 * i + 1;
+    deliver(start);
+    deliver(start + 20);
+    if (state === 'hidden') app.document.hidden = true;
+    else app.currentScreen = 'town';
+    deliver(start + 40);
+    assert.equal(queue.size, 0, state + ': inactive callback must not reschedule');
+    assert.equal(app.rafId, null, state + ': release the pending handle');
+    assert.equal(draws, 2 * (i + 1), state + ': no inactive draw');
+    assert.deepEqual(steps.splice(0), [0.016, 0.020], state + ': resume and normal frame');
+    app.document.hidden = false;
+    app.currentScreen = 'room';
+  }
+}
+console.log('PASS: 200 inactive callback cycles before cancellation');
