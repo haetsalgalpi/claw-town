@@ -524,7 +524,7 @@ console.log('\n[3] UI · game.js · CSS · EN 번역');
     '끄기', '기본 (50)', '기본값 (50)', '0 끄기 · 50 기본 · 100 더 크게'];
   const miss = keys.filter((k) => !flat[k] || /[가-힣]/.test(flat[k]));
   eq(miss.length, 0, 'EN 번역 누락 0 (' + (miss.join(' | ') || '없음') + ')');
-  ok(EN.meta.total === 4288 && EN.meta.filled === 3969, 'i18n meta 갱신 4288/3969 (Mastery2)');
+  ok(EN.meta.total === 4291 && EN.meta.filled === 3972, 'i18n meta 갱신 4291/3972 (Mastery2)');
   n++; console.log('  ✓ UI·CSS·EN 번역·캐시버스터 검증');
 }
 

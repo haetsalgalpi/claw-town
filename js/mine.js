@@ -3383,7 +3383,7 @@
     h += '</ul>';
     var needLv = u ? regionNeed(st) : 0;
     if(needLv){ u = false; h += '<p class="mn-spop-lock">🔒 ' + (isEn() ? 'Mining Lv.' + needLv : '광산 Lv.' + needLv) + '</p>'; }
-    else if(!u) h += '<p class="mn-spop-lock">🔒 ' + (isEn() ? 'Clear the previous stage first' : '이전 스테이지를 먼저 클리어해 주세요') + '</p>';
+    else if(!u) h += '<p class="mn-spop-lock">🔒 ' + (MS && MS.starNeed(st.id) > 1 ? tr('앞 스테이지 ★' + MS.starNeed(st.id)) : isEn() ? 'Clear the previous stage first' : '이전 스테이지를 먼저 클리어해 주세요') + '</p>';
     h += '<button type="button" class="mn-btn primary mn-spop-go" id="mnSpopGo" data-spop-go="' + st.id + '"' + (u ? '' : ' disabled aria-disabled="true"') + '>' +
       (isEn() ? 'Challenge' : '도전') + '</button>';
     h += '</div>';
@@ -3688,7 +3688,7 @@
     var MS = Stages(), st = MS && MS.getStage(stageId);
     if(!st) return false;
     if(!MS.isUnlocked(st.id, stagesProg())){
-      toast('앞 스테이지를 먼저 클리어해 주세요');
+      toast(MS.starNeed(st.id) > 1 ? '앞 스테이지에서 별 ' + MS.starNeed(st.id) + '개가 필요해요' : '앞 스테이지를 먼저 클리어해 주세요');
       return false;
     }
     var needLv = regionNeed(st);
@@ -3773,7 +3773,7 @@
     U.sumNext = null;
     if(!stageMode){
       if($('mnSummaryTitle')) $('mnSummaryTitle').textContent = '탐험 정산';
-      if($('mnSumNext')){ $('mnSumNext').hidden = false; $('mnSumNext').textContent = '인형·지형 고르기'; $('mnSumNext').className = 'mn-btn primary'; }
+      if($('mnSumNext')){ $('mnSumNext').hidden = false; $('mnSumNext').disabled = false; $('mnSumNext').textContent = '인형·지형 고르기'; $('mnSumNext').className = 'mn-btn primary'; }
       if($('mnSumRetry')) $('mnSumRetry').hidden = true;
       if($('mnSumMine')) $('mnSumMine').hidden = true;
       if($('mnSumTown')) $('mnSumTown').hidden = false;
@@ -3817,7 +3817,8 @@
     }
     var nbtn = $('mnSumNext'), rbtn = $('mnSumRetry'), mbtn = $('mnSumMine');
     if(nbtn){
-      if(next){ nbtn.hidden = false; nbtn.textContent = '다음 스테이지'; nbtn.className = 'mn-btn primary'; }
+      if(next){ nbtn.hidden = false; nbtn.disabled = false; nbtn.textContent = '다음 스테이지'; nbtn.className = 'mn-btn primary'; }
+      else if(MS && nx && d.stars >= 1 && MS.starNeed(nx.id) > d.stars){ nbtn.hidden = false; nbtn.disabled = true; nbtn.textContent = '🔒 다음 스테이지 ★' + MS.starNeed(nx.id); nbtn.className = 'mn-btn ghost'; }
       else { nbtn.hidden = true; nbtn.textContent = ''; }
     }
     if(rbtn){ rbtn.hidden = false; rbtn.textContent = '다시 도전'; rbtn.className = 'mn-btn' + (next ? '' : ' primary'); }

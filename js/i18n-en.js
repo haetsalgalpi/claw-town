@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 4288, "filled": 3969
+    "total": 4291, "filled": 3972
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      188개 ---------- */
@@ -4637,6 +4637,9 @@ window.I18N_EN = {
     "+{0}초": "+{0}s",
     "{0} 올리기": "Raise {0}",
     "물뿌리개": "Watering can",
+    "앞 스테이지에서 별 {0}개가 필요해요": "Get {0} stars on the previous stage first",
+    "앞 스테이지 ★{0}": "Previous stage ★{0}",
+    "🔒 다음 스테이지 ★{0}": "🔒 Next stage ★{0}",
     "🍳 조리도구 효과 +{0} 코인": "🍳 Cookware bonus +{0} coins",
     "곡괭이": "Pickaxe",
     "조리도구": "Cookware",
