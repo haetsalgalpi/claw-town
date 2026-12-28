@@ -381,6 +381,13 @@ html[data-lang="en"] .to-stamp span { width: 80%; }
 .to-letter .to-btn { width: 100%; }
 
 /* ---------- 작은 화면(320×568 등) ---------- */
+/* 긴 영어 질문이 선택 상자의 안내 문구를 밀어내지 않도록 한다. */
+@media (max-width: 360px) {
+  html[data-lang="en"] #toBirthdayAsk .to-field {
+    flex-direction: column; align-items: stretch; gap: 4px;
+  }
+}
+
 @media (max-height: 640px) {
   .to-logo-main { font-size: 34px; }
   .to-logo-sub { font-size: 10px; margin-top: 4px; }
