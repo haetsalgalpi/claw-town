@@ -160,10 +160,10 @@
     if (s.phase !== 'prep') return no('open');
     if (hours(s).indexOf(sec) < 0) return no('locked');
     if (!shown(s)) return no('empty');
-    var r = visitorRange(s, sec), mean = visitorMean(s) * sec / C.visitors.perSec, total = Math.max(r[0], Math.min(r[1], Math.floor(mean + (rnd(s) - 0.5) * (r[1] - r[0]) + rnd(s)))), ms = sec * 1000, plan = [], groups = [];
+    var r = visitorRange(s, sec), mean = visitorMean(s) * sec / C.visitors.perSec, total = Math.max(r[0], Math.min(r[1], Math.floor(mean + (rnd(s) - 0.5) * (r[1] - r[0]) + rnd(s)))), ms = sec * 1000, span = ms - C.lastEntryMs, plan = [], groups = [];
     for (var left = total; left > 0;) { var g = Math.min(left, rint(s, C.group[0], C.group[1])); groups.push(g); left -= g; }
     groups.forEach(function (g, i) {
-      var at = i ? Math.round((i + rnd(s) * 0.7) / groups.length * ms * 0.96) : 600;
+      var at = i ? Math.round((i + rnd(s) * 0.7) / groups.length * span * 0.96) : 600;
       for (var j = 0; j < g; j++) plan.push(at);
     });
     s.phase = 'open'; s.left = ms; s.sec = sec; s.at = 0; s.plan = plan; s.wait = 0; s.gap = 0; s.guests = []; s.line = []; s.till = 0;
@@ -314,7 +314,8 @@
       s.left -= ms;
       while (s.plan.length && s.plan[0] <= s.at) { s.plan.shift(); s.wait++; }
       s.gap -= ms;
-      if (s.left <= 0) { s.left = 0; s.today.noEntry = s.wait + s.plan.length; s.wait = 0; s.plan = []; s.phase = 'closing'; out.push({ type: 'closing' }); }
+      if (s.left < C.lastEntryMs && s.wait + s.plan.length) { s.today.noEntry += s.wait + s.plan.length; s.wait = 0; s.plan = []; }
+      if (s.left <= 0) { s.left = 0; s.phase = 'closing'; out.push({ type: 'closing' }); }
       else if (s.wait > 0 && s.gap <= 0 && s.guests.length < C.maxInside && !s.guests.some(function (g) { return g.mode === 'walk' && Math.abs(g.x - SPOT.enter[0]) < C.apart.x && g.y < SPOT.lane + C.apart.y; })) { s.wait--; s.gap = C.enterGapMs; enter(s); }
     } else s.today.overMs += ms;
     var speed = lerp(C.walk.lv1, C.walk.lv50, s.furn.floor) * ms / 1000;

@@ -56,10 +56,10 @@ function round(kind, seed, sec, mode) {
   return row;
 }
 /* 동선 — 손님끼리 거의 같은 자리에 겹치지 않는다. 겹침 = 좌우 26·앞뒤 9 안쪽 */
-let pairs = 0, crowd = {}, ticks = {}, frames = 0, longest = 0, stuck = 0;
+let late = {}, pairs = 0, crowd = {}, ticks = {}, frames = 0, longest = 0, stuck = 0;
 for (const [kind, sec] of [['early', 120], ['late', 120], ['late', 300]]) for (let seed = 1; seed <= 12; seed++) for (const staff of [false, true]) {
   const g = K.create(kind, seed); fillAll(g, ['postcard', 'bouquet', 'badge:tuxedo']); if (staff && kind === 'late') K.hire(g, true); K.openShop(g, sec); const run = {};
-  play(g, st => { if (st.phase === 'open') { crowd[kind + sec] = (crowd[kind + sec] || 0) + st.guests.length; ticks[kind + sec] = (ticks[kind + sec] || 0) + 1; } const r = K.ready(st); if (r && !st.hired && r.waited > 4000) K.pay(st, 'direct', r.id); stuck = Math.max(stuck, ...st.guests.map(x => x.stuck || 0));
+  play(g, st => { if (st.phase === 'open') { if (st.left < C.lastEntryMs) { assert(late.day !== st || late.n === st.today.visits, '마감 15초 전에는 새 손님이 없다'); late = { day: st, n: st.today.visits }; } crowd[kind + sec] = (crowd[kind + sec] || 0) + st.guests.length; ticks[kind + sec] = (ticks[kind + sec] || 0) + 1; } const r = K.ready(st); if (r && !st.hired && r.waited > 4000) K.pay(st, 'direct', r.id); stuck = Math.max(stuck, ...st.guests.map(x => x.stuck || 0));
     for (let i = 0; i < st.guests.length; i++) for (let j = 0; j < i; j++) { const a = st.guests[i], b = st.guests[j], k = b.id + '-' + a.id, hit = Math.abs(a.x - b.x) < 26 && Math.abs(a.y - b.y) < 9; frames++; if (hit) { pairs++; run[k] = (run[k] || 0) + 50; longest = Math.max(longest, run[k]); if (process.env.WHERE) console.log(kind, seed, k, a.mode, Math.round(a.x), Math.round(a.y), b.mode, Math.round(b.x), Math.round(b.y)); } else run[k] = 0; } });
 }
 if (process.env.REPORT) console.log('겹침', pairs, '/', frames, '최장', longest + 'ms', '가장 오래 멈춤', stuck + 'ms', '평균 매장 안 인원', Object.keys(crowd).map(k => k + ' ' + (crowd[k] / ticks[k]).toFixed(1)).join(' · '));

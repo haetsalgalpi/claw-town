@@ -85,9 +85,10 @@
     clockMax: 300,
     hours: [[1, 120], [10, 150], [20, 180], [30, 210], [40, 240], [50, 300]],
     visitors: { lv1: [25, 30], lv50: [70, 80], perSec: 120 },
-    group: [3, 5], maxInside: 18, enterGapMs: 450,
-    walk: { lv1: 105, lv50: 137 }, browseMs: 3000, lookAgain: 0.7, windowLook: 0.6,
-    /* lookAgain: 같은 매대에서 자리를 옮겨 한 번 더 구경할 확률, windowLook: 들어오며 창밖을 볼 확률 */
+    group: [3, 5], maxInside: 18, enterGapMs: 350,
+    lastEntryMs: 15000,       /* 영업 끝나기 이만큼 전부터 새 손님을 받지 않는다. 손님 수는 그대로 두고 그 전에 나눠 온다 */
+    walk: { lv1: 105, lv50: 137 }, browseMs: 2400, lookAgain: 0.5, windowLook: 0.6,
+    /* lookAgain: 0.5같은 매대에서 자리를 옮겨 한 번 더 구경할 확률, windowLook: 들어오며 창밖을 볼 확률 */
     /* 손님끼리 띄우는 간격(좌우·앞뒤)과, 길이 막혔을 때 기다리는 최대 시간 */
     apart: { x: 40, y: 14, patienceMs: 4000 },
     /* 0·1·2·3개를 사고 싶어 하는 비율 */
@@ -100,7 +101,7 @@
     furnitureSatPerLevel: 0.001, /* 가구 레벨 1마다 기본 만족도 */
 
     /* 알바 — wageBase: 'sales' 매출 기준, 'profit' 이익 기준 */
-    staff: { fame: 5, slowMs: 4000, fastMs: 1500, wage: 0.1, wageBase: 'sales' },
+    staff: { fame: 5, slowMs: 4000, fastMs: 1000, wage: 0.1, wageBase: 'sales' },
     /* 다음 명성에 필요한 만족도 = base + step × 지금 명성 */
     fameNeed: { base: 50, step: 45 },
 
