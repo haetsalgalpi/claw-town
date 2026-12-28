@@ -35,7 +35,7 @@
   /* ---------- 🎁 보낼 수 있는 재화 목록 ----------
      · key 는 서버(claim_mail_reward)가 알아보는 값과 같아야 한다.
        공방 재료 = workshop.stock, 정원 씨앗 = seed_1~4 → garden.seeds[1~4],
-       그 밖의 key = game.vouchers. */
+       dia = 다이아(서버 지갑), 그 밖의 key = game.vouchers. */
   var ITEM_GROUPS = [
     { id:'mat', label:'공방 재료', items:[
       { key:'cotton', name:'몽글솜',       icon:'☁️', img:'assets/workshop/cotton.webp' },
@@ -56,6 +56,7 @@
       { key:'seed_4', name:'희귀 씨앗', icon:'✨', img:'assets/garden/seed-star.webp' }
     ]},
     { id:'voucher', label:'특수 재화', items:[
+      { key:'dia', name:'다이아', icon:'💎', img:'assets/ui/currency/diamond.png' },
       { key:'furniture_voucher', name:'가구 교환권', icon:'🎟️' },
       { key:'doll_voucher',      name:'인형 교환권', icon:'🧸' },
       { key:'title_voucher',     name:'칭호 교환권', icon:'🎖️' }
@@ -847,7 +848,7 @@
         { revision: 0, stock: {}, plans: {}, locked: {}, crafted: {}, gift: -1 };
       ws.stock = (ws.stock && typeof ws.stock === 'object') ? ws.stock : {};
       Object.keys(mats).forEach(function(k){
-        if (k === 'coins') return;
+        if (k === 'coins' || k === 'dia') return;
         ws.stock[k] = (Number(ws.stock[k]) || 0) + (Number(mats[k]) || 0);
       });
       ws.revision = (Number(ws.revision) || 0) + 1;
@@ -897,6 +898,8 @@
       });
       try { if (window.ClawTown.refreshFriends) window.ClawTown.refreshFriends(); } catch (e) {}
     }
+    /* 💎 다이아 — 서버가 알려 준 잔액을 그대로 쓴다. 상단 바는 다이아 상점 잔액을 읽는다 */
+    if (typeof r.dia === 'number' && window.ClawTools) window.ClawTools.dia = r.dia;
     var c = Number(rewards.coins) || 0, t = Number(rewards.tickets) || 0;
     if (c || t) g.addCurrency(c, t, 'mail');
     else if (g.refreshWallet) g.refreshWallet();
@@ -919,7 +922,7 @@
     } catch (e) {}
     if (r.player && window.ClawCloud.applyGrant) {
       var stock = Object.assign({}, mats), got = {};
-      delete stock.coins;
+      delete stock.coins; delete stock.dia;
       dolls.forEach(function(id){ got[id] = (got[id] || 0) + 1; });
       window.ClawCloud.applyGrant(r.player, { coins:c, tickets:t, stock:stock, got:got });
     }
@@ -929,6 +932,7 @@
     var bits = [];
     if (rewards.coins > 0) bits.push('+' + num(rewards.coins) + ' 코인');
     if (rewards.tickets > 0) bits.push('+' + num(rewards.tickets) + ' 티켓');
+    if (rewards.dia > 0) bits.push('다이아 ' + num(rewards.dia) + '개');
     if (rewards.mineTickets > 0) bits.push('광산 입장권 +' + num(rewards.mineTickets));
     if ((rewards.furniture || []).length) bits.push('가구 ' + rewards.furniture.length + '개');
     if ((rewards.dolls || []).length) {
@@ -943,6 +947,7 @@
     }
     if (rewards.items && typeof rewards.items === 'object') {
       Object.keys(rewards.items).forEach(function(k){
+        if (k === 'dia') return;
         var meta = itemMeta(k);
         var meta2 = (!meta && MAT_NAME[k]) ? MAT_NAME[k] : null;
         bits.push((meta ? meta.name : (meta2 ? meta2[0] : k)) + ' ' + num(rewards.items[k]));
@@ -1000,6 +1005,9 @@
       p_mail_id: id == null ? null : Number(id)
     }).then(function(r){
       M.busy = '';
+      /* 기다리는 사이 계정이 바뀌었으면 늦은 답을 쓰지 않는다. 받은 보상은 서버에 있어 다시 로그인하면 보인다 */
+      var now = account();
+      if (!now || now.id !== a.id || now.token !== a.token) { render(); return; }
       if (!r || r.ok === false) {
         toast((r && r.error) || '보상을 받지 못했어요 · 잠시 후 다시 시도해 주세요');
         render();
@@ -1018,10 +1026,11 @@
       if (got.length === 1) toast(claimToast(r.rewards || {}));
       else {
         var rw = r.rewards || {};
-        var kinds = Object.keys(rw.items || {}).length + Object.keys(rw.seeds || {}).length;
+        var kinds = Object.keys(rw.items || {}).filter(function(k){ return k !== 'dia'; }).length + Object.keys(rw.seeds || {}).length;
         toast('🎁 우편 ' + got.length + '통의 보상을 받았어요' +
           (rw.coins ? ' · +' + num(rw.coins) + ' 코인' : '') +
           (rw.tickets ? ' · +' + num(rw.tickets) + ' 티켓' : '') +
+          (rw.dia ? ' · 다이아 ' + num(rw.dia) + '개' : '') +
           (rw.mineTickets ? ' · 광산 입장권 +' + num(rw.mineTickets) : '') +
           (kinds ? ' · 재화 ' + kinds + '종' : ''));
       }
