@@ -3100,7 +3100,7 @@
   function captureSet(){
     var plush = {};
     Object.keys(S.plush || {}).forEach(function(k){ plush[k] = (S.plush[k] || []).slice(); });
-    return { layout: Object.assign({}, S.layout), plush: plush, partner: S.partner || null };
+    return { layout: Object.assign({}, S.layout), plush: plush, partner: S.partner || null, effectSlots: fxSlots().slice() };
   }
   function presetText(text, vars){
     try { return (window.I18n && window.I18n.t) ? window.I18n.t(text, vars) : text; }
@@ -3127,11 +3127,13 @@
   /* 프리셋 적용 계획 — 아무것도 바꾸지 않고 결과와 경고만 계산한다.
      · 가구: 존재 + 그 슬롯의 가구 + 실제 보유 확인. 못 놓는 가구는 건너뛴다
      · 진열 인형: 존재 + 실제 보유 수만큼만(중복 초과분 제거)
+     · 가구 효과 슬롯: '전체' 적용에서만 바뀐다. 보유한 효과 가구만 한 번씩, 열린 칸 수만큼 담는다.
+       슬롯을 저장하지 않던 옛 프리셋이면 지금 슬롯을 그대로 둔다
      · 단짝: '전체' 적용에서만 바뀐다 — '가구만'은 단짝을 건드리지 않는다
      · 진열장 칸이 줄어 빠지는 인형은 cut 에 모은다(적용 전 확인창용) */
   function planSet(room, part){
     var mode = (part === 'room' || part === 'dolls') ? part : 'all';
-    var out = { ok:false, mode:mode, layout:null, plush:null, partner:S.partner,
+    var out = { ok:false, mode:mode, layout:null, plush:null, partner:S.partner, effectSlots:null,
       cut:[], skippedFurniture:[], skippedDolls:[] };
     if(!room || typeof room !== 'object' || Array.isArray(room)) return out;
     out.ok = true;
@@ -3154,6 +3156,14 @@
     if(mode === 'all'){
       var pid = (typeof room.partner === 'string' && room.partner) ? room.partner : null;
       out.partner = (pid && game().dollById(pid) && presetDollCount(pid) > 0) ? pid : null;
+      if(FX && Array.isArray(room.effectSlots)){
+        var want = fxEnsure(room.effectSlots, fxSlots().length);
+        out.effectSlots = FX.sanitize(want, ownsPresetItem);
+        want.forEach(function(id){
+          var fit = id && D.itemById(id);
+          if(fit && !ownsPresetItem(id) && out.skippedFurniture.indexOf(fit.name) < 0) out.skippedFurniture.push(fit.name);
+        });
+      }
     }
 
     if(mode === 'dolls' || mode === 'all'){
@@ -3205,6 +3215,7 @@
     if(!plan || !plan.ok) return false;
     if(plan.mode !== 'dolls') S.layout = plan.layout;
     if(plan.mode === 'all') S.partner = plan.partner;
+    if(plan.mode === 'all' && plan.effectSlots) S.effectSlots = plan.effectSlots.slice();
     if(plan.mode === 'room'){
       DISPLAYS.forEach(function(d){
         var cap = capacityIn(S.layout, d.id);
