@@ -5262,7 +5262,7 @@
     POT.xpSession = '';
     var xpSid = ++POT.xpSid;
     if(window.ClawLevelUI && window.ClawLevelUI.startPartTime){
-      window.ClawLevelUI.startPartTime().then(function(tok){
+      window.ClawLevelUI.startPartTime('potato').then(function(tok){
         if(tok && POT.active && POT.xpSid === xpSid) POT.xpSession = tok;
       });
     }
@@ -5301,7 +5301,7 @@
     var xpTok = POT.xpSession || '';
     POT.xpSession = '';
     if(xpTok && window.ClawLevelUI && window.ClawLevelUI.settlePartTime){
-      window.ClawLevelUI.settlePartTime(xpTok, completed ? 1 : 0, !completed).then(function(xp){
+      window.ClawLevelUI.settlePartTime(xpTok, completed ? 1 : 0, !completed, POT.earned).then(function(xp){
         if(!(xp > 0)) return;
         var en = false; try { en = !!(window.I18n && window.I18n.getLang && window.I18n.getLang() === 'en'); } catch(e){}
         var line = (en ? '✨ Shift XP +' : '✨ 알바 경험치 +') + xp + ' XP';

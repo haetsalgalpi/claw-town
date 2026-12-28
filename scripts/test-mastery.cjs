@@ -86,15 +86,18 @@ for (let i = 0; i < 10; i++) p.m.job('sandwich', 40, true);
 eq(JSON.parse(p.saved.masteryPreview).cook, 33, '소수 누적 오차 없음');
 /* 켠 상태: 화면은 점수를 더하지 않고 서버 누적만 보여 준다 */
 const s = boot('clawtown.example', '', {}, true);
-eq(s.m.on, true); eq(s.m.harvest(4), 0); eq(s.m.job('dish', 90, true), 0);
-s.m.sync({}); s.flush();   /* 빈 응답 뒤 첫 값에 레벨업 알림이 뜨면 안 된다 */
+eq([s.m.on, s.m.enabled, s.m.need('plot', 8)], [false, true, 0], '서버 값을 받기 전에는 꺼진 것과 같다'); eq(s.m.harvest(4), 0); eq(s.m.job('dish', 90, true), 0);
+s.m.sync({}); eq(s.m.on, false); s.flush();   /* 빈 응답 뒤 첫 값에 레벨업 알림이 뜨면 안 된다 */
 s.m.sync({ farm: 35, mine: 0, cook: 'x' }); s.flush();
-eq(s.els[0].textContent, '농사 Lv.5 · 5/21'); eq(s.toasts, [], '첫 동기화는 알림 없음');
+eq([s.m.on, s.els[0].hidden], [true, false]); eq(s.els[0].textContent, '농사 Lv.5 · 5/21'); eq(s.m.harvest(4), 0, '켜져도 화면은 더하지 않는다'); eq(s.toasts, [], '첫 동기화는 알림 없음');
 s.m.sync({ farm: 90 }); s.flush();
 eq(s.toasts, ['⬆️ 농사 Lv.7']); eq(s.m.level('farm'), 7); eq(s.m.level('nope'), 0);
 eq([s.m.need('plot', 5), s.m.need('plot', 6), s.m.need('can', 6), s.m.need('region', 5)], [0, 10, 9, 0]);
 M.GATES.region.need = [0, 0, 5, 8, 12, 15];
 s.m.sync({ region: 3 }); eq([s.m.need('region', 3), s.m.need('region', 4)], [0, 12], '조건을 넣어도 이미 열린 지역 유지'); s.flush();
 M.GATES.region.need = [0, 0, 0, 0, 0, 0]; eq(Object.keys(s.saved).length, 0, '기기 저장 없음');
+s.m.clear(); eq([s.m.on, s.m.level('farm'), s.m.need('plot', 8), s.els[0].hidden], [false, 0, 0, true], '로그아웃하면 꺼진다');
+s.m.sync({ farm: 9000 }); s.flush(); eq([s.m.level('farm'), s.toasts.length], [23, 1], '다른 계정 첫 값도 알림 없음');
+p.m.clear(); eq(p.m.on, true, '미리 보기는 그대로');
 ok(!/ENABLED = true/.test(read('js/mastery.js')), '병합 기본값은 꺼짐');
 console.log('mastery OK · ' + n + ' checks');
