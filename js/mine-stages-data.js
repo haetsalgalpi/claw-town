@@ -45,9 +45,9 @@
        · starlight : 별빛 보석 +1 × 1회/일 (초안 1~2 중 기본 1 · 확정 대기)
        · awaken    : 각성 티켓 1장 × 1회/주 (초안 · 확정 대기)
        · revive    : 광산 부활 ⚡+20 × 하루 5회 (한 판 1회 · 광산 인게임 광고는 부활만) — 확정 [#46733]
-       · coin/item : 상점 무료 선물 (PR #7 구조 유지 · coin 300 ×5 · item ×5) */
+       · coin/item : 상점 무료 선물 (PR #7 구조 유지 · coin 250 ×5 · item ×5) */
     AD_SLOTS: {
-      coin:      { amount: 300, limit: 5, period: 'day' },
+      coin:      { amount: 250, limit: 5, period: 'day' },
       item:      { amount: 1,   limit: 5, period: 'day' },
       ticket:    { amount: 1,   limit: 3, period: 'day' },
       revive:    { amount: 20,  limit: 5, period: 'day' },

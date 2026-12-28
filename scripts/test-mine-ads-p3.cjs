@@ -125,10 +125,10 @@ function simReady(ads, extra) {
     const now = Date.parse('2026-12-26T10:00:00+09:00');
     eq(ads.status().ready, true, 'simulated ready');
     /* 코인 5회 */
-    for (let i = 0; i < 5; i++) { const r = await ads.show('coin'); ok(r.ok && r.coins === 300, 'coin #' + (i + 1) + ' ok'); }
+    for (let i = 0; i < 5; i++) { const r = await ads.show('coin'); ok(r.ok && r.coins === 250, 'coin #' + (i + 1) + ' ok'); }
     eq(ads.remaining('coin', now), 0, 'coin remaining 0 after 5');
     let r = await ads.show('coin'); eq([r.ok, r.reason], [false, 'daily-limit'], 'coin 6th → daily-limit');
-    eq(state.coins, 100 + 5 * 300, 'coin reward 300×5 added');
+    eq(state.coins, 100 + 5 * 250, 'coin reward 250×5 added');
     eq(ads.totalUsed(now), 5, 'total used 5 (통계 필드)');
 
     /* 입장권 3회 → 단일 풀 count +3 (상한 없음) */
@@ -207,7 +207,7 @@ function simReady(ads, extra) {
     simReady(ads);
     const ids = ads.ITEM_REWARDS.map(x => x.id);
     eq(ids, ['cotton', 'thread', 'cloth', 'ore', 'wood', 'fabric', 'paint', 'parts', 'resetTicket', 'seed3'], '재료 선택 10종 id');
-    eq(ads.ITEM_REWARDS.map(x => x.name), ['몽글솜 30개', '실타래 20개', '자투리 원단 15개', '일반 원석 30개', '목재 15개', '패브릭 10개', '페인트 6개', '장식 부품 5개', '기계 초기화 티켓 6장', '고급 씨앗 1개'], '재료 선택 10종 이름');
+    eq(ads.ITEM_REWARDS.map(x => x.name), ['몽글솜 30개', '실타래 20개', '자투리 원단 15개', '일반 원석 30개', '목재 10개', '패브릭 8개', '페인트 6개', '장식 부품 5개', '기계 초기화 티켓 6장', '고급 씨앗 1개'], '재료 선택 10종 이름');
     ok(ads.ITEM_REWARDS.every(x => x.img && fs.existsSync(path.join(ROOT, x.img.split('?')[0]))), '재료 선택 10종 아이콘 파일 존재');
     ok(ads.ITEM_REWARDS.every(x => typeof x.give === 'function'), '재료 선택 10종 give 함수');
     /* choice 없이/모르는 choice → 지급 0 · 한도 차감 0 */
@@ -223,8 +223,8 @@ function simReady(ads, extra) {
     { const { e, rr } = await one('thread'); ok(rr.ok && e.state.workshop.stock.thread === 20, '실타래 +20'); eq(calls.apply[0], [0, 20, 0, 0, 0, 0], 'thread → MineLink.apply([0,20,0,0,0,0])'); }
     { const { e, rr } = await one('cloth'); ok(rr.ok && e.state.workshop.stock.cloth === 18, '자투리 원단 3 → 18'); eq(calls.apply[0], [0, 0, 15, 0, 0, 0], 'cloth → MineLink.apply([0,0,15,0,0,0])'); }
     { const { e, rr } = await one('ore'); ok(rr.ok && calls.apply[0].join(',') === '0,0,0,30,0,0', 'ore → MineLink.apply([0,0,0,30,0,0])'); }
-    { const { e, rr } = await one('wood'); ok(rr.ok && e.state.workshop.stock.wood === 15, '목재 +15'); }
-    { const { e, rr } = await one('fabric'); ok(rr.ok && e.state.workshop.stock.fabric === 10, '패브릭 +10'); }
+    { const { e, rr } = await one('wood'); ok(rr.ok && e.state.workshop.stock.wood === 10, '목재 +10'); }
+    { const { e, rr } = await one('fabric'); ok(rr.ok && e.state.workshop.stock.fabric === 8, '패브릭 +8'); }
     { const { e, rr } = await one('paint'); ok(rr.ok && e.state.workshop.stock.paint === 6, '페인트 +6'); }
     { const { e, rr } = await one('parts'); ok(rr.ok && e.state.workshop.stock.parts === 5, '장식 부품 +5'); }
     { const { e, rr } = await one('resetTicket'); ok(rr.ok && rr.item === 'resetTicket', 'resetTicket 지급 ok'); eq(e.state.tickets, 6, '기계 초기화 티켓 +6'); ok(calls.addCurrency.length === 1 && calls.addCurrency[0].join(',') === '0,6,ad', 'resetTicket → addCurrency(0, 6, ad)'); }
@@ -270,7 +270,7 @@ function simReady(ads, extra) {
     const mine = read('js/mine.js');
     const cssM = read('css/mine.css');
     const cssR = read('css/renewal-v2.css');
-    ok(idx.includes('js/ads.js?v=DiaAd1'), 'index.html loads js/ads.js (TicketsArt1)');
+    ok(idx.includes('js/ads.js?v=P78Dec28f'), 'index.html loads js/ads.js (TicketsArt1)');
     ok(idx.indexOf('js/ads.js?v=') < idx.indexOf('js/myroom.js?v=') && idx.indexOf('js/ads.js?v=') < idx.indexOf('js/mine.js?v='), 'ads.js loads before myroom.js/mine.js');
     ok(idx.includes('id="mnRevive"'), 'index.html mnRevive button in mine panel');
     ok(my.includes('shop-adgift') && my.includes('renderAdGift') && my.includes('openAdGift'), 'myroom.js shop ad reward section');
@@ -292,7 +292,7 @@ function simReady(ads, extra) {
       eq(e3.ads.SHOP_SLOTS.find(s => s.kind === 'starlight').name, '별빛 보석 +1', '별빛 보석 짧은 이름');
       eq(e3.ads.SHOP_SLOTS.find(s => s.kind === 'ticket').img, 'assets/ui/tickets/mine.png?v=TicketsArt1', '광산 입장권 아이콘 = PR #47 mine.png (TicketsArt1)');
       eq(e3.ads.SHOP_SLOTS.find(s => s.kind === 'awaken').img, 'assets/ui/tickets/awaken.png?v=TicketsArt1', '각성 티켓 아이콘 = PR #47 awaken.png (TicketsArt1)');
-      eq(e3.ads.SHOP_SLOTS.map(s => s.name), ['광산 입장권 +1', '코인 300', '재료 선택', '무지개 원석 +1', '별빛 보석 +1', '각성 티켓 +1'], '상점 광고 6종 이름 (줄임 복구 · 재료 선택)');
+      eq(e3.ads.SHOP_SLOTS.map(s => s.name), ['광산 입장권 +1', '코인 250', '재료 선택', '무지개 원석 +1', '별빛 보석 +1', '각성 티켓 +1'], '상점 광고 6종 이름 (줄임 복구 · 재료 선택)');
       ok(e3.ads.SHOP_SLOTS.find(s => s.kind === 'item').name === '재료 선택' && !e3.ads.SHOP_SLOTS.some(s => s.name === '재료 랜덤'), '재료 랜덤 → 재료 선택');
     }
     /* 🎁 재료 선택 상자 — 카드(? 배지) · 10종 팝업 · 준비 전에도 목록은 열림 · 지급은 선택 후에만 */
@@ -336,7 +336,7 @@ function simReady(ads, extra) {
   /* ========== 9) i18n EN 키 ========== */
   {
     const en = read('js/i18n-en.js');
-    for (const k of ['📺 광고 보상', '광산 입장권 +1', '코인 300', '재료 선택', '무지개 원석 +1', '별빛 보석 +1', '각성 티켓 +1',
+    for (const k of ['📺 광고 보상', '광산 입장권 +1', '코인 250', '재료 선택', '무지개 원석 +1', '별빛 보석 +1', '각성 티켓 +1',
       '📺 받기', '완료', '준비 중', '오늘 완료', '⚡ 행동력 소진', '광고를 보면 이 자리에서 이어서 캘 수 있어요',
       '광고 제거 패스 사용 중 — 광고 보상이 꺼져 있어요',
       '고르기', '받을 재료', '받을 재료를 골라 주세요', '광고를 보면 고른 재료 1개를 받아요 · 하루 {0}번',

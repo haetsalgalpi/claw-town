@@ -12,9 +12,10 @@ const boot = (search, s = src) => { const w = { location: { search } }; new Func
   eq(new Set(S.ITEMS.map(i => i.id)).size, S.ITEMS.length);
   S.ITEMS.forEach(i => {
     assert.ok(i.price > 0 && i.limit > 0 && i.n > 0 && ['day', 'week'].includes(i.period), i.id);
-    if (i.group) assert.ok(['ticket', 'mat', 'seed'].includes(i.group) && fs.existsSync(path.join(__dirname, '..', i.img)), i.id);
+    if (i.group) assert.ok(['coin', 'ticket', 'mat', 'seed'].includes(i.group) && fs.existsSync(path.join(__dirname, '..', i.img)), i.id);
   });
-  eq(['mine_ticket', 'gem', 'rainbow', 'awaken', 'mine_revive', 'button', 'wood', 'parts'].map(k => [by(k).price, by(k).limit]), [[40, 2], [25, 3], [15, 5], [200, 1], [20, 5], [70, 1], [25, 1], [25, 1]]);
+  eq(['mine_ticket', 'gem', 'rainbow', 'awaken', 'mine_revive', 'button', 'wood', 'parts', 'fabric', 'paint', 'seed_violet', 'seed_star', 'coin_500'].map(k => [by(k).price, by(k).limit]), [[30, 2], [15, 3], [12, 5], [200, 1], [20, 5], [15, 1], [15, 1], [15, 1], [18, 2], [18, 2], [32, 1], [35, 1], [30, 2]]);
+  eq([by('coin_500').n, by('coin_500').group], [500, 'coin'], '코인 500개');
   eq(by('reset_ticket'), undefined, '초기화 티켓은 일반 상점에서만 판다');
   /* 씨앗은 정원 상점과 같은 물뿌리개 레벨부터 */
   const g = {}; new Function('window', read('js/garden-data.js'))(g); const G = Object.values(g)[0];
@@ -23,9 +24,9 @@ const boot = (search, s = src) => { const w = { location: { search } }; new Func
   eq(by('mine_revive').group, '', '부활은 상점에 보이지 않는다');
   /* 미리보기: 한도와 부족 */
   const P = boot('?dia=1');
-  eq([await P.buy('awaken'), await P.buy('gem'), await P.buy('gem'), await P.buy('gem'), P.info.dia], [false, true, true, false, 70]);
-  eq([P.canRevive(), await P.revive('run-1'), P.info.dia, P.reviveInfo().left], [true, true, 50, 4]);
-  await P.revive('run-2'); await P.revive('run-3'); eq([P.info.dia, P.canRevive()], [10, false], '20개보다 적으면 제안하지 않는다');
+  eq([await P.buy('awaken'), await P.buy('gem'), await P.buy('gem'), await P.buy('gem'), P.info.dia], [false, true, true, false, 90]);
+  eq([P.canRevive(), await P.revive('run-1'), P.info.dia, P.reviveInfo().left], [true, true, 70, 4]);
+  await P.revive('run-2'); await P.revive('run-3'); await P.revive('run-4'); eq([P.info.dia, P.canRevive()], [10, false], '20개보다 적으면 제안하지 않는다');
   eq(await P.buy('nope'), false);
   assert.ok(/var REVIVE_BY = 'dia'/.test(read('js/mine.js')), '광산 부활은 다이아');
   /* 상점이 열리기 전에는 광고 부활이 그대로 남는다 */
