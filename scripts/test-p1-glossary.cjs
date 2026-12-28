@@ -307,7 +307,7 @@ const sql = read(sqlPath);
   const soundVol = ['js/voice.js'];
   ok(/js\/audio\.js\?v=TabPop1/.test(idx), '캐시버스터 TabPop1 js/audio.js');
   ok(/js\/game\.js\?v=P64Dec28h/.test(idx), '캐시버스터 Mastery2 js/game.js');
-  ok(/js\/i18n-en\.js\?v=P73Dec28h/.test(idx), '캐시버스터 Mastery2 js/i18n-en.js');
+  ok(/js\/i18n-en\.js\?v=P60Dec28h/.test(idx), '캐시버스터 Mastery2 js/i18n-en.js');
   soundVol.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1 ' + f);
   });

@@ -1,0 +1,27 @@
+/* 장비 탭 요약 검증 — 실행: node scripts/test-gear-summary.cjs */
+'use strict';
+const assert = require('assert');
+const G = require('../js/gear-summary.js');
+const E = { '01': { name: '알바 보상', unit: '%', icon: '💼', type: 'pct' }, '05': { name: '상점 할인', unit: '%', icon: '🏷️', type: 'pct' } };
+const total = o => e => o[e] || 0;
+let r = G.lifeRows({ fx: [{ e: '01', name: '알바 보상', unit: '%', value: 6 }], acc: [{ e: '01', value: 1.4 }], food: { effect: '01', value: 10 } }, total({ '01': 17.4 }), E);
+assert.deepStrictEqual(r, [{ icon: '💼', name: '알바 보상', value: '+17.4%', from: '가구 +6% · 장신구 +1.4% · 음식 +10%' }]);
+r = G.lifeRows({ acc: [{ e: '01', name: '알바 수익', icon: '💍', unit: '%', value: 0.1 + 0.2 }] }, total({ '01': 0.1 + 0.2 }), E);
+assert.deepStrictEqual([r[0].value, r[0].from], ['+0.3%', '장신구']);
+r = G.lifeRows({ fx: [{ e: '05', value: 40 }], food: { effect: '05', value: 20 } }, total({ '05': 50 }), E);
+assert.deepStrictEqual([r[0].name, r[0].value, r[0].from], ['상점 할인', '+50%', '가구 +40% · 음식 +20% · 상한']);
+r = G.lifeRows({ fx: [{ e: '20', name: '코인', type: 'daily', unit: '개/일', value: 10 }] }, total({}), E);
+assert.deepStrictEqual([r[0].value, r[0].from], ['+10개/일', '가구 · 매일']);
+assert.deepStrictEqual(G.lifeRows({}, total({}), E), []);
+const ACC = [{ kind: 'life', label: 'x' }, { kind: 'mine', label: '본인 충전 −', unit: '칸', name: '자수정 팔찌', art: 'a' }, { kind: 'mine', label: '시작 에너지', unit: '', name: '사파이어 목걸이', art: 'b' }];
+assert.deepStrictEqual(G.mineRows([9, 2, 0], ACC), [{ img: 'a', name: '본인 충전', value: '−2칸', from: '자수정 팔찌' }]);
+assert.deepStrictEqual(G.mineRows(null, ACC), []);
+globalThis.GardenData = { canByLevel: n => ({ name: '물뿌리개', mul: 1 + n / 10, img: 'c' }) };
+assert.deepStrictEqual(G.tools({ garden: { can: 3 } }), [{ id: 'can', go: 'garden', name: '물뿌리개', level: 3, img: 'c', effect: '성장 속도 ×1.3', next: '다음 ×1.4' }]);
+assert.strictEqual(G.tools({ garden: { can: 99 } })[0].next, '최고 레벨');
+assert.strictEqual(G.tools({})[0].level, 1);
+globalThis.ClawMastery = { need: () => 4 };
+assert.strictEqual(G.tools({ garden: { can: 3 } })[0].next, '다음 ×1.4 · 농사 Lv.4');
+const idx = require('fs').readFileSync(__dirname + '/../index.html', 'utf8');
+assert.ok(idx.indexOf('js/gear-summary.js?v=') > 0 && idx.indexOf('js/gear-summary.js?v=') < idx.indexOf('js/bag.js?v='), 'index.html 이 bag.js 보다 먼저 불러온다');
+console.log('gear OK');
