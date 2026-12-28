@@ -607,7 +607,7 @@ const progOf = (idList, stars = 2) => {
   ok(idx.includes('id="mnHubTicketN">5/5</b>'), 'index.html 입장권 배지 기본값 5/5');
   ok(read('js/mine.js').includes("tk.count + '/' + tk.refillTarget"), 'mine.js 허브 배지 = count/refillTarget (예: 3/5 · 5/5 · 172/5)');
   ok(!read('js/mine.js').includes('mnHubTicketBonus'), 'mine.js +N 배지 코드 제거');
-  ok(idx.includes('css/mine.css?v=Rescue1'), 'mine.css 캐시버스터 EnergyBar1');
+  ok(idx.includes('css/mine.css?v=P73Dec28'), 'mine.css 캐시버스터 EnergyBar1');
   ok(idx.includes('js/mine.js?v=P66Dec28e') && idx.includes('js/mine-link.js?v=SettleRetry1') && idx.includes('js/i18n-en.js?v=P67Dec28h'), 'MineHubKit1 mine.js · mine-link.js MineP3Live1 · i18n-en.js TicketsArt1');
   ok(idx.includes('js/encounter.js?v=MineRebal1'), 'encounter.js 캐시버스터 MineRebal1 (리나 대사)');
   /* P2-fix 구불구불 스테이지 맵 허브 · HUD · 정산 마크업 */
