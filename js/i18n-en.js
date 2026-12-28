@@ -4515,7 +4515,7 @@ window.I18N_EN = {
   "mineP3Ads": {
     "📺 광고 보상": "📺 Ad rewards",
     "광산 입장권 +1": "Mine Ticket +1",
-    "코인 300": "Coins 300",
+    "코인 250": "Coins 250",
     "재료 선택": "Pick Material",
     "무지개 원석 +1": "Rainbow Ore +1",
     "별빛 보석 +1": "Starlight +1",

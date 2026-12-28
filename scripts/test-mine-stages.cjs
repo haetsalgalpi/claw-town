@@ -595,20 +595,20 @@ const progOf = (idList, stars = 2) => {
    ========================================================= */
 {
   const idx = read('index.html');
-  const posStages = idx.indexOf('js/mine-stages-data.js?v=P97Dec28b');
+  const posStages = idx.indexOf('js/mine-stages-data.js?v=DiaPrice1');
   const posData = idx.indexOf('js/mine-data.js?v=');
   const posLink = idx.indexOf('js/mine-link.js?v=');
   const posMine = idx.indexOf('js/mine.js?v=');
-  ok(posStages > 0, 'index.html 에 mine-stages-data.js?v=P97Dec28b 포함');
+  ok(posStages > 0, 'index.html 에 mine-stages-data.js?v=DiaPrice1 포함');
   ok(posData < posStages && posStages < posLink && posStages < posMine, 'mine-stages-data.js 는 mine-data 뒤 · mine-link/mine.js 앞');
-  ok(idx.includes('js/mine-stages-data.js?v=P97Dec28b"></script>'), 'script 태그 형식');
+  ok(idx.includes('js/mine-stages-data.js?v=DiaPrice1"></script>'), 'script 태그 형식');
   /* 🎫 입장권 단일 풀 — 허브 배지 N/5 단일 숫자 (별도 +N 배지 제거) */
   ok(!idx.includes('mnHubTicketBonus'), 'index.html 에 옛 +N 입장권 배지(mnHubTicketBonus) 없음');
   ok(idx.includes('id="mnHubTicketN">5/5</b>'), 'index.html 입장권 배지 기본값 5/5');
   ok(read('js/mine.js').includes("tk.count + '/' + tk.refillTarget"), 'mine.js 허브 배지 = count/refillTarget (예: 3/5 · 5/5 · 172/5)');
   ok(!read('js/mine.js').includes('mnHubTicketBonus'), 'mine.js +N 배지 코드 제거');
   ok(idx.includes('css/mine.css?v=Rescue1'), 'mine.css 캐시버스터 EnergyBar1');
-  ok(idx.includes('js/mine.js?v=P97Dec28b') && idx.includes('js/mine-link.js?v=SettleRetry1') && idx.includes('js/i18n-en.js?v=P91Dec28e'), 'MineHubKit1 mine.js · mine-link.js MineP3Live1 · i18n-en.js TicketsArt1');
+  ok(idx.includes('js/mine.js?v=P97Dec28b') && idx.includes('js/mine-link.js?v=SettleRetry1') && idx.includes('js/i18n-en.js?v=P91Dec28f'), 'MineHubKit1 mine.js · mine-link.js MineP3Live1 · i18n-en.js TicketsArt1');
   ok(idx.includes('js/encounter.js?v=MineRebal1'), 'encounter.js 캐시버스터 MineRebal1 (리나 대사)');
   /* P2-fix 구불구불 스테이지 맵 허브 · HUD · 정산 마크업 */
   ['mnHub', 'mnHubBody', 'mnHubContinue', 'mnHubContinueRegion', 'mnHubContinueNo', 'mnHubContinueMeta', 'mnHubContinueGo',
