@@ -26,7 +26,7 @@
      ClawAds.limit(kind)      하루(또는 주간) 최대 횟수
      ClawAds.totalUsed()      오늘 시청한 전체 횟수 (통계용 — 총 상한이 없어 차단에는 쓰지 않는다)
      ClawAds.show(kind)       광고 재생 → 끝까지 보면 { ok:true, kind, … }
-     kind: 'coin'(상점 코인 300) · 'item'(상점 일반 재화) · 'ticket'(상점 광산 입장권)
+     kind: 'coin'(상점 코인 250) · 'item'(상점 일반 재화) · 'ticket'(상점 광산 입장권)
            · 'rainbow'(무지개 원석) · 'starlight'(별빛 보석) · 'awaken'(각성 티켓 · 주 1회)
            · 'revive'(광산 부활 ⚡+20 · 광산 인게임 전용)
    ========================================================= */
@@ -62,10 +62,10 @@
   var LIMITS = { coin: 5, item: 5, ticket: 3, revive: 5, rainbow: 1, starlight: 1, awaken: 1 };
   var PERIODS = { coin: 'day', item: 'day', ticket: 'day', revive: 'day', rainbow: 'day', starlight: 'day', awaken: 'week' };
   var DAILY_TOTAL_CAP = null;        /* 하루 총 상한 없음 — 슬롯별 한도만 (시은 님 [#47409]) */
-  var COIN_REWARD = 300;
+  var COIN_REWARD = 250;
   var KST = 9 * 3600000;
   var DEFAULTS = {
-    coin: 300, item: 1, ticket: 1, revive: 20, rainbow: 1, starlight: 1, awaken: 1
+    coin: 250, item: 1, ticket: 1, revive: 20, rainbow: 1, starlight: 1, awaken: 1
   };
   /* 아직 서버 RPC(claim_ad_reward)가 배포되지 않은 슬롯 — DB 적용 전까지 잠가 둔다.
      claim_ad_reward 가 운영 적용되면 false 로 바꾸면 된다 (각성 티켓 = 서버 원장 지급). */
@@ -91,8 +91,8 @@
     { id: 'thread',      name: '실타래 20개',        icon: '🧵', img: 'assets/workshop/thread.webp', give: function () { return !!(MineLink() && MineLink().apply([0, 20, 0, 0, 0, 0])); } },
     { id: 'cloth',       name: '자투리 원단 15개',    icon: '🧶', img: 'assets/workshop/cloth.webp',  give: function () { return !!(MineLink() && MineLink().apply([0, 0, 15, 0, 0, 0])); } },
     { id: 'ore',         name: '일반 원석 30개',      icon: '💎', img: 'assets/mine/tiles/t03.webp',  give: function () { return !!(MineLink() && MineLink().apply([0, 0, 0, 30, 0, 0])); } },
-    { id: 'wood',        name: '목재 15개',          icon: '🪵', img: 'assets/workshop/wood.webp',   give: function () { return giveMaterials({ wood: 15 }); } },
-    { id: 'fabric',      name: '패브릭 10개',         icon: '🧻', img: 'assets/workshop/fabric.webp', give: function () { return giveMaterials({ fabric: 10 }); } },
+    { id: 'wood',        name: '목재 10개',          icon: '🪵', img: 'assets/workshop/wood.webp',   give: function () { return giveMaterials({ wood: 10 }); } },
+    { id: 'fabric',      name: '패브릭 8개',         icon: '🧻', img: 'assets/workshop/fabric.webp', give: function () { return giveMaterials({ fabric: 8 }); } },
     { id: 'paint',       name: '페인트 6개',          icon: '🎨', img: 'assets/workshop/paint.webp',  give: function () { return giveMaterials({ paint: 6 }); } },
     { id: 'parts',       name: '장식 부품 5개',        icon: '⚙️', img: 'assets/workshop/parts.webp',  give: function () { return giveMaterials({ parts: 5 }); } },
     { id: 'resetTicket', name: '기계 초기화 티켓 6장', icon: '🎟️', img: 'assets/ui/tickets/reset.png?v=TicketsArt1', give: function () { game().addCurrency(0, 6, 'ad'); return true; } },
