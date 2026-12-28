@@ -95,8 +95,52 @@ for (const first of [0, 1, 0xffffffff]) {
     assert.equal(queue.size, 0, 'leaving claw room cancels pending frame');
     assert.equal(draws, 2 * (i + 1));
   }
+
+  // The free tutorial must keep its active pull. A normal exit must
+  // settle the interrupted pull once, even if navigation repeats.
+  for (const phase of ['descend', 'close', 'lift', 'carry', 'lower', 'release']) {
+    for (const hidden of [false, true]) {
+      next = first;
+      let free = true, releases = 0, results = 0, profiles = 0, pits = 0;
+      const held = ['lift', 'carry', 'lower'].includes(phase);
+      Object.assign(app, {
+        ResidentTour: { free: () => free },
+        claw: { hold: held ? {} : null, open: 0, y: 123 },
+        world: { geo: { railY: 10, baseR: 20 } },
+        releaseHold(reason) { assert.equal(reason, 'slip'); releases++; app.claw.hold = null; },
+        recordPullResult(won) { assert.equal(won, false); results++; },
+        saveProfile() { profiles++; },
+        savePit() { pits++; }
+      });
+      app.window.ResidentTour = app.ResidentTour;
+      app.showScreen('room');
+      app.phase = phase;
+      if (hidden) hide(true);
+      app.showScreen('town');
+      assert.equal(app.currentScreen, 'room');
+      assert.equal(app.phase, phase);
+      assert.equal(Boolean(app.claw.hold), held);
+      assert.deepEqual([releases, results, profiles, pits], [0, 0, 0, 0]);
+      assert.equal(queue.size, hidden ? 0 : 1);
+      if (hidden) hide(false);
+      assert.equal(queue.size, 1);
+      free = false;
+      if (hidden) hide(true);
+      app.showScreen('town');
+      app.showScreen('myroom');
+      hide(false);
+      assert.equal(app.currentScreen, 'myroom');
+      assert.equal(queue.size, 0);
+      assert.equal(app.phase, 'idle');
+      assert.equal(app.claw.hold, null);
+      assert.equal(app.claw.open, 1);
+      assert.equal(app.claw.y, 27);
+      assert.deepEqual([releases, results, profiles, pits], [Number(held), 1, 1, 1]);
+    }
+  }
 }
 console.log('PASS: 300 screen/visibility cycles through game handlers');
+console.log('PASS: 36 tutorial guard and interrupted pull pairs');
 
 // A frame may observe the new state before the visibility listener runs.
 // Exercise the callback guards independently of cancellation by the listener.
