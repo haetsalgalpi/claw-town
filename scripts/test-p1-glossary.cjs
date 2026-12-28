@@ -306,13 +306,13 @@ const sql = read(sqlPath);
   /* 캐시버스터 — 2026-12-25 SoundVol1 로 갱신된 파일 + VoiceFix1(변경 없음) · BalPolish1 · P1Glossary1 유지 파일 */
   const soundVol = ['js/voice.js'];
   ok(/js\/audio\.js\?v=TabPop1/.test(idx), '캐시버스터 TabPop1 js/audio.js');
-  ok(/js\/game\.js\?v=HudCoin1/.test(idx), '캐시버스터 Mastery2 js/game.js');
-  ok(/js\/i18n-en\.js\?v=P73Dec28g/.test(idx), '캐시버스터 Mastery2 js/i18n-en.js');
+  ok(/js\/game\.js\?v=CastlePuff1/.test(idx), '캐시버스터 Mastery2 js/game.js');
+  ok(/js\/i18n-en\.js\?v=P73Dec28h/.test(idx), '캐시버스터 Mastery2 js/i18n-en.js');
   soundVol.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1 ' + f);
   });
   /* 2026-12-25 Seasons1 — game-shell.css 는 계절 배경 배포로 갱신 */
-  ok(/css\/game-shell\.css\?v=TabPop1/.test(idx), '캐시버스터 Seasons1 css/game-shell.css');
+  ok(/css\/game-shell\.css\?v=CastlePuff1/.test(idx), '캐시버스터 Seasons1 css/game-shell.css');
   const voiceFix = ['js/feature-guides.js'];
   voiceFix.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=VoiceFix1').test(idx), '캐시버스터 VoiceFix1 ' + f);
@@ -326,15 +326,14 @@ const sql = read(sqlPath);
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f);
   });
   ok(/css\/mine\.css\?v=P73Dec28/.test(idx), '캐시버스터 EnergyBar1 css/mine.css');
-  const keepP1 = ['css/workshop.css',
-    'js/workshop.js', 'js/workshop-mine.js'];
-  ok(idx.includes('js/mine-data.js?v=P73Dec28b'), '캐시버스터 mine-data.js');
-  ok(idx.includes('js/dish.js?v=HeartPay1') && idx.includes('js/garden.js?v=MatSale1'), '캐시버스터 dish.js HeartPay1 · garden.js MatSale1');
+  const keepP1 = ['css/workshop.css', 'js/workshop-mine.js'];
+  ok(idx.includes('js/workshop.js?v=CastlePuff1'), '캐시버스터 CastlePuff1 js/workshop.js');
+  ok(idx.includes('js/dish.js?v=HeartPay1') && idx.includes('js/garden.js?v=CastlePuff1'), '캐시버스터 dish.js HeartPay1 · garden.js CastlePuff1');
   /* 2026-12-26 LevelTitles4 — cloud.js 는 레벨 칭호 4종 원화 연결로 갱신 */
   ok(/js\/cloud\.js\?v=CoinReset1/.test(idx), '캐시버스터 CoinReset1 js/cloud.js');
-  ok(/js\/myroom\.js\?v=P91Dec28b/.test(idx), '캐시버스터 TicketsArt1 js/myroom.js');
+  ok(/js\/myroom\.js\?v=CastlePuff1/.test(idx), '캐시버스터 TicketsArt1 js/myroom.js');
   ok(/js\/data\.js\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 js/data.js (상점 초기화 티켓 원화)');
-  ok(idx.includes('js/furniture-effects.js?v=JobCap1'), '캐시버스터 JobCap1 js/furniture-effects.js');
+  ok(idx.includes('js/furniture-effects.js?v=CastlePuff1'), '캐시버스터 JobCap1 js/furniture-effects.js');
   ok(/js\/mine-data\.js\?v=P73Dec28b/.test(idx), '캐시버스터 Region1Ease js/mine-data.js');
   keepP1.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=P1Glossary1').test(idx), '캐시버스터 P1Glossary1 유지 ' + f);
