@@ -82,7 +82,7 @@ ok(fs.existsSync(path.join(ROOT, 'assets/village/day/terrain.webp')) && fs.exist
 const idx = text('index.html');
 ok(/<html[^>]*data-season="winter"/.test(idx), 'html 기본 data-season="winter" (12월 즉시 겨울)');
 ok(idx.includes('<script src="js/seasons.js?v=Seasons1"></script>'), 'js/seasons.js?v=Seasons1 로드');
-ok(idx.includes('css/game-shell.css?v=P54Dec28h'), 'game-shell.css?v=P54Dec28h 캐시버스터');
+ok(idx.includes('css/game-shell.css?v=P54Dec29a'), 'game-shell.css?v=P54Dec29a 캐시버스터');
 ok(idx.includes('js/village-effects.js?v=Seasons1'), 'village-effects.js?v=Seasons1 캐시버스터');
 ok(idx.indexOf('js/seasons.js?v=Seasons1') < idx.indexOf('js/village-effects.js?v=Seasons1'), 'seasons.js 가 village-effects.js 보다 먼저');
 ok(idx.indexOf('js/seasons.js?v=Seasons1') < idx.indexOf('</head>'), 'seasons.js 는 head 안에서 실행');

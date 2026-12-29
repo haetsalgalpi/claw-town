@@ -1168,14 +1168,18 @@
      실제 소식(cloud.js live_events)이 없으면 게임 팁·공지를 보여 준다
      — .tw-marquee 마다 하나씩 채운다 (마을 지도 하단 · 마을 화면)
      ========================================================= */
-  var mqLastText = '';
+  var mqLastText = '', mqTips = false;
   function setMarquee(items){
-    var lines = (items && items.length) ? items : (DATA.MARQUEE_TIPS || []);
+    mqTips = !(items && items.length);
+    var lines = mqTips ? (DATA.MARQUEE_TIPS || []).map(function(s){ return window.I18n && I18n.t ? I18n.t(s) : s; }) : items;
     mqLastText = lines.join('   ✦   ');
     Array.prototype.forEach.call(document.querySelectorAll('.tw-marquee'), function(root){
       fillMarquee(root, mqLastText);
     });
   }
+
+  /* 언어를 바꾸면 기본 문구를 다시 번역한다. 실제 소식은 그대로 둔다 */
+  document.addEventListener('claw:i18n', function(){ if(mqTips) setMarquee(null); });
 
   function fillMarquee(root, text){
     var track = root.querySelector('.tw-mq-track');
@@ -1473,7 +1477,7 @@
   /* 뽑기 저장 — 프로필(보유 인형)을 먼저 쓰고, 성공했을 때만 판을 쓴다.
      판만 먼저 저장되면 뽑은 인형이 판에도 보유 목록에도 없는 상태로 남는다.
      실패한 판은 기계별로 들고 있다가 같은 상태를 다시 저장한다(지급은 다시 하지 않는다). */
-  var pullSave = { profile:false, pits:{}, timer:null, wait:5000, told:false };
+  var pullSave = { profile:false, pits:{}, groups:[], timer:null, wait:5000, told:false };
   function pullSavePending(){ return pullSave.profile || Object.keys(pullSave.pits).length > 0; }
   function savePit(refillAt){
     var held = pullSave.pits[S.machine];
@@ -1486,6 +1490,8 @@
     return !pullSave.profile;
   }
   function flushPullSave(){
+    /* 저장이 막혀 미뤄 둔 컬렉션 완성 알림은 프로필이 저장된 뒤에 보낸다 */
+    if(!pullSave.profile && pullSave.groups.length) announceCollections(pullSave.groups.splice(0));
     if(!pullSave.profile) Object.keys(pullSave.pits).forEach(function(mid){
       var p = pullSave.pits[mid];
       if(Store.set('pit:' + mid, p.pit) && (!p.refill || Store.set('refill:' + mid, p.refill))) delete pullSave.pits[mid];
@@ -1513,7 +1519,7 @@
   /* 저장이 끝났거나, 다른 세이브를 불러와 들고 있던 판이 더는 맞지 않을 때 비운다 */
   function resetPullSave(){
     if(pullSave.timer) clearTimeout(pullSave.timer);
-    pullSave.profile = false; pullSave.pits = {}; pullSave.timer = null;
+    pullSave.profile = false; pullSave.pits = {}; pullSave.groups = []; pullSave.timer = null;
     pullSave.wait = 5000; pullSave.told = false;
   }
 
@@ -2550,20 +2556,12 @@
     updateWallet();
     /* 🛡️ 방금 뽑은 인형은 5초 디바운스를 기다리지 않고 바로 서버에 올린다 */
     var immediatePush = (saved && window.ClawCloud && window.ClawCloud.pushSave) ? window.ClawCloud.pushSave() : null;
-    /* 완성한 컬렉션은 마지막 인형이 몇 개든 한 번만 알린다 */
-    if(saved && window.ClawCloud){
-      Collections.machines.forEach(function(group){
-        if(group.claimTitle && wins.some(function(w){ return w.firstDiscovery && group.members.includes(w.def.id); }) && Collections.progress(S,group,0).ready){
-          /* 서버가 완성 기록(found)을 확인하고 전광판에 올릴 수 있도록 저장을 먼저 밀어 올린다 */
-          var pushed = immediatePush || (window.ClawCloud.pushSave && window.ClawCloud.pushSave());
-          if(pushed && pushed.then){
-            pushed.then(function(r){ if(r && r.ok) window.ClawCloud.postCollection(group.name); });
-          } else if(window.ClawCloud.postCollection){
-            window.ClawCloud.postCollection(group.name);
-          }
-        }
-      });
-    }
+    /* 완성한 컬렉션은 마지막 인형이 몇 개든 한 번만 알린다. 저장하지 못했으면 저장된 뒤로 미룬다 */
+    var done = Collections.machines.filter(function(group){
+      return group.claimTitle && wins.some(function(w){ return w.firstDiscovery && group.members.includes(w.def.id); }) && Collections.progress(S,group,0).ready;
+    }).map(function(group){ return group.name; });
+    if(saved) announceCollections(done, immediatePush);
+    else pullSave.groups = pullSave.groups.concat(done);
     wins.forEach(function(w){ celebrateDoll(w, source); });
   }
   /* 보유 목록에 더하기만 한다 — 저장은 winDolls 가 모아서 한다 */
@@ -2587,6 +2585,18 @@
     S.found[def.id] = true;
     S.pity = 0; S.streak = 0;
     return { def: def, had: had, firstDiscovery: firstDiscovery, dup: dup };
+  }
+  /* 서버가 완성 기록(found)을 확인하고 전광판에 올릴 수 있도록 저장을 먼저 밀어 올린다 */
+  function announceCollections(names, pushed){
+    var cloud = window.ClawCloud;
+    if(!names.length || !cloud || !cloud.postCollection) return;
+    /* 응답을 기다리는 동안 다른 계정으로 바뀌면 보내지 않는다 */
+    var owner = function(){ return cloud.account ? cloud.account.id : null; }, id = owner();
+    pushed = pushed || (cloud.pushSave && cloud.pushSave());
+    names.forEach(function(name){
+      if(pushed && pushed.then) pushed.then(function(r){ if(r && r.ok && owner() === id) cloud.postCollection(name); });
+      else cloud.postCollection(name);
+    });
   }
   function celebrateDoll(win, source){
     var def = win.def, had = win.had, dup = win.dup;
@@ -3373,7 +3383,7 @@
     ctx.save();
     ctx.fillStyle = th.drop; ctx.font = 'bold ' + Math.max(9, g.baseR*0.38) + 'px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('출구', (ch.x0+ch.x1)/2, ch.yTop + 17);
+    ctx.fillText(window.I18n && I18n.t ? I18n.t('출구') : '출구', (ch.x0+ch.x1)/2, ch.yTop + 17);
     ctx.restore();
 
     /* 출구통 칸막이(턱) — wallTop부터 바닥까지 단단한 유리벽 */

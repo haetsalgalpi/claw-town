@@ -894,6 +894,7 @@ html[data-theme="dark"] .mr-btn-primary{ background:linear-gradient(150deg,#a982
 /* 인형 배치 — 미리보기와 조작부를 고정하고 보유 목록만 스크롤 */
 #app > #screen-myroom-plush.placing.active {
   display:grid;
+  grid-template-columns:minmax(0, 1fr);
   grid-template-rows:auto auto minmax(0, 38%) auto auto minmax(124px, 1fr);
   gap:7px;
   padding-block:8px;

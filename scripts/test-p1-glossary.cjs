@@ -306,13 +306,13 @@ const sql = read(sqlPath);
   /* 캐시버스터 — 2026-12-25 SoundVol1 로 갱신된 파일 + VoiceFix1(변경 없음) · BalPolish1 · P1Glossary1 유지 파일 */
   const soundVol = ['js/voice.js'];
   ok(/js\/audio\.js\?v=TabPop1/.test(idx), '캐시버스터 TabPop1 js/audio.js');
-  ok(/js\/game\.js\?v=PullSave2/.test(idx), '캐시버스터 Mastery2 js/game.js');
+  ok(/js\/game\.js\?v=PullSave4P70/.test(idx), '캐시버스터 Mastery2 js/game.js');
   ok(/js\/i18n-en\.js\?v=P54Dec28j/.test(idx), '캐시버스터 Mastery2 js/i18n-en.js');
   soundVol.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1 ' + f);
   });
   /* 2026-12-25 Seasons1 — game-shell.css 는 계절 배경 배포로 갱신 */
-  ok(/css\/game-shell\.css\?v=P54Dec28h/.test(idx), '캐시버스터 Seasons1 css/game-shell.css');
+  ok(/css\/game-shell\.css\?v=P54Dec29a/.test(idx), '캐시버스터 Seasons1 css/game-shell.css');
   const voiceFix = ['js/feature-guides.js'];
   voiceFix.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=VoiceFix1').test(idx), '캐시버스터 VoiceFix1 ' + f);
@@ -325,7 +325,7 @@ const sql = read(sqlPath);
   balPolish.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f);
   });
-  ok(/css\/mine\.css\?v=B8Dec28/.test(idx), '캐시버스터 EnergyBar1 css/mine.css');
+  ok(/css\/mine\.css\?v=P70Dec28i/.test(idx), '캐시버스터 EnergyBar1 css/mine.css');
   const keepP1 = ['css/workshop.css', 'js/workshop-mine.js'];
   ok(idx.includes('js/workshop.js?v=CastlePuff1'), '캐시버스터 CastlePuff1 js/workshop.js');
   ok(idx.includes('js/dish.js?v=B8Dec28') && idx.includes('js/garden.js?v=B8Dec28'), '캐시버스터 dish.js HeartPay1 · garden.js CastlePuff1');
