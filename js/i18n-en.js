@@ -2237,6 +2237,8 @@ window.I18N_EN = {
     "\" data-acc-tab=\"equip\">장착 · 강화</button>": "\" data-acc-tab=\"equip\">Equip · Upgrade</button>",
     "제작 완료! 장착·강화 탭에서 인형에게 끼워 주세요": "All made! Head to Equip · Upgrade to put it on a plushie.",
     "강화 완료 · +": "Upgraded! · +",
+    "강화 실패 · 재료만 사라졌어요 · +{0} 그대로": "Upgrade failed · materials lost · still +{0}",
+    "실패하면 재료만 사라져요": "On failure, only materials are lost",
     "먼저 인형을 골라 주세요": "Pick a plushie first!",
     "에게 장신구를 끼웠어요": " is wearing the accessory!",
     "분해 완료 ·": "Salvaged! ·",
