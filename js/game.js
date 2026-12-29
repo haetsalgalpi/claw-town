@@ -2550,7 +2550,21 @@
     updateWallet();
     /* 🛡️ 방금 뽑은 인형은 5초 디바운스를 기다리지 않고 바로 서버에 올린다 */
     var immediatePush = (saved && window.ClawCloud && window.ClawCloud.pushSave) ? window.ClawCloud.pushSave() : null;
-    wins.forEach(function(w){ celebrateDoll(w, source, saved, immediatePush); });
+    /* 완성한 컬렉션은 마지막 인형이 몇 개든 한 번만 알린다 */
+    if(saved && window.ClawCloud){
+      Collections.machines.forEach(function(group){
+        if(group.claimTitle && wins.some(function(w){ return w.firstDiscovery && group.members.includes(w.def.id); }) && Collections.progress(S,group,0).ready){
+          /* 서버가 완성 기록(found)을 확인하고 전광판에 올릴 수 있도록 저장을 먼저 밀어 올린다 */
+          var pushed = immediatePush || (window.ClawCloud.pushSave && window.ClawCloud.pushSave());
+          if(pushed && pushed.then){
+            pushed.then(function(r){ if(r && r.ok) window.ClawCloud.postCollection(group.name); });
+          } else if(window.ClawCloud.postCollection){
+            window.ClawCloud.postCollection(group.name);
+          }
+        }
+      });
+    }
+    wins.forEach(function(w){ celebrateDoll(w, source); });
   }
   /* 보유 목록에 더하기만 한다 — 저장은 winDolls 가 모아서 한다 */
   function grantDoll(b){
@@ -2574,21 +2588,8 @@
     S.pity = 0; S.streak = 0;
     return { def: def, had: had, firstDiscovery: firstDiscovery, dup: dup };
   }
-  function celebrateDoll(win, source, saved, immediatePush){
-    var def = win.def, had = win.had, firstDiscovery = win.firstDiscovery, dup = win.dup;
-    if(saved && firstDiscovery && window.ClawCloud){
-      Collections.machines.forEach(function(group){
-        if(group.claimTitle && group.members.includes(def.id) && Collections.progress(S,group,0).ready){
-          /* 서버가 완성 기록(found)을 확인하고 전광판에 올릴 수 있도록 저장을 먼저 밀어 올린다 */
-          var pushed = immediatePush || (window.ClawCloud.pushSave && window.ClawCloud.pushSave());
-          if(pushed && pushed.then){
-            pushed.then(function(r){ if(r && r.ok) window.ClawCloud.postCollection(group.name); });
-          } else if(window.ClawCloud.postCollection){
-            window.ClawCloud.postCollection(group.name);
-          }
-        }
-      });
-    }
+  function celebrateDoll(win, source){
+    var def = win.def, had = win.had, dup = win.dup;
     /* ★★★ 이상은 실시간 전광판으로 (로그인 + 닉네임이 있을 때만 서버가 받아 준다) */
     if(def.stars >= 3 && window.ClawCloud){
       try { window.ClawCloud.postPull(def.name, def.stars); } catch(e){}

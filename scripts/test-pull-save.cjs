@@ -142,4 +142,15 @@ for (const mode of ['profile', 'both']) { // 프로필 실패: 판도 쓰지 않
   }
   const { t } = start(); t.roll(2); assert.deepEqual(t.writes.slice(0, 2), ['profile', 'pit']); assert.equal(t.writes.filter(x => x === 'pit').length, 1, '판은 한 번만 쓴다');
 }
+{ // 마지막 두 종류가 동시에 나와 컬렉션을 완성해도 서버 올리기·완성 알림은 한 번
+  for (const [n, want] of [[1, []], [2, ['세트']], [3, ['세트', '셋']]]) {
+    const { t } = start(), posts = []; let pushes = 0;
+    t.app.foundOf = id => !!t.app.S.found[id];
+    t.app.Collections.machines = [{ name: '세트', claimTitle: '세트', members: ['a', 'b'] }, { name: '셋', claimTitle: '셋', members: ['c'] }, { name: '없음', claimTitle: '', members: ['a'] }];
+    t.app.Collections.progress = (s, g) => ({ ready: g.members.every(m => s.found[m]) });
+    t.app.window.ClawCloud = { pushSave: () => { pushes++; return { then: f => f({ ok: true }) }; }, postCollection: x => posts.push(x) };
+    t.roll(n); assert.deepEqual(posts, want); assert.equal(pushes, 1);
+    t.app.world.makePit(); t.roll(n); assert.deepEqual(posts, want, '이미 완성한 컬렉션은 다시 알리지 않는다');
+  }
+}
 console.log('PASS: 뽑기 저장 순서 · 동시 획득 · 실패 · 재시도 · 기계 이동 · 계정 전환');
