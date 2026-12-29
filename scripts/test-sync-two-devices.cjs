@@ -2,7 +2,7 @@
    · A에서 코인 사용 + 히든 칭호 해금 → 서버에 저장
    · B(옛 로컬 캐시 보유)를 새로 열면 서버의 최신 코인·히든 칭호로 맞춰진다
    · B가 저장해도 A의 히든 칭호·코인을 덮어쓰지 않는다
-   서버(save_player)는 운영 DB와 같은 병합 규칙을 이 파일 안에서 흉내 낸다.
+   서버(save_player)는 검사에 필요한 병합 규칙만 이 파일 안에서 흉내 낸다.
    외부 요청은 전부 차단한다. */
 const { chromium } = require('playwright-core');
 const assert = require('node:assert/strict');
@@ -12,7 +12,7 @@ const ROOT = path.resolve(__dirname, '..');
 const MONO = ['coinsEarned', 'coinsSpent', 'peakCoins', 'pulls', 'wins', 'tries',
   'shiftsCompleted', 'sandwichShifts', 'sandwichOrders', 'sandwichPlays', 'dollsSold', 'potatoTotal'];
 
-/* ---------- 가짜 서버 (운영 save_player 규칙) ---------- */
+/* ---------- 가짜 서버 (save_player 일부 모의) ---------- */
 const db = { players: new Map(), tok: new Map(), seq: 0 };
 function num(v) { return typeof v === 'number' && isFinite(v) ? v : 0; }
 function obj(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
@@ -32,11 +32,11 @@ function mergeHidden(s, i) {
 }
 function playerJson(p) {
   return { id: p.id, nickname: p.nickname, title_id: p.title || null, title_badge: null,
-    coins: p.coins, tickets: p.tickets, state: p.state };
+    save_seq: p.save_seq, coins: p.coins, tickets: p.tickets, state: p.state };
 }
 function createPlayer(nick, st, coins, tickets) {
   const id = 'p' + ++db.seq;
-  const p = { id, nickname: nick, coins: coins ?? 20, tickets: tickets ?? 0, title: null, state: st || {} };
+  const p = { id, save_seq: 0, nickname: nick, coins: coins ?? 20, tickets: tickets ?? 0, title: null, state: st || {} };
   db.players.set(id, p);
   return p;
 }
@@ -48,7 +48,9 @@ function issue(p) {
 function auth(id, tok) { return db.tok.get(tok) === id ? db.players.get(id) : null; }
 
 function handle(name, a) {
-  if (name === 'signup_player') {
+  if (name === 'signup_player') throw new Error('이전 가입 RPC 사용');
+  if (name === 'signup_player_with_privacy') {
+    if (a.p_privacy_version !== 'claw-privacy-v1') return { ok: false, error: '동의 버전 확인 필요' };
     const p = createPlayer(a.p_nickname, a.p_state, a.p_coins, a.p_tickets);
     return { ok: true, player_id: p.id, session_token: issue(p), player: playerJson(p), coupons_used: 0 };
   }
@@ -67,6 +69,7 @@ function handle(name, a) {
   if (name === 'save_player') {
     const p = auth(a.p_player_id, a.p_secret);
     if (!p) return { ok: false, error: '로그인이 필요해요' };
+    if (a.p_base_seq !== p.save_seq) return { ok: false, conflict: true, player: playerJson(p) };
     const st = p.state || {}, sg = obj(st.game), inState = obj(a.p_state), ig = obj(inState.game);
     const g = { ...ig };
     for (const k of ['found', 'collectionClaims', 'collectionCompleted', 'mailTitles']) {
@@ -79,6 +82,7 @@ function handle(name, a) {
     g.mailbox = sg.mailbox || { coinCredits: 0, ticketCredits: 0 };
     const myroom = { ...obj(inState.myroom || st.myroom) };
     myroom.owned = { ...obj(obj(st.myroom).owned), ...obj(obj(myroom).owned) };
+    p.save_seq++;
     p.coins = a.p_coins; p.tickets = a.p_tickets;
     p.state = { ...inState, game: g, myroom };
     return { ok: true, player: playerJson(p) };
@@ -151,6 +155,7 @@ function handle(name, a) {
     for (const [n, v] of Object.entries({ nick: NICK, pw: 'test1234', rc: '4444' })) {
       await A.fill('#cloudForm [name=' + n + ']', v);
     }
+    await A.check('#cloudForm [name=privacy]');
     await click(A, '.cloud-submit');
     await sleep(A, 800);
     assert.equal(await A.evaluate(() => ClawTown.cloud.isLoggedIn()), true, 'A 로그인');
@@ -190,15 +195,22 @@ function handle(name, a) {
       const key = 'claw_town_orig_v1:profile';
       return JSON.parse(localStorage.getItem(key)).coins;
     }), 10, 'B 로컬 캐시 코인 10');
-    await B.evaluate(() => {
+    await B.evaluate((id) => {
       const key = 'claw_town_orig_v1:profile';
       const p = JSON.parse(localStorage.getItem(key));
       p.coins = 999;
       p.peakCoins = 9999;
       p.hiddenTitles = { unlocked: {}, nights: {}, resultStreak: 0, jobStreak: 0 };
       p.mailbox = { coinCredits: 0, ticketCredits: 0 };
+      // 옛 잔액이 새로 번 코인으로 합산되지 않도록 같은 시점의 기준값도 복원한다.
+      const baseKey = 'claw_town_orig_v1:syncBase:' + id;
+      const base = JSON.parse(localStorage.getItem(baseKey));
+      if (!base?.game) throw new Error('B 동기화 기준값 누락');
+      base.game.coins = p.coins;
+      base.game.peakCoins = p.peakCoins;
+      localStorage.setItem(baseKey, JSON.stringify(base));
       localStorage.setItem(key, JSON.stringify(p));
-    });
+    }, serverOf(NICK).id);
     assert.equal(await B.evaluate(() => {
       const key = 'claw_town_orig_v1:profile';
       return JSON.parse(localStorage.getItem(key)).coins;
@@ -227,6 +239,7 @@ function handle(name, a) {
     const tokA = await A.evaluate(() => JSON.parse(localStorage.getItem('claw_town_orig_v1:account')).token);
     const stB = JSON.parse(JSON.stringify(acct.state));
     stB.game.coins = 5;
+    acct.save_seq++;
     acct.coins = 5; acct.state = stB;            /* B가 5코인만 남기고 저장한 상황 */
     await sleep(A, 5600);                        /* 탭 복귀 재조회 간격(5초) 뒤에 돌아온 상황 */
     await A.evaluate(() => {
