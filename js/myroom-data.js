@@ -53,8 +53,10 @@
     special_display: { cx:86.0, bottom:2.0,  area:500 }       /* 오른쪽 아래 진열대 — 침대 이불을 가리지 않게 오른쪽 구석으로 */
   };
   var FLOOR_LINE = 40;                       /* 벽/바닥 경계선 — .mr-wall 높이 60% 이므로 아래에서부터 40% */
-  /* 벽 슬롯이지만 실제로는 바닥에 서는 물건 — 바닥선을 벽/바닥 경계에 맞춘다 */
-  var SLOT_GROUND = { xmas_bell_tower: FLOOR_LINE };
+  /* 바닥선만 따로 쓰는 물건
+     · 종탑: 벽 슬롯이지만 바닥에 서므로 벽/바닥 경계에 맞춘다
+     · 골동품 소파: 침대보다 낮아 앞의 장식대·타자기에 가리므로 뒤쪽으로 올린다 */
+  var SLOT_GROUND = { xmas_bell_tower: FLOOR_LINE, antique_rest_area: 16 };
 
   function round2(n){ return Math.round(n * 100) / 100; }
 
