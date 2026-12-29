@@ -44,7 +44,10 @@ console.log('PASS: 300 room cycles including zero and unsigned wrap');
 
 // Exercise the real screen and visibility handlers too. No timers, persistent storage or network.
 const adapter = fs.readFileSync(require.resolve('../js/storage.js'), 'utf8');
-const saves = ['recordPullResult', 'saveProfile', 'savePit'].map(name => {
+const pullState = src.match(/  var pullSave = \{[^\n]+\};/);
+assert.ok(pullState, 'review pull save state');
+const saves = ['releaseHold', 'recordPullResult', 'saveProfile', 'savePit', 'savePull', 'pullSavePending',
+  'flushPullSave', 'warnPullSave', 'retryPullSave', 'resetPullSave'].map(name => {
   const fn = src.match(new RegExp('  function ' + name + '\\([\\s\\S]*?\\n  }'));
   assert.ok(fn, name);
   return fn[0];
@@ -119,17 +122,18 @@ for (const first of [0, 1, 0xffffffff]) {
           memory.set(key, value);
         }
       };
-      vm.runInContext(adapter + '\n' + saves.join('\n'), app);
+      vm.runInContext([adapter, pullState[0], ...saves].join('\n'), app);
       Object.assign(app, {
         Store: app.window.ClawTown.storage, S: {machine:'a1', misses:0},
         pullPending: true, checkHidden: noop, reconcileCollectionClaims: noop,
         reconcileWish: noop, Collections: {remember:noop}, updateCollectionBadges: noop,
         Hidden: {state: s => s, result(s, won) { assert.equal(won, false); results++; s.misses++; }},
         ResidentTour: { free: () => free },
-        claw: { hold: held ? {} : null, open: 0, y: 123 },
-        world: { geo: { railY: 10, baseR: 20 },
+        claw: { hold: held ? {b:{r:10}, dx:0, dy:0, tilt:0, tiltVel:0} : null, x:100, open: 0, y: 123 },
+        world: { wake(b) { assert.equal(b.held, false); releases++; }, geo: { prongLen:10, railY: 10, baseR: 20 },
           serialize() { return { held: Boolean(app.claw.hold), marker:phase }; } },
-        releaseHold(reason) { assert.equal(reason, 'slip'); releases++; app.claw.hold = null; },
+        rnd: () => 0, clamp: (x, min, max) => Math.max(min, Math.min(x, max)),
+        dust: noop, PH: { CLUTCH: { momentum:0, throwBase:0, throwDist:0 } },
       });
       app.window.ResidentTour = app.ResidentTour;
       app.showScreen('room');
@@ -157,7 +161,8 @@ for (const first of [0, 1, 0xffffffff]) {
       assert.equal(app.claw.open, 1);
       assert.equal(app.claw.y, 27);
       assert.equal(app.pullPending, false);
-      assert.equal(memory.size, 2);
+      assert.deepEqual([...memory.keys()].map(k => k.slice(app.Store.namespace.length)),
+        ['profile', 'pit:a1'], 'exit must persist the profile before the released pit');
       app.S.misses = 999;
       assert.equal(app.Store.get('profile').misses, 1);
       const restored = app.Store.get('pit:a1');
@@ -208,3 +213,93 @@ for (const state of ['hidden', 'left']) {
   }
 }
 console.log('PASS: 200 inactive callback cycles before cancellation');
+
+// Switch machines while the first save is blocked. Reopening must use the
+// newest pending snapshot, then the durable copy after the retry succeeds.
+for (const blocked of ['profile', 'pit:a1', 'refill:a1']) {
+  const disk = new Map(), timers = new Set(), writes = [];
+  let fail = false, marker = 'new-a1', loaded;
+  const app = vm.createContext({
+    window: {localStorage: {
+      getItem: key => disk.get(key) ?? null,
+      setItem(key, value) {
+        writes.push(key.slice(key.indexOf(':') + 1));
+        if (fail && key.endsWith(':' + blocked)) throw Error('quota');
+        disk.set(key, value);
+      }
+    }},
+    S: {machine: 'a1', misses: 1}, MACHINE_BY: {}, DOLLS_BY: {},
+    checkHidden: noop, reconcileCollectionClaims: noop, reconcileWish: noop,
+    Collections: {remember: noop}, updateCollectionBadges: noop, toast: noop,
+    Date: {now: () => 10000}, REFILL_MS: 5000, resetCrane: noop,
+    fillPit() { assert.fail('unexpected refill during recovery: ' + blocked); },
+    setTimeout(fn) { timers.add(fn); return fn; },
+    clearTimeout(fn) { timers.delete(fn); },
+    world: {
+      serialize: () => ({marker}),
+      load(pit) { loaded = pit.marker; return true; }
+    }
+  });
+  const loaders = ['loadMachine', 'refillAtOf', 'finishAttempt'].map(name => {
+    const fn = src.match(new RegExp('  function ' + name + '\\([\\s\\S]*?\\n  }'));
+    assert.ok(fn, name);
+    return fn[0];
+  });
+  vm.runInContext([adapter, pullState[0], ...saves, ...loaders].join('\n'), app);
+  const store = app.Store = app.window.ClawTown.storage;
+  store.set('pit:a1', {marker: 'stale'});
+  store.set('refill:a1', 1);
+  writes.length = 0;
+  fail = true;
+  // Start with a clean queue. A missed pull must keep the new pity count
+  // pending if the profile write fails, without writing the pit first.
+  Object.assign(app, {
+    claw: {}, document: {getElementById: () => ({})}, SND: {play: noop},
+    attemptWon: false, pullPending: true, PITY_MAX: 10, updateHud: noop,
+    Hidden: {state: s => s, result(s, won) { assert.equal(won, false); s.misses++; }}
+  });
+  app.S.pity = 0;
+  app.finishAttempt(false);
+  assert.deepEqual(writes, blocked === 'profile' ? ['profile'] : ['profile', 'pit:a1']);
+  assert.equal(app.pullSave.profile, blocked === 'profile');
+  // A refill while storage is blocked must survive subsequent pit updates.
+  writes.length = 0;
+  app.savePit(9000);
+  // Do not advance the refill clock for a pit that was never committed.
+  const expected = blocked === 'profile' ? [] :
+    blocked === 'pit:a1' ? ['pit:a1'] : ['pit:a1', 'refill:a1'];
+  assert.deepEqual(writes, expected);
+  assert.equal(store.get('refill:a1'), 1);
+  marker = 'latest-a1';
+  app.savePit();
+  app.S.machine = 'a2';
+  marker = 'new-a2';
+  app.savePit(9500);
+  function reopen() {
+    for (const [mid, expected] of [['a1', 'latest-a1'], ['a2', 'new-a2']]) {
+      app.S.machine = mid;
+      loaded = null;
+      app.loadMachine();
+      assert.equal(loaded, expected, blocked);
+    }
+  }
+  function retry() {
+    assert.equal(timers.size, 1);
+    const [fn] = timers;
+    timers.delete(fn);
+    fn();
+  }
+  retry();
+  assert.ok(app.pullSavePending());
+  reopen();
+  fail = false;
+  retry();
+  assert.equal(timers.size, 0);
+  assert.equal(app.pullSavePending(), false);
+  assert.equal(store.get('profile').misses, 2);
+  assert.equal(store.get('profile').pity, 1);
+  assert.equal(store.get('refill:a1'), 9000);
+  assert.equal(store.get('refill:a2'), 9500);
+  reopen();
+}
+console.log('PASS: machine switching across profile, pit and refill write failures');

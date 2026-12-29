@@ -12,7 +12,7 @@
 window.I18N_EN = {
   "meta": {
     "note": "영어 번역 사전. 빈 값은 한국어로 대체됩니다.",
-    "total": 4299, "filled": 3980
+    "total": 4301, "filled": 3982
   },
   /* ---------- ui — index.html 정적 UI — 상단바·탭·버튼·화면 제목·모달·안내 문구
      188개 ---------- */
@@ -3565,6 +3565,8 @@ window.I18N_EN = {
     "코인이 부족해요 · 마을 식당에서 코인을 벌 수 있어요": "Low on coins? Earn some at the diner!",
     "인형 정보를 찾지 못했어요. 기계를 초기화해 주세요.": "Can't find plushie details. Reset the machine.",
     "뽑기 결과를 저장하지 못했어요. 다시 시도해 주세요.": "Couldn't save your catch. Try again.",
+    "뽑기 결과를 아직 저장하지 못했어요. 창을 닫지 말아 주세요.": "Your pull isn't saved yet. Please keep this window open.",
+    "뽑기 결과를 저장했어요.": "Your pull is saved.",
     "1마리 더 받았어요": "×1 extra!",
     "개)": " total)",
     "마리!</h2>": " plushies!</h2>",
