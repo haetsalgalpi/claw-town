@@ -1168,14 +1168,18 @@
      실제 소식(cloud.js live_events)이 없으면 게임 팁·공지를 보여 준다
      — .tw-marquee 마다 하나씩 채운다 (마을 지도 하단 · 마을 화면)
      ========================================================= */
-  var mqLastText = '';
+  var mqLastText = '', mqTips = false;
   function setMarquee(items){
-    var lines = (items && items.length) ? items : (DATA.MARQUEE_TIPS || []);
+    mqTips = !(items && items.length);
+    var lines = mqTips ? (DATA.MARQUEE_TIPS || []).map(function(s){ return window.I18n && I18n.t ? I18n.t(s) : s; }) : items;
     mqLastText = lines.join('   ✦   ');
     Array.prototype.forEach.call(document.querySelectorAll('.tw-marquee'), function(root){
       fillMarquee(root, mqLastText);
     });
   }
+
+  /* 언어를 바꾸면 기본 문구를 다시 번역한다. 실제 소식은 그대로 둔다 */
+  document.addEventListener('claw:i18n', function(){ if(mqTips) setMarquee(null); });
 
   function fillMarquee(root, text){
     var track = root.querySelector('.tw-mq-track');
@@ -3379,7 +3383,7 @@
     ctx.save();
     ctx.fillStyle = th.drop; ctx.font = 'bold ' + Math.max(9, g.baseR*0.38) + 'px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('출구', (ch.x0+ch.x1)/2, ch.yTop + 17);
+    ctx.fillText(window.I18n && I18n.t ? I18n.t('출구') : '출구', (ch.x0+ch.x1)/2, ch.yTop + 17);
     ctx.restore();
 
     /* 출구통 칸막이(턱) — wallTop부터 바닥까지 단단한 유리벽 */

@@ -161,7 +161,7 @@
     c.fillStyle = 'rgba(226,247,255,.66)';
     c.font = '700 12px system-ui,sans-serif';
     c.textAlign = 'center';
-    c.fillText('출 구', B.w/2, 26);
+    c.fillText(window.I18n && window.I18n.t ? window.I18n.t('출 구') : '출 구', B.w/2, 26);
     c.fillRect(B.w/2-46, 34, 92, 1.5);
     var pulse = 0.35 + 0.25*Math.sin(Date.now()/520);
     c.fillStyle = 'rgba(160,235,255,' + pulse.toFixed(2) + ')';
