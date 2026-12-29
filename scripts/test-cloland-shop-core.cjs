@@ -6,14 +6,15 @@ const fillAll = (s, keys) => { K.STANDS.forEach(d => s.stands[d].forEach((a, i) 
 const check = s => K.STANDS.forEach(d => s.stands[d].forEach(a => { if (a) { assert(a.n >= 1 && a.held >= 0 && a.held <= a.n && a.n - a.held <= K.slotCap(s, d)); } }));
 function play(s, onStep) { const ev = []; let n = 0; while (s.phase !== 'prep') { const e = K.step(s, 50); ev.push(...e); check(s); if (onStep) onStep(s, e); assert(++n < 40000, '영업이 끝나지 않음'); } return ev; }
 
-/* 1. 상품·가격 — 만들면 그냥 파는 것보다 항상 더 벌고, 상점 정가로 사서 만들면 언제나 손해 */
+/* 1. 상품·가격 — 만들면 그냥 파는 것보다 항상 더 벌고(알바를 써도), Lv.1 은 정가로 사서 만들면 손해, 만렙도 정가의 profitCap 배를 넘지 않음 */
 eq(C.products.length, 24); eq(C.tastes.length, 18);
 for (const p of C.products) {
   const b = K.priceBase(p.id); let last = 0;
-  for (let lv = 1; lv <= 50; lv++) { const v = K.priceAt(p.id, lv); assert(v > last, p.id + ' Lv.' + lv + ' 판매가가 오름'); last = v; for (const w of [1, 25, 50]) { const net = v - K.craftCost(p.id, w); assert(net > b.sell && net < b.buy, `${p.id} ${lv}/${w} ${net} ${b.sell}~${b.buy}`); } }
+  for (let lv = 1; lv <= 50; lv++) { const v = K.priceAt(p.id, lv); assert(v > last, p.id + ' Lv.' + lv + ' 판매가가 오름'); last = v; for (const w of [1, 25, 50]) { const net = v - K.craftCost(p.id, w); assert(net - net * C.staff.wage > b.sell && net <= b.buy * C.profitCap && (lv + w > 2 || net < b.buy), `${p.id} ${lv}/${w} ${net} ${b.sell}~${b.buy}`); } }
   assert(K.priceAt(p.id, 50) > K.priceAt(p.id, 1), p.id + ' 강화하면 비싸짐');
 }
-eq([K.priceAt('badge', 1) - K.craftCost('badge', 1), Math.round((K.priceAt('badge', 50) - K.craftCost('badge', 50)) * 100) / 100], [34, 42]);
+eq([K.priceAt('badge', 1) - K.craftCost('badge', 1), Math.round((K.priceAt('badge', 50) - K.craftCost('badge', 50)) * 100) / 100], [40, 53]);
+{ const m = K.create('early', 1), at = v => { m.bonus = v; return K.price(m, 'badge'); }; eq([at(undefined), at(0), at(15), at(30), at(99), at(-5)], [52, 52, 58, 64, 64, 52], '귀걸이 보너스는 이익에만, 30%까지'); m.bonus = 30; eq(K.price(m, 'badge', 50) > K.price(m, 'badge'), true); }
 
 /* 빈 구간 없음 — 어떤 가구든 한 레벨 올리면 능력치가 반드시 좋아진다 */
 { const m = K.create('early', 1), at = { door: x => K.visitorMean(x), clock: x => K.hours(x).pop(), shelf: x => K.satOf(x, 'postcard', 'shelf'), round: x => K.lerp(0, C.roundBonusMax, x.furn.round), glass: x => K.satOf(x, 'postcard', 'glass'), bench: x => -K.benchCost(x, 'postcard'), counter: x => -K.staffMs(x), floor: x => K.lerp(C.walk.lv1, C.walk.lv50, x.furn.floor), wall: x => K.satOf(x, 'postcard', 'round') };
@@ -50,7 +51,7 @@ function round(kind, seed, sec, mode) {
     const r = K.ready(st); if (mode !== 'staff' && r && (mode === 'direct' || st.till > 500)) { const a = K.pay(st, 'direct', r.id); assert(a.ok && !ids.has(a.id)); ids.add(a.id); paid += a.coins; items += a.items; eq(K.pay(st, 'staff', a.id).ok, false, '같은 손님 두 번 결제 안 됨'); }
   });
   const row = g.history[0];
-  eq([row.sales, row.sold, row.buyers], [paid, items, ids.size]); eq(n0 - count(g), items); eq(row.wage, Math.floor(row.staff * .1)); eq(g.coins, c0 + paid - row.wage); eq(ev.filter(x => x.type === 'settled').length, 1);
+  eq([row.sales, row.sold, row.buyers], [paid, items, ids.size]); eq(n0 - count(g), items); eq(row.wage, Math.floor((row.staff - row.staffCost) * .1 + 1e-9)); eq(g.coins, c0 + paid - row.wage); eq(ev.filter(x => x.type === 'settled').length, 1);
   eq(row.visits + row.noEntry, opened.planned); assert(row.maxInside <= C.maxInside); assert(g.guests.length === 0 && g.phase === 'prep');
   K.STANDS.forEach(d => g.stands[d].forEach(a => a && eq(a.held, 0)));
   return row;
@@ -74,8 +75,8 @@ s = K.create('early', 9); s.stock = { postcard: 5 }; K.fill(s, 'shelf', 0, 'post
 s = K.create('early', 9); s.stock = { postcard: 3 }; K.fill(s, 'shelf', 0, 'postcard', 3); K.openShop(s, 120); K.step(s, 1000);
 assert(K.craft(s, 'bouquet', null, 1).ok); eq(K.craft(s, 'bouquet', null, 1).error, 'busy'); K.step(s, 5000); eq([s.phase, s.stock, K.shown(s) <= 3], ['open', { bouquet: 1 }, true]); assert(K.fill(s, 'shelf', 1, 'bouquet', 1).ok);
 assert(K.craft(s, 'postcard', null, 1).ok); s.left = 50; K.step(s, 50); assert(s.phase !== 'open' && s.craft, '마감해도 만들던 것은 이어진다'); K.step(s, 5000); eq(s.stock.postcard, 1);
-/* 직접 600 · 알바 400 → 급여 40 */
-s = K.create('late', 1); s.today = { staff: 400, direct: 600 }; eq(K.wage(s), 40); s.today = { staff: 20, direct: 0 }; eq(K.wage(s), 2);
+/* 직접 600 · 알바 400(제작비 100) → 급여 30 */
+s = K.create('late', 1); s.today = { staff: 400, staffCost: 100, direct: 600 }; eq(K.wage(s), 30); s.today = { staff: 25, staffCost: 5, direct: 0 }; eq(K.wage(s), 2);
 
 /* 4. 만렙 — 150칸, 125명까지, 강화해도 재고 그대로 */
 s = K.create('late', 5); eq([K.capacity(s), K.batch(s), K.visitorRange(s, 300), K.visitorRange(s, 120), K.hours(s).length, K.staffMs(s)], [150, 10, [175, 200], [70, 80], 6, C.staff.fastMs]);

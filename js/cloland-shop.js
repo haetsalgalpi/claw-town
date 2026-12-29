@@ -23,6 +23,8 @@
     return !saveBad;
   }
   s = load() || K.create('early', Date.now() % 100000);
+  /* 마을에서 들어오면 지금 진열대의 황수정 귀걸이 보너스를 그대로 쓴다 */
+  try { var worn = sessionStorage.getItem('clawtown_cloland_test_bonus'); if (worn !== null) s.bonus = +worn || 0; } catch (e) {}
 
   /* ---------- 화면 상태 ---------- */
   var ui = { tab: 'show', furn: 'shelf', stand: 'shelf', slot: 0, product: 'postcard', doll: C.dolls[0][0], n: 0, day: 0, speed: 1 };
@@ -174,7 +176,7 @@
     }).join('') + '</div><div class="card" data-keep="fc"><h2>' + nm(f) + '<small>Lv.' + lv + '</small></h2>';
     if (!open) return html + '<p class="muted">' + t('명성 ' + f.fame + '이 되면 열려요', 'Opens at Fame ' + f.fame) + '</p></div>';
     html += '<p>' + effect(id, lv) + '</p>' + (top ? '' : '<p class="muted">→ ' + effect(id, lv + 1) + '</p>') + nextStep(id, lv);
-    if (id === 'counter') html += '<p class="muted">' + t('알바 급여는 알바가 계산한 매출의 10%', 'Staff wage: 10% of sales they ring up') + '</p>' + btn('hire', s.hired ? t('알바 쉬게 하기', 'Send staff home') : K.fame(s) < C.staff.fame ? '🔒 ' + t('알바 · 명성 ', 'Staff · Fame ') + C.staff.fame : t('알바 고용', 'Hire staff'), 'go alt', K.fame(s) < C.staff.fame);
+    if (id === 'counter') html += '<p class="muted">' + t('알바 급여는 알바가 판 이익의 10%', 'Staff wage: 10% of the profit they make') + '</p>' + btn('hire', s.hired ? t('알바 쉬게 하기', 'Send staff home') : K.fame(s) < C.staff.fame ? '🔒 ' + t('알바 · 명성 ', 'Staff · Fame ') + C.staff.fame : t('알바 고용', 'Hire staff'), 'go alt', K.fame(s) < C.staff.fame);
     html += '<div class="swatches">' + [0, 1, 2, 3, 4, 5].map(function (n) { var ok = n <= K.skins(s, id), w = ART.swatch(n); return '<button type="button" data-a="skin:' + n + '" aria-pressed="' + (s.skin[id] === n) + '" aria-label="' + t('외형 ', 'Look ') + (n + 1) + '" style="background:linear-gradient(135deg,' + w[0] + ' 50%,' + w[2] + ' 50%)"' + (ok ? '' : ' disabled') + '>' + (ok ? '' : 'Lv.' + n * C.skinEvery) + '</button>'; }).join('') + '</div>';
     return html + '<div class="row end">' + btn('up', top ? t('최고 레벨', 'Max level') : t('강화 · ', 'Upgrade · ') + num(cost) + t('코인', ' coins'), 'go', top || s.coins < cost) + '</div></div>';
   }
@@ -198,7 +200,7 @@
     }).join('') + '</div><div class="card" data-keep="cc"><h2>' + nm(p) + '<small>' + t('창고 ', 'Stored ') + K.stored(s) + '/' + C.warehouse + '</small></h2>';
     if (!open) return html + '<p class="muted">' + t('명성 ' + p.fame + '이 되면 열려요', 'Opens at Fame ' + p.fame) + '</p></div>';
     if (p.doll) html += '<div class="picks" data-keep="d">' + C.dolls.map(function (d) { return '<button type="button" data-a="doll:' + d[0] + '" aria-pressed="' + (d[0] === ui.doll) + '" aria-label="' + (en ? d[2] : d[1]) + '">' + item(K.keyOf(id, d[0])) + '</button>'; }).join('') + '</div>';
-    html += '<div class="mats">' + Object.keys(p.mats).map(function (k) { var need = p.mats[k] * n; return '<span class="' + (s.mats[k] < need ? 'bad' : '') + '" title="' + nm(C.mats[k]) + '">' + matIcon(C.mats[k]) + nm(C.mats[k]) + ' ' + need + '/' + num(s.mats[k]) + '</span>'; }).join('') + '<span>' + t('제작비 ', 'Cost ') + (Math.round(K.benchCost(s, id) * n * 100) / 100) + '</span><span>' + t('판매가 ', 'Price ') + K.price(s, id) + (top ? '' : ' → ' + K.priceAt(id, lv + 1)) + '</span></div>';
+    html += '<div class="mats">' + Object.keys(p.mats).map(function (k) { var need = p.mats[k] * n; return '<span class="' + (s.mats[k] < need ? 'bad' : '') + '" title="' + nm(C.mats[k]) + '">' + matIcon(C.mats[k]) + nm(C.mats[k]) + ' ' + need + '/' + num(s.mats[k]) + '</span>'; }).join('') + '<span>' + t('제작비 ', 'Cost ') + (Math.round(K.benchCost(s, id) * n * 100) / 100) + '</span><span>' + t('판매가 ', 'Price ') + K.price(s, id) + (top ? '' : ' → ' + K.price(s, id, lv + 1)) + '</span></div>';
     if (s.craft) html += '<p class="muted">' + t(itemName(s.craft.key) + ' ' + s.craft.n + '개 만드는 중', 'Making ' + s.craft.n + ' × ' + itemName(s.craft.key)) + '</p><button type="button" class="go tap" data-a="hurry"><i id="craftBar"></i><span>' + t('🔨 누르면 빨라져요', '🔨 Tap to speed up') + '</span></button>';
     else html += '<div class="row">' + stepper('n', n, max) + btn('craft:' + n, shut ? t('영업 뒤에', 'Closed only') : t('만들기', 'Craft'), 'go', shut) + '</div>';
     return html + '<div class="row end">' + btn('upProduct', top ? t('최고 레벨', 'Max level') : t('강화 · ', 'Upgrade · ') + num(cost) + t('코인', ' coins'), 'go alt', top || s.coins < cost) + '</div></div>';
@@ -243,6 +245,7 @@
     openBox('<h2>' + t('시험 메뉴', 'Test menu') + '</h2><div class="col"><p class="muted">' + t('실제 게임의 코인과 재료는 바뀌지 않아요.', 'Your real game coins and materials never change.') + '</p>' +
       btn('gift', t('시험 재료 100개씩 · 코인 1,000 받기', 'Get 100 of each material · 1,000 coins'), 'go alt') +
       btn('speed', t('빠르기 ×', 'Speed ×') + ui.speed, 'go alt') +
+      btn('bonus', t('황수정 귀걸이 +', 'Citrine Earrings +') + (s.bonus || 0) + '%', 'go alt') +
       btn('night', root.dataset.theme === 'dark' ? t('낮으로', 'Day view') : t('밤으로', 'Night view'), 'go alt') +
       '<label>' + t('손님 번호 (같은 번호면 같은 손님)', 'Guest seed (same seed, same guests)') + '<input id="seed" inputmode="numeric" maxlength="9" value="' + s.seed + '"></label><div class="row">' + btn('new:early', t('처음부터', 'New start')) + btn('new:late', t('만렙으로', 'Max level')) + '</div>' + btn('close', t('닫기', 'Close'), 'go alt') + '</div>');
   }
@@ -292,9 +295,10 @@
     close: function () { box.close(); },
     gift: function () { Object.keys(s.mats).forEach(function (k) { s.mats[k] += 100; }); s.coins += 1000; box.close(); toast(t('시험 재료를 받았어요', 'Test materials added')); },
     speed: function () { ui.speed = { 1: 2, 2: 4, 4: 1 }[ui.speed]; menuBox(); },
+    bonus: function () { s.bonus = s.bonus >= 30 ? 0 : s.bonus >= 15 ? 30 : 15; try { sessionStorage.setItem('clawtown_cloland_test_bonus', s.bonus); } catch (e) {} drawAll(true); save(); menuBox(); },
     night: function () { theme(root.dataset.theme === 'dark' ? 'light' : 'dark'); menuBox(); },
     'new': function (kind) { resetBox(kind, parseInt($('seed').value, 10) >>> 0); },
-    reset: function (kind, seed) { s = K.create(kind, +seed); ui.day = 0; ui.slot = 0; ui.n = 0; box.close(); toast(t('새로 시작했어요', 'Started over')); }
+    reset: function (kind, seed) { var had = s.bonus; s = K.create(kind, +seed); s.bonus = had; ui.day = 0; ui.slot = 0; ui.n = 0; box.close(); toast(t('새로 시작했어요', 'Started over')); }
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
