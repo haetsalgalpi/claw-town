@@ -36,8 +36,8 @@
   function priceBase(id) {
     var sell = 0, buy = 0;
     Object.keys(P[id].mats).forEach(function (k) { var v = matValue(k); sell += v.sell * P[id].mats[k]; buy += v.buy * P[id].mats[k]; });
-    var top = Math.ceil(buy) - 1, cost = Math.max(1, Math.round(sell * C.costShare));
-    var first = Math.min(top, Math.max(Math.floor(sell) + 1, Math.round(sell + (buy - sell) * C.baseShare)));
+    var shop = Math.ceil(buy) - 1, top = Math.floor(buy * C.profitCap), cost = Math.max(1, Math.round(sell * C.costShare));
+    var first = Math.min(shop, Math.max(Math.floor(sell) + 1, Math.round(sell + (buy - sell) * C.baseShare)));
     return { sell: sell, buy: buy, cost: cost, first: first, top: top };
   }
   function benchCost(s, id) { return craftCost(id, s.furn.bench); }
@@ -49,7 +49,8 @@
     var b = priceBase(id), room = Math.max(0, b.top - b.first - (b.cost - craftCost(id, MAX)));
     return cent(b.cost + b.first + lerp(0, room, lv));
   }
-  function price(s, id) { return priceAt(id, s.prod[id] || 1); }
+  /* 황수정 귀걸이 — 재료를 팔 때와 같은 % 만큼 이익 쪽에만 더 붙는다. lv 를 넘기면 그 레벨의 값 */
+  function price(s, id, lv) { var v = priceAt(id, lv || s.prod[id] || 1); return cent(v + (v - priceBase(id).cost) * Math.max(0, Math.min(C.bonusCap, +s.bonus || 0)) / 100); }
   function upgradeCost(kind, lv) { var u = C.upgradeCost[kind]; return Math.round(u.base + u.rate * Math.pow(lv, 1.5)); }
 
   /* ---------- 성장 ---------- */

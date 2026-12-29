@@ -32,9 +32,10 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8097/', eq 
       await p.fill('.cloland-gate input', '1234'); await p.click('.cloland-gate [type=submit]'); eq(await p.locator('.cloland-gate form p').innerText(), lang === 'en' ? 'Wrong code' : '암호가 달라요');
       eq(await p.evaluate(() => location.pathname), '/');
       const game = await p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => !/cloland/.test(k)).map(([k]) => k).sort()));
-      await p.evaluate(() => { MyRoom.partnerState = () => ({ id: 'tuxedo' }); });   /* 단짝을 고른 유저 흉내 — 저장은 건드리지 않는다 */
+      await p.evaluate(() => { MyRoom.partnerState = () => ({ id: 'tuxedo' }); MineAccessories.citrinePct = () => 12.5; });   /* 단짝을 고른 유저 흉내 — 저장은 건드리지 않는다 */
       await p.fill('.cloland-gate input', CODE); await p.keyboard.press('Enter'); await p.waitForURL(/cloland-shop/); await p.waitForFunction(() => window.ClolandShopTest);
       eq(await p.evaluate(() => document.documentElement.dataset.theme), theme);
+      eq(await p.evaluate(() => ClolandShopTest.state().bonus), 12.5, '귀걸이 보너스를 읽어 온다');
       const real = () => p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== 'clawtown_cloland_shop_test')));
       const real0 = await real();
       await p.evaluate(() => { const n = ClolandShopCore.create('early', 7); ClolandShopTest.set(n); });
@@ -86,12 +87,13 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8097/', eq 
       /* 만렙 가득 찬 매장 */
       await p.evaluate(() => { const K = ClolandShopCore, n = K.create('late', 5); ClolandShopTest.ui.speed = 0; const ks = ['snowglobe', 'badge:tuxedo', 'keyring:redpanda', 'mini:cactus_bear', 'pouch:tulip_duck', 'mug', 'ring', 'castle', 'bouquet']; K.STANDS.forEach(d => n.stands[d].forEach((a, i) => { n.stock[ks[i]] = 10; K.fill(n, d, i, ks[i], 10); })); Object.keys(n.skin).forEach((k, i) => { n.skin[k] = (i % 5) + 1; }); K.hire(n, true); K.openShop(n, 300); for (let i = 0; i < 900; i++) K.step(n, 50); ClolandShopTest.set(n); });
       await act('tab:show'); await act('stand:round'); await p.waitForTimeout(600); await fits('만렙'); await shot('11-late'); await act('piece:clock'); await fits('벽시계');
-      await p.click('#menu'); await shot('12-menu'); await act('close');
+      await p.click('#menu'); await shot('12-menu'); await fits('메뉴'); eq(await p.evaluate(() => { const b = document.getElementById('box'); return b.scrollWidth - b.clientWidth; }), 0, '메뉴 가로 넘침');
+      { const v = () => p.evaluate(() => [ClolandShopTest.state().bonus || 0, ClolandShopCore.price(ClolandShopTest.state(), 'badge')]), a = await v(); await act('bonus'); const b = await v(); await act('bonus'); const c = await v(); await act('bonus'); eq([a[0], b[0], c[0], (await v())[0]], [0, 15, 30, 0]); assert(a[1] < b[1] && b[1] < c[1], '귀걸이 보너스'); } await act('close');
       /* 단짝 계산원 — 고용해야 보이고, 알바가 계산할 때만 한 번 뛰고, 터치를 막지 않는다. 그림이 없으면 파코 */
       const staff = () => p.evaluate(() => { const m = document.querySelector('.mate'), c = [...document.querySelectorAll('.world > .guest')].find(e => !e.dataset.a); return [!!m && !m.hidden, !c.hidden, !!m && m.classList.contains('hop')]; });
       const crew = on => p.evaluate(on => { const K = ClolandShopCore, n = K.create('late', 5); K.STANDS.forEach(d => n.stands[d].forEach((a, i) => { n.stock.postcard = 10; K.fill(n, d, i, 'postcard', 10); })); K.hire(n, on); K.openShop(n, 300); while (!K.ready(n)) K.step(n, 100); ClolandShopTest.ui.speed = 0; ClolandShopTest.set(n); }, on);
       await crew(false); eq(await staff(), [false, false, false], '쉬는 중');
-      await crew(true); eq(await staff(), [true, false, false], '단짝이 선다'); await p.evaluate(() => { document.getElementById('view').scrollLeft = 60; }); await p.waitForTimeout(200); await shot('13-mate');
+      await crew(true); eq(await staff(), [true, false, false], '단짝이 선다'); await p.evaluate(() => { document.getElementById('view').scrollLeft = 60; }); await p.waitForFunction(() => !document.getElementById('toast').classList.contains('on')); await p.waitForTimeout(300); await shot('13-mate');
       await p.evaluate(() => document.getElementById('payNow').click()); await p.waitForTimeout(100); eq((await staff())[2], false, '직접 계산에는 안 뛴다');
       eq(await p.evaluate(() => { const r = document.querySelector('.mate').getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).className; }) === 'mate', false, '터치 통과');
       await crew(true); await p.evaluate(() => { ClolandShopTest.ui.speed = 4; }); await p.waitForFunction(() => document.querySelector('.mate').classList.contains('hop')); await p.evaluate(() => { ClolandShopTest.ui.speed = 0; }); assert((await state()).today.staff > 0);
