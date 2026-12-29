@@ -155,7 +155,7 @@ const W = +process.argv[2] || 390;
     /* 공방 홈이 아니면 '‹ 공방' 으로 돌아간다 */
     if (!(await p.isVisible('.ws-home')) && await p.isVisible('[data-ws="tab"]')) await click('[data-ws="tab"]');
     await sleep(300);
-    await click('[data-ws="tab"][data-id="3"]');   /* 가구 제작 */
+    await click('[data-ws="tab"][data-id="2"]');   /* 가구 제작 */
     await sleep(400);
     const craftText = await p.textContent('.ws-panel');
     assert(craftText.includes('목재'), '제작 목록 재료 표시');
