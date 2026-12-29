@@ -53,9 +53,15 @@ const { chromium } = require('playwright-core'),
       g.writeProfile();
     });
     const drain = async () => {
+      // 파코는 모달이 닫힌 뒤 500ms 간격으로 대화를 꺼낸다. 다음 대화도 기다린다.
       await sleep(320);
-      for (let i = 0; i < 6 && (await p.isVisible('.rt-guest .rt-skip')); i++) {
-        await click('.rt-guest .rt-skip');
+      for (let i = 0; ; i++) {
+        const skip = '.rt-guest .rt-skip';
+        const pending = await p.evaluate(() =>
+          Object.values(ClawTown.game.state.paco?.events || {}).includes('queued'));
+        if (!pending && !await p.isVisible('.rt-guest')) return;
+        assert(i < 6, '공방 대화가 6회 후에도 남아 있음');
+        await click(skip);
         await sleep(210);
       }
     };
