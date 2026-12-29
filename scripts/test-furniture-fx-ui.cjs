@@ -88,8 +88,12 @@ const W = +process.argv[2] || 390;
     await click('.game-dock [data-go=map]');
     await click('.map-pin[data-go=myroom-interior]');
     await sleep(400);
-    const plainPrice = await p.textContent('[data-mr="buy-good"]');
-    assert(!plainPrice.includes('s>') && plainPrice.includes('35'), '0칸이면 티켓 35코인 원가: ' + plainPrice);
+    const ticket = '[data-mr="shop-detail"][data-v="ticket"]';
+    const openItems = () => click('[data-mr="shop-cat"][data-v="items"]');
+    await openItems();
+    const plainPrice = await p.textContent(ticket + ' > span:last-child');
+    assert.equal(plainPrice.trim(), '35 코인');
+    assert.equal(await p.locator(ticket + ' .shop-off').count(), 0);
 
     /* ---------- 1. 05 상점 할인 ---------- */
     await seed(['xmas_wreath', null, null], { xmas_wreath: true });
@@ -97,17 +101,22 @@ const W = +process.argv[2] || 390;
     await click('.game-dock [data-go=map]');
     await click('.map-pin[data-go=myroom-interior]');
     await sleep(400);
-    const fxPrice = await p.textContent('[data-mr="buy-good"]');
-    /* 35 → 10% 할인 = 32 (round 31.5) */
-    assert(fxPrice.includes('32'), '05 할인가 32: ' + fxPrice);
-    assert(await p.locator('[data-mr="buy-good"] s').count() === 1, '원가 취소선');
+    await openItems();
+    const fxPrice = await p.textContent(ticket + ' > span:last-child');
+    assert(/^32 코인 /.test(fxPrice.trim()), '05 할인가 32: ' + fxPrice);
+    assert.match(await p.textContent(ticket + ' .shop-off'), /-10%$/);
     await shot('shop_discount');
     /* 실제 구매 금액도 할인가 */
     const before = await coins();
-    await click('[data-mr="buy-good"]');
+    const tickets = () => p.evaluate(() => Number(ClawTown.game.state.tickets) || 0);
+    const initial = await tickets();
+    await click(ticket);
+    assert.match(await p.textContent('.shop-detail'), /개당 32코인/);
+    await click('.shop-detail [data-purchase]');
+    assert.equal(await tickets(), initial + 1);
     await sleep(400);
     const spent = before - (await coins());
-    assert(spent === 32 || spent === 16, '할인가로 결제(환급 06 발동 시 16): ' + spent);
+    assert.equal(spent, 32, '05만 장착한 상태에서는 06 환급 없이 32코인 결제');
 
     /* ---------- 2. 알바 보상 01·02 — 감자 알바 마감 화면 ---------- */
     await seed(['starlit_clock', 'xmas_bell_tower', null], { starlit_clock: true, xmas_bell_tower: true });
@@ -146,7 +155,7 @@ const W = +process.argv[2] || 390;
     /* 공방 홈이 아니면 '‹ 공방' 으로 돌아간다 */
     if (!(await p.isVisible('.ws-home')) && await p.isVisible('[data-ws="tab"]')) await click('[data-ws="tab"]');
     await sleep(300);
-    await click('[data-ws="tab"][data-id="3"]');   /* 가구 제작 */
+    await click('[data-ws="tab"][data-id="2"]');   /* 가구 제작 */
     await sleep(400);
     const craftText = await p.textContent('.ws-panel');
     assert(craftText.includes('목재'), '제작 목록 재료 표시');
