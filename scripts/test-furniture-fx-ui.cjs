@@ -88,8 +88,12 @@ const W = +process.argv[2] || 390;
     await click('.game-dock [data-go=map]');
     await click('.map-pin[data-go=myroom-interior]');
     await sleep(400);
-    const plainPrice = await p.textContent('[data-mr="buy-good"]');
-    assert(!plainPrice.includes('s>') && plainPrice.includes('35'), '0칸이면 티켓 35코인 원가: ' + plainPrice);
+    const ticket = '[data-mr="shop-detail"][data-v="ticket"]';
+    const openItems = () => click('[data-mr="shop-cat"][data-v="items"]');
+    await openItems();
+    const plainPrice = await p.textContent(ticket + ' > span:last-child');
+    assert.equal(plainPrice.trim(), '35 코인');
+    assert.equal(await p.locator(ticket + ' .shop-off').count(), 0);
 
     /* ---------- 1. 05 상점 할인 ---------- */
     await seed(['xmas_wreath', null, null], { xmas_wreath: true });
@@ -97,14 +101,19 @@ const W = +process.argv[2] || 390;
     await click('.game-dock [data-go=map]');
     await click('.map-pin[data-go=myroom-interior]');
     await sleep(400);
-    const fxPrice = await p.textContent('[data-mr="buy-good"]');
-    /* 35 → 10% 할인 = 32 (round 31.5) */
-    assert(fxPrice.includes('32'), '05 할인가 32: ' + fxPrice);
-    assert(await p.locator('[data-mr="buy-good"] s').count() === 1, '원가 취소선');
+    await openItems();
+    const fxPrice = await p.textContent(ticket + ' > span:last-child');
+    assert(/^32 코인 /.test(fxPrice.trim()), '05 할인가 32: ' + fxPrice);
+    assert.match(await p.textContent(ticket + ' .shop-off'), /-10%$/);
     await shot('shop_discount');
     /* 실제 구매 금액도 할인가 */
     const before = await coins();
-    await click('[data-mr="buy-good"]');
+    const tickets = () => p.evaluate(() => Number(ClawTown.game.state.tickets) || 0);
+    const initial = await tickets();
+    await click(ticket);
+    assert.match(await p.textContent('.shop-detail'), /개당 32코인/);
+    await click('.shop-detail [data-purchase]');
+    assert.equal(await tickets(), initial + 1);
     await sleep(400);
     const spent = before - (await coins());
     assert(spent === 32 || spent === 16, '할인가로 결제(환급 06 발동 시 16): ' + spent);
