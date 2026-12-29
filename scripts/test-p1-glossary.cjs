@@ -306,7 +306,7 @@ const sql = read(sqlPath);
   /* 캐시버스터 — 2026-12-25 SoundVol1 로 갱신된 파일 + VoiceFix1(변경 없음) · BalPolish1 · P1Glossary1 유지 파일 */
   const soundVol = ['js/voice.js'];
   ok(/js\/audio\.js\?v=TabPop1/.test(idx), '캐시버스터 TabPop1 js/audio.js');
-  ok(/js\/game\.js\?v=P70Dec28j/.test(idx), '캐시버스터 Mastery2 js/game.js');
+  ok(/js\/game\.js\?v=PullSave4P70/.test(idx), '캐시버스터 Mastery2 js/game.js');
   ok(/js\/i18n-en\.js\?v=PullSave1/.test(idx), '캐시버스터 Mastery2 js/i18n-en.js');
   soundVol.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1 ' + f);
