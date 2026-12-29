@@ -58,7 +58,7 @@
     round: [[85, 24, 40], [44, 74, 38], [126, 74, 38]], glass: [[40, 62, 42], [85, 62, 42], [130, 62, 42]]
   };
   var SIZE = { door: [110, 176], clock: [60, 60], shelf: [170, 196], counter: [190, 96], round: [170, 134], glass: [170, 128], bench: [160, 112] };
-  var world = $('world'), nodes = {}, guests = {}, clerk, work;
+  var world = $('world'), nodes = {}, guests = {}, clerk, mate, work;
   function u(n) { return 'calc(' + n + '*var(--u))'; }
   function buildWorld() {
     world.innerHTML = '<i class="wall-tint"></i><i class="floor-tint"></i>';
@@ -70,8 +70,18 @@
     });
     clerk = document.createElement('div'); clerk.className = 'guest'; clerk.innerHTML = '<span style="background-image:url(assets/residents/residents-front.webp);background-position:0 ' + 100 / 17 + '%"></span>';
     clerk.style.transform = at(345, 380); clerk.style.zIndex = 399; world.appendChild(clerk);
+    /* 단짝 계산원 — 없거나 그림을 못 읽으면 파코가 대신 선다. 보이는 모습만 다르고 능력은 같다 */
+    var id = ''; try { id = sessionStorage.getItem('clawtown_cloland_test_mate') || ''; } catch (e) {}
+    mate = null;
+    if (/^\w+$/.test(id)) {
+      mate = document.createElement('img'); mate.className = 'mate'; mate.alt = ''; mate.draggable = false; mate.hidden = true;
+      mate.onload = function () { mate._ok = true; drawStaff(); }; mate.onerror = function () { mate._ok = false; drawStaff(); };
+      mate.src = 'assets/dolls/' + id + '.png'; world.appendChild(mate);
+    }
     work = document.createElement('div'); work.className = 'work'; work.hidden = true; work.style.cssText = 'left:' + u(PLACE.bench[0]) + ';top:' + u(172); world.appendChild(work);
   }
+  function drawStaff() { var m = !!(mate && mate._ok); clerk.hidden = !s.hired || m; if (mate) mate.hidden = !s.hired || !m; }
+  function hop() { if (!mate || mate.hidden) return; mate.classList.remove('hop'); void mate.offsetWidth; mate.classList.add('hop'); }
   function at(x, y) { return 'translate(' + u((x - 57.5).toFixed(1)) + ',' + u((y - 109).toFixed(1)) + ')'; }
   var drawn = {};
   function drawFurniture() {
@@ -88,7 +98,7 @@
       nodes[id].innerHTML = html; nodes[id].classList.toggle('shut', !open); nodes[id].setAttribute('aria-label', nm(C.furniture[id]));
     });
     [['wall', '.wall-tint', 2], ['floor', '.floor-tint', 4]].forEach(function (r) { world.querySelector(r[1]).style.background = s.skin[r[0]] ? ART.swatch(s.skin[r[0]])[r[2]] : 'none'; });
-    clerk.hidden = !s.hired;
+    drawStaff();
     work.hidden = !s.craft;
     if (s.craft) {
       if (work._k !== s.craft.key) { work._k = s.craft.key; work.innerHTML = item(s.craft.key) + '<div class="bar"><i></i></div>'; }
@@ -308,6 +318,7 @@
     var ms = lastAt == null ? 0 : Math.min(250, now - lastAt); lastAt = now;
     if (s.phase === 'prep' && !s.craft) return;
     K.step(s, ms * ui.speed).forEach(function (e) {
+      if (e.type === 'paid' && e.by === 'staff') hop();
       if (e.type === 'crafted') toast(t(itemName(e.key) + ' ' + e.n + '개 완성', e.n + ' × ' + itemName(e.key) + ' ready'));
       else if (e.type === 'paid' && e.fame) toast(t('명성 ' + e.fame + ' 달성!', 'Fame ' + e.fame + '!'));
       else if (e.type === 'closing') toast(t('영업이 끝났어요. 남은 손님을 계산해 주세요', 'Closing time. Serve the last guests'));

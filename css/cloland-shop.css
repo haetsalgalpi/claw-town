@@ -37,7 +37,9 @@ button { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation;
 .work { position:absolute; z-index:450; display:grid; justify-items:center; gap:2px; width:calc(80*var(--u)); transform:translate(-50%,-100%); pointer-events:none; --s:calc(44*var(--u)); } .work .bar { width:100%; height:8px; border:1px solid #fff; }
 .piece.hit { animation:hit .16s ease-out; } @keyframes hit { 40% { transform:translate(-50%,-100%) scale(1.05,.93); } }
 .go.tap { position:relative; overflow:hidden; background:#7a5a66; user-select:none; -webkit-user-select:none; } .go.tap i { position:absolute; inset:0 auto 0 0; width:0; background:var(--rose); } .go.tap span { position:relative; } .go.tap:active { transform:scale(.97); }
-@media (prefers-reduced-motion:reduce) { .piece.hit { animation:none; } }
+.mate { position:absolute; left:calc(328*var(--u)); top:calc(337*var(--u)); z-index:401; width:calc(92*var(--u)); height:calc(92*var(--u)); object-fit:contain; object-position:50% 100%; transform:translate(-50%,-100%); transform-origin:50% 100%; pointer-events:none; } .mate[hidden] { display:none; }
+.mate.hop { animation:hop .32s ease-out; } @keyframes hop { 20% { transform:translate(-50%,-100%) scale(1.05,.94); } 55% { transform:translate(-50%,-109%) scale(.98,1.03); } }
+@media (prefers-reduced-motion:reduce) { .piece.hit, .mate.hop { animation:none; } }
 .guest { position:absolute; left:0; top:0; width:calc(115*var(--u)); height:calc(115*var(--u)); pointer-events:none; will-change:transform; }
 .guest span { display:block; width:100%; height:100%; background-size:400% 1800%; background-repeat:no-repeat; }
 .guest .say { position:absolute; left:50%; bottom:96%; transform:translateX(-50%); display:grid; place-items:center; min-width:calc(44*var(--u)); padding:3px 5px; border:2px solid var(--line); border-radius:12px; background:#fffaed; color:#a83d63; font-size:12px; font-weight:900; white-space:nowrap; --s:calc(30*var(--u)); }
