@@ -23,10 +23,11 @@
     /* 한쪽 값이 없는 재료의 비교용 값: 판매가 = 정가 × 0.75, 정가 = 판매가 × 1.35 */
     noSellRate: 0.75, noBuyRate: 1.35,
 
-    /* 이익(판매가 − 제작비)은 항상 '재료를 그냥 판 값'보다 크고 '재료 정가'보다 작다.
-       baseShare: 상품 Lv.1 이익이 그 사이 어디쯤인지 (0~1) · discountMax: 제작대 만렙 제작비 할인
-       costShare: 제작비 ÷ 재료 판매가 */
-    baseShare: 0.2, costShare: 0.38, discountMax: 0.2,
+    /* 이익(판매가 − 제작비)은 항상 '재료를 그냥 판 값'보다 크다. Lv.1 에서는 '재료 정가'보다 작아 사서 만들면 손해고,
+       만렙에서는 정가 × profitCap 까지 오른다(사서 만들어도 조금 남지만 재료 상점 한도가 막는다).
+       baseShare: 상품 Lv.1 이익이 판 값과 정가 사이 어디쯤인지 (0~1) · discountMax: 제작대 만렙 제작비 할인
+       costShare: 제작비 ÷ 재료 판매가 · bonusCap: 황수정 귀걸이로 이익이 더 붙는 최대 % */
+    baseShare: 0.7, profitCap: 1.25, costShare: 0.38, discountMax: 0.2, bonusCap: 30,
 
     /* 상품 24종 — cat: 취향 상품군, fame: 열리는 명성, mats: 1개 재료, sat: 기본 만족도 */
     products: [
@@ -77,7 +78,7 @@
       floor:   { ko: '바닥', en: 'Floor', fame: 1 },
       wall:    { ko: '벽지', en: 'Wallpaper', fame: 1 }
     },
-    upgradeCost: { furniture: { base: 60, rate: 3 }, product: { base: 40, rate: 1.2 } },
+    upgradeCost: { furniture: { base: 80, rate: 4.5 }, product: { base: 60, rate: 2 } },
     skinEvery: 10,
     slotCap: [[1, 3], [8, 4], [15, 5], [22, 6], [29, 7], [36, 8], [43, 9], [50, 10]],
 
@@ -101,7 +102,7 @@
     furnitureSatPerLevel: 0.001, /* 가구 레벨 1마다 기본 만족도 */
 
     /* 알바 — wageBase: 'sales' 매출 기준, 'profit' 이익 기준 */
-    staff: { fame: 5, slowMs: 4000, fastMs: 1000, wage: 0.1, wageBase: 'sales' },
+    staff: { fame: 5, slowMs: 4000, fastMs: 1000, wage: 0.1, wageBase: 'profit' },
     /* 다음 명성에 필요한 만족도 = base + step × 지금 명성 */
     fameNeed: { base: 50, step: 45 },
 

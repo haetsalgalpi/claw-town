@@ -21,6 +21,8 @@
     try { sessionStorage.setItem(PASS + '_theme', document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'); } catch (e) {}
     /* 마이룸 단짝 인형 번호만 읽어 넘긴다 — 기념품점 알바를 고용하면 계산대에 선다 */
     try { sessionStorage.setItem(PASS + '_mate', (window.MyRoom && window.MyRoom.partnerState().id) || ''); } catch (e) {}
+    /* 황수정 귀걸이 보너스(%)도 읽기만 해서 넘긴다 */
+    try { sessionStorage.setItem(PASS + '_bonus', (window.MineAccessories && window.MineAccessories.citrinePct()) || 0); } catch (e) {}
     location.href = 'cloland-shop.html';
   }
   /* 이 창에만 쓰는 모양 — 게임 공용 CSS 는 건드리지 않는다 */
