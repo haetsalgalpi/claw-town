@@ -170,7 +170,7 @@ CACHE_BUSTER_CHECK: {
   ok(/js\/mine\.js\?v=B8Dec28/.test(idx), '캐시버스터 EnergyBar1 js/mine.js');
   ok(/js\/mine-score\.js\?v=BalPolish1/.test(idx), '캐시버스터 BalPolish1 js/mine-score.js');
   ok(/js\/i18n-en\.js\?v=PullSave1/.test(idx), '캐시버스터 TicketsArt1 js/i18n-en.js');
-  ok(/css\/mine\.css\?v=B8Dec28/.test(idx), '캐시버스터 MineHubKit1 css/mine.css');
+  ok(/css\/mine\.css\?v=P70Dec28i/.test(idx), '캐시버스터 MineHubKit1 css/mine.css');
   ok(idx.includes('js/mine-data.js?v=B8Dec28'), '캐시버스터 mine-data.js');
   ['js/workshop-mine.js'].forEach(f =>
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=P1Glossary1').test(idx), '캐시버스터 P1Glossary1 유지 ' + f));

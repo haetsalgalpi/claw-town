@@ -432,7 +432,7 @@ html[data-theme="dark"] .ts-grade{ color:#e3c6d6; background:rgba(255,255,255,.1
 }
 .collection-promo .promo-kicker { font-size:2.1cqw; font-weight:900; letter-spacing:.1em; }
 .collection-promo .tw-ev-body b { font-size:4cqw; letter-spacing:-.06em; }
-.collection-promo .tw-ev-body small { font-size:2.65cqw; color:#753b58; white-space:pre; letter-spacing:-.04em; }
+.collection-promo .tw-ev-body small { font-size:2.65cqw; color:#753b58; white-space:pre-line; letter-spacing:-.04em; }
 
 /* =========================================================
    이벤트 배너 정리 (2026-12-12)
@@ -441,7 +441,7 @@ html[data-theme="dark"] .ts-grade{ color:#e3c6d6; background:rgba(255,255,255,.1
    — 인디케이터 점은 옅은 알약 배경 위에 올려 어떤 그림에서도 보이게
    ========================================================= */
 .tw-ev-arrow{
-  top:auto; bottom:9px; margin-top:0;
+  top:auto; bottom:4px; margin-top:0;
   width:26px; height:26px; font-size:16px;
   background:rgba(255,252,250,.9); border-color:rgba(246,189,210,.95);
   -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
@@ -452,9 +452,16 @@ html[data-theme="dark"] .ts-grade{ color:#e3c6d6; background:rgba(255,255,255,.1
 /* 글자가 들어가는 배너는 아래 화살표 자리를 비워 두고 조금 안쪽에서 시작한다 */
 .tw-ev-slide:not(.collection-promo) .tw-ev-body{ padding:0 12% 0 13%; max-width:88%; }
 .tw-ev-dots{
-  bottom:9px; padding:3px 7px; border-radius:99px;
+  bottom:7px; padding:3px 7px; border-radius:99px;
   background:rgba(255,252,250,.52);
   -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+}
+/* 좁은 화면 — 화살표를 작게 내려 배너 문구를 가리지 않는다. 누르는 자리는 ::after 로 넓힌다 */
+@media(max-width:400px){
+  .tw-ev-arrow{ width:22px; height:22px; font-size:14px; }
+  .tw-ev-arrow::after{ content:''; position:absolute; inset:-9px; }
+  .tw-ev-dots{ bottom:5px; }
+  .collection-promo .tw-ev-body{ transform:translateY(-8px); }
 }
 .tw-ev-dots i{ background:rgba(190,110,145,.42); }
 .tw-ev-dots i.on{ background:#ff6fa4; }

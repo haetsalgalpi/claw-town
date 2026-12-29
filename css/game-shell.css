@@ -254,6 +254,10 @@ body:has(#cloudModal[aria-hidden="false"]) #tabProfile::after {
 #introHint, .intro-status { font-size:12px; }
 
 /* ---------- 상단 바 사운드 토글 (예전 EN 자리) ---------- */
+/* 소리·메뉴 — 그림 크기는 그대로 두고 누르는 자리만 위아래로 넓힌다 */
+.game-hud>button:not(.prof-btn) { position:relative; }
+.game-hud>button:not(.prof-btn)::after { content:''; position:absolute; inset:-8px -1px; border-radius:12px; }
+.game-hud>button:not(.prof-btn):last-of-type::after { right:-9px; }
 .game-hud .sound-btn { position:relative; }
 .game-hud .sound-btn .game-icon { width:20px; height:20px; }
 .game-hud .sound-btn .snd-bar {
