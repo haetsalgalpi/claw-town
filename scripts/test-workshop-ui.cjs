@@ -105,14 +105,18 @@ const { chromium } = require('playwright-core'),
       await click('.game-dock [data-go=map]');
       await click('.map-pin[data-go=workshop]');
     };
+    // 320은 항상 전체 연습, 390은 FULL_PRACTICE=1로 전체 연습을 실행한다.
     if (w === 390 && !process.env.FULL_PRACTICE) {
       await click('.rt-guest .rt-skip');
       assert(await p.evaluate(() => ClawTown.game.state.workshopTour.skipped && MyRoom.state.owned.cozy_first_bed));
     } else {
       for (const step of ['tradeMenu','wood','gem','drawMenu','draw','craftMenu','bed','craft','exchangeMenu','rates','end']) {
-        for (let i=0;i<12;i++) {
+        // 타이핑 중 첫 클릭은 문장 완성, 다음 클릭은 진행. 최대 12줄을 허용한다.
+        const maxClicks = 12 * 2;
+        for (let i=0; ;i++) {
           await sleep(240);
           if (!await p.isVisible('.rt-guest')) break;
+          assert(i < maxClicks, `${w}px ${step}: ${maxClicks}회 클릭 후에도 대사가 남아 있음`);
           await click('.rt-guest .rt-talk');
         }
         if(step==='end') break;
