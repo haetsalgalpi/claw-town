@@ -44,7 +44,10 @@ console.log('PASS: 300 room cycles including zero and unsigned wrap');
 
 // Exercise the real screen and visibility handlers too. No timers, persistent storage or network.
 const adapter = fs.readFileSync(require.resolve('../js/storage.js'), 'utf8');
-const saves = ['recordPullResult', 'saveProfile', 'savePit'].map(name => {
+const pullState = src.match(/  var pullSave = \{[^\n]+\};/);
+assert.ok(pullState, 'review pull save state');
+const saves = ['recordPullResult', 'saveProfile', 'savePit', 'savePull', 'pullSavePending',
+  'flushPullSave', 'warnPullSave', 'retryPullSave', 'resetPullSave'].map(name => {
   const fn = src.match(new RegExp('  function ' + name + '\\([\\s\\S]*?\\n  }'));
   assert.ok(fn, name);
   return fn[0];
@@ -119,7 +122,7 @@ for (const first of [0, 1, 0xffffffff]) {
           memory.set(key, value);
         }
       };
-      vm.runInContext(adapter + '\n' + saves.join('\n'), app);
+      vm.runInContext([adapter, pullState[0], ...saves].join('\n'), app);
       Object.assign(app, {
         Store: app.window.ClawTown.storage, S: {machine:'a1', misses:0},
         pullPending: true, checkHidden: noop, reconcileCollectionClaims: noop,

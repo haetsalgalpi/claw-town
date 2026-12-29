@@ -1342,10 +1342,10 @@
     if(currentScreen === 'room' && name !== 'room' && phase !== 'idle'){
       /* 뽑기 도중에 나가면 잡고 있던 인형을 내려놓고 정리한다 */
       if(claw.hold) releaseHold('slip');
-      recordPullResult(false); saveProfile();
+      recordPullResult(false);
       phase = 'idle'; claw.open = 1;
       claw.y = world.geo.railY + world.geo.baseR*0.85;
-      savePit();
+      savePull();
     }
     var previous = currentScreen;
     currentScreen = name;
@@ -1466,16 +1466,62 @@
   function fillPit(){
     var m = machineById(S.machine);
     world.makePit(pickTypeForMachine, m.target || DATA.MACHINE_TARGET);
-    Store.set('pit:' + S.machine, world.serialize());
-    Store.set('refill:' + S.machine, Date.now());
+    savePit(Date.now());
   }
 
-  function savePit(){
-    try { Store.set('pit:' + S.machine, world.serialize()); } catch(e){}
+  /* 뽑기 저장 — 프로필(보유 인형)을 먼저 쓰고, 성공했을 때만 판을 쓴다.
+     판만 먼저 저장되면 뽑은 인형이 판에도 보유 목록에도 없는 상태로 남는다.
+     실패한 판은 기계별로 들고 있다가 같은 상태를 다시 저장한다(지급은 다시 하지 않는다). */
+  var pullSave = { profile:false, pits:{}, timer:null, wait:5000, told:false };
+  function pullSavePending(){ return pullSave.profile || Object.keys(pullSave.pits).length > 0; }
+  function savePit(refillAt){
+    var held = pullSave.pits[S.machine];
+    pullSave.pits[S.machine] = { pit: world.serialize(), refill: refillAt || (held && held.refill) || 0 };
+    return flushPullSave();
+  }
+  function savePull(){
+    pullSave.profile = !saveProfile();
+    savePit();
+    return !pullSave.profile;
+  }
+  function flushPullSave(){
+    if(!pullSave.profile) Object.keys(pullSave.pits).forEach(function(mid){
+      var p = pullSave.pits[mid];
+      if(Store.set('pit:' + mid, p.pit) && (!p.refill || Store.set('refill:' + mid, p.refill))) delete pullSave.pits[mid];
+    });
+    if(!pullSavePending()){
+      if(pullSave.told) toast('뽑기 결과를 저장했어요.');
+      resetPullSave();
+      return true;
+    }
+    /* 판만 못 쓴 경우에는 인형이 이미 저장돼 있어 알리지 않고 다시 저장만 한다 */
+    if(pullSave.profile && !pullSave.told){
+      pullSave.told = true;
+      warnPullSave();
+    }
+    if(!pullSave.timer) pullSave.timer = setTimeout(retryPullSave, pullSave.wait);
+    return false;
+  }
+  function warnPullSave(){ toast('뽑기 결과를 아직 저장하지 못했어요. 창을 닫지 말아 주세요.'); }
+  function retryPullSave(){
+    pullSave.timer = null;
+    pullSave.wait = Math.min(60000, pullSave.wait * 2);
+    if(pullSave.profile) pullSave.profile = !saveProfile();
+    flushPullSave();
+  }
+  /* 저장이 끝났거나, 다른 세이브를 불러와 들고 있던 판이 더는 맞지 않을 때 비운다 */
+  function resetPullSave(){
+    if(pullSave.timer) clearTimeout(pullSave.timer);
+    pullSave.profile = false; pullSave.pits = {}; pullSave.timer = null;
+    pullSave.wait = 5000; pullSave.told = false;
   }
 
+  function refillAtOf(mid){
+    var held = pullSave.pits[mid];
+    return (held && held.refill) || Store.get('refill:' + mid, 0) || 0;
+  }
   function refillRemainFor(mid){
-    var at = Store.get('refill:' + mid, 0) || 0;
+    var at = refillAtOf(mid);
     if(!at) return REFILL_MS;
     var el2 = Date.now() - at;
     if(el2 < 0) return REFILL_MS;
@@ -1489,10 +1535,12 @@
     /* 오픈 전 시즌 기계를 일반 유저 세이브가 들고 있으면 기본 기계로 돌린다 */
     var guardM = MACHINE_BY[mid];
     if(guardM && guardM.cat === 'season' && !seasonVisible(guardM)){ mid = S.machine = 'a1'; }
-    var saved = Store.get('pit:' + mid, null);
+    /* 아직 저장하지 못한 판이 있으면 저장소의 옛 판 대신 그 판을 쓴다(뽑은 인형이 되살아나지 않게) */
+    var held = pullSave.pits[mid];
+    var saved = held ? held.pit : Store.get('pit:' + mid, null);
     var loaded = false;
     if(saved) loaded = world.load(saved, DOLLS_BY);
-    var at = Store.get('refill:' + mid, 0) || 0;
+    var at = refillAtOf(mid);
     if(!at){ Store.set('refill:' + mid, Date.now()); at = Date.now(); }
     if(Date.now() - at >= REFILL_MS){
       fillPit();
@@ -1594,7 +1642,7 @@
     }
     if(mid && mid !== S.machine){
       if(phase !== 'idle'){ toast('집게가 움직이는 중이에요 · 잠시 후에'); return; }
-      try { Store.set('pit:' + S.machine, world.serialize()); } catch(e){}
+      savePit();
       S.machine = mid; saveProfile();
     }
     showScreen('room');
@@ -2459,7 +2507,6 @@
       b.x = gx + rx; b.y = gy + ry;
       world.dropping.push({ id: b.id, x: b.x, y: b.y, vy: 60, rot: b.ang, spin: rnd(-4,4) });
       world.pit = world.pit.filter(function(x){ return x !== b; });
-      savePit();
       SND.play('chute');         /* 출구로 떨어질 때 — 폭신한 퐁 */
       winDoll(b, 'pull');
       return;
@@ -2487,7 +2534,7 @@
       recordPullResult(false);
       window.ResidentTour?.miss();
       S.pity = Math.min(PITY_MAX, S.pity + 1);
-      saveProfile(); updateHud();
+      savePull(); updateHud();
       SND.play('slip');
     }
   }
@@ -2511,8 +2558,8 @@
     window.ResidentTour?.won(def.id);
     S.found[def.id] = true;
     S.pity = 0; S.streak = 0;
-    var saved = saveProfile();
-    savePit(); updateWallet();
+    var saved = savePull();
+    updateWallet();
     /* 🛡️ 방금 뽑은 인형은 5초 디바운스를 기다리지 않고 바로 서버에 올린다 */
     var immediatePush = (saved && window.ClawCloud && window.ClawCloud.pushSave) ? window.ClawCloud.pushSave() : null;
     if(saved && firstDiscovery && window.ClawCloud){
@@ -3609,6 +3656,8 @@
       var reaction = winReaction;
       winModalOpen = false;
       winReaction = null;
+      /* 결과 창에 가려 읽지 못한 저장 안내를 다시 보여 준다 */
+      if(pullSave.profile) warnPullSave();
       /* 결과 모달이 완전히 닫힌 뒤에 알린다 */
       setTimeout(function(){ emitDollWon(reaction); }, 260);
     }
@@ -5461,7 +5510,7 @@
     if(currentScreen === 'lobby') updateLobbyClocks();
     /* 기계 리필 안내 갱신 */
     if(currentScreen === 'room'){
-      if(Date.now() - (Store.get('refill:'+S.machine, 0)||0) >= REFILL_MS){
+      if(Date.now() - refillAtOf(S.machine) >= REFILL_MS){
         fillPit();
         toast('🕹️ 기계에 새 인형이 채워졌어요');
         updateHud();
@@ -5732,6 +5781,7 @@
       Object.assign(S, JSON.parse(DEFAULT_PROFILE));
       S.mute = prefs.mute; S.bgm = prefs.bgm; S.theme = prefs.theme;
       S.lastCoin = Date.now();
+      resetPullSave();
       applyTheme(S.theme);
       updateWallet();
       updateCollectionBadges();
@@ -5757,6 +5807,7 @@
       if(!S.vouchers || typeof S.vouchers !== 'object') S.vouchers = {};
       S.mailbox = mailboxCopy(S.mailbox);
       S.mailTitles = mailTitlesCopy(S.mailTitles);
+      resetPullSave();
       applyTheme(S.theme);
       updateWallet();
       updateCollectionBadges();
