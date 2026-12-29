@@ -25,6 +25,12 @@ const { chromium } = require('playwright-core'),
       .catch(() => r.abort()),
   );
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  // 공방 동선만 검증한다. 새 문서마다 무작위 주민 인사를 끄고 파코 안내는 그대로 둔다.
+  await p.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      window.ClawEncounter.chance = 0;
+    }, { once: true });
+  });
   const sleep = (ms) => p.waitForTimeout(ms),
     click = async (s) => {
       await p.locator(s).first().click();
