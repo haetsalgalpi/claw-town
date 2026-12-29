@@ -195,15 +195,22 @@ function handle(name, a) {
       const key = 'claw_town_orig_v1:profile';
       return JSON.parse(localStorage.getItem(key)).coins;
     }), 10, 'B 로컬 캐시 코인 10');
-    await B.evaluate(() => {
+    await B.evaluate((id) => {
       const key = 'claw_town_orig_v1:profile';
       const p = JSON.parse(localStorage.getItem(key));
       p.coins = 999;
       p.peakCoins = 9999;
       p.hiddenTitles = { unlocked: {}, nights: {}, resultStreak: 0, jobStreak: 0 };
       p.mailbox = { coinCredits: 0, ticketCredits: 0 };
+      // 옛 잔액이 새로 번 코인으로 합산되지 않도록 같은 시점의 기준값도 복원한다.
+      const baseKey = 'claw_town_orig_v1:syncBase:' + id;
+      const base = JSON.parse(localStorage.getItem(baseKey));
+      if (!base?.game) throw new Error('B 동기화 기준값 누락');
+      base.game.coins = p.coins;
+      base.game.peakCoins = p.peakCoins;
+      localStorage.setItem(baseKey, JSON.stringify(base));
       localStorage.setItem(key, JSON.stringify(p));
-    });
+    }, serverOf(NICK).id);
     assert.equal(await B.evaluate(() => {
       const key = 'claw_town_orig_v1:profile';
       return JSON.parse(localStorage.getItem(key)).coins;
