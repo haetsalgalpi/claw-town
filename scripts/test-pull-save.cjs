@@ -7,7 +7,7 @@ const src = fs.readFileSync(require.resolve('../js/game.js'), 'utf8');
 const adapter = fs.readFileSync(require.resolve('../js/storage.js'), 'utf8');
 const state = src.match(/  var pullSave = \{[^\n]+\};/)[0];
 const fns = ['recordPullResult', 'saveProfile', 'savePit', 'savePull', 'pullSavePending', 'flushPullSave', 'warnPullSave',
-  'retryPullSave', 'resetPullSave', 'refillAtOf', 'fillPit', 'loadMachine', 'winDoll', 'winDolls', 'grantDoll', 'celebrateDoll', 'releaseHold', 'finishAttempt', 'enterMachine']
+  'retryPullSave', 'resetPullSave', 'refillAtOf', 'fillPit', 'loadMachine', 'winDoll', 'winDolls', 'grantDoll', 'announceCollections', 'celebrateDoll', 'releaseHold', 'finishAttempt', 'enterMachine']
   .map(n => { const m = src.match(new RegExp('  function ' + n + '\\([\\s\\S]*?\\n  }')); assert.ok(m, n); return m[0]; });
 const collect = src.match(/    var won = world\.collectChute\(\);\n    if\(won\.length\)\{[\s\S]*?\n    \}\n/)[0];
 const noop = () => {};
@@ -152,5 +152,29 @@ for (const mode of ['profile', 'both']) { // 프로필 실패: 판도 쓰지 않
     t.roll(n); assert.deepEqual(posts, want); assert.equal(pushes, 1);
     t.app.world.makePit(); t.roll(n); assert.deepEqual(posts, want, '이미 완성한 컬렉션은 다시 알리지 않는다');
   }
+}
+{ // 저장이 막힌 채 완성하면 알림을 미뤘다가, 저장된 뒤 한 번만 보낸다
+  const setup = () => {
+    const { t } = start(), posts = [], ok = { value: true };
+    t.app.foundOf = id => !!t.app.S.found[id];
+    t.app.Collections.machines = [{ name: '세트', claimTitle: '세트', members: ['a', 'b'] }];
+    t.app.Collections.progress = (s, g) => ({ ready: g.members.every(m => s.found[m]) });
+    t.app.window.ClawCloud = { pushSave: () => ({ then: f => f({ ok: ok.value }) }), postCollection: x => posts.push(x) };
+    t.fail.profile = true; t.roll(2); assert.deepEqual(posts, [], '저장 전에는 알리지 않는다');
+    return { t, posts, ok };
+  };
+  { const { t, posts } = setup();
+    t.app.retryPullSave(); assert.deepEqual(posts, [], '재시도도 실패하면 계속 미룬다');
+    t.fail.profile = false; t.app.retryPullSave(); assert.deepEqual(posts, ['세트']);
+    t.app.savePull(); t.app.retryPullSave(); assert.deepEqual(posts, ['세트'], '한 번만 보낸다'); }
+  { const { t, posts } = setup(); // 판만 계속 막혀 있어도 인형은 저장됐으니 알린다
+    t.fail.profile = false; t.fail.pit = true; t.app.retryPullSave(); assert.deepEqual(posts, ['세트']);
+    t.fail.pit = false; t.app.retryPullSave(); assert.deepEqual(posts, ['세트']); }
+  { const { t, posts } = setup(); // 재시도 전에 다음 뽑기가 먼저 저장돼도 알린다
+    t.fail.profile = false; t.roll(1); assert.deepEqual(posts, ['세트']); }
+  { const { t, posts } = setup(); // 다른 계정 세이브를 불러오면 버린다
+    t.app.resetPullSave(); t.fail.profile = false; t.app.savePull(); assert.deepEqual(posts, []); }
+  { const { t, posts, ok } = setup(); // 서버 저장이 실패하면 알리지 않는다
+    ok.value = false; t.fail.profile = false; t.app.retryPullSave(); assert.deepEqual(posts, []); }
 }
 console.log('PASS: 뽑기 저장 순서 · 동시 획득 · 실패 · 재시도 · 기계 이동 · 계정 전환');

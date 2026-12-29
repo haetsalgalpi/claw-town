@@ -1473,7 +1473,7 @@
   /* 뽑기 저장 — 프로필(보유 인형)을 먼저 쓰고, 성공했을 때만 판을 쓴다.
      판만 먼저 저장되면 뽑은 인형이 판에도 보유 목록에도 없는 상태로 남는다.
      실패한 판은 기계별로 들고 있다가 같은 상태를 다시 저장한다(지급은 다시 하지 않는다). */
-  var pullSave = { profile:false, pits:{}, timer:null, wait:5000, told:false };
+  var pullSave = { profile:false, pits:{}, groups:[], timer:null, wait:5000, told:false };
   function pullSavePending(){ return pullSave.profile || Object.keys(pullSave.pits).length > 0; }
   function savePit(refillAt){
     var held = pullSave.pits[S.machine];
@@ -1486,6 +1486,8 @@
     return !pullSave.profile;
   }
   function flushPullSave(){
+    /* 저장이 막혀 미뤄 둔 컬렉션 완성 알림은 프로필이 저장된 뒤에 보낸다 */
+    if(!pullSave.profile && pullSave.groups.length) announceCollections(pullSave.groups.splice(0));
     if(!pullSave.profile) Object.keys(pullSave.pits).forEach(function(mid){
       var p = pullSave.pits[mid];
       if(Store.set('pit:' + mid, p.pit) && (!p.refill || Store.set('refill:' + mid, p.refill))) delete pullSave.pits[mid];
@@ -1513,7 +1515,7 @@
   /* 저장이 끝났거나, 다른 세이브를 불러와 들고 있던 판이 더는 맞지 않을 때 비운다 */
   function resetPullSave(){
     if(pullSave.timer) clearTimeout(pullSave.timer);
-    pullSave.profile = false; pullSave.pits = {}; pullSave.timer = null;
+    pullSave.profile = false; pullSave.pits = {}; pullSave.groups = []; pullSave.timer = null;
     pullSave.wait = 5000; pullSave.told = false;
   }
 
@@ -2550,20 +2552,12 @@
     updateWallet();
     /* 🛡️ 방금 뽑은 인형은 5초 디바운스를 기다리지 않고 바로 서버에 올린다 */
     var immediatePush = (saved && window.ClawCloud && window.ClawCloud.pushSave) ? window.ClawCloud.pushSave() : null;
-    /* 완성한 컬렉션은 마지막 인형이 몇 개든 한 번만 알린다 */
-    if(saved && window.ClawCloud){
-      Collections.machines.forEach(function(group){
-        if(group.claimTitle && wins.some(function(w){ return w.firstDiscovery && group.members.includes(w.def.id); }) && Collections.progress(S,group,0).ready){
-          /* 서버가 완성 기록(found)을 확인하고 전광판에 올릴 수 있도록 저장을 먼저 밀어 올린다 */
-          var pushed = immediatePush || (window.ClawCloud.pushSave && window.ClawCloud.pushSave());
-          if(pushed && pushed.then){
-            pushed.then(function(r){ if(r && r.ok) window.ClawCloud.postCollection(group.name); });
-          } else if(window.ClawCloud.postCollection){
-            window.ClawCloud.postCollection(group.name);
-          }
-        }
-      });
-    }
+    /* 완성한 컬렉션은 마지막 인형이 몇 개든 한 번만 알린다. 저장하지 못했으면 저장된 뒤로 미룬다 */
+    var done = Collections.machines.filter(function(group){
+      return group.claimTitle && wins.some(function(w){ return w.firstDiscovery && group.members.includes(w.def.id); }) && Collections.progress(S,group,0).ready;
+    }).map(function(group){ return group.name; });
+    if(saved) announceCollections(done, immediatePush);
+    else pullSave.groups = pullSave.groups.concat(done);
     wins.forEach(function(w){ celebrateDoll(w, source); });
   }
   /* 보유 목록에 더하기만 한다 — 저장은 winDolls 가 모아서 한다 */
@@ -2587,6 +2581,16 @@
     S.found[def.id] = true;
     S.pity = 0; S.streak = 0;
     return { def: def, had: had, firstDiscovery: firstDiscovery, dup: dup };
+  }
+  /* 서버가 완성 기록(found)을 확인하고 전광판에 올릴 수 있도록 저장을 먼저 밀어 올린다 */
+  function announceCollections(names, pushed){
+    var cloud = window.ClawCloud;
+    if(!names.length || !cloud || !cloud.postCollection) return;
+    pushed = pushed || (cloud.pushSave && cloud.pushSave());
+    names.forEach(function(name){
+      if(pushed && pushed.then) pushed.then(function(r){ if(r && r.ok) cloud.postCollection(name); });
+      else cloud.postCollection(name);
+    });
   }
   function celebrateDoll(win, source){
     var def = win.def, had = win.had, dup = win.dup;
