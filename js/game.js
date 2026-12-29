@@ -2540,9 +2540,36 @@
     }
   }
 
-  function winDoll(b, source){
+  function winDoll(b, source){ winDolls([b], source); }
+  /* 같은 순간에 나온 인형은 모두 지급한 뒤 한 번만 저장한다.
+     하나씩 저장하면 판에서는 전부 빠졌는데 뒤쪽 인형은 아직 보유 목록에 없는 상태가 기록된다. */
+  function winDolls(list, source){
+    var wins = list.map(grantDoll).filter(Boolean);
+    if(!wins.length) return;
+    var saved = savePull();
+    updateWallet();
+    /* 🛡️ 방금 뽑은 인형은 5초 디바운스를 기다리지 않고 바로 서버에 올린다 */
+    var immediatePush = (saved && window.ClawCloud && window.ClawCloud.pushSave) ? window.ClawCloud.pushSave() : null;
+    /* 완성한 컬렉션은 마지막 인형이 몇 개든 한 번만 알린다 */
+    if(saved && window.ClawCloud){
+      Collections.machines.forEach(function(group){
+        if(group.claimTitle && wins.some(function(w){ return w.firstDiscovery && group.members.includes(w.def.id); }) && Collections.progress(S,group,0).ready){
+          /* 서버가 완성 기록(found)을 확인하고 전광판에 올릴 수 있도록 저장을 먼저 밀어 올린다 */
+          var pushed = immediatePush || (window.ClawCloud.pushSave && window.ClawCloud.pushSave());
+          if(pushed && pushed.then){
+            pushed.then(function(r){ if(r && r.ok) window.ClawCloud.postCollection(group.name); });
+          } else if(window.ClawCloud.postCollection){
+            window.ClawCloud.postCollection(group.name);
+          }
+        }
+      });
+    }
+    wins.forEach(function(w){ celebrateDoll(w, source); });
+  }
+  /* 보유 목록에 더하기만 한다 — 저장은 winDolls 가 모아서 한다 */
+  function grantDoll(b){
     var def = b.def || DOLLS_BY[b.id];
-    if(!def) return;
+    if(!def) return null;
     attemptWon = true;
     Hidden.acquire(Hidden.state(S), def, pullPending && firstPull);
     recordPullResult(true);
@@ -2559,23 +2586,10 @@
     window.ResidentTour?.won(def.id);
     S.found[def.id] = true;
     S.pity = 0; S.streak = 0;
-    var saved = savePull();
-    updateWallet();
-    /* 🛡️ 방금 뽑은 인형은 5초 디바운스를 기다리지 않고 바로 서버에 올린다 */
-    var immediatePush = (saved && window.ClawCloud && window.ClawCloud.pushSave) ? window.ClawCloud.pushSave() : null;
-    if(saved && firstDiscovery && window.ClawCloud){
-      Collections.machines.forEach(function(group){
-        if(group.claimTitle && group.members.includes(def.id) && Collections.progress(S,group,0).ready){
-          /* 서버가 완성 기록(found)을 확인하고 전광판에 올릴 수 있도록 저장을 먼저 밀어 올린다 */
-          var pushed = immediatePush || (window.ClawCloud.pushSave && window.ClawCloud.pushSave());
-          if(pushed && pushed.then){
-            pushed.then(function(r){ if(r && r.ok) window.ClawCloud.postCollection(group.name); });
-          } else if(window.ClawCloud.postCollection){
-            window.ClawCloud.postCollection(group.name);
-          }
-        }
-      });
-    }
+    return { def: def, had: had, firstDiscovery: firstDiscovery, dup: dup };
+  }
+  function celebrateDoll(win, source){
+    var def = win.def, had = win.had, dup = win.dup;
     /* ★★★ 이상은 실시간 전광판으로 (로그인 + 닉네임이 있을 때만 서버가 받아 준다) */
     if(def.stars >= 3 && window.ClawCloud){
       try { window.ClawCloud.postPull(def.name, def.stars); } catch(e){}
@@ -2811,10 +2825,8 @@
     for(var s2=0;s2<PH.PHYS.SUB;s2++) world.physStep(dt/PH.PHYS.SUB);
     var won = world.collectChute();
     if(won.length){
-      for(var wi=0;wi<won.length;wi++){
-        SND.play('chute');
-        winDoll(won[wi], 'roll');
-      }
+      SND.play('chute');
+      winDolls(won, 'roll');
     }
 
     /* 집게 이동 (idle) */
