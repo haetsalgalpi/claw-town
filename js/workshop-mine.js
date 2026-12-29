@@ -233,7 +233,7 @@
     if(lv >= 5) return '';
     var rate = D.upgradeRate(lv);
     return '<p class="acc-rate' + (rate < 100 ? ' risk' : '') + '"><b>성공 확률 ' + rate + '%</b>' +
-      (rate < 100 ? '<span>실패하면 재료만 사라져요</span>' : '') + '</p>';
+      (rate < 100 ? '<span>실패하면 재료·코인만 사라져요</span>' : '') + '</p>';
   }
 
   /* ③ 장신구 목록 — 고른 인형이 낀 것이 맨 위 · 착용/교체/해제가 한눈에 */
@@ -342,7 +342,7 @@
       var up = Gear().upgrade(Number(d.accUp));
       if(up.error){ toast(up.error); return; }
       sfx(up.success ? 'gotCommon' : 'awakenFail');
-      toast(up.success ? '강화 완료 · +' + up.lv : '강화 실패 · 재료만 사라졌어요 · +' + up.lv + ' 그대로');
+      toast(up.success ? '강화 완료 · +' + up.lv : '강화 실패 · 재료·코인만 사라졌어요 · +' + up.lv + ' 그대로');
       render();
       return;
     }

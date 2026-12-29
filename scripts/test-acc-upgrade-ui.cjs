@@ -18,7 +18,7 @@ const RATE = [100, 85, 70, 50, 35];
     const shot = n => process.env.SHOT && p.screenshot({ path: path.join(process.env.SHOT, `${n}-${tag}.png`) });
     await p.goto(URL0, { waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => window.ClawTown && ClawTown.game && window.WorkshopMine && window.MineLink);
-    await p.addStyleTag({ content: '#dailyBannerModal { display: none !important; }' });
+    await p.addStyleTag({ content: '#dailyBannerModal, #residentTour { display: none !important; }' });
     await p.evaluate(theme => {
       document.querySelectorAll('dialog[open]').forEach(d => d.close());
       document.documentElement.dataset.theme = theme;
@@ -43,7 +43,7 @@ const RATE = [100, 85, 70, 50, 35];
     for (let lv = 0; lv < 5; lv++) {
       const r = row(lv + 1).locator('.acc-rate');
       eq(await r.locator('b').innerText(), (en ? 'Success rate ' : '성공 확률 ') + RATE[lv] + '%', tag);
-      eq(await r.locator('span').allInnerTexts(), lv ? [en ? 'On failure, only materials are lost' : '실패하면 재료만 사라져요'] : [], tag + ' 실패 안내 ' + lv);
+      eq(await r.locator('span').allInnerTexts(), lv ? [en ? 'On failure, only materials and coins are lost' : '실패하면 재료·코인만 사라져요'] : [], tag + ' 실패 안내 ' + lv);
     }
     eq(await row(6).locator('.acc-rate').count(), 0, '5강은 확률 없음');
     /* 지금 → 다음 단계 효과 — 영어 화면에 한글이 남지 않는다. 재료 글자는 배경과 충분히 구분된다 */
@@ -71,11 +71,17 @@ const RATE = [100, 85, 70, 50, 35];
       return p.evaluate(([uid, before]) => ({ it: MineGear.find(uid), used: MineLink.stockOf().map((n, i) => before[i] - n), toast: document.getElementById('toast').innerText.trim() }), [uid, before]);
     };
     let r = await press(5, 0.35);
-    eq([r.it.lv, r.used, r.toast], [4, [0, 340, 0, 170, 9, 650], en ? 'Upgrade failed · materials lost · still +4' : '강화 실패 · 재료만 사라졌어요 · +4 그대로'], tag + ' 실패');
+    eq([r.it.lv, r.used, r.toast], [4, [0, 340, 0, 170, 9, 650], en ? 'Upgrade failed · materials and coins lost · still +4' : '강화 실패 · 재료·코인만 사라졌어요 · +4 그대로'], tag + ' 실패');
     await shot('fail');
     r = await press(5, 0.34);
     eq([r.it.lv, r.used, r.toast], [5, [0, 340, 0, 170, 9, 650], en ? 'Upgraded · +5' : '강화 완료 · +5'], tag + ' 성공');
     await shot('win');
+    /* 안내가 끝나고 끝까지 내리면 마지막 장신구의 버튼이 하단 탭 · 안내에 가리지 않는다 */
+    await p.waitForFunction(() => +getComputedStyle(document.getElementById('toast')).opacity < .05);
+    await p.locator('#accPanel .acc-row').last().locator('.acc-row-acts').evaluate(e => e.scrollIntoView({ block: 'end' }));
+    await p.waitForTimeout(200);
+    eq(await p.evaluate(() => [...document.querySelectorAll('#accPanel .acc-row:last-child .acc-row-acts button')].filter(e => { const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h !== e; }).length), 0, tag + ' 마지막 버튼이 눌리는 자리');
+    await shot('end');
     r = await press(2, 0.9);
     eq([r.it.lv, r.it.owner], [1, 'baby_seal'], tag + ' 실패해도 착용 유지');
     eq(await p.evaluate(() => { const e = document.getElementById('toast').getBoundingClientRect(); return e.left >= 0 && e.right <= innerWidth; }), true, tag + ' 안내가 화면 안');
