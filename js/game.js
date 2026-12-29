@@ -1551,9 +1551,10 @@
     var saved = held ? held.pit : Store.get('pit:' + mid, null);
     var loaded = false;
     if(saved) loaded = world.load(saved, DOLLS_BY);
-    var at = refillAtOf(mid);
-    if(!at){ Store.set('refill:' + mid, Date.now()); at = Date.now(); }
-    if(Date.now() - at >= REFILL_MS){
+    var at = refillAtOf(mid), now = Date.now();
+    /* 적힌 시각이 미래면(기기 시계를 앞당겼다 되돌린 경우) 판은 그대로 두고 지금부터 다시 센다 */
+    if(!at || at > now){ at = now; if(loaded) savePit(now); }
+    if(now - at >= REFILL_MS){
       fillPit();
     } else if(!loaded){
       fillPit();

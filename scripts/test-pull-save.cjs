@@ -205,4 +205,22 @@ for (const mode of ['profile', 'both']) { // 프로필 실패: 판도 쓰지 않
   { const { disk } = start(); put(disk, 'pit:a1', { list: [{ id: 'b' }] }); put(disk, 'refill:a1', Date.now() - 1000); /* 예전 저장: 판에 시각이 없다 */
     const a = reopen(disk, {}); assert.equal(a.fills, 0); assert.equal(a.t.ids(), 'b'); a.t.app.savePit(); assert.equal(get(disk, 'pit:a1').refillAt, get(disk, 'refill:a1')); }
 }
+{ // 기기 시계를 앞당겼다 되돌린 경우: 판은 그대로, 지금부터 한 주기만 기다리면 채워진다
+  const HOUR = 3600000, get = (disk, k) => JSON.parse(disk.get(NS + k)), put = (disk, k, v) => disk.set(NS + k, JSON.stringify(v));
+  for (const mode of ['both', 'pit', 'refill']) {
+    const { disk, t } = start(); t.win();
+    const p = get(disk, 'pit:a1'), future = Date.now() + 24 * HOUR;
+    if (mode !== 'refill') p.refillAt = future; put(disk, 'pit:a1', p);
+    if (mode !== 'pit') put(disk, 'refill:a1', future);
+    const a = boot(disk), before = Date.now(); a.app.loadMachine();
+    assert.equal(a.ids(), 'bc', mode + ' 판 보존');
+    for (const at of [get(disk, 'refill:a1'), get(disk, 'pit:a1').refillAt]) assert.ok(at >= before && at <= Date.now(), mode + ' 지금 시각으로 바로잡음');
+    const q = get(disk, 'pit:a1'); q.refillAt -= HOUR; put(disk, 'pit:a1', q); put(disk, 'refill:a1', get(disk, 'refill:a1') - HOUR);
+    const b = boot(disk); b.app.loadMachine(); assert.equal(b.ids(), 'abc', mode + ' 한 주기 뒤 보충');
+  }
+  { // 바로잡은 시각도 저장이 막히면 프로필보다 먼저 쓰지 않고, 같은 접속에서는 계속 줄어든다
+    const { disk, t } = start(); t.fail.profile = true; t.win(); const held = t.app.pullSave.pits.a1; held.refill = held.pit.refillAt = Date.now() + 24 * HOUR;
+    t.app.loadMachine(); assert.equal(t.ids(), 'bc'); assert.equal(onDisk(disk).pit, 'abc'); assert.ok(t.app.refillAtOf('a1') <= Date.now());
+  }
+}
 console.log('PASS: 뽑기 저장 순서 · 동시 획득 · 실패 · 재시도 · 기계 이동 · 계정 전환');
