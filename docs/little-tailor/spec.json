@@ -16,7 +16,7 @@
  },
  "title": {
   "ko": "첫 옷을 지은 손",
-  "en": "First Outfit Maker"
+  "en": "Maker of Your First Outfit"
  },
  "draft": [
   "dolls.name.en",
@@ -72,11 +72,11 @@
    "stars": 1,
    "name": {
     "ko": "삼각 재단 초크",
-    "en": "Tailor's Chalk Triangle"
+    "en": "Triangular Tailor's Chalk"
    },
    "line": {
     "ko": "한쪽이 닳은 만큼 옷을 많이 그렸어요.",
-    "en": "One side is worn from all the clothes I drew."
+    "en": "One side wore down marking all those outfits."
    },
    "look": "둥근 삼각형, 한 변만 닳은 홈과 가는 봉제선, 표정 없는 사물"
   },
@@ -104,7 +104,7 @@
    },
    "line": {
     "ko": "꾹꾹 눌러야 폭신해져요.",
-    "en": "A little kneading makes it nice and fluffy."
+    "en": "Knead, knead — now it's nice and fluffy."
    },
    "look": "방석에 앞발을 꾹꾹 누르는 반달눈 고양이, 핀 없음"
   },
@@ -118,7 +118,7 @@
    },
    "line": {
     "ko": "조금만 돌렸는데 벌써 소매가 됐어요!",
-    "en": "I barely turned it, and now there is a sleeve!"
+    "en": "I barely turned it, and there's already a sleeve!"
    },
    "look": "재봉틀 손바퀴에 두 손을 올리고 선 자세, 동그랗게 놀란 눈"
   },
@@ -132,7 +132,7 @@
    },
    "line": {
     "ko": "어울려요? 아직 보지 마세요.",
-    "en": "Does it suit me? Wait, do not look yet."
+    "en": "Does it suit me? Wait, don't look yet!"
    },
    "look": "반쯤 돌아앉아 모자를 내려 쓰며 수줍게 웃음"
   },
@@ -160,7 +160,7 @@
    },
    "line": {
     "ko": "꼬리가 돋보이도록 뒷자락은 짧게 부탁하오.",
-    "en": "Keep the back short, please. My tail must be seen."
+    "en": "Keep the back short, please, so my tail gets its moment."
    },
    "look": "비대칭 긴 재킷과 꼬리가 서로 반대 방향, 턱을 들고 미소"
   },
@@ -170,7 +170,7 @@
    "stars": 3,
    "name": {
     "ko": "가위 장인 너구리",
-    "en": "Master Cutter Raccoon"
+    "en": "Scissor Master Raccoon"
    },
    "line": {
     "ko": "자르기 전에 세 번 재요. 천은 한 장뿐이니까요.",
