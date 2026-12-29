@@ -1480,8 +1480,10 @@
   var pullSave = { profile:false, pits:{}, groups:[], timer:null, wait:5000, told:false };
   function pullSavePending(){ return pullSave.profile || Object.keys(pullSave.pits).length > 0; }
   function savePit(refillAt){
-    var held = pullSave.pits[S.machine];
-    pullSave.pits[S.machine] = { pit: world.serialize(), refill: refillAt || (held && held.refill) || 0 };
+    var held = pullSave.pits[S.machine], pit = world.serialize();
+    /* 보충 시각을 판에도 함께 적는다 — refill: 만 저장에 실패해도 다시 켰을 때 또 채우지 않게 */
+    pit.refillAt = refillAt || refillAtOf(S.machine);
+    pullSave.pits[S.machine] = { pit: pit, refill: refillAt || (held && held.refill) || 0 };
     return flushPullSave();
   }
   function savePull(){
@@ -1525,7 +1527,9 @@
 
   function refillAtOf(mid){
     var held = pullSave.pits[mid];
-    return (held && held.refill) || Store.get('refill:' + mid, 0) || 0;
+    if(held && held.refill) return held.refill;
+    var pit = Store.get('pit:' + mid, null);
+    return Math.max(Number(pit && pit.refillAt) || 0, Number(Store.get('refill:' + mid, 0)) || 0);
   }
   function refillRemainFor(mid){
     var at = refillAtOf(mid);
