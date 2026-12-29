@@ -116,7 +116,7 @@ const W = +process.argv[2] || 390;
     assert.equal(await tickets(), initial + 1);
     await sleep(400);
     const spent = before - (await coins());
-    assert(spent === 32 || spent === 16, '할인가로 결제(환급 06 발동 시 16): ' + spent);
+    assert.equal(spent, 32, '05만 장착한 상태에서는 06 환급 없이 32코인 결제');
 
     /* ---------- 2. 알바 보상 01·02 — 감자 알바 마감 화면 ---------- */
     await seed(['starlit_clock', 'xmas_bell_tower', null], { starlit_clock: true, xmas_bell_tower: true });
