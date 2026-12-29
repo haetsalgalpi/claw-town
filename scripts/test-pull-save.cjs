@@ -176,5 +176,14 @@ for (const mode of ['profile', 'both']) { // 프로필 실패: 판도 쓰지 않
     t.app.resetPullSave(); t.fail.profile = false; t.app.savePull(); assert.deepEqual(posts, []); }
   { const { t, posts, ok } = setup(); // 서버 저장이 실패하면 알리지 않는다
     ok.value = false; t.fail.profile = false; t.app.retryPullSave(); assert.deepEqual(posts, []); }
+  for (const retry of [true, false]) for (const next of ['p1', 'p2', null]) { // 서버 응답을 기다리는 사이 계정이 바뀌면 보내지 않는다
+    const { t, posts } = setup(), wait = [], cloud = t.app.window.ClawCloud;
+    if (!retry) { t.app.resetPullSave(); t.app.S.found = {}; t.app.world.makePit(); }
+    cloud.account = { id: 'p1' }; cloud.pushSave = () => ({ then: f => wait.push(f) });
+    t.fail.profile = false; if (retry) t.app.retryPullSave(); else t.roll(2);
+    assert.equal(wait.length, 1); assert.deepEqual(posts, []);
+    cloud.account = next && { id: next };
+    wait[0]({ ok: true }); assert.deepEqual(posts, next === 'p1' ? ['세트'] : []);
+  }
 }
 console.log('PASS: 뽑기 저장 순서 · 동시 획득 · 실패 · 재시도 · 기계 이동 · 계정 전환');

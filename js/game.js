@@ -2586,9 +2586,11 @@
   function announceCollections(names, pushed){
     var cloud = window.ClawCloud;
     if(!names.length || !cloud || !cloud.postCollection) return;
+    /* 응답을 기다리는 동안 다른 계정으로 바뀌면 보내지 않는다 */
+    var owner = function(){ return cloud.account ? cloud.account.id : null; }, id = owner();
     pushed = pushed || (cloud.pushSave && cloud.pushSave());
     names.forEach(function(name){
-      if(pushed && pushed.then) pushed.then(function(r){ if(r && r.ok) cloud.postCollection(name); });
+      if(pushed && pushed.then) pushed.then(function(r){ if(r && r.ok && owner() === id) cloud.postCollection(name); });
       else cloud.postCollection(name);
     });
   }
