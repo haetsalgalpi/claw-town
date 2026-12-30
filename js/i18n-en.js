@@ -4701,7 +4701,7 @@ window.I18N_EN = {
     "잠깐 졸았는데 등이 다 풀렸어요.": "I dozed off, and my back came unwound.",
     "한쪽이 닳은 만큼 옷을 많이 그렸어요.": "One side wore down marking all those outfits.",
     "새 신발이에요. 아직 한 걸음도 안 걸었어요.": "Brand-new shoes. We haven't taken a single step yet.",
-    "반듯한가요? 살짝 삐뚤어야 멋인데요.": "Am I straight? A little crooked looks better.",
+    "반듯한가요? 살짝 삐뚤어야 멋인데요.": "Am I on straight? A little crooked looks better.",
     "제가 누르고 있을게요. 끝까지 닿거든요.": "I can hold the paper down. I reach both ends.",
     "꾹꾹 눌러야 폭신해져요.": "Knead, knead — now it's nice and fluffy.",
     "조금만 돌렸는데 벌써 소매가 됐어요!": "I barely turned it, and there's already a sleeve!",
