@@ -129,6 +129,22 @@
         { id: 'antique_decor_right', rank: 3, existing: true },
         { id: 'antique_room_fx', rank: 4, existing: true },
       ],
+      /* 💌 고백 연습실 13종 (2~3월 시즌) — ★5 · ★★4 · ★★★3 · SECRET(room_fx)1 */
+      confession: [
+        { id: 'cfr_floor', rank: 1, existing: true },
+        { id: 'cfr_wall_left', rank: 1, existing: true },
+        { id: 'cfr_rug', rank: 1, existing: true },
+        { id: 'cfr_decor_left', rank: 1, existing: true },
+        { id: 'cfr_decor_center', rank: 1, existing: true },
+        { id: 'cfr_wall_right', rank: 2, existing: true },
+        { id: 'cfr_rest_area', rank: 2, existing: true },
+        { id: 'cfr_table', rank: 2, existing: true },
+        { id: 'cfr_special_display', rank: 2, existing: true },
+        { id: 'cfr_background', rank: 3, existing: true },
+        { id: 'cfr_main_display', rank: 3, existing: true },
+        { id: 'cfr_decor_right', rank: 3, existing: true },
+        { id: 'cfr_room_fx', rank: 4, existing: true },
+      ],
     },
     /* 상시 뽑기 — 기간이 없어 늘 열려 있는 도안 세트 */
     always: 'always_starlit',
@@ -165,6 +181,29 @@
         name: '골동품 가게',
         start: '2027-01-01T00:00:00+09:00',
         end: '2027-03-01T00:00:00+09:00',
+        cost: 3,
+        weights: {
+          materials: { wood: 210, fabric: 150, paint: 130, parts: 60 },
+          coins: { 30: 10, 40: 30, 50: 30, 100: 20, 200: 10 },
+          pieces: { 1: 30, 2: 50, 5: 40, 10: 15, 15: 10, 20: 5 },
+          limited: { 1: 120, 2: 50, 3: 27, 4: 3 },
+        },
+        amountWeights: [50, 30, 15, 5],
+        materials: {
+          wood: [3, 7, 12, 20],
+          fabric: [2, 5, 10, 18],
+          paint: [2, 5, 10, 18],
+          parts: [1, 3, 6, 12],
+        },
+      },
+      /* 💌 고백 연습실 — 2~3월 시즌. 2월에는 골동품 가게와 겹쳐 열린다. 확률·비용은 골동품 가게와 같다. */
+      {
+        id: 'confession_room',
+        exchangeType: 'seasonNew',
+        set: 'confession',
+        name: '고백 연습실',
+        start: '2027-02-01T00:00:00+09:00',
+        end: '2027-04-01T00:00:00+09:00',
         cost: 3,
         weights: {
           materials: { wood: 210, fabric: 150, paint: 130, parts: 60 },

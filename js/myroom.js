@@ -385,7 +385,7 @@
   /* 밤 — 은은한 금빛 불티 (자리·이동거리는 비율로 넣어 무대 크기가 바뀜에 따라 같이 움직인다) */
   function fxEmbers(fx, g){
     var count = (fx.getAttribute('data-snow') === '1' || fx.getAttribute('data-meteor') === '1'
-      || fx.getAttribute('data-stained') === '1') ? EMBER_COUNT_MIXED : EMBER_COUNT;
+      || fx.getAttribute('data-stained') === '1' || fx.getAttribute('data-rehearsal') === '1') ? EMBER_COUNT_MIXED : EMBER_COUNT;
     for(var i = 0; i < count; i++){
       var e = el('div', 'mr-ember' + (i % 5 === 0 ? ' hot' : ''));
       e.style.setProperty('--px', fxNum(rnd(0.06, 0.94), 3));
@@ -505,6 +505,27 @@
     });
   }
 
+  /* 💌 방 효과 — 연습실 스탠드 조명 (room_fx · cfr_room_fx)
+     · 양쪽 가장자리의 크림색 조명이 천천히 켜졌다 잦아들고, 접은 종이 하트가 드문드문 내려온다
+     · 하트 그림은 원화의 조명 옆면에서 오려 냈다. 동작 줄이기에서는 멈춘 빛만 남는다(CSS) */
+  var HEART_COUNT = 6;
+  function fxRehearsal(fx){
+    var layer = el('div', 'mr-rehearsal');
+    layer.setAttribute('aria-hidden', 'true');
+    for(var i = 0; i < HEART_COUNT; i++){
+      var h = el('div', 'mr-heart');
+      h.style.setProperty('--px', fxNum((i + rnd(.15, .85)) / HEART_COUNT, 3));
+      h.style.setProperty('--sz', fxNum(rnd(12, 19), 1) + 'px');
+      h.style.setProperty('--d', fxNum(rnd(17, 25), 1) + 's');
+      h.style.setProperty('--delay', fxNum(-rnd(0, 25), 1) + 's');
+      h.style.setProperty('--sway', fxNum(rnd(.02, .05), 3));
+      h.style.setProperty('--sd', fxNum(rnd(3.4, 5.6), 1) + 's');
+      h.appendChild(el('i'));
+      layer.appendChild(h);
+    }
+    fx.appendChild(layer);
+  }
+
   /* 입자 채우기 — 무대 크기를 읽은 뒤에만 그린다. 화면이 꺼져 있어 크기가 0이면
      다시 불릴 때까지 기다렸다가(화면에 나타나면) 제대로 그린다. */
   function fxFill(fx, night, force){
@@ -518,6 +539,7 @@
     else fxDayMotes(fx, g);
     if(fx.getAttribute('data-snow') === '1') fxSnow(fx, g);
     if(fx.getAttribute('data-meteor') === '1') fxMeteor(fx, g);
+    if(fx.getAttribute('data-rehearsal') === '1') fxRehearsal(fx);
     fx.setAttribute('data-filled', '1');
     return true;
   }
@@ -528,6 +550,7 @@
     var snow = !!(fxItem && fxItem.kind === 'fx' && fxItem.effect === 'snow');
     var meteor = !!(fxItem && fxItem.kind === 'fx' && fxItem.effect === 'meteor');
     var stained = !!(fxItem && fxItem.kind === 'fx' && fxItem.effect === 'stained');
+    var rehearsal = !!(fxItem && fxItem.kind === 'fx' && fxItem.effect === 'rehearsal');
     var fx = el('div', 'mr-fx ' + (night ? 'mr-fx-night' : 'mr-fx-day') +
       (snow ? ' mr-fx-snow' : '') + (meteor ? ' mr-fx-meteor' : '') +
       (stained ? ' mr-fx-stained' : ''));
@@ -535,6 +558,7 @@
     if(snow) fx.setAttribute('data-snow', '1');
     if(meteor) fx.setAttribute('data-meteor', '1');
     if(stained) fx.setAttribute('data-stained', '1');
+    if(rehearsal) fx.setAttribute('data-rehearsal', '1');
 
     host.appendChild(fx);
     if(stained) fxStained(host, fx);
@@ -1745,7 +1769,7 @@
         '</div>';
     }
 
-    var cards = D.ROOM_THEMES.map(function(th){
+    var cards = D.ROOM_THEMES.filter(function(th){ return !D.themeHidden(th.id); }).map(function(th){
       if(th.soon){
         return '<div class="mr-theme soon">' +
             '<span class="mr-theme-emoji">' + th.emoji + '</span>' +

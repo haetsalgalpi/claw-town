@@ -1,7 +1,7 @@
 /* =========================================================
    test-furniture-effects.cjs — ✨ 가구 효과 시스템 V1.1 (1차) 단위 검증
    실행: node scripts/test-furniture-effects.cjs
-   · 121종 전체 가구 매핑 누락 0건 · ID 실존 · 기획서 수치 그대로인지
+   · 134종 전체 가구 매핑 누락 0건 · ID 실존 · 기획서 수치 그대로인지
    · 슬롯 장착/해제 · 중복 장착 차단 · 할인 50% · 확률 100% 상한
    · 소수점(0.8%) 합산 · 일일 생산 합산 · room_fx 아이템 독립 동작
    ========================================================= */
@@ -27,10 +27,10 @@ function ok(name, fn) {
 console.log('✨ 가구 효과 시스템 V1.1 — 단위 검증');
 
 /* ---------- 1. 매핑 완전성 ---------- */
-ok('가구 121종 · 효과 배정 121행', () => {
-  assert.equal(D.ROOM_ITEMS.length, 121);
-  assert.equal(FX.ITEM_ROWS.length, 121);
-  assert.equal(new Set(FX.ITEM_ROWS.map((r) => r[0])).size, 121, '중복 배정');
+ok('가구 134종 · 효과 배정 134행', () => {
+  assert.equal(D.ROOM_ITEMS.length, 134);
+  assert.equal(FX.ITEM_ROWS.length, 134);
+  assert.equal(new Set(FX.ITEM_ROWS.map((r) => r[0])).size, 134, '중복 배정');
 });
 
 ok('모든 가구 ID가 실존하고 빠짐없이 배정됨', () => {
@@ -44,11 +44,11 @@ ok('모든 가구 ID가 실존하고 빠짐없이 배정됨', () => {
   });
 });
 
-ok('효과 없는 기본 자취방 12종 / 효과 가구 109종', () => {
+ok('효과 없는 기본 자취방 12종 / 효과 가구 122종', () => {
   const none = FX.ITEM_ROWS.filter((r) => !r[1]).map((r) => r[0]);
   assert.equal(none.length, 12);
   none.forEach((id) => assert.equal(D.itemById(id).theme, 'starter_room'));
-  assert.equal(FX.ITEM_ROWS.filter((r) => !!r[1]).length, 109);
+  assert.equal(FX.ITEM_ROWS.filter((r) => !!r[1]).length, 122);
   assert.equal(FX.hasEffect('starter_clock'), false);
   assert.equal(FX.label('starter_clock'), '');
 });

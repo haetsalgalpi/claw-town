@@ -218,6 +218,21 @@
     ['antique_special_display', '07',   3, '★★',     'season'],
     ['antique_room_fx',         '36',  -1, 'SECRET', 'season'],
 
+    /* 💌 고백 연습실 13종 (2027-02~03 시즌 한정) — 등급별 수치는 크리스마스·골동품 가게와 같은 값만 쓴 초안 */
+    ['cfr_background',      '18', -15, '★★★',    'season'],
+    ['cfr_main_display',    '16', -15, '★★★',    'season'],
+    ['cfr_decor_right',     '29',   1, '★★★',    'season'],
+    ['cfr_wall_right',      '13',   5, '★★',     'season'],
+    ['cfr_rest_area',       '01',  20, '★★',     'season'],
+    ['cfr_table',           '15',  20, '★★',     'season'],
+    ['cfr_special_display', '07',   3, '★★',     'season'],
+    ['cfr_floor',           '20',  15, '★',      'season'],
+    ['cfr_wall_left',       '01',  10, '★',      'season'],
+    ['cfr_rug',             '21',  10, '★',      'season'],
+    ['cfr_decor_left',      '17',  10, '★',      'season'],
+    ['cfr_decor_center',    '06',   3, '★',      'season'],
+    ['cfr_room_fx',         '29',   2, 'SECRET', 'season'],
+
     /* ⛏️ 광산 단품 가구 4종 (상점 단품 · 2026-12-21) — 성격에 맞춰 광산 효과 31~34 하나씩 */
     ['mine_lantern',           '31', 2, 'B', 'shop'],   /* 별빛 랜턴 → 시작 에너지 +2 */
     ['mine_ore_box',           '32', 8, 'B', 'shop'],   /* 원석 표본함 → 원석 추가 +8% */
