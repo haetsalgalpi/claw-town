@@ -1237,7 +1237,7 @@ window.I18N_EN = {
     "🕰️ 공방 시즌 뽑기": "🕰️ Seasonal workshop draw",
     "스테인드글라스 빛무리": "Stained Glass Glow",
     "🕰️ 공방 시즌 SECRET": "🕰️ Seasonal workshop SECRET",
-    "아치형 스테인드글라스에서 흘러나온 청록·살구빛 빛무리가 마이룸 가장자리를 천천히 오가요.": "Teal and apricot light from an arched stained-glass window drifts slowly around the edges of your room.",
+    "아치형 스테인드글라스의 꽃무늬가 벽과 바닥에 색색의 빛으로 비쳐요.": "Colored light from an arched stained-glass window falls across your wall and floor in a flower pattern.",
     "단품 소품": "Single items",
     "광부의 별빛 랜턴": "Miner's Starlight Lantern",
     "광부의 발길을 밝혀 주던 황동 랜턴. 유리 안에 작은 별빛이 따뜻하게 잠들어 있어요.": "A brass lantern that lit the miners' path, with a tiny starlight glowing warmly inside.",
