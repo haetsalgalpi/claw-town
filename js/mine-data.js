@@ -156,14 +156,17 @@
     rainbow: { key:'rainbow', name:'무지개 원석', icon:'🌈', img:'assets/mine/tiles/t09.webp', price:30 },
   };
   /* [솜·실·원단 중 한 가지, 일반 원석, 무지개 원석, 코인] — 1~5강 */
-  var RECIPES = [[20,10,0,30],[40,20,0,60],[70,35,1,100],[120,60,3,200],[200,100,5,350]];
+  var RECIPES = [[25,12,0,40],[50,25,1,90],[100,50,2,180],[190,95,5,350],[340,170,9,650]];
+  /* UP_RATE[현재 단계] = 다음 단계 강화 성공 확률 % · 실패하면 재료·코인만 쓰고 단계는 그대로 */
+  var UP_RATE = [100, 85, 70, 50, 35];
+  function upgradeRate(lv){ return UP_RATE[lv] || 0; }
   function cost(t, lv){
     var def = ACC[t];
     var m, o, r, c;
     if(lv < 0){
-      /* 첫 제작 — 탐험용(사파이어·자수정·다이아몬드·월장석·가넷·토파즈)은 조금 더 든다 */
+      /* 첫 제작(항상 성공) — 진주·오팔·분홍수정·다이아몬드·월장석·가넷·토파즈는 조금 더 든다 */
       var heavy = t === 3 || t === 4 || t === 5 || t === 8 || t === 9 || t === 10 || t === 11;
-      m = heavy ? 50 : 30; o = heavy ? 30 : 20; r = heavy ? 2 : 1; c = 0;
+      m = heavy ? 60 : 45; o = heavy ? 35 : 25; r = heavy ? 2 : 1; c = heavy ? 80 : 50;
     } else {
       var rec = RECIPES[lv];
       m = rec[0]; o = rec[1]; r = rec[2]; c = rec[3];
@@ -455,7 +458,7 @@
   root.MineData = {
     TALENTS: TALENTS, TILES: TILES, TILE_FX: TILE_FX, REGIONS: REGIONS, GIMMICK: GIMMICK,
     BOOSTS: BOOSTS, ACC: ACC, RELIC: RELIC, ORE_CURVE: ORE_CURVE, ORE_EXTRA: ORE_EXTRA,
-    MAT_NAMES: MAT_NAMES, RECIPES: RECIPES, cost: cost,
+    MAT_NAMES: MAT_NAMES, RECIPES: RECIPES, cost: cost, UP_RATE: UP_RATE, upgradeRate: upgradeRate,
     costOf: function(t, lv){ return cost(t, lv); },
     MINE_SELL: { order: MINE_SELL_ORDER, prices: MINE_SELL_PRICES, mats: MINE_SELL_MATS },
     talentOf: talentOf, TALENT_OF: TALENT_OF,
