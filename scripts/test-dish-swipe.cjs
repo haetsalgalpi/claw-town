@@ -375,7 +375,7 @@ ok(idx.includes('id="screen-dish"') && /class="screen ds-screen"/.test(idx), 'in
 ok(idx.includes('href="css/dish.css?v=BalPolish1"'), 'css/dish.css 캐시버스터 BalPolish1');
 ok(idx.includes('src="js/dish.js?v=B8Dec28"'), 'js/dish.js 캐시버스터 BalPolish1');
 ok(idx.includes('src="js/game.js?v=Tailor1"'), 'js/game.js 캐시버스터 MineP3Live1');
-ok(idx.includes('src="js/i18n-en.js?v=Tailor1"'), 'js/i18n-en.js 캐시버스터 TicketsArt1 (티켓 원화 연결 · 재료 선택)');
+ok(idx.includes('src="js/i18n-en.js?v=Confess1"'), 'js/i18n-en.js 캐시버스터 TicketsArt1 (티켓 원화 연결 · 재료 선택)');
 ok(!idx.includes('dish.js?v=DishIcon3'), 'index.html 옛 dish.js 캐시버스터 제거');
 ok(idx.includes('접시 정리') && !idx.includes('접시 분류 스와이프'), 'index.html 제목 접시 정리 (옛 이름 제거)');
 ['up', 'left', 'right', 'down'].forEach(d => {

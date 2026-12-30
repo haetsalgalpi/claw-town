@@ -4721,6 +4721,41 @@ window.I18N_EN = {
     "새 테마 뽑기": "New theme",
     "옷을 짓는 친구들 14종": "14 plushies",
     "꼬마 재단사 양복점 인형 100% 수집": "Collect 100% of The Little Tailor's Shop plushies"
+  },
+
+  /* ---------- 💌 고백 연습실 (js/confession-room.js) ---------- */
+  "confessionRoom": {
+    "아홉 번 고친 편지": "Nine-Revision Letter",
+    "구겨진 첫 문장": "Crumpled First Line",
+    "마지막 꽃잎 데이지": "Last-Petal Daisy",
+    "떨리는 마이크": "Jittery Mic",
+    "카드 숨긴 앵무": "Card-Hiding Parrot",
+    "뒷걸음 꽃게": "Backstep Crab",
+    "녹은 초코 나무늘보": "Melted-Choco Sloth",
+    "한 발만 내민 홍학": "One-Step Flamingo",
+    "목이 먼저 간 기린": "Neck-First Giraffe",
+    "주머니 꽉 찬 캥거루": "Full-Pocket Kangaroo",
+    "볼 빨개진 꼬마 난로": "Blushing Little Stove",
+    "백 번째 곰": "Hundredth Bear",
+    "이번엔 이름까지 썼어요. 받는 사람 이름은 아직이고요.": "I signed my name this time. Yours comes next.",
+    "휴지통까지 갔다가 다시 나왔어요. 첫 문장이 꽤 괜찮았거든요.": "I climbed back out of the bin. It was a good first line.",
+    "한 장 남았어요. 답은 직접 물어보려고요.": "One petal left. I think I will just ask.",
+    "아직 안 켰어요. 켜진 줄 알고 다 말했지만요.": "I was never switched on. I said everything anyway.",
+    "뒤에 뭐 없어요. 정말이에요. 보지 마세요.": "Nothing behind me. Really. Please do not look.",
+    "꽃은 제대로 가고 있죠? 저는 신경 쓰지 마세요.": "The flowers are getting closer, right? Never mind me.",
+    "거의 다 왔는데, 초콜릿이 먼저 녹았네요.": "Almost there. The chocolate melted first.",
+    "한 발은 갔어요. 나머지 한 발을 설득하는 중이에요.": "One foot is in. I am still talking to the other.",
+    "인사만 하고 갈게요. 몸은 밖에 있어요.": "Just saying hello. The rest of me is outside.",
+    "하나만 고르려고 했는데, 다 어울려서요.": "I meant to pick one gift. They all suited you.",
+    "불은 안 땠어요. 이름을 들었을 뿐이에요.": "No fire in here. I only heard your name.",
+    "백 번 다 들었어요. 전부 좋은 말이었어요.": "I heard all one hundred. Every one of them was lovely.",
+    "고백 연습실": "Confession Rehearsal Room",
+    "하고 싶은 말을 몰래 연습하는 친구들 12종": "12 plushies rehearsing what they want to say",
+    "백한 번째 고백": "The Hundred-and-First Time",
+    "백 번의 연습 끝에 하고 싶던 말을 꺼냈어요.": "After a hundred rehearsals, you finally said it.",
+    "하고 싶은 말을 몰래 연습하는 친구들을 만나 보세요.": "Meet the friends secretly rehearsing what they want to say.",
+    "2월 한정 · 02.01 ~ 02.28": "February only · Feb 1 – 28",
+    "고백 연습실 인형 100% 수집": "Collect 100% of Confession Rehearsal Room plushies"
   }
 
 };
