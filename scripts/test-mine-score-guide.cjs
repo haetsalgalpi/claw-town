@@ -35,7 +35,7 @@ ok(idx.indexOf('id="mnSumCalc"') > idx.indexOf('id="mnSumScoreRow"') && idx.inde
 /* 2026-12-24 CitrineMat1 — 황수정 귀걸이 재료 판매 보너스·용어 통일로 mine.css · mine-data.js · mine.js · workshop-mine.js · mine-link.js · i18n-en.js 갱신 */
 const BUSTERS = {
   'css/mine.css': 'AccRate1', 'css/cloud.css': 'MineScoreGuide1', 'js/cloud.js': 'CoinReset1',
-  'js/i18n-en.js': 'Tailor1', 'js/mine-data.js': 'Tailor1', 'js/mine.js': 'B8Dec28',
+  'js/i18n-en.js': 'Tailor2', 'js/mine-data.js': 'Tailor1', 'js/mine.js': 'B8Dec28',
   'js/partner-dialogues.js': 'MineScoreGuide1'
 };
 Object.keys(BUSTERS).forEach(f => {
