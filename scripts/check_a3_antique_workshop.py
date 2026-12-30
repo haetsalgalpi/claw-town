@@ -47,7 +47,7 @@ ANTIQUE = [
     ('antique_decor_center', 'decor_center', '17', 10, '★', '빈티지 타자기'),
     ('antique_decor_right', 'decor_right', '19', 8, '★★★', '색유리 꽃등'),
     ('antique_special_display', 'special_display', '07', 3, '★★', '벨벳 쿠션 황동 장식대'),
-    ('antique_room_fx', 'room_fx', '28', 2, 'SECRET', '스테인드글라스 빛무리'),
+    ('antique_room_fx', 'room_fx', '36', -1, 'SECRET', '스테인드글라스 빛무리'),
 ]
 A3_NEW = ['drizzle_tadpole', 'dew_snail', 'maple_koala', 'frost_crane', 'mist_chinchilla',
           'moss_golem', 'dew_axolotl', 'gale_wolf_pup', 'pearl_shell_bunny', 'stardust_bat',
