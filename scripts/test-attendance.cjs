@@ -11,6 +11,9 @@ eq([A.OPEN, A.current() === A.boardNow(Date.now()), A.ready()], [true, true, fal
 if (Date.now() < Date.parse(b.start)) eq(A.current(), null, '오픈 전(12/27)에는 판 없음');
 eq([at('2026-12-31T23:59:59+09:00'), at('2027-01-01T00:00:00+09:00') === b, at('2027-01-31T23:59:59+09:00') === b, at('2027-02-01T00:00:00+09:00')], [null, true, true, null], '기간');
 eq(b.rewards.length, 28);
+/* 1월 그림 옷 — css가 부르는 그림 9장이 모두 있다 */
+eq(b.theme, 'newyear');
+const art = [...new Set(read('css/attendance.css').match(/assets\/attendance\/[\w-]+\.webp/g))]; eq(art.length, 9); art.forEach(p => assert.ok(fs.existsSync(path.join(__dirname, '..', p)), p));
 const sum = {};
 b.rewards.flat().forEach(r => {
   const n = r[r.length - 1], k = r.length === 3 ? r[0] + ':' + r[1] : r[0];
