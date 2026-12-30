@@ -53,6 +53,10 @@ const RUNS = [['user', 390, 844, 'ko'], ['mayor', 390, 844, 'ko'], ['mayor', 320
         assert(pit.n > 5 && !pit.out && pit.own, JSON.stringify(pit));
         for (const th of ['light', 'dark']) { await p.evaluate(t => { document.documentElement.dataset.theme = t; }, th); await p.waitForTimeout(300); await shot('room-' + th); }
         await go('dex'); assert(SECRET.test(await text()), '도감에 보임'); await shot('dex');
+        await go('map'); const ev = p.locator('.tw-ev-slide:visible').filter({ hasText: SECRET }).first(); await ev.evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(700);
+        const fit = await ev.evaluate(e => { const a = e.getBoundingClientRect(), t = e.querySelector('.tw-ev-body').getBoundingClientRect(), im = e.querySelector('img'); const ar = [...document.querySelectorAll('.tw-ev-arrow')].map(x => x.getBoundingClientRect()).filter(q => q.width); return [t.top >= a.top && ar.length > 1 && ar.every(q => t.bottom <= q.top + 1), im.naturalWidth, +((t.left - a.left) / a.width).toFixed(2), +((t.right - a.left) / a.width).toFixed(2), Math.round(a.width), Math.round(a.height)]; });
+        console.log(tag, 'banner', JSON.stringify(fit)); assert(fit[0] && fit[1] === 2048 && fit[2] >= .01 && fit[3] <= .26, '배너 글자 ' + JSON.stringify(fit)); await p.evaluate(() => [...document.querySelectorAll('[data-ev-dot]')].find(d => d.getBoundingClientRect().width).click()); await p.waitForTimeout(600); await ev.screenshot({ path: (process.env.SHOT || require('os').tmpdir()) + `/cfr-banner-${tag}.png` });
+        if (/en/.test(tag)) assert(!/[가-힣]/.test(await ev.textContent()), '배너 영문');
         if (lang === 'en') { const left = await p.evaluate(ko => { const t = document.body.innerText; return ko.filter(x => t.includes(x)); }, dolls.flatMap(d => [d.name, d.desc]).concat(M.name)); eq(left, [], '영문에 한글 남음'); }
       } else if (who === 'open') {
         await enter(); eq(await p.evaluate(() => ClawTown.game.state.machine), 'confession_room');

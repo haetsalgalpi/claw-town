@@ -858,7 +858,7 @@
       var slide = el('button', 'tw-ev-slide' + (b.image ? ' has-img' : ''));
       if(b.imageHasText) slide.classList.add('has-copy');
       if(b.centerCopy) slide.classList.add('has-center-copy');
-      if(b.centerCopy === 'wide') slide.classList.add('copy-wide');
+      if(typeof b.centerCopy === 'string') slide.classList.add('copy-' + b.centerCopy);
       slide.type = 'button';
       slide.setAttribute('data-ev', String(i));
       slide.setAttribute('aria-label', (i + 1) + ' / ' + list.length + ' · ' + b.title + (b.desc ? ' — ' + b.desc : ''));

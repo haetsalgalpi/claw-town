@@ -4753,6 +4753,8 @@ window.I18N_EN = {
     "하나만 고르려고 했는데, 다 어울려서요.": "I meant to pick one gift. They all suited you.",
     "불은 안 땠어요. 이름을 들었을 뿐이에요.": "No fire in here. I only heard your name.",
     "백 번 다 들었어요. 전부 좋은 말이었어요.": "I heard all one hundred. Every one of them was lovely.",
+    "2월 시즌": "February Season",
+    "하고 싶던 말을 연습하는 친구들 12종": "12 plushies",
     "고백 연습실": "Confession Rehearsal Room",
     "하고 싶은 말을 몰래 연습하는 친구들 12종": "12 plushies rehearsing what they want to say",
     "백한 번째 고백": "The Hundred-and-First Time",

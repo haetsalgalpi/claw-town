@@ -61,4 +61,7 @@
       intro:'하고 싶은 말을 몰래 연습하는 친구들을 만나 보세요.',
       claimTitle:true,coins:0}
   });
+  data.EVENT_BANNERS.unshift({id:'confession-room',kicker:'2월 시즌',title:'고백 연습실',
+    desc:'하고 싶던 말을 연습하는 친구들 12종',image:'assets/banners/confession_room.webp',centerCopy:'left',
+    season:SEASON,action:{machine:'confession_room'}});
 })();
