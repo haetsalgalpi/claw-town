@@ -2948,7 +2948,8 @@
     } else {
       var source = curData[rankTab];
       var list = Array.isArray(source) ? source : [];
-      if (rankTab === 'likes') list = list.filter(function(row){ return row.nickname !== '클로타운 시장'; }).slice(0,20);
+      if (rankTab === 'likes' || rankTab === 'dex') list = list.filter(function(row){ return normNick(row.nickname) !== '클로타운시장'; });
+      if (rankTab === 'likes') list = list.slice(0,20);
       if (!list.length) {
         if (scoreTab) {
           html += '<div class="rank-empty-score">' +
