@@ -46,7 +46,7 @@ console.log('PASS: 300 room cycles including zero and unsigned wrap');
 const adapter = fs.readFileSync(require.resolve('../js/storage.js'), 'utf8');
 const pullState = src.match(/  var pullSave = \{[^\n]+\};/);
 assert.ok(pullState, 'review pull save state');
-const saves = ['releaseHold', 'recordPullResult', 'saveProfile', 'savePit', 'savePull', 'pullSavePending',
+const saves = ['releaseHold', 'recordPullResult', 'saveProfile', 'refillAtOf', 'savePit', 'savePull', 'pullSavePending',
   'flushPullSave', 'warnPullSave', 'retryPullSave', 'resetPullSave'].map(name => {
   const fn = src.match(new RegExp('  function ' + name + '\\([\\s\\S]*?\\n  }'));
   assert.ok(fn, name);
@@ -240,7 +240,7 @@ for (const blocked of ['profile', 'pit:a1', 'refill:a1']) {
       load(pit) { loaded = pit.marker; return true; }
     }
   });
-  const loaders = ['loadMachine', 'refillAtOf', 'finishAttempt'].map(name => {
+  const loaders = ['loadMachine', 'finishAttempt'].map(name => {
     const fn = src.match(new RegExp('  function ' + name + '\\([\\s\\S]*?\\n  }'));
     assert.ok(fn, name);
     return fn[0];

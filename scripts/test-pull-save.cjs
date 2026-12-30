@@ -14,7 +14,7 @@ const noop = () => {};
 const NS = 'claw_town_orig_v1:';
 
 function boot(disk) {
-  const fail = { profile: false, pit: false }, writes = [], toasts = [], timers = new Map();
+  const fail = { profile: false, pit: false, refill: false }, writes = [], toasts = [], timers = new Map();
   let tid = 0;
   const doll = id => ({ id, def: { id, name: id, stars: 1, grade: 'easy' }, r: 10, x: 0, y: 0 });
   const BY = { a: doll('a').def, b: doll('b').def, c: doll('c').def };
@@ -184,6 +184,43 @@ for (const mode of ['profile', 'both']) { // 프로필 실패: 판도 쓰지 않
     assert.equal(wait.length, 1); assert.deepEqual(posts, []);
     cloud.account = next && { id: next };
     wait[0]({ ok: true }); assert.deepEqual(posts, next === 'p1' ? ['세트'] : []);
+  }
+}
+{ // 판은 저장되고 보충 시각만 실패: 다시 켜도 또 채우지 않는다
+  const HOUR = 3600000, put = (disk, k, v) => disk.set(NS + k, JSON.stringify(v)), get = (disk, k) => JSON.parse(disk.get(NS + k));
+  const reopen = (disk, block) => { const t = boot(disk); let fills = 0; const make = t.app.world.makePit; t.app.world.makePit = function () { fills++; make.call(this); }; Object.assign(t.fail, block); t.app.loadMachine(); return { t, fills }; };
+  const expired = () => { const { disk } = start(), old = Date.now() - HOUR - 1; put(disk, 'pit:a1', { list: [{ id: 'c' }] }); put(disk, 'refill:a1', old); return { disk, old }; };
+  { const { disk, old } = expired(), a = reopen(disk, { refill: true });
+    assert.equal(a.fills, 1); assert.equal(get(disk, 'refill:a1'), old); assert.equal(onDisk(disk).pit, 'abc');
+    a.t.win(); assert.equal(onDisk(disk).pit, 'bc');
+    const b = reopen(disk, { refill: true }); assert.equal(b.fills, 0, '두 번 채우지 않는다'); assert.equal(b.t.ids(), 'bc');
+    b.t.win(); /* 다시 켠 뒤의 뽑기도 보충 시각을 지우지 않는다 */
+    const c = reopen(disk, {}); assert.equal(c.fills, 0); assert.equal(c.t.ids(), 'c');
+    const p = get(disk, 'pit:a1'); p.refillAt -= HOUR; put(disk, 'pit:a1', p); /* 한 시간이 지나면 정상으로 채운다 */
+    assert.equal(reopen(disk, {}).fills, 1); assert.equal(get(disk, 'refill:a1'), get(disk, 'pit:a1').refillAt); }
+  { const { disk, old } = expired(), a = reopen(disk, { pit: true }); /* 반대로 판만 실패: 옛 판 · 옛 시각이 함께 남아 다시 켜면 한 번 채운다 */
+    assert.equal(a.fills, 1); assert.equal(onDisk(disk).pit, 'c'); assert.equal(get(disk, 'refill:a1'), old);
+    a.t.app.loadMachine(); assert.equal(a.fills, 1, '같은 접속에서는 다시 채우지 않는다');
+    const b = reopen(disk, {}); assert.equal(b.fills, 1); assert.equal(b.t.ids(), 'abc'); assert.equal(reopen(disk, {}).fills, 0); }
+  { const { disk } = start(); put(disk, 'pit:a1', { list: [{ id: 'b' }] }); put(disk, 'refill:a1', Date.now() - 1000); /* 예전 저장: 판에 시각이 없다 */
+    const a = reopen(disk, {}); assert.equal(a.fills, 0); assert.equal(a.t.ids(), 'b'); a.t.app.savePit(); assert.equal(get(disk, 'pit:a1').refillAt, get(disk, 'refill:a1')); }
+}
+{ // 기기 시계를 앞당겼다 되돌린 경우: 판은 그대로, 지금부터 한 주기만 기다리면 채워진다
+  const HOUR = 3600000, get = (disk, k) => JSON.parse(disk.get(NS + k)), put = (disk, k, v) => disk.set(NS + k, JSON.stringify(v));
+  for (const mode of ['both', 'pit', 'refill']) {
+    const { disk, t } = start(); t.win();
+    const p = get(disk, 'pit:a1'), future = Date.now() + 24 * HOUR;
+    if (mode !== 'refill') p.refillAt = future; put(disk, 'pit:a1', p);
+    if (mode !== 'pit') put(disk, 'refill:a1', future);
+    const a = boot(disk), before = Date.now(); a.app.loadMachine();
+    assert.equal(a.ids(), 'bc', mode + ' 판 보존');
+    for (const at of [get(disk, 'refill:a1'), get(disk, 'pit:a1').refillAt]) assert.ok(at >= before && at <= Date.now(), mode + ' 지금 시각으로 바로잡음');
+    const q = get(disk, 'pit:a1'); q.refillAt -= HOUR; put(disk, 'pit:a1', q); put(disk, 'refill:a1', get(disk, 'refill:a1') - HOUR);
+    const b = boot(disk); b.app.loadMachine(); assert.equal(b.ids(), 'abc', mode + ' 한 주기 뒤 보충');
+  }
+  { // 바로잡은 시각도 저장이 막히면 프로필보다 먼저 쓰지 않고, 같은 접속에서는 계속 줄어든다
+    const { disk, t } = start(); t.fail.profile = true; t.win(); const held = t.app.pullSave.pits.a1; held.refill = held.pit.refillAt = Date.now() + 24 * HOUR;
+    t.app.loadMachine(); assert.equal(t.ids(), 'bc'); assert.equal(onDisk(disk).pit, 'abc'); assert.ok(t.app.refillAtOf('a1') <= Date.now());
   }
 }
 console.log('PASS: 뽑기 저장 순서 · 동시 획득 · 실패 · 재시도 · 기계 이동 · 계정 전환');
