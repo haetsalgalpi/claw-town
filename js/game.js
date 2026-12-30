@@ -828,10 +828,8 @@
   /* 시즌 배너 운영 기간 — 오픈 전에는 클로타운 시장 계정에만 미리 보인다.
      기간이 끝나면 모두에게 닫힌다. season 필드가 없는 배너는 항상 보인다. */
   function bannerSeasonOpen(b){
-    if(!b || !b.season) return true;
-    var now = Date.now();
-    var s = b.season.start ? Date.parse(b.season.start) : -Infinity;
-    var e = b.season.end ? Date.parse(b.season.end) : Infinity;
+    if(!b) return true;
+    var now = Date.now(), s = seasonStartMs(b), e = seasonEndMs(b);
     if(now >= e) return false;
     if(now >= s) return true;
     return isMayorAccount();
@@ -854,6 +852,7 @@
       var slide = el('button', 'tw-ev-slide' + (b.image ? ' has-img' : ''));
       if(b.imageHasText) slide.classList.add('has-copy');
       if(b.centerCopy) slide.classList.add('has-center-copy');
+      if(b.centerCopy === 'wide') slide.classList.add('copy-wide');
       slide.type = 'button';
       slide.setAttribute('data-ev', String(i));
       slide.setAttribute('aria-label', (i + 1) + ' / ' + list.length + ' · ' + b.title + (b.desc ? ' — ' + b.desc : ''));
@@ -1545,7 +1544,7 @@
     var mid = S.machine;
     /* 오픈 전 시즌 기계를 일반 유저 세이브가 들고 있으면 기본 기계로 돌린다 */
     var guardM = MACHINE_BY[mid];
-    if(guardM && guardM.cat === 'season' && !seasonVisible(guardM)){ mid = S.machine = 'a1'; }
+    if(guardM && !seasonVisible(guardM)){ mid = S.machine = 'a1'; }
     /* 아직 저장하지 못한 판이 있으면 저장소의 옛 판 대신 그 판을 쓴다(뽑은 인형이 되살아나지 않게) */
     var held = pullSave.pits[mid];
     var saved = held ? held.pit : Store.get('pit:' + mid, null);
@@ -1578,17 +1577,19 @@
      · 오픈 전(now < start): 일반 유저(비로그인 포함)에게는 기계·뽑기가 보이지 않고 열리지도 않는다.
      · 클로타운 시장 계정(ClawCloud.isMayor)은 오픈 전에도 미리 열어 뽑고 확인할 수 있다.
      · 종료 후(now >= end)에는 모두에게 닫힌다(모은 인형·도감은 그대로). */
-  function seasonStartMs(m){ return (m && m.season && m.season.start) ? Date.parse(m.season.start) : -Infinity; }
+  /* openAt — 시즌이 아닌 새 기계를 여는 시각. 날짜가 아니면(미정) NaN 이라 시장 계정에만 보인다. */
+  function seasonStartMs(m){
+    var s = m && (m.openAt || (m.season && m.season.start));
+    return s ? Date.parse(s) : -Infinity;
+  }
   function seasonEndMs(m){ return (m && m.season && m.season.end) ? Date.parse(m.season.end) : Infinity; }
-  function seasonStarted(m){ return !m || !m.season || Date.now() >= seasonStartMs(m); }
+  function seasonStarted(m){ return Date.now() >= seasonStartMs(m); }
   /* 이 유저가 지금 이 시즌 기계를 볼 수 있는가 — 오픈 전에는 시장 계정만 */
   function seasonVisible(m){
-    if(!m || !m.season) return true;
     if(seasonStarted(m)) return true;
     return isMayorAccount();
   }
   function seasonOpen(m){
-    if(!m || !m.season) return true;
     var t = Date.now();
     var s = seasonStartMs(m), e = seasonEndMs(m);
     if(t >= e) return false;
@@ -1626,7 +1627,7 @@
   function seasonMachineOfDoll(d){
     for(var i=0;i<MACHINES.length;i++){
       var m = MACHINES[i];
-      if(m.cat === 'season' && m.season && m.pool && m.pool.indexOf(d) >= 0) return m;
+      if((m.openAt || (m.cat === 'season' && m.season)) && m.pool && m.pool.indexOf(d) >= 0) return m;
     }
     return null;
   }
@@ -1640,6 +1641,7 @@
   function enterMachine(mid){
     var target = MACHINE_BY[mid];
     if(target && target.locked){ toast('🎄 ' + target.name + '은 아직 준비 중이에요'); return; }
+    if(target && target.openAt && !seasonVisible(target)){ toast('지금은 이 기계가 닫혀 있어요'); return; }
     if(target && !seasonOpen(target)){
       toast('🎄 ' + target.name + '은 ' + ((target.season && target.season.label) || '시즌') + '에만 열렸어요 · 모은 인형은 도감에 그대로 있어요');
       return;
@@ -1685,7 +1687,7 @@
   }
   function themePool(){
     var pool = [];
-    MACHINES.forEach(function(m){ if(m.cat === 'theme' && !m.locked) pool.push(m.id); });
+    MACHINES.forEach(function(m){ if(m.cat === 'theme' && !m.locked && seasonVisible(m)) pool.push(m.id); });
     pushLobbyDefs().forEach(function(d){ pool.push(d.id); });
     return pool;
   }
@@ -2261,7 +2263,7 @@
 
   function renderRoomChrome(){
     var m = machineById(S.machine);
-    if(m && m.cat === 'season' && !seasonVisible(m)){ S.machine = 'a1'; m = machineById('a1'); }
+    if(m && !seasonVisible(m)){ S.machine = 'a1'; m = machineById('a1'); }
     $('marqueeEmoji').innerHTML = machineIconHTML(m) || m.emoji;
     $('marqueeName').textContent = m.name;
     var mqSeason = $('marqueeSeason');
@@ -4279,7 +4281,7 @@
     filters.innerHTML = '';
     /* 숨겨진(오픈 전) 시즌 기계 필터가 선택돼 있으면 전체로 돌린다 */
     var selM = MACHINE_BY[dexFilter];
-    if(selM && selM.cat === 'season' && !seasonVisible(selM)) dexFilter = 'all';
+    if(selM && !seasonVisible(selM)) dexFilter = 'all';
     var pushReg = window.ClawPushMachines;
     var pushOpts = (pushReg ? pushReg.ids() : []).map(function(id){ return {id:id,label:pushReg.get(id).name}; });
     var opts = [{ id:'all', label:'전체' }, { id:'owned', label:'모은 인형' }].concat(pushOpts).concat(

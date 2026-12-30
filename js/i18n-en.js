@@ -4679,6 +4679,47 @@ window.I18N_EN = {
     "🚩 신고 기능은 준비 중이에요 · 지금은 운영자 메일(haetsalgalpi@gmail.com)로 알려 주세요": "🚩 Reporting is coming soon · For now, please let us know at haetsalgalpi@gmail.com",
     "마을 손님": "Town visitors",
     "← 마을로": "← Back to town"
+  },
+
+  /* ---------- 🧵 꼬마 재단사 양복점 (js/little-tailor.js) ---------- */
+  "littleTailor": {
+    "단추 병아리": "Button Chick",
+    "실타래 아기양": "Little Skein Lamb",
+    "삼각 재단 초크": "Triangular Tailor's Chalk",
+    "꼬마 구두": "Little Button Shoes",
+    "체크 나비넥타이": "Checkered Bow Tie",
+    "옷본 닥스훈트": "Pattern-Paper Dachshund",
+    "핀쿠션 고양이": "Pincushion Cat",
+    "재봉틀 햄스터": "Sewing Machine Hamster",
+    "체크 베레모 곰": "Checkered Beret Bear",
+    "레이스 앞치마 토끼": "Lace Apron Rabbit",
+    "펠트 백작 여우": "Felt Count Fox",
+    "가위 장인 너구리": "Scissor Master Raccoon",
+    "별빛 망토 백조": "Starlight Cloak Swan",
+    "꼬마 재단사": "The Little Tailor",
+    "데굴데굴, 단추가 자꾸 먼저 가요.": "Roll, roll! The button keeps getting ahead of me.",
+    "잠깐 졸았는데 등이 다 풀렸어요.": "I dozed off, and my back came unwound.",
+    "한쪽이 닳은 만큼 옷을 많이 그렸어요.": "One side wore down marking all those outfits.",
+    "새 신발이에요. 아직 한 걸음도 안 걸었어요.": "Brand-new shoes. We haven't taken a single step yet.",
+    "반듯한가요? 살짝 삐뚤어야 멋인데요.": "Am I straight? A little crooked looks better.",
+    "제가 누르고 있을게요. 끝까지 닿거든요.": "I can hold the paper down. I reach both ends.",
+    "꾹꾹 눌러야 폭신해져요.": "Knead, knead — now it's nice and fluffy.",
+    "조금만 돌렸는데 벌써 소매가 됐어요!": "I barely turned it, and there's already a sleeve!",
+    "어울려요? 아직 보지 마세요.": "Does it suit me? Wait, don't look yet!",
+    "한 바퀴 돌아 봐야 길이를 알 수 있어요.": "You have to twirl once to check the length.",
+    "꼬리가 돋보이도록 뒷자락은 짧게 부탁하오.": "Keep the back short, please, so my tail gets its moment.",
+    "자르기 전에 세 번 재요. 천은 한 장뿐이니까요.": "I measure three times. There is only one piece of cloth.",
+    "별은 안감에 숨겼어요. 돌아볼 때만 보이게요.": "I hid the stars in the lining. They show when I turn.",
+    "첫 손님 옷이에요. 별은 아직 다 못 달았어요.": "It's for my very first customer. I'm still sewing on the stars.",
+    "꼬마 재단사 양복점": "The Little Tailor's Shop",
+    "양복점": "Tailor's Shop",
+    "옷을 짓는 꼬마 재단사와 친구들 14종": "The Little Tailor and friends · 14 plushies",
+    "첫 옷을 지은 손": "Maker of Your First Outfit",
+    "단추 하나, 실 한 가닥을 모아 첫 옷을 완성했어요.": "Button by button and thread by thread, you finished your first outfit.",
+    "작은 양복점에서 옷을 짓는 꼬마 재단사와 친구들을 만나 보세요.": "Meet the Little Tailor and friends, sewing away in their tiny shop.",
+    "새 테마 뽑기": "New theme",
+    "옷을 짓는 친구들 14종": "14 plushies",
+    "꼬마 재단사 양복점 인형 100% 수집": "Collect 100% of The Little Tailor's Shop plushies"
   }
 
 };

@@ -217,15 +217,15 @@
     var ms = (g && Array.isArray(g.machines)) ? g.machines : [];
     for (var i = 0; i < ms.length; i++) {
       var m = ms[i];
-      if (!m || m.cat !== 'season' || !m.season || !Array.isArray(m.pool)) continue;
+      var from = m && (m.openAt || (m.cat === 'season' && m.season && m.season.start));
+      if (!from || !Array.isArray(m.pool)) continue;
       var has = false;
       for (var k = 0; k < m.pool.length; k++) {
         var x = m.pool[k];
         if (x === def || (x && x.id === def.id)) { has = true; break; }
       }
       if (!has) continue;
-      var start = Date.parse(m.season.start || '');
-      if (isFinite(start) && Date.now() < start) {
+      if (!(Date.now() >= Date.parse(from))) {
         try { if (cloud() && cloud().isMayor && cloud().isMayor()) return true; } catch(e){}
         return false;     /* 아직 열리지 않은 시즌 인형은 숨긴다 */
       }
