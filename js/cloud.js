@@ -2509,9 +2509,9 @@
      · levelRankData   : get_level_ranking 결과 { ok, level:[...], me }
      · generalRankData : get_rankings 결과 { ok, dex, coins, likes, alba, ..., me } (3탭 공용)
      · rankLoading     : 탭 묶음별 로딩 여부 */
-  /*   · xpRankData      : get_weekly_xp_ranking 결과 { ok, wxp:[...], me } */
-  var scoreRankData = null, generalRankData = null, levelRankData = null, xpRankData = null;
-  var rankLoading = { mine:false, general:false, level:false, wxp:false };
+  /*   · weekRankData    : 주간 경험치(wxp)·알바 실력(job) 결과 { wxp:{ ok, wxp:[...], me }, job:{ ok, job:[...], me } } */
+  var scoreRankData = null, generalRankData = null, levelRankData = null, weekRankData = {};
+  var rankLoading = { mine:false, general:false, level:false, wxp:false, job:false };
 
   var visit = null, visitRequest = 0, ownLikesRequest = 0;
 
@@ -2750,24 +2750,28 @@
       renderRankings();
     });
   }
-  /* 주간 경험치 탭 — get_weekly_xp_ranking(rank·nickname·title_badge·week_xp·week_key). 월요일 0시(한국)부터의 합계 */
-  function loadXpRanking(){
-    if (rankLoading.wxp) { renderRankings(); return; }
-    rankLoading.wxp = true;
+  /* 주간 경험치·알바 실력 탭 — 월요일 0시(한국)부터의 기록
+     get_weekly_xp_ranking(rank·nickname·title_badge·week_xp) · get_weekly_parttime_ranking(… skill·potato·sandwich·dish) */
+  var WEEK_RPC = { wxp:['get_weekly_xp_ranking', ['week_xp']], job:['get_weekly_parttime_ranking', ['skill', 'potato', 'sandwich', 'dish']] };
+  function loadWeekRanking(kind){
+    if (rankLoading[kind]) { renderRankings(); return; }
+    rankLoading[kind] = true;
     renderRankings();
-    rpcRaw('get_weekly_xp_ranking', { p_limit: 100 }).then(function(res){
-      rankLoading.wxp = false;
+    rpcRaw(WEEK_RPC[kind][0], { p_limit: 100 }).then(function(res){
+      rankLoading[kind] = false;
       if (res && res.ok && Array.isArray(res.data)) {
         var rows = res.data.filter(function(r){ return r && r.nickname && normNick(r.nickname) !== '클로타운시장'; })
           .map(function(r){
-            return { rank: Math.max(1, Math.floor(Number(r.rank) || 1)), nickname: r.nickname,
-                     title_badge: r.title_badge || '', week_xp: Math.max(0, Math.floor(Number(r.week_xp) || 0)) };
+            var row = { rank: Math.max(1, Math.floor(Number(r.rank) || 1)), nickname: r.nickname, title_badge: r.title_badge || '' };
+            WEEK_RPC[kind][1].forEach(function(k){ row[k] = Math.max(0, Math.floor(Number(r[k]) || 0)); });
+            return row;
           });
         var mineRow = null;
         if (me) { for (var i = 0; i < rows.length; i++) if (normNick(rows[i].nickname) === normNick(me.nickname)) { mineRow = rows[i]; break; } }
-        xpRankData = { ok:true, wxp: rows, me: mineRow };
+        weekRankData[kind] = { ok:true, me: mineRow };
+        weekRankData[kind][kind] = rows;
       } else {
-        xpRankData = { ok:false, error:'순위를 불러오지 못했어요' };
+        weekRankData[kind] = { ok:false, error:'순위를 불러오지 못했어요' };
       }
       renderRankings();
     });
@@ -2791,24 +2795,25 @@
     if (!sb) {
       if (kind === 'mine') scoreRankData = { ok:false, error:'지금은 서버에 연결할 수 없어요' };
       else if (kind === 'level') levelRankData = { ok:false, error:'지금은 서버에 연결할 수 없어요' };
-      else if (kind === 'wxp') xpRankData = { ok:false, error:'지금은 서버에 연결할 수 없어요' };
+      else if (WEEK_RPC[kind]) weekRankData[kind] = { ok:false, error:'지금은 서버에 연결할 수 없어요' };
       else generalRankData = { ok:false, error:'지금은 서버에 연결할 수 없어요' };
       renderRankings();
       return;
     }
     if (kind === 'mine') { loadScoreRanking(); return; }
     if (kind === 'level') { loadLevelRanking(); return; }
-    if (kind === 'wxp') { loadXpRanking(); return; }
+    if (WEEK_RPC[kind]) { loadWeekRanking(kind); return; }
     loadGeneralRankings(kind);
   }
-  function rankDataFor(kind){ return kind === 'mine' ? scoreRankData : kind === 'level' ? levelRankData : kind === 'wxp' ? xpRankData : generalRankData; }
+  function rankDataFor(kind){ return kind === 'mine' ? scoreRankData : kind === 'level' ? levelRankData : WEEK_RPC[kind] ? weekRankData[kind] : generalRankData; }
   function rankLoadingFor(kind){ return !!rankLoading[kind in rankLoading ? kind : 'general']; }
-  /* 명예의 전당 — 주간(광산 · 주간 경험치) / 상시(도감 · 레벨 · 좋아요). 알바 실력은 점수 기록이 붙으면 주간에 더한다.
+  /* 명예의 전당 — 주간(광산 · 주간 경험치 · 알바 실력) / 상시(도감 · 레벨 · 좋아요).
      도감·좋아요는 서버 get_rankings, 나머지는 각 RPC 의 목록 키와 단위를 맞춘다 */
   var RANK_GROUPS = [{ id:'week', label:'주간', en:'Weekly' }, { id:'all', label:'상시', en:'All-time' }];
   var RANK_TABS = [
     { id:'mine',   group:'week', icon:'🏆', label:'광산', unit:'점', key:'best_score', rankKey:'rank',       empty:'아직 광산 점수 기록이 없어요 — 새싹 광산에서 첫 탐험을 마치고 점수를 남겨 보세요!' },
     { id:'wxp',    group:'week', icon:'✨', label:'주간 경험치', unit:'XP', key:'week_xp', rankKey:'rank',  empty:'이번 주 경험치 기록이 아직 없어요' },
+    { id:'job',    group:'week', icon:'🍳', label:'알바 실력', unit:'점', key:'skill', rankKey:'rank',      empty:'이번 주 알바 기록이 아직 없어요' },
     { id:'dex',    group:'all',  icon:'📖', label:'도감', unit:'종', key:'dex_count',    rankKey:'dex_rank',    empty:'아직 도감을 모은 사람이 없어요 — 첫 번째 수집가가 되어 보세요!' },
     { id:'level',  group:'all',  icon:'🎖️', label:'레벨',      unit:'',   key:'total_xp',     rankKey:'rank',        empty:'아직 레벨 기록이 없어요 — 광산 탐험·알바·도감 수집으로 XP를 쌓아 보세요!' },
     { id:'likes',  group:'all',  icon:'💖', label:'좋아요',    unit:'개',  key:'like_count',   rankKey:'like_rank',   empty:'아직 마이룸 좋아요가 없어요' }
@@ -2864,6 +2869,9 @@
     var en = isEn();
     if (kind === 'likes') return en ? 'Likes received' : '받은 좋아요';
     if (kind === 'mine') return en ? 'With ' + fmtNum(r.doll_count) + ' dolls' : '인형 ' + fmtNum(r.doll_count) + '마리와 함께';
+    if (kind === 'job') return (en ? ['Potato ', 'Sandwich ', 'Dish '] : ['감자 ', '샌드 ', '접시 ']).map(function(n, i){
+      return n + fmtNum(r[['potato', 'sandwich', 'dish'][i]]);
+    }).join(' · ');
     if (kind === 'level' || kind === 'wxp') {
       var tb = (r.title_badge ? String(r.title_badge).trim() : '');
       var tn = tb ? tb.split(' ').slice(1).join(' ') : '';
@@ -2926,7 +2934,8 @@
     /* 주간 탭 안내 1줄 + 남은 시간. 서버가 아직 프리시즌 점수를 주면 광산 탭은 예전 공식을 보여 준다 */
     var preseason = scoreTab && !!(curData && curData.ok && curData.preseason && curData.mine.length);
     var rule = scoreTab ? (preseason ? '' : '이번 주 스테이지 최고 점수 5개의 합이에요. 부활한 판은 빼요.')
-      : rankTab === 'wxp' ? '이번 주에 얻은 경험치 합계예요. 새 인형 도감 경험치도 들어가요.' : '';
+      : rankTab === 'wxp' ? '이번 주에 얻은 경험치 합계예요. 새 인형 도감 경험치도 들어가요.'
+      : rankTab === 'job' ? '감자·샌드위치·접시 최고 기록을 1000점 만점으로 바꿔 더해요.' : '';
     if (rule) html += '<p class="rk-week"><span>' + rule + '</span><b>' + rankWeekLeft() + '</b></p>';
     /* 🧮 프리시즌 광산 점수에서만 — 점수 계산 공식 1줄 안내 */
     if (preseason) html += '<p class="rk-score-formula">점수 = 깊이×2 + 원석×2 + 무지개×20 + 유물×30 (+토파즈)</p>';
@@ -2985,7 +2994,7 @@
         html += '<div class="rk-me quiet"><span class="rk-me-label">내 순위</span><span class="rk-me-score">' +
           (rankTab === 'level'
             ? (isEn() ? 'No level record yet — earn XP from mine runs, shifts and the codex!' : '아직 레벨 기록이 없어요 — 광산 탐험·알바·도감 수집으로 XP를 쌓아 보세요!')
-            : rankTab === 'wxp' ? '100위 안에 들면 순위가 보여요'
+            : WEEK_RPC[rankTab] ? '100위 안에 들면 순위가 보여요'
             : '이 계정은 랭킹에 표시되지 않아요') + '</span></div>';
       } else {
         html += '<button type="button" class="rk-me rk-login" data-rank="login">' +

@@ -429,7 +429,7 @@ html[data-theme="dark"] .rk-badge{ background:rgba(255,255,255,.1); border-color
 .rk-ico-emoji{ display:grid; place-items:center; font-size:17px; }
 .rk-who{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px; }
 .rk-name{ font-size:13px; font-weight:900; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.rk-sub{ font-size:9.5px; font-weight:700; color:var(--dim); }
+.rk-sub{ word-break:keep-all; font-size:9.5px; font-weight:700; color:var(--dim); }
 .rk-score{ flex:0 0 auto; display:inline-flex; align-items:baseline; gap:1px; font-variant-numeric:tabular-nums; }
 .rk-score b{ font-size:16px; font-weight:900; }
 .rk-score small{ font-size:10px; font-weight:800; color:var(--dim); }

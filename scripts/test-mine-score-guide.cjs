@@ -34,8 +34,8 @@ ok(idx.indexOf('id="mnSumCalc"') > idx.indexOf('id="mnSumScoreRow"') && idx.inde
    '#mnSumCalc — 이번 판 점수(row) 아래 · 장신구 보너스(acc) 위');
 /* 2026-12-24 CitrineMat1 — 황수정 귀걸이 재료 판매 보너스·용어 통일로 mine.css · mine-data.js · mine.js · workshop-mine.js · mine-link.js · i18n-en.js 갱신 */
 const BUSTERS = {
-  'css/mine.css': 'AccRate1', 'css/cloud.css': 'Rank33a', 'js/cloud.js': 'Rank33a',
-  'js/i18n-en.js': 'Rank33a', 'js/mine-data.js': 'AccRate1', 'js/mine.js': 'B8Dec28',
+  'css/mine.css': 'AccRate1', 'css/cloud.css': 'Rank33b', 'js/cloud.js': 'Rank33b',
+  'js/i18n-en.js': 'Rank33b', 'js/mine-data.js': 'AccRate1', 'js/mine.js': 'B8Dec28',
   'js/partner-dialogues.js': 'MineScoreGuide1'
 };
 Object.keys(BUSTERS).forEach(f => {

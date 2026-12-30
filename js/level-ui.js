@@ -547,6 +547,21 @@
     return attempt(1).catch(function(){ return 0; });
   }
 
+  /* ---------- 알바 실력 점수 (주간 랭킹) ----------
+     끝까지 한 판만 보낸다. 조리도구로 늘어난 시간은 빼고 기본 제한 시간 기준으로 맞춘다.
+       · 감자 = 깎은 개수×10 · 접시 = 맞힌 접시×10 (둘 다 기본 시간으로 환산) · 샌드위치 = 60초에서 걸린 시간을 뺀 초
+     비로그인·실패는 조용히 넘어간다 — 알바 정산을 막지 않는다. */
+  function jobScore(game, value, limit, base){
+    if (game === 'sandwich') return Math.max(0, Math.round(base - value));
+    return Math.max(0, Math.round(value * 10 * base / Math.max(base, limit)));
+  }
+  function submitJobScore(sessionToken, game, score){
+    var c = cloud(), acc = account();
+    if (!sessionToken || !acc || !c || !c.rpcRaw || !(score > 0)) return Promise.resolve(false);
+    return c.rpcRaw('submit_parttime_score', { p_player_id: acc.id, p_token: acc.token, p_session_token: sessionToken, p_game: game, p_score: score })
+      .then(function(r){ return !!(r && r.ok && r.data === true); }).catch(function(){ return false; });
+  }
+
   /* ---------- 정원 수확 XP (서버 검증) ----------
      list: [{ plot, seed, planted_at }] — 방금 수확한 밭 칸들
        · 서버가 세이브의 밭 상태(씨앗·심은 시각)·씨앗별 최소 성장 시간·
@@ -629,6 +644,8 @@
     render: render,
     startPartTime: startPartTime,
     settlePartTime: settlePartTime,
+    jobScore: jobScore,
+    submitJobScore: submitJobScore,
     claimGardenHarvest: claimGardenHarvest,
     /* 🎁 레벨 보상 · 🎟️ 각성 티켓 */
     openRewards: openRewards,

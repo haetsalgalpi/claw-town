@@ -5332,7 +5332,7 @@
     }
     Hidden.state(S).jobActive = true;
     saveProfile();
-    POT.active = true; POT.left = 45 + (window.ClawTools?.jobTime() || 0);   /* 조리도구 제한 시간 스탯 */
+    POT.active = true; POT.limit = POT.left = 45 + (window.ClawTools?.jobTime() || 0);   /* 조리도구 제한 시간 스탯 */
     POT.earned = 0; POT.count = 0; POT.complete = false;
     POT.tipsShown = {};
     /* 🎖️ 알바 성과 XP — 서버 세션 토큰 발급(실패해도 알바는 그대로 진행) */
@@ -5377,6 +5377,7 @@
        45초 완주(completed) = 완벽(ratio 1 · 4XP) · 중도 포기 = 0XP. 실패해도 본 흐름은 막지 않는다. */
     var xpTok = POT.xpSession || '';
     POT.xpSession = '';
+    if(xpTok && completed) window.ClawLevelUI?.submitJobScore?.(xpTok, 'potato', window.ClawLevelUI.jobScore('potato', POT.count, POT.limit, 45));
     if(xpTok && window.ClawLevelUI && window.ClawLevelUI.settlePartTime){
       window.ClawLevelUI.settlePartTime(xpTok, completed ? 1 : 0, !completed, POT.earned).then(function(xp){
         if(!(xp > 0)) return;
