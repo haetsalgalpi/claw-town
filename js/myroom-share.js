@@ -84,27 +84,15 @@
     }
   }
 
-  /* 스테인드글라스 빛무리 — 가장자리의 청록·살구빛 유리 반사(정지 상태 한 장) */
-  function drawStained(ctx, w, h){
-    var rnd = seedRnd(20261223);
-    var colors = [[126,214,206], [255,196,140], [255,226,150]];
-    for(var i = 0; i < 7; i++){
-      var edge = i % 4, x, y;
-      if(edge === 0){ x = w * (.04 + rnd() * .06); y = h * (.10 + rnd() * .55); }
-      else if(edge === 1){ x = w * (.90 + rnd() * .06); y = h * (.12 + rnd() * .55); }
-      else if(edge === 2){ x = w * (.25 + rnd() * .50); y = h * (.02 + rnd() * .04); }
-      else { x = w * (.15 + rnd() * .70); y = h * (.90 + rnd() * .06); }
-      var r = w * (.24 + rnd() * .10), c = colors[i % colors.length];
-      var g2 = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g2.addColorStop(0, 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',0.40)');
-      g2.addColorStop(.55, 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',0.14)');
-      g2.addColorStop(1, 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',0)');
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      ctx.fillStyle = g2;
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
-      ctx.restore();
-    }
+  /* 스테인드글라스 빛무리 — 방에 비치는 네 겹 가운데 한 겹을 같은 세기로 그린다(정지 상태) */
+  function drawStained(ctx, w, h, img, layer){
+    var glow = layer.matches('.glow') ? 1 : 0, floor = layer.matches('.floor') ? 1 : 0;
+    var iw = img.width / 2, ih = img.height / 2;
+    ctx.save();
+    ctx.globalCompositeOperation = glow ? 'screen' : 'multiply';
+    ctx.globalAlpha = Number(getComputedStyle(layer).getPropertyValue('--o')) || 0;
+    ctx.drawImage(img, floor * iw, glow * ih, iw, ih, 0, 0, w, h);
+    ctx.restore();
   }
 
   async function drawStage(ctx, stage){
@@ -168,6 +156,8 @@
           ctx.drawImage(img,r.x+(r.w-img.width*scale)/2,r.y,img.width*scale,img.height*scale);
         }
         ctx.restore();
+      } else if(layer.matches('.mr-stained')){
+        if(photos.get(layer)) drawStained(ctx, frame.width, frame.height, photos.get(layer), layer);
       } else if(layer.matches('.mr-shade') && r.h){
         var grad=ctx.createLinearGradient(0,r.y,0,r.y+r.h);
         grad.addColorStop(0,night?'rgba(25,12,45,.4)':'rgba(120,72,54,.28)');
@@ -197,7 +187,6 @@
       var fx = roomFx();
       if(fx.effect === 'snow') drawSnow(ctx, frame.width, frame.height);
       else if(fx.effect === 'meteor') drawMeteors(ctx, frame.width, frame.height);
-      else if(fx.effect === 'stained') drawStained(ctx, frame.width, frame.height);
     }
     ctx.restore();
   }
