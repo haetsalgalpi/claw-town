@@ -673,13 +673,13 @@
 
   /* 13번째 슬롯 · 방 효과 — 골동품 가게 SECRET 「스테인드글라스 빛무리」
      · 공방 antique 세트의 rank 4 도안으로만 얻는다(craftOnly)
-     · 무대에 그림을 두지 않고 .mr-fx 레이어에서 빛무리(effect:'stained')가 가장자리를 오간다 */
+     · 무대에 그림을 두지 않고 .mr-fx 레이어에서 창문 빛그림자(effect:'stained')가 벽과 바닥에 비친다 */
   registerItem({
     id:'antique_room_fx', slot:'room_fx', theme:'antique_shop', kind:'fx',
     name:'스테인드글라스 빛무리', img:'assets/myroom/antique_room_fx.png', w:282, h:463,
     price:null, limited:true, craftOnly:true, secret:true, effect:'stained',
     acquire:'🕰️ 공방 시즌 SECRET',
-    desc:'아치형 스테인드글라스에서 흘러나온 청록·살구빛 빛무리가 마이룸 가장자리를 천천히 오가요.'
+    desc:'아치형 스테인드글라스의 꽃무늬가 벽과 바닥에 색색의 빛으로 비쳐요.'
   });
 
   window.MyRoomData = {
