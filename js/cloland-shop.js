@@ -45,9 +45,9 @@
   function dollImg(id) { var d = dollOf(id); return (d && d[5]) || 'assets/dolls/' + id + '.png'; }
   /* 상품마다 마지막에 고른 인형을 기억한다 */
   function dollFor(product) { var id = (s.lastDoll || {})[product]; return mine.some(function (d) { return d[0] === id; }) ? id : (mine[0] || C.dolls[0])[0]; }
-  function item(key) {
+  function item(key, stand) {
     var p = K.productOf(key), d = key.split(':')[1] || (p.doll && dollFor(p.id));
-    return p.doll ? '<span class="item ' + p.doll + '"><img src="' + dollImg(d) + '" alt="" draggable="false"></span>' : '<span class="item">' + p.icon + '</span>';
+    return ART.goods(p.id, p.doll && dollImg(d), stand);
   }
   function matIcon(m) { return m.img ? '<img src="' + m.img + '" alt="">' : '<span>' + m.icon + '</span>'; }
   function why(r) {
@@ -66,9 +66,9 @@
   }
 
   /* ---------- 매장 ---------- */
-  var PLACE = { door: [130, 272, 110], clock: [212, 104, 46], shelf: [682, 276, 170], counter: [370, 400, 190], round: [945, 330, 150], glass: [1108, 330, 150], bench: [1262, 292, 150] };
+  var PLACE = { door: [130, 236, 110], clock: [212, 104, 46], shelf: [682, 276, 170], counter: [370, 400, 190], round: [945, 330, 150], glass: [1108, 330, 150], bench: [1262, 292, 150] };
   var PUT = {
-    shelf: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return [43 + i % 3 * 42, 75 + Math.floor(i / 3) * 38, 33]; }),
+    shelf: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return [43 + i % 3 * 42, 75 + Math.floor(i / 3) * 38, 30]; }),
     round: [[85, 24, 40], [44, 74, 38], [126, 74, 38]], glass: [[40, 62, 42], [85, 62, 42], [130, 62, 42]]
   };
   var SIZE = { door: [110, 176], clock: [60, 60], shelf: [170, 196], counter: [190, 96], round: [170, 134], glass: [170, 128], bench: [160, 112] };
@@ -83,7 +83,7 @@
       world.appendChild(b); nodes[id] = b;
     });
     clerk = document.createElement('div'); clerk.className = 'guest'; clerk.innerHTML = '<span style="background-image:url(assets/residents/residents-front.webp);background-position:0 ' + 100 / 17 + '%"></span>';
-    clerk.style.transform = at(345, 380); clerk.style.zIndex = 399; world.appendChild(clerk);
+    clerk.style.transform = at(392, 380); clerk.style.zIndex = 399; world.appendChild(clerk);
     /* 단짝 계산원 — 없거나 그림을 못 읽으면 파코가 대신 선다. 보이는 모습만 다르고 능력은 같다 */
     var id = ''; try { id = sessionStorage.getItem('clawtown_cloland_test_mate') || ''; } catch (e) {}
     mate = null;
@@ -92,7 +92,7 @@
       mate.onload = function () { mate._ok = true; drawStaff(); }; mate.onerror = function () { mate._ok = false; drawStaff(); };
       mate.src = 'assets/dolls/' + id + '.png'; world.appendChild(mate);
     }
-    work = document.createElement('div'); work.className = 'work'; work.hidden = true; work.style.cssText = 'left:' + u(PLACE.bench[0]) + ';top:' + u(172); world.appendChild(work);
+    work = document.createElement('div'); work.className = 'work'; work.hidden = true; work.style.cssText = 'left:' + u(PLACE.bench[0]) + ';top:' + u(221); world.appendChild(work);
   }
   function drawStaff() { var m = !!(mate && mate._ok); clerk.hidden = !s.hired || m; if (mate) mate.hidden = !s.hired || !m; }
   function hop() { if (!mate || mate.hidden) return; mate.classList.remove('hop'); void mate.offsetWidth; mate.classList.add('hop'); }
@@ -105,9 +105,9 @@
       var html = ART.draw(id, s.skin[id]);
       if (open && slots) slots.forEach(function (a, i) {
         if (!a || a.n <= a.held) return; var q = PUT[id][i], z = SIZE[id], k = PLACE[id][2] / z[0];
-        html += '<span class="put" style="left:' + q[0] / z[0] * 100 + '%;top:' + q[1] / z[1] * 100 + '%;--s:' + u(q[2] * k) + '">' + item(a.key) + '</span>';
+        html += '<span class="put" style="left:' + q[0] / z[0] * 100 + '%;top:' + q[1] / z[1] * 100 + '%;--s:' + u(q[2] * k) + '">' + item(a.key, 1) + '</span>';
       });
-      if (id === 'glass') html += '<span class="front">' + ART.draw('glassFront', 0) + '</span>';
+      if (id === 'glass') html += '<span class="front">' + ART.front() + '</span>';
       if (!open) html += '<b class="lock">🔒 ' + t('명성 ', 'Fame ') + C.furniture[id].fame + '</b>';
       nodes[id].innerHTML = html; nodes[id].classList.toggle('shut', !open); nodes[id].setAttribute('aria-label', nm(C.furniture[id]));
     });
@@ -115,7 +115,7 @@
     drawStaff();
     work.hidden = !s.craft;
     if (s.craft) {
-      if (work._k !== s.craft.key) { work._k = s.craft.key; work.innerHTML = item(s.craft.key) + '<div class="bar"><i></i></div>'; }
+      if (work._k !== s.craft.key) { work._k = s.craft.key; work.innerHTML = item(s.craft.key, 1) + '<div class="bar"><i></i></div>'; }
       var done = Math.min(100, 100 - s.craft.left / C.craft.sec / 10) + '%'; work.lastChild.firstChild.style.width = done;
       if ($('craftBar')) $('craftBar').style.width = done;
     }

@@ -47,7 +47,7 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8097/', eq 
       await act('dolls'); eq((await ids()).sort(), ['aurora_fox', 'redpanda', 'tuxedo']); assert(await p.locator('#dollGrid button:disabled').count() > 100, '못 모은 인형은 그림자');
       assert((await p.$$eval('#dollGrid button:disabled', b => b.map(x => x.textContent))).every(x => x === '???'), '못 모은 인형 이름은 가린다');
       await p.waitForTimeout(400); await shot('1-dolls');
-      eq(await p.evaluate(() => { const B = document.getElementById('box').getBoundingClientRect(), out = []; document.querySelectorAll('#box header *, #box .find > *, #box #dollFind, #box footer > *, #dollGrid button:not(:disabled) span').forEach(e => { const q = e.getBoundingClientRect(), P = e.parentElement.getBoundingClientRect(); if (q.left < B.left || q.right > B.right || q.bottom > B.bottom || (e.tagName === 'SPAN' && q.bottom > P.bottom) || e.scrollWidth > e.clientWidth + 1 || (e.matches('button,select,input') && q.height < 43.5)) out.push(e.outerHTML.slice(0, 80)); }); return out.concat(document.getElementById('dollGrid').clientHeight < 180 ? 'grid' : []); }), [], '인형 창 넘침 ' + tag);
+      eq(await p.evaluate(() => { const B = document.getElementById('box').getBoundingClientRect(), out = []; document.querySelectorAll('#box header *, #box .find > *, #box #dollFind, #box footer > *, #dollGrid button:not(:disabled) span').forEach(e => { const q = e.getBoundingClientRect(), P = e.parentElement.getBoundingClientRect(); if (q.left < B.left || q.right > B.right || q.bottom > B.bottom || (e.tagName === 'SPAN' && q.bottom > P.bottom) || (!e.matches('.item') && e.scrollWidth > e.clientWidth + 1) || (e.matches('button,select,input') && q.height < 43.5)) out.push(e.outerHTML.slice(0, 80)); }); return out.concat(document.getElementById('dollGrid').clientHeight < 180 ? 'grid' : []); }), [], '인형 창 넘침 ' + tag);
       await p.fill('#dollFind', lang === 'en' ? 'red PANDA' : '레서 판다'); eq(await ids(), ['redpanda']);
       /* 고른 인형이 목록 밖이면 확정·별이 없고, 찾는 말을 지우면 돌아온다 */
       const foot = () => p.evaluate(() => [document.querySelectorAll('#dollFoot button').length, /목록에서|from the list/.test(document.getElementById('dollFoot').textContent)]);
@@ -107,6 +107,22 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8097/', eq 
       { const v = () => p.evaluate(() => [ClolandShopTest.state().bonus || 0, ClolandShopCore.price(ClolandShopTest.state(), 'badge')]), a = await v(); await act('bonus'); const b = await v(); await act('bonus'); const c = await v(); await act('bonus'); eq([a[0], b[0], c[0], (await v())[0]], [0, 15, 30, 0]); assert(a[1] < b[1] && b[1] < c[1], '귀걸이 보너스'); } await act('close');
       /* 단짝 계산원 — 고용해야 보이고, 알바가 계산할 때만 한 번 뛰고, 터치를 막지 않는다. 그림이 없으면 파코 */
       const staff = () => p.evaluate(() => { const m = document.querySelector('.mate'), c = [...document.querySelectorAll('.world > .guest')].find(e => !e.dataset.a); return [!!m && !m.hidden, !c.hidden, !!m && m.classList.contains('hop')]; });
+      /* 상품 24종 그림 — 인형 상품 8종은 인형이 그려진 부분이 정해진 자리를 벗어나지 않는다 */
+      eq(await p.evaluate(async () => {
+        const A = ClolandShopArt, bad = [], box = document.createElement('div'), P = ClolandShopConfig.products; box.style.cssText = 'position:fixed;left:0;top:0;--s:256px'; document.body.appendChild(box);
+        const hole = { badge: [48, 48, 160, 160], keyring: [70, 116, 116, 102], pouch: [43, 70, 170, 122], mini: [35, 15, 186, 172], mug: [44, 67, 106, 119], sticker: [50, 49, 146, 144], notebook: [68, 47, 144, 162], plate: [65, 65, 126, 126] };
+        if (P.filter(x => x.doll).map(x => x.id).sort().join() !== Object.keys(hole).sort().join()) bad.push('doll list');
+        for (const x of P) for (const d of x.doll ? ['redpanda', 'cloud_sheep', 'tulip_duck'] : ['']) {
+          box.innerHTML = A.goods(x.id, d && `assets/dolls/${d}.png`, 1); const im = [...box.querySelectorAll('img')];
+          for (let i = 0; i < 100 && !im.every(q => q.complete && !q.dataset.fit); i++) await new Promise(r => setTimeout(r, 20));
+          if (im.length !== (d ? 2 : 1) || !im.every(q => q.naturalWidth && !q.dataset.fit)) { bad.push(x.id + d); continue; }
+          const g = box.querySelector('.goods').getBoundingClientRect(), k = 256 / g.width, draw = (q, w, h) => { const r = q.getBoundingClientRect(), c = document.createElement('canvas'); c.width = c.height = 256; const t = c.getContext('2d'); t.drawImage(q, (r.left - g.left) * k, (r.top - g.top) * k, r.width * k, r.height * k); return t.getImageData(0, 0, 256, 256).data; };
+          if (Math.abs(g.width - g.height) > 1) bad.push(x.id + ' ratio');
+          if (d) { const h = hole[x.id], px = draw(im[1]); let out = 0, on = 0; for (let i = 0; i < 65536; i++) if (px[i * 4 + 3] > 40) { on++; const X = i % 256, Y = i >> 8; if (X < h[0] - 3 || X > h[0] + h[2] + 3 || Y < h[1] - 3 || Y > h[1] + h[3] + 3) out++; } if (!on || out) bad.push(`${x.id}:${d} ${out}/${on}`); }
+        }
+        box.remove(); document.querySelectorAll('.world .art').forEach(q => { if (!q.naturalWidth) bad.push(q.src); });
+        return bad;
+      }), [], '상품 그림 ' + tag);
       const crew = on => p.evaluate(on => { const K = ClolandShopCore, n = K.create('late', 5); K.STANDS.forEach(d => n.stands[d].forEach((a, i) => { n.stock.postcard = 10; K.fill(n, d, i, 'postcard', 10); })); K.hire(n, on); K.openShop(n, 300); while (!K.ready(n)) K.step(n, 100); ClolandShopTest.ui.speed = 0; ClolandShopTest.set(n); }, on);
       await crew(false); eq(await staff(), [false, false, false], '쉬는 중');
       await crew(true); eq(await staff(), [true, false, false], '단짝이 선다'); await p.evaluate(() => { document.getElementById('view').scrollLeft = 60; }); await p.waitForFunction(() => !document.getElementById('toast').classList.contains('on')); await p.waitForTimeout(300); await shot('13-mate');

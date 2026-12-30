@@ -1,4 +1,5 @@
-/* 기념품점 시험판 임시 가구 그림 — 외형 단계마다 색만 바뀐다. 정식 원화가 오면 이 파일만 갈아 끼운다. */
+/* 기념품점 시험판 그림 — 가구 8장·상품 24장은 assets/cloland, 바닥·벽지 단추만 코드로 그린다.
+   외형 1~5 의 가구 색은 단계별 원화가 오기 전까지 쓰는 임시 색 입히기다. */
 (function () {
   'use strict';
   /* [나무, 나무 어두운 면, 판, 판 테두리, 꽃] · 0 기본, 1~5 은 Lv.10·20·30·40·50 외형 */
@@ -7,18 +8,44 @@
   function flower(x, y, r, c) { var o = ''; for (var i = 0; i < 5; i++) { var a = i * 1.257 - 1.57; o += '<circle cx="' + (x + Math.cos(a) * r * .62).toFixed(1) + '" cy="' + (y + Math.sin(a) * r * .62).toFixed(1) + '" r="' + r * .52 + '" fill="' + c + '"/>'; } return o + '<circle cx="' + x + '" cy="' + y + '" r="' + r * .36 + '" fill="#f7d98a"/>'; }
   function rect(x, y, w, h, r, f, s, sw) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + r + '" fill="' + f + '"' + (s ? ' stroke="' + s + '" stroke-width="' + (sw || 2) + '"' : '') + '/>'; }
   function svg(w, h, body) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + body + '</svg>'; }
-  function plate(x, y, w, h, c) { return rect(x, y, w, h, 3, c[2], c[3]); }
   var draw = {
-    door: function (c) { return svg(110, 176, '<path d="M4 176V58a51 51 0 0 1 102 0v118z" fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width="3"/><path d="M18 130V60a37 37 0 0 1 74 0v70z" fill="#dceaf0" stroke="' + c[1] + '" stroke-width="3"/><path d="M55 24v106M18 62h74M18 96h74" stroke="' + c[1] + '" stroke-width="3"/><path d="M26 118l24-50M62 118l20-42" stroke="#fff" stroke-width="5" opacity=".6"/>' + plate(20, 138, 70, 30, c) + flower(55, 153, 9, c[4]) + '<circle cx="97" cy="112" r="4" fill="' + c[3] + '"/>' + flower(55, 13, 7, c[3])); },
-    clock: function (c) { return svg(60, 60, '<circle cx="30" cy="30" r="28" fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width="3"/><circle cx="30" cy="30" r="20" fill="#fffaf0" stroke="' + c[3] + '" stroke-width="2"/><path d="M30 30V16M30 30l10 6" stroke="#5b3f4a" stroke-width="3" stroke-linecap="round"/>'); },
-    shelf: function (c) { return svg(170, 196, '<path d="M8 34Q28 34 40 20 85-6 130 20q12 14 32 14v154H8z" fill="' + c[0] + '" stroke="' + c[1] + '" stroke-width="3"/>' + rect(18, 40, 134, 114, 2, c[1]) + rect(16, 74, 138, 6, 2, c[0]) + rect(16, 112, 138, 6, 2, c[0]) + rect(12, 150, 146, 8, 2, c[0], c[1], 1) + plate(18, 163, 40, 20, c) + plate(64, 163, 42, 20, c) + plate(112, 163, 40, 20, c) + flower(85, 173, 7, c[4]) + flower(85, 22, 9, c[4]) + rect(10, 188, 14, 8, 2, c[1]) + rect(146, 188, 14, 8, 2, c[1])); },
-    round: function (c) { return svg(170, 134, rect(76, 24, 18, 60, 6, c[0], c[1]) + '<ellipse cx="85" cy="130" rx="60" ry="5" fill="#0002"/><path d="M46 84h78l-8 40H54z" fill="' + c[2] + '" stroke="' + c[1] + '" stroke-width="3"/>' + flower(85, 106, 9, c[4]) + '<path d="M50 124l-6 9h12zM120 124l6 9h-12z" fill="' + c[1] + '"/><ellipse cx="85" cy="78" rx="80" ry="15" fill="' + c[1] + '"/><ellipse cx="85" cy="73" rx="80" ry="15" fill="' + c[0] + '" stroke="' + c[3] + '" stroke-width="3"/><ellipse cx="85" cy="27" rx="44" ry="9" fill="' + c[1] + '"/><ellipse cx="85" cy="23" rx="44" ry="9" fill="' + c[0] + '" stroke="' + c[3] + '" stroke-width="3"/>' + rect(78, 30, 14, 38, 5, c[0], c[1])); },
-    glass: function (c) { return svg(170, 128, rect(6, 6, 158, 66, 8, '#e4f0f3', c[3], 4) + rect(8, 62, 154, 9, 2, c[2]) + rect(4, 72, 162, 50, 4, c[0], c[1], 3) + plate(14, 82, 42, 30, c) + plate(64, 82, 42, 30, c) + plate(114, 82, 42, 30, c) + flower(85, 97, 9, c[4])); },
-    glassFront: function () { return svg(170, 128, '<path d="M20 58L46 12h12L32 58zM112 58l26-46h6l-26 46z" fill="#fff" opacity=".42"/>'); },
-    bench: function (c) { return svg(160, 112, rect(2, 30, 156, 12, 4, c[0], c[1], 3) + rect(8, 42, 46, 66, 3, c[0], c[1]) + rect(106, 42, 46, 66, 3, c[0], c[1]) + plate(14, 48, 34, 16, c) + plate(14, 68, 34, 16, c) + plate(14, 88, 34, 14, c) + plate(112, 48, 34, 16, c) + plate(112, 68, 34, 16, c) + plate(112, 88, 34, 14, c) + rect(54, 42, 52, 8, 0, c[1]) + rect(116, 12, 18, 18, 3, c[2], c[3]) + '<path d="M120 13l-4-12M125 13V0M130 13l5-11" stroke="' + c[1] + '" stroke-width="3" stroke-linecap="round"/><path d="M24 30V12h30v8H38v10z" fill="#5b4a55"/><circle cx="58" cy="17" r="5" fill="' + c[3] + '"/>' + rect(20, 26, 46, 5, 2, '#5b4a55')); },
-    counter: function (c) { return svg(190, 96, rect(8, 34, 174, 58, 4, c[0], c[1], 3) + plate(18, 44, 46, 38, c) + plate(72, 44, 46, 38, c) + plate(126, 44, 46, 38, c) + flower(95, 63, 11, c[4]) + rect(2, 26, 186, 11, 4, c[0], c[1], 3) + rect(126, 8, 44, 19, 3, '#c99a4b', '#8a6225') + rect(132, 0, 32, 10, 3, '#e0bb6d', '#8a6225') + '<path d="M131 17h34" stroke="#8a6225" stroke-width="4" stroke-dasharray="3 3"/>'); },
     floor: function (c) { return svg(60, 60, rect(4, 4, 52, 52, 6, '#fff7ef', c[1]) + '<path d="M4 4h26v26H4zM30 30h26v26H30z" fill="' + c[4] + '" opacity=".75"/>'); },
     wall: function (c) { return svg(60, 60, rect(4, 4, 52, 52, 6, c[2], c[1]) + flower(20, 20, 7, c[4]) + flower(41, 38, 7, c[4])); }
   };
-  window.ClolandShopArt = { draw: function (id, skin) { return draw[id](SKINS[skin] || SKINS[0]); }, swatch: function (n) { return SKINS[n]; } };
+  var TINT = ['', 'sepia(.45) saturate(1.1)', 'sepia(.3) hue-rotate(-40deg) saturate(1.25)', 'hue-rotate(75deg) saturate(.8)', 'hue-rotate(195deg) saturate(.85)', 'sepia(.3) saturate(1.5) brightness(1.06)'];
+  function img(name, css) { return '<img class="art" src="assets/cloland/' + name + '.webp" alt="" draggable="false"' + (css ? ' style="' + css + '"' : '') + '>'; }
+  /* 상품 그림(256×256)에서 실제로 보이는 곳 [x, y, 폭, 높이]. 미니어처는 받침 위 인형 자리까지 */
+  var SEEN = { postcard: [15, 41, 226, 174], bouquet: [38, 15, 179, 226], badge: [16, 15, 223, 226], bookmark: [59, 15, 138, 226], sticker: [15, 15, 226, 225], keyring: [52, 15, 151, 226], mug: [15, 31, 226, 193], candle: [29, 15, 197, 226],
+    notebook: [16, 15, 224, 226], mirror: [22, 15, 212, 226], medal: [58, 15, 140, 226], tape: [15, 53, 226, 149], wreath: [15, 19, 226, 218], pouch: [15, 47, 226, 162], brooch: [15, 40, 226, 174], perfume: [50, 15, 155, 226], plate: [15, 15, 226, 225],
+    ring: [15, 15, 226, 226], crystal: [34, 15, 188, 226], mini: [15, 15, 226, 226], necklace: [38, 15, 180, 226], castle: [15, 25, 226, 205], musicbox: [34, 15, 188, 226], snowglobe: [37, 15, 182, 226] };
+  /* 빈 틀에 인형이 들어갈 자리 [x, y, 폭, 높이, 아래 맞춤] */
+  var HOLE = { badge: [48, 48, 160, 160], keyring: [70, 116, 116, 102], pouch: [43, 70, 170, 122], mini: [35, 15, 186, 172, 1], mug: [44, 67, 106, 119], sticker: [50, 49, 146, 144], notebook: [68, 47, 144, 162], plate: [65, 65, 126, 126] };
+  /* 인형 그림의 투명 여백 — 처음 쓸 때 한 번만 재고 기억한다. [전체 폭, 전체 높이, x, y, 폭, 높이] */
+  var boxes = {};
+  function pc(v) { return (v / 2.56).toFixed(2) + '%'; }
+  function fitDoll(id, b) { var h = HOLE[id], k = Math.min(h[2] / b[4], h[3] / b[5]); return 'width:' + pc(b[0] * k) + ';height:' + pc(b[1] * k) + ';left:' + pc(h[0] + (h[2] - b[4] * k) / 2 - b[2] * k) + ';top:' + pc(h[1] + (h[3] - b[5] * k) / (h[4] ? 1 : 2) - b[3] * k); }
+  function measure(src) {
+    if (boxes[src]) return; boxes[src] = 'wait';
+    var im = new Image();
+    im.onload = function () {
+      var W = im.naturalWidth, H = im.naturalHeight, b = [W, H, 0, 0, W, H], n = Math.min(1, 128 / Math.max(W, H)), w = Math.max(1, Math.round(W * n)), h = Math.max(1, Math.round(H * n)), c = document.createElement('canvas');
+      try {
+        c.width = w; c.height = h; var g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h);
+        var d = g.getImageData(0, 0, w, h).data, x0 = w, y0 = h, x1 = -1, y1 = -1;
+        for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        if (x1 >= 0) b = [W, H, x0 / w * W, y0 / h * H, (x1 + 1 - x0) / w * W, (y1 + 1 - y0) / h * H];
+      } catch (e) {}
+      boxes[src] = b;
+      document.querySelectorAll('.goods>img[data-fit]').forEach(function (n) { if (n.getAttribute('src') === src) { n.style.cssText = fitDoll(n.dataset.fit, b); n.removeAttribute('data-fit'); } });
+    };
+    im.onerror = function () { delete boxes[src]; };
+    im.src = src;
+  }
+  /* 상품 한 개 — 보이는 부분이 칸(--s)에 꼭 맞게. 화면 단추는 가운데, stand 는 진열대 바닥에 붙인다 */
+  function goods(id, doll, stand) {
+    var b = SEEN[id], k = 1 / Math.max(b[2], b[3]), over = '';
+    if (HOLE[id] && doll) { var known = Array.isArray(boxes[doll]); over = '<img src="' + doll + '" alt="" draggable="false" ' + (known ? 'style="' + fitDoll(id, boxes[doll]) + '"' : 'data-fit="' + id + '"') + '>'; if (!known) measure(doll); }
+    return '<span class="item"><i class="goods" style="width:' + (25600 * k).toFixed(2) + '%;left:' + (50 - (b[0] + b[2] / 2) * k * 100).toFixed(2) + '%;top:' + (stand ? 100 - (b[1] + b[3]) * k * 100 : 50 - (b[1] + b[3] / 2) * k * 100).toFixed(2) + '%">' + img('goods-' + id) + over + '</i></span>';
+  }
+  window.ClolandShopArt = { goods: goods, front: function () { return img('glass-front'); }, draw: function (id, skin) { return draw[id] ? draw[id](SKINS[skin] || SKINS[0]) : img(id, TINT[skin] && 'filter:' + TINT[skin]); }, swatch: function (n) { return SKINS[n]; } };
 })();

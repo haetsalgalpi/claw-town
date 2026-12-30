@@ -175,7 +175,7 @@
      한 방향으로만 돈다: 문 → 안쪽 길(오른쪽) → 매대 앞 → 오른쪽 끝 → 줄 또는 앞쪽 나가는 길(왼쪽) → 문.
      길마다 앞뒤로 25 넘게 떨어져 있고, 매대 앞에는 한 자리에 한 명만 선다. */
   var SPOT = {
-    enter: [155, 276], exit: [105, 276], lane: 320, front: 386, line: 412, out: 437, pay: 505, turn: 1205,
+    enter: [155, 246], exit: [105, 246], lane: 320, front: 386, line: 412, out: 437, pay: 505, turn: 1205,
     stands: { window: { xs: [440, 488, 536], y: 286, lane: 320, at: 392 }, shelf: { xs: [586, 634, 682, 730, 778], y: 286, lane: 320, at: 545 }, round: { xs: [897, 945, 993], y: 352, lane: 386, at: 845 }, glass: { xs: [1060, 1108, 1156], y: 352, lane: 386, at: 1026 } }
   };
   function queueSpot(i) { return [SPOT.pay + i * 41, SPOT.line]; }
