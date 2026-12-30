@@ -273,10 +273,14 @@
   var pk = { tab: 'all', q: '', id: '' };
   function fav(id) { return (s.favs || []).indexOf(id) >= 0; }
   function squash(x) { return String(x).toLowerCase().replace(/\s/g, ''); }
-  function dollGrid() {
-    var q = squash(pk.q), id = ui.product, list = C.dolls.filter(function (d) {
+  function dollList() {
+    var q = squash(pk.q);
+    return C.dolls.filter(function (d) {
       return (pk.tab === 'all' || (pk.tab === 'fav' ? fav(d[0]) : d[4] === +pk.tab)) && (!q || (d[3] !== 0 && squash(d[1] + ' ' + d[2]).indexOf(q) >= 0));
     }).sort(function (a, b) { return (b[3] !== 0) - (a[3] !== 0); });
+  }
+  function dollGrid() {
+    var q = squash(pk.q), id = ui.product, list = dollList();
     if (!list.length) return '<p class="muted">' + (pk.tab === 'fav' && !q ? t('인형을 고르고 ☆를 누르면 여기에 모여요', 'Pick a plushie and tap ☆ to keep it here') : t('찾는 인형이 없어요', 'No plushies found')) + '</p>';
     return list.map(function (d) {
       var own = d[3] !== 0, n = s.stock[K.keyOf(id, d[0])] || 0;
@@ -284,6 +288,8 @@
     }).join('');
   }
   function dollFoot() {
+    /* 고른 인형이 지금 목록에 없으면 확정하지 못하게 한다 — 찾는 말을 지우면 돌아온다 */
+    if (!dollList().some(function (d) { return d[0] === pk.id; })) return '<p class="muted">' + t('목록에서 인형을 골라 주세요', 'Pick a plushie from the list') + '</p>';
     var on = fav(pk.id), n = s.stock[K.keyOf(ui.product, pk.id)] || 0;
     return item(K.keyOf(ui.product, pk.id)) + '<div><b>' + dollName(dollOf(pk.id)) + '</b><small>' + t('창고 ', 'Stored ') + n + '</small></div><button type="button" class="star" data-a="fav" aria-pressed="' + on + '" aria-label="' + t('즐겨찾기', 'Favorite') + '">' + (on ? '★' : '☆') + '</button>' + btn('doll:' + pk.id, t('이 인형으로', 'Use this'));
   }
@@ -341,7 +347,7 @@
     dolls: function () { pk.id = dollFor(ui.product); pk.q = ''; pk.tab = 'all'; dollBox(); },
     group: function (k) { pk.tab = k; $('dollGrid').scrollTop = 0; drawDolls(); },
     peek: function (k) { pk.id = k; drawDolls(); var b = box.querySelector('[data-a="peek:' + k + '"]'); if (b) b.focus({ preventScroll: true }); },
-    fav: function () { s.favs = fav(pk.id) ? s.favs.filter(function (k) { return k !== pk.id; }) : [pk.id].concat(s.favs || []); drawDolls(); box.querySelector('.star').focus(); },
+    fav: function () { s.favs = fav(pk.id) ? s.favs.filter(function (k) { return k !== pk.id; }) : [pk.id].concat(s.favs || []); drawDolls(); (box.querySelector('.star') || box.querySelector('[data-a="group:fav"]')).focus(); },
     doll: function (k) {
       var was = dollFor(ui.product); (s.lastDoll = s.lastDoll || {})[ui.product] = k;
       s.recent = [k, was].concat(s.recent || []).filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 6); if (box.open) box.close();

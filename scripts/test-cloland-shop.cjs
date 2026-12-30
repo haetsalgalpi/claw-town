@@ -48,8 +48,12 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8097/', eq 
       assert((await p.$$eval('#dollGrid button:disabled', b => b.map(x => x.textContent))).every(x => x === '???'), '못 모은 인형 이름은 가린다');
       await p.waitForTimeout(400); await shot('1-dolls');
       eq(await p.evaluate(() => { const B = document.getElementById('box').getBoundingClientRect(), out = []; document.querySelectorAll('#box header *, #box .find > *, #box #dollFind, #box footer > *, #dollGrid button:not(:disabled) span').forEach(e => { const q = e.getBoundingClientRect(), P = e.parentElement.getBoundingClientRect(); if (q.left < B.left || q.right > B.right || q.bottom > B.bottom || (e.tagName === 'SPAN' && q.bottom > P.bottom) || e.scrollWidth > e.clientWidth + 1 || (e.matches('button,select,input') && q.height < 43.5)) out.push(e.outerHTML.slice(0, 80)); }); return out.concat(document.getElementById('dollGrid').clientHeight < 180 ? 'grid' : []); }), [], '인형 창 넘침 ' + tag);
-      await p.fill('#dollFind', lang === 'en' ? 'red PANDA' : '레서 판다'); eq(await ids(), ['redpanda']); await act('peek:redpanda'); await act('fav');
-      await p.fill('#dollFind', ''); await act('group:fav'); eq(await ids(), ['redpanda']); await p.selectOption('#dollGroup', '0'); assert((await ids()).length >= 1); await shot('1-dolls-theme');
+      await p.fill('#dollFind', lang === 'en' ? 'red PANDA' : '레서 판다'); eq(await ids(), ['redpanda']);
+      /* 고른 인형이 목록 밖이면 확정·별이 없고, 찾는 말을 지우면 돌아온다 */
+      const foot = () => p.evaluate(() => [document.querySelectorAll('#dollFoot button').length, /목록에서|from the list/.test(document.getElementById('dollFoot').textContent)]);
+      eq(await foot(), [0, true]); await shot('1-dolls-none'); await p.fill('#dollFind', 'zzz'); eq(await foot(), [0, true]); await p.fill('#dollFind', ''); eq(await foot(), [2, false]);
+      await act('peek:redpanda'); await act('fav'); await act('group:fav'); eq(await ids(), ['redpanda']); await act('fav'); eq([await ids(), await foot()], [[], [0, true]], '마지막 별을 떼면 확정할 것이 없다');
+      await act('group:all'); await act('peek:redpanda'); await act('fav'); await act('group:fav'); eq(await ids(), ['redpanda']); await p.selectOption('#dollGroup', '0'); assert((await ids()).length >= 1); await shot('1-dolls-theme');
       await act('close'); assert(!/레서|Red panda/.test(await now()), '닫으면 바뀌지 않는다');
       await act('dolls'); await act('peek:redpanda'); await p.click('#dollFoot .go'); assert(/레서|Red panda/i.test(await now())); eq(await p.locator('.picks.last button').count(), 1);
       eq(await p.evaluate(() => { const s = ClolandShopTest.state(); return [s.lastDoll, s.favs, ClolandShopCore.craft(ClolandShopCore.clone(s), 'badge', 'cactus_bear', 1).ok]; }), [{ badge: 'redpanda' }, ['redpanda'], false], '못 모은 인형은 제작도 막힌다');
