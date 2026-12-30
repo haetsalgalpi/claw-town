@@ -1,4 +1,7 @@
-// Start a static server in repo root on port 8087 before running this smoke test.
+// node scripts/test-village.cjs — Playwright serves repo files without a running HTTP server.
+const path = require('node:path');
+const { realpath } = require('node:fs/promises');
+const origin = 'http://127.0.0.1:8087';
 const { chromium } = require('playwright-core');
 const assert = require('node:assert/strict');
 
@@ -7,12 +10,22 @@ async function test(browser, width, height) {
   page.setDefaultTimeout(7000);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.route('**/*', route => {
+  const root = await realpath(path.resolve(__dirname, '..'));
+  await page.route('**/*', async route => {
     const url = new URL(route.request().url());
-    if (url.hostname !== '127.0.0.1' || url.pathname === '/js/encounter.js') return route.abort();
-    return route.continue();
+    if (url.origin !== origin) return route.abort();
+    try {
+      const name = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));
+      const file = await realpath(path.resolve(root, name));
+      const relative = path.relative(root, file).split(path.sep).join('/');
+      if (!/^(?:index\.html$|favicon\.svg$|(?:assets|css|js)\/)/.test(relative) ||
+          relative === 'js/encounter.js') return route.abort();
+      return await route.fulfill({ path: file });
+    } catch {
+      return route.abort();
+    }
   });
-  await page.goto('http://127.0.0.1:8087/');
+  await page.goto(origin + '/');
   await page.locator('#dailyBannerDismiss').click();
   await page.locator('.game-dock [data-go=map]').tap();
   const scroll = page.locator('.village-scroll');

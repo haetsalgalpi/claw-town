@@ -33,7 +33,7 @@ const GEM = 'assets/workshop/gem.webp';
         for (let x = .05; x < 1; x += .1) for (let y = .05; y < 1; y += .1) { const e = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y); n[e && e.id === 'castleTap' ? 0 : 1]++; } return n; });
       assert(hit[0] >= 40, '성을 누를 수 있는 자리 ' + hit);
       const spot = await p.evaluate(() => { const r = document.getElementById('castleTap').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * .85]; });
-      for (let i = 0; i < 6; i++) await p.mouse.click(...spot);
+      for (let i = 0; i < 4; i++) await p.mouse.click(...spot);   /* 이어서 5번이면 시험판 암호 창 (test-cloland-shop.cjs) */
       eq(await p.locator('.castle-puff').count(), 1, '연타해도 한 묶음');
       await p.waitForTimeout(700);
       eq(await p.locator('.castle-puff p').innerText(), en ? "Looks like we'll be able to go inside soon.." : '곧 들어갈 수 있을 거 같다..');

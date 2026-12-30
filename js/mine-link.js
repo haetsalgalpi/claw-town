@@ -431,6 +431,7 @@
     saveMine();
     return { ok:true, uid:item.uid, name:D().ACC[t].name };
   }
+  /* 강화 — 재료를 먼저 쓰고 확률을 굴린다. 실패해도 단계는 내려가지 않고 장신구도 그대로 남는다. */
   function upgrade(uid){
     var m = mine(), it = find(uid);
     if(!m || !it) return { error:'장신구를 찾지 못했어요.' };
@@ -438,10 +439,12 @@
     var v = D().cost(it.t, it.lv);
     var now = stockOf();
     if(v.some(function(n, i){ return n > now[i]; })) return { error:'재료가 부족해요 · ' + show(v) };
-    apply(v.map(function(n){ return -n; }));
-    it.lv++;
+    if(!apply(v.map(function(n){ return -n; }))) return { error:'재료를 쓰지 못했어요.' };
+    var rate = D().upgradeRate(it.lv);
+    var success = Math.random() * 100 < rate;
+    if(success) it.lv++;
     saveMine();
-    return { ok:true, lv:it.lv };
+    return { ok:true, success:success, lv:it.lv, rate:rate };
   }
   function equip(uid, dollId){
     var m = mine(), it = find(uid);
@@ -460,6 +463,7 @@
     saveMine();
     return { ok:true };
   }
+  /* 분해 환급 — 첫 제작비 + 지금 단계까지의 강화비를 한 번씩만 더해 절반. 실패로 쓴 재료는 세지 않는다. */
   function refund(it){
     var v = D().cost(it.t, -1);
     for(var lv = 0; lv < it.lv; lv++){
