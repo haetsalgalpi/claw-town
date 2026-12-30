@@ -59,6 +59,7 @@ window.I18N_EN = {
     "시크릿 친구": "Secret pals",
     "← 마을": "← Town",
     "인형 뽑기방": "Claw arcade",
+    "상시 3 · 테마 7 · 시즌 · 마을 친구 198명": "3 always-on · 7 themed · seasonal · 198 town pals",
     "상시 3 · 테마 6 · 시즌 · 마을 친구 184명": "3 always-on · 6 themed · seasonal · 184 town pals",
     "어느 기계부터 돌려 볼까요?": "Which machine shall we try first?",
     "상시 기계는 언제나 열려 있고, 테마 기계는 1시간마다 두 대씩 LIVE로 바뀌어요. 10분마다 새 인형이 채워져요.": "Always-on machines never close. Every hour two themed machines go LIVE, and new plushies arrive every 10 minutes.",

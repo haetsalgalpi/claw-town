@@ -13,7 +13,7 @@ const ROOT = path.join(__dirname, '..'), eq = assert.deepEqual, SECRET = /재단
       if (who === 'mayor') await c.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { ClawCloud.isMayor = () => true; }));
       await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
       await p.route(U + '**', r => { const f = decodeURIComponent(new URL(r.request().url()).pathname);
-        if (who === 'open' && f === '/js/little-tailor.js') return r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(ROOT + f, 'utf8').replace(/OPEN_AT = '[^']*'/, "OPEN_AT = '2020-01-01T00:00:00+09:00'") });
+        if (f === '/js/little-tailor.js') return r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(ROOT + f, 'utf8').replace(/OPEN_AT = '[^']*'/, "OPEN_AT = '" + (who === 'open' ? '2020' : '2999') + "-01-01T00:00:00+09:00'") });
         return r.fulfill({ path: ROOT + (f === '/' ? '/index.html' : f) }).catch(() => r.abort()); });
       const shot = n => process.env.SHOT && p.screenshot({ path: path.join(process.env.SHOT, `${n}-${tag}.png`) });
       await p.goto(U, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.ClawTown && ClawTown.game && window.ClawCloud);

@@ -20,7 +20,8 @@ for (const d of m.dolls) {
 }
 const banner = D.EVENT_BANNERS.find(x => x.id === 'little-tailor'), c = machine.collection;
 for (const t of [machine.short, machine.blurb, c.titleDesc, c.intro, banner.kicker, banner.title, banner.desc]) assert.ok(EN[t] && !/[가-힣]/.test(EN[t]), '영문 없음: ' + t);
-/* 여는 날이 정해지기 전에는 단계 보상(200종)도, 컬렉션도 보이지 않는다 */
+assert.equal(machine.openAt, '2027-01-10T00:00:00+09:00');
+/* 여는 날 전에는 단계 보상(200종)도, 컬렉션도 보이지 않는다 */
 if (!(Date.now() >= Date.parse(machine.openAt))) {
   assert.ok(!C.milestones.some(x => x.goal > 196), '200종 목표가 미리 보임'); assert.ok(!C.groups('all').some(g => g.machine === m.id), '컬렉션이 미리 보임');
   eq(banner.openAt, machine.openAt);
