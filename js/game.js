@@ -208,6 +208,12 @@
     try { return window.FurnitureFX && window.FurnitureFX.current ? window.FurnitureFX.current() : null; }
     catch(e){ return null; }
   }
+  /* 확정 천장 — 가구 효과 36(스테인드글라스 빛무리)을 장착하면 14번, 아니면 15번.
+     저장된 S.pity 는 장착·해제로 바꾸지 않고, 비교·증가·표시만 이 값을 쓴다. */
+  function pityMax(){
+    var c = fxctx();
+    return PITY_MAX - (c && c.value('36') ? 1 : 0);
+  }
   /* 알바 보상 — 01 증가(%) 뒤 02 확률이면 2배.
      가구와 음식(식당 15분 효과)이 같이 올렸으면 그렇다고 적는다. */
   function fxJobPay(base){
@@ -2234,8 +2240,11 @@
       var missing = machineById(S.machine).pool.filter(function(d){return !foundOf(d.id);}).length;
       mm.textContent = '미보유 ' + missing + '종 보기';
     }
-    $('hudPity').textContent = S.pity + ' / ' + PITY_MAX;
-    $('pityFill').style.width = Math.min(100, (S.pity / PITY_MAX) * 100) + '%';
+    var pMax = pityMax();
+    $('hudPity').textContent = Math.min(S.pity, pMax) + ' / ' + pMax;
+    $('pityFill').style.width = Math.min(100, (S.pity / pMax) * 100) + '%';
+    $('pityTip').hidden = pMax !== PITY_MAX;
+    $('pityTipLess').hidden = pMax === PITY_MAX;
     var rem = refillRemain();
     $('hudRefill').textContent = fmtClock(rem);
     var rb = $('refillBadge');
@@ -2391,7 +2400,7 @@
 
     attemptWon = false;
     /* 확정 뽑기 — 집게를 가장 가까운 인형 위로 데려다준다 */
-    if(tourGuarantee() || S.pity >= PITY_MAX){
+    if(tourGuarantee() || S.pity >= pityMax()){
       var near = null, nd = 1e9;
       for(var q=0;q<world.pit.length;q++){
         var pb = world.pit[q];
@@ -2437,10 +2446,10 @@
     var g = world.geo;
     if(d){
       var reach = claw.y + g.prongLen*1.20;
-      if(d.y - d.r*0.70 > reach && !tourGuarantee() && S.pity < PITY_MAX) d = null;
+      if(d.y - d.r*0.70 > reach && !tourGuarantee() && S.pity < pityMax()) d = null;
     }
     /* 확정 뽑기 — 집게 아래 가장 가까운 인형 */
-    if(!d && (tourGuarantee() || S.pity >= PITY_MAX)){
+    if(!d && (tourGuarantee() || S.pity >= pityMax())){
       var best = null, bd = 1e9;
       for(var q=0;q<world.pit.length;q++){
         var pb = world.pit[q];
@@ -2471,7 +2480,7 @@
     if(buffId === 'ramen') prob *= 1.15;
     else if(buffId === 'cutlet'){ prob *= 1.30; if(def.grade === 'hard' || def.grade === 'secret') prob *= 1.25; }
     prob = Math.min(1, prob);
-    var guaranteed = tourGuarantee() || S.pity >= PITY_MAX;
+    var guaranteed = tourGuarantee() || S.pity >= pityMax();
     if(guaranteed) prob = 1;
     var willSlip = Math.random() > prob;
 
@@ -2545,7 +2554,7 @@
       if(attemptWon){ updateHud(); return; }
       recordPullResult(false);
       window.ResidentTour?.miss();
-      S.pity = Math.min(PITY_MAX, S.pity + 1);
+      S.pity = Math.max(S.pity, Math.min(pityMax(), S.pity + 1));
       savePull(); updateHud();
       SND.play('slip');
     }

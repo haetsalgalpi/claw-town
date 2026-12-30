@@ -14,7 +14,7 @@ usage: python3 scripts/check_a3_antique_workshop.py [--live]
      · 뽑기 실행(골동품 3보석 차감 · 상시 1보석 차감)
      · 도안 교환 목록에 열린 시즌 2개 + 상시 39종 — 시즌 25/50/120/500 vs 상시 30/60/150/600
      · 골동품 1성 도안 교환(조각 25 차감 · 도안 1장)
-  C) 마이룸 골동품 가게 세트 — 12슬롯 + 방 효과(스테인드글라스 빛무리 .mr-stain 7) · 인형 6+1 자리 · 깨진 이미지 0
+  C) 마이룸 골동품 가게 세트 — 12슬롯 + 방 효과(스테인드글라스 빛무리 .mr-stained 4겹) · 인형 6+1 자리 · 깨진 이미지 0
      · 낮/밤 렌더 · 밤 발광(색유리 꽃등 · 촛대)
   D) 화면 건강 — 콘솔·페이지 오류 0 · 같은 출처 실패 요청 0 · 깨진 이미지 0
 """
@@ -47,7 +47,7 @@ ANTIQUE = [
     ('antique_decor_center', 'decor_center', '17', 10, '★', '빈티지 타자기'),
     ('antique_decor_right', 'decor_right', '19', 8, '★★★', '색유리 꽃등'),
     ('antique_special_display', 'special_display', '07', 3, '★★', '벨벳 쿠션 황동 장식대'),
-    ('antique_room_fx', 'room_fx', '28', 2, 'SECRET', '스테인드글라스 빛무리'),
+    ('antique_room_fx', 'room_fx', '36', -1, 'SECRET', '스테인드글라스 빛무리'),
 ]
 A3_NEW = ['drizzle_tadpole', 'dew_snail', 'maple_koala', 'frost_crane', 'mist_chinchilla',
           'moss_golem', 'dew_axolotl', 'gale_wolf_pup', 'pearl_shell_bunny', 'stardust_bat',
@@ -400,7 +400,7 @@ def main():
           return { items, broken, plush: document.querySelectorAll('#mrStageMain .mr-plush').length,
             wallBg: wall ? wall.style.backgroundImage : '', floorBg: floor ? floor.style.backgroundImage : '',
             fx: !!document.querySelector('#mrStageMain .mr-fx.mr-fx-stained'),
-            stains: document.querySelectorAll('#mrStageMain .mr-stain').length,
+            stains: document.querySelectorAll('#mrStageMain .mr-stained').length,
             overflow: document.documentElement.scrollWidth - innerWidth };
         }""")
         room_items = [r for r in room['items'] if r['id'].startswith('antique_')]
@@ -409,8 +409,8 @@ def main():
               and 'antique_background.jpg' in room['wallBg'] and 'antique_floor.jpg' in room['floorBg'],
               {'n': len(room_items), 'wallBg': room['wallBg'], 'floorBg': room['floorBg'], 'broken': room['broken']})
         check('C', '진열 인형 7명(약장 6 + 장식대 1)', room['plush'] == 7, room['plush'])
-        check('C', '방 효과 스테인드글라스 빛무리 — .mr-fx-stained · .mr-stain 7',
-              room['fx'] and room['stains'] == 7, {'fx': room['fx'], 'stains': room['stains']})
+        check('C', '방 효과 스테인드글라스 빛무리 — .mr-fx-stained · .mr-stained 4겹',
+              room['fx'] and room['stains'] == 4, {'fx': room['fx'], 'stains': room['stains']})
         check('C', '가로 넘침 0', room['overflow'] <= 0, room['overflow'])
         shot(page, '05_myroom_antique_day_ko_390')
 

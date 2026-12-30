@@ -370,6 +370,15 @@
     var g = fxGeom(host);
     fx.style.setProperty('--fx-w', g.w + 'px');
     fx.style.setProperty('--fx-h', g.h + 'px');
+    /* 빛그림자는 무대가 아니라 가구가 놓이는 방 틀에 맞춘다.
+       세로로 긴 화면에서는 방 틀 위 빈 벽이 넓으니 벽 빛을 그만큼 키워 위로 올린다 */
+    var k = 1 + Math.min(.6, Math.max(0, g.by / g.bh) * .7);
+    host.querySelectorAll('.mr-stained').forEach(function(d){
+      var s = d.classList.contains('wall') ? k : 1;
+      d.style.width = g.bw * s + 'px'; d.style.height = g.bh * s + 'px';
+      d.style.left = g.bx + g.bw * .40 * (1 - s) + 'px';
+      d.style.top = g.by + g.bh * (.5 * (1 - s) - (s - 1) / 3) + 'px';
+    });
     return g;
   }
 
@@ -483,35 +492,17 @@
 
   /* =========================================================
      🕰 방 효과 — 스테인드글라스 빛무리 (room_fx · antique_room_fx)
-     · 가장자리(모서리·위·옆)에서 청록·살구빛 유리 반사가 천천히 교차한다
-     · 가운데(인형 얼굴·버튼 영역)는 비워 두고, .mr-fx 안에서만 그린다 → pointer-events:none
-     · 움직임은 opacity·transform 뿐. 동작 줄이기 설정에서는 CSS가 애니메이션을 끄고 자리만 남긴다
+     · 아치 창문의 꽃무늬가 벽과 바닥에 빛그림자로 비친다 (그림: antique_room_fx_light.webp)
+     · 벽 빛은 가구·인형 뒤에, 바닥 빛은 깔개와 가구 위에 비친다
+     · 색을 먹이는 층과 빛을 더하는 층 두 겹씩. 방 그림과 섞이도록 .mr-fx 안이 아니라 무대에 바로 얹는다
+     · 움직임은 opacity·transform 뿐. 동작 줄이기 설정에서는 CSS가 애니메이션을 끈다
      ========================================================= */
-  var STAIN_SPOTS = [
-    /* [x, y, 크기 비율, 색, 세기] — fx 좌표(무대 비율)의 가장자리 자리만 */
-    [0.05, 0.14, 0.46, 'teal',   0.72], [0.95, 0.18, 0.44, 'apricot', 0.68],
-    [0.07, 0.62, 0.48, 'apricot', 0.58], [0.94, 0.66, 0.46, 'teal',   0.64],
-    [0.50, 0.04, 0.40, 'gold',   0.55], [0.24, 0.92, 0.34, 'teal',   0.46],
-    [0.78, 0.90, 0.36, 'apricot', 0.48]
-  ];
-
-  function fxStained(fx, g){
-    var layer = el('div', 'mr-stained');
-    layer.setAttribute('aria-hidden', 'true');
-    for(var i = 0; i < STAIN_SPOTS.length; i++){
-      var sp = STAIN_SPOTS[i];
-      var d = el('div', 'mr-stain ' + sp[3]);
-      d.style.setProperty('--px', fxNum(sp[0], 3));
-      d.style.setProperty('--py', fxNum(sp[1], 3));
-      d.style.setProperty('--sz', fxNum(g.w * sp[2], 1) + 'px');
-      d.style.setProperty('--o', fxNum(sp[4] * rnd(.8, 1), 2));
-      d.style.setProperty('--d', fxNum(rnd(9, 15), 1) + 's');
-      d.style.setProperty('--delay', fxNum(-rnd(0, 15), 1) + 's');
-      d.style.setProperty('--dx', fxNum(rnd(.02, .05), 3));
-      d.style.setProperty('--dy', fxNum(rnd(-.03, .03), 3));
-      layer.appendChild(d);
-    }
-    fx.appendChild(layer);
+  function fxStained(host, before){
+    ['wall tint', 'wall glow', 'floor tint', 'floor glow'].forEach(function(kind){
+      var d = el('div', 'mr-stained ' + kind);
+      d.setAttribute('aria-hidden', 'true');
+      host.insertBefore(d, before);
+    });
   }
 
   /* 입자 채우기 — 무대 크기를 읽은 뒤에만 그린다. 화면이 꺼져 있어 크기가 0이면
@@ -527,7 +518,6 @@
     else fxDayMotes(fx, g);
     if(fx.getAttribute('data-snow') === '1') fxSnow(fx, g);
     if(fx.getAttribute('data-meteor') === '1') fxMeteor(fx, g);
-    if(fx.getAttribute('data-stained') === '1') fxStained(fx, g);
     fx.setAttribute('data-filled', '1');
     return true;
   }
@@ -547,6 +537,7 @@
     if(stained) fx.setAttribute('data-stained', '1');
 
     host.appendChild(fx);
+    if(stained) fxStained(host, fx);
     if(fxFill(fx, night)) return fx;
 
     /* 아직 화면이 꺼져 있어 크기를 못 읽었다 — 나타날 때까지 잠깐 기다렸다 그린다 */
