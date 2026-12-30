@@ -228,6 +228,14 @@
     if(n) n.textContent = chipsCountText();
   }
 
+  /* 강화 성공 확률 — 실패할 수 있는 단계에만 안내를 붙인다 */
+  function rateHTML(lv){
+    if(lv >= 5) return '';
+    var rate = D.upgradeRate(lv);
+    return '<p class="acc-rate' + (rate < 100 ? ' risk' : '') + '"><b>성공 확률 ' + rate + '%</b>' +
+      (rate < 100 ? '<span>실패하면 재료·코인만 사라져요</span>' : '') + '</p>';
+  }
+
   /* ③ 장신구 목록 — 고른 인형이 낀 것이 맨 위 · 착용/교체/해제가 한눈에 */
   function equipHTML(){
     var hasDolls = pickIds().length > 0;
@@ -255,8 +263,9 @@
             '<b>' + esc(def.name) + ' <em>+' + it.lv + '</em>' +
               '<span class="acc-kind ' + (def.kind === 'life' ? 'life' : 'mine') + '">' +
                 (def.kind === 'life' ? '생활' : '탐험') + '</span></b>' +
-            '<small>' + esc(Gear().describe(it.t, it.lv)) +
-              (it.lv < 5 ? ' → ' + esc(Gear().describe(it.t, it.lv + 1)) : ' · 최고 단계') + '</small>' +
+            '<small>' + (it.lv < 5
+              ? esc(tr(Gear().describe(it.t, it.lv))) + ' → ' + esc(tr(Gear().describe(it.t, it.lv + 1)))
+              : esc(Gear().describe(it.t, it.lv)) + ' · 최고 단계') + '</small>' +
             rowHintHTML(def) +
             (mine
               ? '<small class="acc-owner on">✔ 지금 ' + esc(dollName(U.doll)) + ' 착용 중</small>'
@@ -266,6 +275,7 @@
                 : '<small class="acc-owner free">장착 가능</small>') +
             (nextCost ? '<small class="acc-cost">' + esc(nextCost.map(function(n, i){ return n ? (isEn() ? tr(D.MAT_NAMES[i]) : D.MAT_NAMES[i]) + ' ' + n : ''; }).filter(Boolean).join(' · ')) + '</small>' : '') +
           '</div>' +
+          rateHTML(it.lv) +
           '<div class="acc-row-acts">' +
             (it.lv < 5 ? '<button type="button" class="acc-btn" data-acc-up="' + it.uid + '"' + (canUp ? '' : ' disabled') + '>강화</button>' : '') +
             (mine
@@ -331,8 +341,8 @@
     if(d.accUp){
       var up = Gear().upgrade(Number(d.accUp));
       if(up.error){ toast(up.error); return; }
-      sfx('gotCommon');
-      toast('강화 완료 · +' + up.lv);
+      sfx(up.success ? 'gotCommon' : 'awakenFail');
+      toast(up.success ? '강화 완료 · +' + up.lv : '강화 실패 · 재료·코인만 사라졌어요 · +' + up.lv + ' 그대로');
       render();
       return;
     }

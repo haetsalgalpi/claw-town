@@ -54,10 +54,10 @@ OLD.forEach((o, i) => ok(D.ACC[i].name === o[0] && D.ACC[i].kind === o[1] && D.A
 /* ── 2) 제작 비용 ── */
 const c10 = D.cost(10, -1), c11 = D.cost(11, -1);
 /* [몽글솜, 실타래, 자투리 원단, 일반 원석, 무지개 원석, 코인] — 탐험용 무거운 첫 제작 */
-ok(c10[0] === 0 && c10[1] === 50 && c10[2] === 0 && c10[3] === 30 && c10[4] === 2 && c10[5] === 0, '가넷 첫 제작 = 실타래 50 · 원석 30 · 무지개 2');
-ok(c11[0] === 0 && c11[1] === 0 && c11[2] === 50 && c11[3] === 30 && c11[4] === 2 && c11[5] === 0, '토파즈 첫 제작 = 자투리 원단 50 · 원석 30 · 무지개 2');
-ok(JSON.stringify(D.cost(10, 0)) === JSON.stringify([0, 20, 0, 10, 0, 30]), '강화 0→1 비용 공통 RECIPES[0] (실타래 20·원석 10·코인 30)');
-ok(JSON.stringify(D.cost(11, 4)) === JSON.stringify([0, 0, 200, 100, 5, 350]), '강화 4→5 비용 공통 RECIPES[4] (자투리 원단 200·원석 100·무지개 5·코인 350)');
+ok(c10[0] === 0 && c10[1] === 60 && c10[2] === 0 && c10[3] === 35 && c10[4] === 2 && c10[5] === 80, '가넷 첫 제작 = 실타래 60 · 원석 35 · 무지개 2 · 코인 80');
+ok(c11[0] === 0 && c11[1] === 0 && c11[2] === 60 && c11[3] === 35 && c11[4] === 2 && c11[5] === 80, '토파즈 첫 제작 = 자투리 원단 60 · 원석 35 · 무지개 2 · 코인 80');
+ok(JSON.stringify(D.cost(10, 0)) === JSON.stringify([0, 25, 0, 12, 0, 40]), '강화 0→1 비용 공통 RECIPES[0] (실타래 25·원석 12·코인 40)');
+ok(JSON.stringify(D.cost(11, 4)) === JSON.stringify([0, 0, 340, 170, 9, 650]), '강화 4→5 비용 공통 RECIPES[4] (자투리 원단 340·원석 170·무지개 9·코인 650)');
 
 /* ── 3) MineLink · MineGear 런타임 (제작·강화·장착·분해·저장 정리) ── */
 function freshEnv(state) {
@@ -93,12 +93,12 @@ ok(L.describe(11, 0) === '광산 점수 +2%' && L.describe(11, 5) === '광산 �
 /* 가넷 귀걸이 제작 */
 let r = G.craft(10);
 ok(r.ok && r.name === '가넷 귀걸이' && r.uid === 1, '가넷 귀걸이 제작');
-ok(st.workshop.stock.thread === 950 && st.mine.ore === 70 && st.mine.rainbow === 8 && st.coins === 500, '제작 재료 차감(실타래 50·원석 30·무지개 2)');
+ok(st.workshop.stock.thread === 940 && st.mine.ore === 65 && st.mine.rainbow === 8 && st.coins === 420, '제작 재료 차감(실타래 60·원석 35·무지개 2·코인 80)');
 ok(st.mine.items.length === 1 && st.mine.items[0].t === 10 && st.mine.items[0].lv === 0 && st.mine.items[0].owner === null, '제작 아이템 t=10 lv0');
 /* 강화 */
 r = G.upgrade(1);
 ok(r.ok && r.lv === 1 && st.mine.items[0].lv === 1, '가넷 0→1강');
-ok(st.workshop.stock.thread === 930 && st.mine.ore === 60 && st.coins === 470, '강화 재료 차감(실타래 20·원석 10·코인 30)');
+ok(st.workshop.stock.thread === 915 && st.mine.ore === 53 && st.coins === 380, '강화 재료 차감(실타래 25·원석 12·코인 40)');
 /* 장착·해제 */
 r = G.equip(1, 'baby_seal');
 ok(r.ok && G.itemOfDoll('baby_seal').uid === 1 && G.find(1).owner === 'baby_seal', '가넷 장착');
@@ -107,7 +107,7 @@ ok(r.ok && G.find(1).owner === null, '가넷 해제');
 /* 분해 — 재료 절반 반환 */
 r = G.dismantle(1);
 ok(r.ok && st.mine.items.length === 0, '가넷 분해');
-ok(st.workshop.stock.cotton === 1000 && st.workshop.stock.thread === 965 && st.mine.ore === 80 && st.mine.rainbow === 8 && st.coins === 470,
+ok(st.workshop.stock.cotton === 1000 && st.workshop.stock.thread === 957 && st.mine.ore === 76 && st.mine.rainbow === 8 && st.coins === 380,
    '분해 반환 = (첫 제작 + 강화)의 절반 · 무지개/코인 제외');
 
 /* 토파즈 브로치 제작 · 강화 · 장착 */
@@ -115,9 +115,9 @@ st = mkState({});
 env = freshEnv(st); L = env.Link; G = env.Gear;
 r = G.craft(11);
 ok(r.ok && r.name === '토파즈 브로치', '토파즈 브로치 제작');
-ok(st.workshop.stock.cloth === 950 && st.workshop.stock.thread === 1000 && st.mine.ore === 70 && st.mine.rainbow === 8, '토파즈 제작 재료 차감(자투리 원단 50)');
+ok(st.workshop.stock.cloth === 940 && st.workshop.stock.thread === 1000 && st.mine.ore === 65 && st.mine.rainbow === 8, '토파즈 제작 재료 차감(자투리 원단 60)');
 r = G.upgrade(1);
-ok(r.ok && st.workshop.stock.cloth === 930 && st.mine.ore === 60 && st.coins === 470, '토파즈 0→1강 (자투리 원단 20)');
+ok(r.ok && st.workshop.stock.cloth === 915 && st.mine.ore === 53 && st.coins === 380, '토파즈 0→1강 (자투리 원단 25)');
 r = G.equip(1, 'baby_seal');
 ok(r.ok && G.itemOfDoll('baby_seal').t === 11 && G.itemOfDoll('baby_seal').lv === 1, '토파즈 장착');
 
@@ -169,12 +169,11 @@ CACHE_BUSTER_CHECK: {
   /* 2026-12-26 MineHubKit1 — mine.js · mine.css 갱신(광산 맵 검정 띠 제거 · 진행 중 탭 바 숨김 · 보드 확대) · MineRebal1 — i18n-en 갱신(리나 대사) · mine-link MineP3Live1 · mine-score BalPolish1 유지 */
   ok(/js\/mine\.js\?v=B8Dec28/.test(idx), '캐시버스터 EnergyBar1 js/mine.js');
   ok(/js\/mine-score\.js\?v=BalPolish1/.test(idx), '캐시버스터 BalPolish1 js/mine-score.js');
-  ok(/js\/i18n-en\.js\?v=PullSave1/.test(idx), '캐시버스터 TicketsArt1 js/i18n-en.js');
-  ok(/css\/mine\.css\?v=P70Dec28i/.test(idx), '캐시버스터 MineHubKit1 css/mine.css');
-  ok(idx.includes('js/mine-data.js?v=B8Dec28'), '캐시버스터 mine-data.js');
-  ['js/workshop-mine.js'].forEach(f =>
-    ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '\\?v=P1Glossary1').test(idx), '캐시버스터 P1Glossary1 유지 ' + f));
-  ok(/js\/mine-link\.js\?v=SettleRetry1/.test(idx), '캐시버스터 mine-link.js MineP3Live1');
+  ok(/js\/i18n-en\.js\?v=AccRate1/.test(idx), '캐시버스터 TicketsArt1 js/i18n-en.js');
+  ok(/css\/mine\.css\?v=AccRate1/.test(idx), '캐시버스터 MineHubKit1 css/mine.css');
+  ok(idx.includes('js/mine-data.js?v=AccRate1'), '캐시버스터 mine-data.js');
+  ok(idx.includes('js/workshop-mine.js?v=AccRate1'), '캐시버스터 AccRate1 js/workshop-mine.js (강화 확률)');
+  ok(/js\/mine-link\.js\?v=AccRate1/.test(idx), '캐시버스터 mine-link.js MineP3Live1');
 }
 
 /* ── 6) workshop-mine.js · css/mine.css — 원화 슬롯 + 임시 이모지 fallback ── */
