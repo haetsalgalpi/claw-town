@@ -53,10 +53,11 @@ ok('효과 없는 기본 자취방 12종 / 효과 가구 109종', () => {
   assert.equal(FX.label('starter_clock'), '');
 });
 
-ok('효과 번호 34종이 모두 정의에 있음', () => {
+ok('효과 번호 35종(01~34 · 36)이 모두 정의에 있음', () => {
   const used = new Set(FX.ITEM_ROWS.map((r) => r[1]).filter(Boolean));
-  assert.equal(used.size, 34);
-  for (let i = 1; i <= 34; i++) {
+  assert.equal(used.size, 35);
+  assert.equal(FX.EFFECTS['35'], undefined, '35 는 장신구 전용');
+  for (const i of [...Array(34).keys()].map((n) => n + 1).concat(36)) {
     const no = String(i).padStart(2, '0');
     assert.ok(FX.EFFECTS[no], '효과 정의 없음: ' + no);
     assert.ok(used.has(no), '어떤 가구에도 없는 효과: ' + no);
@@ -132,7 +133,7 @@ ok('테마별 대표 배정 확인', () => {
     ['antique_decor_center', '17', 10],
     ['antique_decor_right', '19', 8],
     ['antique_special_display', '07', 3],
-    ['antique_room_fx', '28', 2],
+    ['antique_room_fx', '36', -1],
   ];
   cases.forEach(([id, e, v]) => {
     const f = FX.of(id);
