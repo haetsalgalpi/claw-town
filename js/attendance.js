@@ -9,7 +9,7 @@
   var OPEN = true;    /* 2026-12-27 1월 오픈 — 서버 적용 완료 */
   /* 새 달은 여기에 한 줄 더한다. 보상 = [종류, 개수] 또는 [재료·씨앗, 이름, 개수] */
   var BOARDS = [{
-    id: '2027-01', name: '1월 출석판', until: '1월 31일까지',
+    id: '2027-01', name: '1월 출석판', until: '1월 31일까지', theme: 'newyear',
     start: '2027-01-01T00:00:00+09:00', end: '2027-02-01T00:00:00+09:00',
     rewards: [
       [['coin', 100]], [['mat', 'wood', 3]], [['ticket', 1]], [['seed', 'green', 3]], [['mat', 'button', 2]], [['coin', 200]], [['dia', 15]],
@@ -87,7 +87,32 @@
     return '<li class="att-cell' + (n % WEEK === 0 ? ' big' : '') + (got ? ' got' : '') + (next ? ' next' : '') + '"' + (next ? ' aria-current="step"' : '') + '>' +
       '<b class="att-n">' + n + '</b><span class="att-items">' + items.map(function (it) {
         return '<span class="att-item"><img src="' + it.img + '" alt="' + it.name + '" decoding="async"><i>' + it.n + '</i></span>';
-      }).join('') + '</span>' + (got ? '<svg class="att-paw" viewBox="0 0 32 32" role="img" aria-label="출석 완료"><ellipse cx="16" cy="21" rx="7.5" ry="6"/><circle cx="6.5" cy="14" r="3.2"/><circle cx="12.4" cy="8.6" r="3.4"/><circle cx="19.6" cy="8.6" r="3.4"/><circle cx="25.5" cy="14" r="3.2"/></svg>' : '') + '</li>';
+      }).join('') + '</span>' + (got ? '<span class="att-seal" role="img" aria-label="출석 완료"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="21" rx="7.5" ry="6"/><circle cx="6.5" cy="14" r="3.2"/><circle cx="12.4" cy="8.6" r="3.4"/><circle cx="19.6" cy="8.6" r="3.4"/><circle cx="25.5" cy="14" r="3.2"/></svg></span>' : '') + '</li>';
+  }
+  /* 달마다 다른 머리 그림 — 1월: 눈 쌓인 언덕의 해돋이, 복주머니·매듭·등 장식 */
+  var FLAKE = '<path d="M0-9V9M-7.8-4.5 7.8 4.5M-7.8 4.5 7.8-4.5M-2.6-8 0-5.4 2.6-8M-2.6 8 0 5.4 2.6 8M-8.2-1.8-4.7-2.7-5.6-6.2M8.2 1.8 4.7 2.7 5.6 6.2M-8.2 1.8-4.7 2.7-5.6 6.2M8.2-1.8 4.7-2.7 5.6-6.2"/>';
+  function pouch(x, y, a, b) {   /* 복주머니 */
+    return '<g transform="translate(' + x + ' ' + y + ')"><path d="M0-14V0" class="att-cord"/><path d="M-7 1Q0 5 7 1L9 7Q18 14 14 25 10 32 0 32T-14 25Q-18 14-9 7z" fill="' + a + '"/><path d="M-10-1Q-5-5 0-1 5-5 10-1L7 6Q0 9-7 6z" fill="' + b + '"/><path d="M-8 6Q0 9 8 6" fill="none" stroke="#f7d17a" stroke-width="2.4" stroke-linecap="round"/><path d="M-3 8-6 14M3 8 6 14" stroke="#f7d17a" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<g fill="#ffe7a8"><circle cy="16.5" r="2.9"/><circle cx="4" cy="19.4" r="2.9"/><circle cx="2.5" cy="24" r="2.9"/><circle cx="-2.5" cy="24" r="2.9"/><circle cx="-4" cy="19.4" r="2.9"/></g><circle cy="20.6" r="2.2" fill="#e98a4a"/></g>';
+  }
+  function lamp(x, y) {   /* 청사초롱 */
+    return '<g transform="translate(' + x + ' ' + y + ')"><path d="M0-14V0" class="att-cord"/><circle cy="13" r="17" fill="#ffe08a" opacity=".28"/><path d="M-9 2H9V13H-9z" fill="#e85d75"/><path d="M-9 13H9V24H-9z" fill="#4f86c6"/><path d="M-5 2V24M5 2V24" stroke="#fff" stroke-opacity=".35"/><path d="M-10 0H10V3H-10zM-10 23H10V26H-10z" fill="#c98f3a"/><path d="M-5 26V33M0 26V35M5 26V33" stroke="#e85d75" stroke-width="1.8" stroke-linecap="round"/></g>';
+  }
+  function knot(x, y) {   /* 매듭 */
+    return '<g transform="translate(' + x + ' ' + y + ')" fill="none" stroke="#e0506c" stroke-width="2.6" stroke-linecap="round"><path d="M0-14V0" class="att-cord"/><path d="M0 0C-12-3-12 10 0 8 12 10 12-3 0 0zM0 8C-9 7-8 17 0 16 8 17 9 7 0 8z"/><path d="M-2 17-3 29M2 17 3 29" stroke-width="2"/><circle cy="8" r="2.2" fill="#f7d17a" stroke="none"/></g>';
+  }
+  function flakes() {
+    return '<div class="att-snow" aria-hidden="true">' + [[4, 9, 13], [15, 6, 10], [27, 11, 15], [39, 7, 11], [52, 9, 14], [63, 6, 9], [74, 10, 13], [86, 7, 12], [95, 9, 16]].map(function (f, i) {
+      return '<svg viewBox="-10 -10 20 20" style="left:' + f[0] + '%;width:' + f[1] + 'px;animation-duration:' + f[2] + 's;animation-delay:-' + (i * 3.7 % f[2]).toFixed(1) + 's">' + FLAKE + '</svg>';
+    }).join('') + '</div>';
+  }
+  function newyear(head) {
+    return '<div class="att-hero"><svg class="att-scene" viewBox="0 0 366 168" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><radialGradient id="attGlow"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#ffd48f" stop-opacity=".6"/><stop offset="1" stop-color="#ffc58f" stop-opacity="0"/></radialGradient><linearGradient id="attSun" x2="0" y2="1"><stop stop-color="#ffb45e"/><stop offset="1" stop-color="#ff7f74"/></linearGradient></defs>' +
+      '<circle cx="262" cy="104" r="112" fill="url(#attGlow)"/><circle cx="262" cy="104" r="44" fill="url(#attSun)"/>' +
+      '<path class="att-hill1" d="M0 122Q50 92 104 116T210 112 300 108 366 118V168H0z"/><g class="att-tree"><path d="M20 126l9-26 9 26zM29 100M150 122l7-20 7 20zM338 122l8-24 8 24z"/></g><path class="att-hill2" d="M0 140Q70 116 150 136T290 132 366 138V168H0z"/><path class="att-hill3" d="M0 156Q90 138 190 150T366 148V168H0z"/>' +
+      '<path d="M-4 6Q58 26 122 12T250 13 370 6" fill="none" stroke="#c98f3a" stroke-width="2.2"/>' +
+      lamp(24, 27) + knot(74, 31) + knot(196, 24) + pouch(244, 27, '#e0506c', '#f58ba0') + lamp(296, 25) + pouch(340, 22, '#5b8fd0', '#8fb8ea') + '</svg>' + flakes() +
+      '<div class="att-pals" aria-hidden="true"><img src="assets/dolls/frost_crane.png" alt=""><img src="assets/dolls/xmas_snow_bunny.png" alt=""><img src="assets/dolls/snow_bunny.png" alt=""></div>' + head + '</div>';
   }
   function paint() {
     var host = $('attendBoard'), b = current(), dot = $('seasonDot');
@@ -101,8 +126,9 @@
     var cells = b.rewards.map(function (_, i) { return cell(b, i); }).join('');
     info = keep;
     host.setAttribute('aria-busy', String(busy || loading));
-    host.innerHTML = '<div class="wish-heading"><h3>' + b.name + '</h3><b>' + show.days + ' / ' + b.rewards.length + '</b></div>' +
-      '<p class="att-sub">' + b.until + ' · 하루 한 칸</p>' +
+    var head = '<div class="wish-heading"><h3>' + b.name + '</h3><b>' + show.days + ' / ' + b.rewards.length + '</b></div>' + '<p class="att-sub">' + b.until + ' · 하루 한 칸</p>';
+    host.classList.toggle('att-newyear', b.theme === 'newyear');
+    host.innerHTML = (b.theme === 'newyear' ? newyear(head) : head) +
       '<button type="button" class="btn primary att-go" data-att="' + (login ? 'login' : known() ? 'claim' : 'load') + '"' + (login || ready() || (!known() && !loading) ? '' : ' disabled') + '>' +
       (login ? '로그인하고 출석하기' : full ? '모두 채웠어요' : !known() ? (loading ? '불러오는 중…' : '다시 불러오기') : info.today ? '오늘 출석 완료' : '출석하기') + '</button><ol class="att-grid">' + cells + '</ol>';
   }
