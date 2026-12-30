@@ -240,7 +240,7 @@ for (const blocked of ['profile', 'pit:a1', 'refill:a1']) {
       load(pit) { loaded = pit.marker; return true; }
     }
   });
-  const loaders = ['loadMachine', 'finishAttempt'].map(name => {
+  const loaders = ['pityMax', 'loadMachine', 'finishAttempt'].map(name => {
     const fn = src.match(new RegExp('  function ' + name + '\\([\\s\\S]*?\\n  }'));
     assert.ok(fn, name);
     return fn[0];
@@ -255,7 +255,7 @@ for (const blocked of ['profile', 'pit:a1', 'refill:a1']) {
   // pending if the profile write fails, without writing the pit first.
   Object.assign(app, {
     claw: {}, document: {getElementById: () => ({})}, SND: {play: noop},
-    attemptWon: false, pullPending: true, PITY_MAX: 10, updateHud: noop,
+    attemptWon: false, pullPending: true, PITY_MAX: 10, fxctx: () => null, updateHud: noop,
     Hidden: {state: s => s, result(s, won) { assert.equal(won, false); s.misses++; }}
   });
   app.S.pity = 0;

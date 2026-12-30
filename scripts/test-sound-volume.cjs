@@ -481,8 +481,8 @@ console.log('\n[3] UI · game.js · CSS · EN 번역');
 
   /* 캐시버스터 SoundVol1 (game-shell.css 는 2026-12-25 Seasons1 계절 배경 배포로 갱신) */
   [
-    ['css/game-shell.css', 'P70Dec28h'], ['js/i18n-en.js', 'Confess1'], ['js/audio.js', 'TabPop1'],
-    ['js/voice.js', 'SoundVol1'], ['js/game.js', 'Tailor1'],
+    ['css/game-shell.css', 'P70Dec28h'], ['js/i18n-en.js', 'Confess2'], ['js/audio.js', 'TabPop1'],
+    ['js/voice.js', 'SoundVol1'], ['js/game.js', 'Tailor2'],
   ].forEach(([f, v]) => {
     ok(new RegExp(f.replace(/[.]/g, '\\.').replace(/\//g, '\\/') + '\\?v=' + v).test(idx), '캐시버스터 ' + v + ' ' + f);
   });

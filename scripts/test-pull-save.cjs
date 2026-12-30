@@ -7,7 +7,7 @@ const src = fs.readFileSync(require.resolve('../js/game.js'), 'utf8');
 const adapter = fs.readFileSync(require.resolve('../js/storage.js'), 'utf8');
 const state = src.match(/  var pullSave = \{[^\n]+\};/)[0];
 const fns = ['recordPullResult', 'saveProfile', 'savePit', 'savePull', 'pullSavePending', 'flushPullSave', 'warnPullSave',
-  'retryPullSave', 'resetPullSave', 'refillAtOf', 'fillPit', 'loadMachine', 'winDoll', 'winDolls', 'grantDoll', 'announceCollections', 'celebrateDoll', 'releaseHold', 'finishAttempt', 'enterMachine']
+  'retryPullSave', 'resetPullSave', 'refillAtOf', 'pityMax', 'fillPit', 'loadMachine', 'winDoll', 'winDolls', 'grantDoll', 'announceCollections', 'celebrateDoll', 'releaseHold', 'finishAttempt', 'enterMachine']
   .map(n => { const m = src.match(new RegExp('  function ' + n + '\\([\\s\\S]*?\\n  }')); assert.ok(m, n); return m[0]; });
 const collect = src.match(/    var won = world\.collectChute\(\);\n    if\(won\.length\)\{[\s\S]*?\n    \}\n/)[0];
 const noop = () => {};
