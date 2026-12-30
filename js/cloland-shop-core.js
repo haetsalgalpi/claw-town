@@ -105,7 +105,7 @@
     if (s.craft) return no('busy');
     if (s.phase !== 'prep' && !C.craft.whileOpen) return no('open');
     if (!(n >= 1) || n !== Math.floor(n) || n > batch(s)) return no('batch');
-    if (P[id].doll && !C.dolls.some(function (d) { return d[0] === doll; })) return no('doll');
+    if (P[id].doll && !C.dolls.some(function (d) { return d[0] === doll && d[3] !== 0; })) return no('doll');
     if (stored(s) + n > C.warehouse) return no('full');
     var lack = {}, c = benchCost(s, id) * n;
     Object.keys(P[id].mats).forEach(function (k) { var d = P[id].mats[k] * n - (s.mats[k] || 0); if (d > 0) lack[k] = d; });

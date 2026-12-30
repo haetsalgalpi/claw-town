@@ -32,7 +32,7 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8097/', eq 
       await p.fill('.cloland-gate input', '1234'); await p.click('.cloland-gate [type=submit]'); eq(await p.locator('.cloland-gate form p').innerText(), lang === 'en' ? 'Wrong code' : '암호가 달라요');
       eq(await p.evaluate(() => location.pathname), '/');
       const game = await p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => !/cloland/.test(k)).map(([k]) => k).sort()));
-      await p.evaluate(() => { MyRoom.partnerState = () => ({ id: 'tuxedo' }); MineAccessories.citrinePct = () => 12.5; });   /* 단짝을 고른 유저 흉내 — 저장은 건드리지 않는다 */
+      await p.evaluate(() => { MyRoom.partnerState = () => ({ id: 'tuxedo' }); const g = Object.assign({}, ClawTown.game.state, { found: {}, got: { tuxedo: 1, redpanda: 2, aurora_fox: 1 } }); window.ClawTown = Object.assign({}, ClawTown, { game: { state: g } }); MineAccessories.citrinePct = () => 12.5; });   /* 단짝을 고른 유저 흉내 — 저장은 건드리지 않는다 */
       await p.fill('.cloland-gate input', CODE); await p.keyboard.press('Enter'); await p.waitForURL(/cloland-shop/); await p.waitForFunction(() => window.ClolandShopTest);
       eq(await p.evaluate(() => document.documentElement.dataset.theme), theme);
       eq(await p.evaluate(() => ClolandShopTest.state().bonus), 12.5, '귀걸이 보너스를 읽어 온다');
@@ -41,7 +41,19 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8097/', eq 
       await p.evaluate(() => { const n = ClolandShopCore.create('early', 7); ClolandShopTest.set(n); });
 
       /* 2. 제작 — 5초 기다리면 창고에만 들어간다 */
-      await act('tab:craft'); await act('product:badge'); await act('doll:redpanda'); await fits('제작'); await shot('1-craft');
+      await act('tab:craft'); await act('product:badge'); 
+      /* 인형 고르기 — 마을에서 모은 인형만, 이름·즐겨찾기로 찾고 상품마다 마지막 인형을 기억한다 */
+      const ids = () => p.$$eval('#dollGrid button:not(:disabled)', b => b.map(x => x.dataset.a.slice(5))), now = () => p.$eval('.doll-now', b => b.innerText);
+      await act('dolls'); eq((await ids()).sort(), ['aurora_fox', 'redpanda', 'tuxedo']); assert(await p.locator('#dollGrid button:disabled').count() > 100, '못 모은 인형은 그림자');
+      assert((await p.$$eval('#dollGrid button:disabled', b => b.map(x => x.textContent))).every(x => x === '???'), '못 모은 인형 이름은 가린다');
+      await p.waitForTimeout(400); await shot('1-dolls');
+      eq(await p.evaluate(() => { const B = document.getElementById('box').getBoundingClientRect(), out = []; document.querySelectorAll('#box header *, #box .find > *, #box #dollFind, #box footer > *, #dollGrid button:not(:disabled) span').forEach(e => { const q = e.getBoundingClientRect(), P = e.parentElement.getBoundingClientRect(); if (q.left < B.left || q.right > B.right || q.bottom > B.bottom || (e.tagName === 'SPAN' && q.bottom > P.bottom) || e.scrollWidth > e.clientWidth + 1 || (e.matches('button,select,input') && q.height < 43.5)) out.push(e.outerHTML.slice(0, 80)); }); return out.concat(document.getElementById('dollGrid').clientHeight < 180 ? 'grid' : []); }), [], '인형 창 넘침 ' + tag);
+      await p.fill('#dollFind', lang === 'en' ? 'red PANDA' : '레서 판다'); eq(await ids(), ['redpanda']); await act('peek:redpanda'); await act('fav');
+      await p.fill('#dollFind', ''); await act('group:fav'); eq(await ids(), ['redpanda']); await p.selectOption('#dollGroup', '0'); assert((await ids()).length >= 1); await shot('1-dolls-theme');
+      await act('close'); assert(!/레서|Red panda/.test(await now()), '닫으면 바뀌지 않는다');
+      await act('dolls'); await act('peek:redpanda'); await p.click('#dollFoot .go'); assert(/레서|Red panda/i.test(await now())); eq(await p.locator('.picks.last button').count(), 1);
+      eq(await p.evaluate(() => { const s = ClolandShopTest.state(); return [s.lastDoll, s.favs, ClolandShopCore.craft(ClolandShopCore.clone(s), 'badge', 'cactus_bear', 1).ok]; }), [{ badge: 'redpanda' }, ['redpanda'], false], '못 모은 인형은 제작도 막힌다');
+      await fits('제작'); await shot('1-craft');
       await act('craft:1'); assert((await state()).craft); await p.waitForTimeout(400); const l0 = (await state()).craft.left; for (let i = 0; i < 3; i++) await act('hurry'); await p.waitForTimeout(300); await act('piece:bench'); const l1 = (await state()).craft.left; assert(l0 - l1 >= 1600, '두드리면 빨라짐 ' + (l0 - l1)); await fits('제작 중'); await shot('2-crafting');
       await p.waitForFunction(() => !ClolandShopTest.state().craft, null, { timeout: 7000 });
       let s = await state(); eq([s.stock, s.stands.shelf.filter(Boolean).length], [{ 'badge:redpanda': 1 }, 0]);

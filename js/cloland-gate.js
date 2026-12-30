@@ -17,12 +17,25 @@
   if (!castle || !ON) return;
   var taps = 0, last = 0;
   function t(ko, en) { return document.documentElement.lang === 'en' ? en : ko; }
+  /* [번호, 한글 이름, 영문 이름, 모았는지, 묶음 번호, 그림] — 아직 안 연 시즌 인형은 모은 것만 넣는다 */
+  function dolls() {
+    var D = window.CLAW_DATA, S = window.ClawTown.game.state, E = window.I18N_EN || {}, by = {}, groups = [];
+    function eng(ko) { for (var k in E) if (E[k] && typeof E[k][ko] === 'string') return E[k][ko]; return ko; }
+    D.MACHINES.forEach(function (m) { groups.push([m.short || m.name, eng(m.short || m.name)]); (m.dolls || []).forEach(function (d) { by[d.id || d] = [groups.length - 1, !m.season && !m.openAt && m.cat !== 'season']; }); });
+    var list = D.DOLLS.map(function (d) {
+      var g = by[d.id] || [-1, false], own = !!((S.found && S.found[d.id]) || (S.got && S.got[d.id] > 0));
+      return own || g[1] ? [d.id, own ? d.name : '', own ? eng(d.name) : '', own ? 1 : 0, g[0], d.img] : null;
+    }).filter(Boolean);
+    return { groups: groups, list: list };
+  }
   function go() {
     try { sessionStorage.setItem(PASS + '_theme', document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'); } catch (e) {}
     /* 마이룸 단짝 인형 번호만 읽어 넘긴다 — 기념품점 알바를 고용하면 계산대에 선다 */
     try { sessionStorage.setItem(PASS + '_mate', (window.MyRoom && window.MyRoom.partnerState().id) || ''); } catch (e) {}
     /* 황수정 귀걸이 보너스(%)도 읽기만 해서 넘긴다 */
     try { sessionStorage.setItem(PASS + '_bonus', (window.MineAccessories && window.MineAccessories.citrinePct()) || 0); } catch (e) {}
+    /* 도감 인형 목록 — 모은 인형만 굿즈로 만들 수 있다. 이름·그림·모았는지만 읽어 넘긴다 */
+    try { sessionStorage.setItem(PASS + '_dolls', JSON.stringify(dolls())); } catch (e) {}
     location.href = 'cloland-shop.html';
   }
   /* 이 창에만 쓰는 모양 — 게임 공용 CSS 는 건드리지 않는다 */
