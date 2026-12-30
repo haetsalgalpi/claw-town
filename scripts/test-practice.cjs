@@ -15,7 +15,7 @@ const env = {
       owned[id] = true;
     }
   }},
-  document: {readyState:'loading', addEventListener(){}},
+  document: {readyState:'loading', addEventListener(){}, querySelector(){ return null; }},
   setInterval(){}
 };
 env.window = env;
