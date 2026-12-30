@@ -241,6 +241,7 @@
     var tok = G.session || '';
     G.session = '';
     if(!tok || !window.ClawLevelUI || !window.ClawLevelUI.settlePartTime) return;
+    if(!quit) window.ClawLevelUI.submitJobScore?.(tok, 'dish', window.ClawLevelUI.jobScore('dish', G.correct, G.limit, CFG.timeLimit));
     window.ClawLevelUI.settlePartTime(tok, Math.max(0, Math.min(1, Number(ratio) || 0)), !!quit, G.base).then(function(xp){
       if(!(xp > 0)) return;
       var brk = $('dsResBreak');
@@ -456,6 +457,7 @@
     var limit = CFG.timeLimit + (window.ClawTools?.jobTime() || 0);   /* 조리도구 제한 시간 스탯 */
     G.deadline = now() + limit * 1000;
     G.left = limit;
+    G.limit = limit;
     renderHud();
     G.timerId = setInterval(tick, 200);
   }

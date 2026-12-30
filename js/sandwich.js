@@ -104,6 +104,7 @@
       var en = false; try { en = !!(window.I18n && window.I18n.getLang && window.I18n.getLang() === 'en'); } catch(e){}
       return (en ? '✨ Shift XP +' : '✨ 알바 경험치 +') + v + ' XP';
     }
+    if(perfect) window.ClawLevelUI.submitJobScore?.(tok, 'sandwich', window.ClawLevelUI.jobScore('sandwich', timeLimit() - G.left, 0, CFG.timeLimit));
     window.ClawLevelUI.settlePartTime(tok, ratio, quit, G.earned).then(function(xp){
       if(!(xp > 0)) return;
       var brk = $('swResBreak');
