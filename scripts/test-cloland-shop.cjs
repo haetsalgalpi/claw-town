@@ -14,6 +14,10 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8097/', eq 
       await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => { if (p.url().includes('cloland')) bad.push(r.request().url()); return r.abort(); });
       await p.route(URL0 + '**', r => { const f = decodeURIComponent(new URL(r.request().url()).pathname); return r.fulfill({ path: ROOT + (f === '/' ? '/index.html' : f) }).catch(() => { bad.push(f); return r.abort(); }); });
       const shot = n => process.env.SHOT && p.screenshot({ path: path.join(process.env.SHOT, `${n}-${tag}.png`) });
+      /* 영업 단추(준비·영업·마감)는 계산대를 가리지 않고 품절 알림·계산 단추·알림말과 겹치지 않는다 */
+      const clear = async n => eq(await p.evaluate(() => { const v = document.getElementById('view'), old = v.scrollLeft, r = e => e.getBoundingClientRect(), hit = (a, b) => a.width && b.width && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1, o = document.getElementById('openNow'), bad = [];
+        for (let x = 0; x <= v.scrollWidth - v.clientWidth; x += 20) { v.scrollLeft = x; if (hit(r(o), r(document.querySelector('[data-a="piece:counter"]')))) { bad.push('counter'); break; } } v.scrollLeft = old;
+        ['alert', 'payNow', 'toast'].forEach(i => { if (hit(r(o), r(document.getElementById(i)))) bad.push(i); }); return bad; }), [], '영업 단추 겹침 ' + n + ' ' + tag);
       const act = a => p.locator(`[data-a="${a}"]`).first().click(), state = () => p.evaluate(() => JSON.parse(JSON.stringify(ClolandShopTest.state())));
       const fits = async n => { const r = await p.evaluate(() => { const W = innerWidth, H = innerHeight, out = []; document.querySelectorAll('.top *, .tabs button, .chip:not([hidden]), .panel .go, .panel .seg button, .panel .cells button, .panel .step').forEach(e => { const q = e.getBoundingClientRect(), box = e.closest('.card'); if (q.width && (q.left < -1 || q.right > W + 1 || (!box && q.bottom > H + 1))) out.push([e.className, e.textContent, Math.round(q.left), Math.round(q.right), Math.round(q.bottom)]); }); return { out, wide: document.documentElement.scrollWidth, card: [...document.querySelectorAll('.card')].map(e => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]) }; }); eq(r.out, [], n); assert(r.wide <= w, n + ' 가로 넘침'); if (process.env.SHOT) console.log(tag, n, JSON.stringify(r.card)); const bent = await p.evaluate(() => [...document.querySelectorAll('.panel .go')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.clientHeight > 60).map(e => e.textContent)); eq(bent, [], n + ' 버튼 글자'); r.card.forEach(x => assert(x[1] <= 1, n + ' 카드 가로 넘침')); };
 
@@ -68,7 +72,7 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8097/', eq 
       await act('tab:show'); await act('slot:0'); await act('key:postcard'); eq((await state()).stands.shelf[0], { key: 'postcard', n: 3, held: 0 });
       await act('key:badge:redpanda');
       for (let i = 2; i < 9; i++) await act('key:' + (i % 2 ? 'bouquet' : 'postcard'));
-      s = await state(); eq(s.stands.shelf.map(a => a.n), [3, 1, 3, 3, 3, 3, 3, 3, 3]); await fits('진열'); await p.waitForTimeout(500); await shot('3-display');
+      s = await state(); eq(s.stands.shelf.map(a => a.n), [3, 1, 3, 3, 3, 3, 3, 3, 3]); await fits('진열'); await clear('준비'); await p.waitForTimeout(500); await shot('3-display');
       await act('take'); eq((await state()).stands.shelf[8], null); await act('key:postcard'); eq((await state()).stands.shelf[8].n, 3);
       const rig = f => p.evaluate(f => { const n = ClolandShopTest.state(); Function('n', f)(n); ClolandShopTest.set(n); }, f);
       await rig('n.stands.shelf[0].n = 1; n.stands.shelf[2] = null; n.stands.shelf[3].n = 1'); await act('slot:0'); eq((await state()).stands.shelf[0].n, 3, '칸을 누르면 채워진다');
@@ -84,7 +88,7 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8097/', eq 
       await p.click('#openNow'); await shot('7-hours'); await act('start'); eq((await state()).phase, 'open');
       const had = (await state()).stock.bouquet; await act('tab:craft'); await act('product:bouquet'); await act('craft:1'); await fits('영업 중 제작'); await shot('7-craft-open'); await p.waitForFunction(() => !ClolandShopTest.state().craft, null, { timeout: 15000 }); s = await state(); eq([s.phase, s.stock.bouquet], ['open', had + 1], '영업 중 제작'); await act('tab:show');
       await p.evaluate(() => { ClolandShopTest.ui.speed = 4; }); await p.waitForFunction(() => ClolandShopTest.state().line.length >= 1 && ClolandShopCore.ready(ClolandShopTest.state()), null, { timeout: 20000 });
-      await p.evaluate(() => { ClolandShopTest.ui.speed = 0; }); await p.waitForTimeout(250); await fits('영업'); await shot('8-open');
+      await p.evaluate(() => { ClolandShopTest.ui.speed = 0; }); await p.waitForTimeout(250); await fits('영업'); await clear('영업'); await shot('8-open');
       s = await state(); await p.evaluate(() => { const e = document.getElementById('payNow'); e.click(); e.click(); }); let s2 = await state(); eq([s2.today.buyers, s2.today.direct], [1, s2.coins - s.coins]); assert(s2.today.direct > 0);
       /* 다시 열어도 이어지고, 가려진 동안에는 시간이 흐르지 않는다 */
       s = await state(); await p.reload(); await p.waitForFunction(() => window.ClolandShopTest); s2 = await state(); assert(s2.phase === 'open' && s.left - s2.left < 1500 && s2.today.buyers === 1 && s2.day === s.day);

@@ -42,7 +42,7 @@ button { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation;
 .guest .bag { position:absolute; right:14%; top:58%; font-size:calc(24*var(--u)); }
 .guest.at-pay { pointer-events:auto; cursor:pointer; }
 .chip { position:absolute; z-index:5; min-height:44px; padding:0 14px; border:2px solid #fff; border-radius:22px; box-shadow:0 2px 6px #52303f55; font-weight:900; }
-.chip-open { right:8px; bottom:8px; background:#a83d63; color:#fff; } .chip-open:disabled { background:#fffaedf0; color:#523a45; border-color:#d9b9a6; opacity:1; font-variant-numeric:tabular-nums; }
+.chip-open { right:8px; top:8px; background:#a83d63; color:#fff; } .chip-open:disabled { background:#fffaedf0; color:#523a45; border-color:#d9b9a6; opacity:1; font-variant-numeric:tabular-nums; }
 .chip-pay { left:8px; bottom:8px; background:#28705f; color:#fff; } .chip-pay:disabled { background:#7d9d93; }
 .chip-alert { left:8px; top:8px; min-height:44px; background:#fffaedf5; color:#a12c46; border-color:#e2a0ae; font-size:12px; }
 #toast { position:absolute; z-index:6; left:50%; top:30%; width:max-content; max-width:88%; margin:0; padding:8px 14px; transform:translateX(-50%); border-radius:16px; background:#523a45f0; color:#fff; text-align:center; opacity:0; transition:opacity .2s; pointer-events:none; } #toast.on { opacity:1; }
