@@ -1,16 +1,17 @@
-/* 🎙️ VoiceFix1 — 성우 더빙 82/82 전원 연결 · 누락 가이드 · 모바일 재생 안정화 · 인카운터 확장/페이싱 검증
+/* 🎙️ VoiceFix1 — 성우 더빙 79/79 전원 연결 · 누락 가이드 · 모바일 재생 안정화 · 인카운터 확장/페이싱 검증
+ *   2026-12-31 VoiceTrim1 — 감탄사 3종 제거(79/79 · 대체 추임새로 연결)
  *
  * 실행: node scripts/test-voice-coverage.cjs
  *
  * 검증 구분
- *   1) 82개 mp3 == manifest 82개 == JS 참조 고유 ID 82개 (미사용 0 · 깨진 참조 0)
+ *   1) 79개 mp3 == manifest 79개 == JS 참조 고유 ID 79개 (미사용 0 · 깨진 참조 0)
  *   2) feature-guides.js — events=rina_09, diner=rina_06, mine=paco_10 (복원·다시 보기 포함)
  *   3) ClawVoice — 공개 API 유지 · 단일 <audio> 재사용 · 첫 제스처 무음 unlock · 연타 취소 ·
  *      토큰 무시 · 음소거 · duck · stop 후 src 유지 · 오류 조용히 기록(lastError)
  *   4) encounter.js — 상점(myroom-interior)·도감(dex)·이벤트(events) 화면 · 90종 확장(각 30종) +
  *      뽑기 성공 반응 12종 · KO/EN 번역 누락 0 · 15분 쿨다운 · 하루 상한 2~3 ·
  *      claw:doll-won 5분 쿨다운 · 30초 겹침 가드 · 하루 상한 4회 · ResidentTour/대화/모달 차단
- *   5) index.html 캐시버스터 VoiceFix1
+ *   5) index.html 캐시버스터 VoiceFix1 · VoiceTrim1
  *
  * 실제 기기 스피커 재생·자동재생 정책 체감은 검증하지 않는다(모의 Audio 로 동작만 확인).
  */
@@ -29,9 +30,9 @@ const eq = (a, b, m) => { assert.strictEqual(a, b, m + ' (got ' + a + ', want ' 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* =========================================================
-   1) 82/82 완전 연결 감사
+   1) 79/79 완전 연결 감사
    ========================================================= */
-console.log('\n[1] 성우 음성 82/82 완전 연결');
+console.log('\n[1] 성우 음성 79/79 완전 연결');
 {
   const mp3s = [];
   for (const npc of ['rina', 'paco', 'ethan']) {
@@ -44,8 +45,8 @@ console.log('\n[1] 성우 음성 82/82 완전 연결');
   vm.createContext(ctx);
   vm.runInContext(manifestSrc, ctx);
   const ids = ctx.window.ClawVoiceManifest.ids;
-  eq(mp3s.length, 82, 'assets/voices mp3 82개');
-  eq(ids.length, 82, 'manifest.js 82개');
+  eq(mp3s.length, 79, 'assets/voices mp3 79개');
+  eq(ids.length, 79, 'manifest.js 79개');
   assert.strictEqual(mp3s.slice().sort().join(','), Array.from(ids).slice().sort().join(','), 'mp3 목록 == manifest 목록');
   const js = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js'))
     .map((f) => read('js/' + f)).join('\n');
@@ -55,7 +56,7 @@ console.log('\n[1] 성우 음성 82/82 완전 연결');
   eq(unused.length, 0, '미사용 음성 0개 (' + (unused.join(',') || '없음') + ')');
   eq(broken.length, 0, '깨진 참조 0개 (' + (broken.join(',') || '없음') + ')');
   const used = ids.filter((id) => refs.has(id));
-  eq(used.length, 82, 'JS 에서 참조하는 고유 ID 82개 == manifest 82개');
+  eq(used.length, 79, 'JS 에서 참조하는 고유 ID 79개 == manifest 79개');
 }
 
 /* =========================================================
@@ -520,9 +521,9 @@ console.log('\n[4-7] game.js — claw:doll-won 훅');
 }
 
 /* =========================================================
-   5) index.html 캐시버스터 VoiceFix1
+   5) index.html 캐시버스터 VoiceFix1 · VoiceTrim1
    ========================================================= */
-console.log('\n[5] index.html 캐시버스터 VoiceFix1');
+console.log('\n[5] index.html 캐시버스터 VoiceFix1 · VoiceTrim1');
 {
   const idx = read('index.html');
   ['js/voice.js'].forEach((f) => {
@@ -530,7 +531,8 @@ console.log('\n[5] index.html 캐시버스터 VoiceFix1');
   });
   ok(/js\/game\.js\?v=JanBan1/.test(idx), '캐시버스터 MineP3Live1: js/game.js');
   ok(/js\/i18n-en\.js\?v=JanBan1/.test(idx), '캐시버스터 TicketsArt1: js/i18n-en.js');
-  ok(/js\/encounter\.js\?v=MineRebal1/.test(idx), '캐시버스터 MineRebal1: js/encounter.js (리나 대사 수정)');
+  ok(/js\/encounter\.js\?v=VoiceTrim1/.test(idx), '캐시버스터 VoiceTrim1: js/encounter.js (감탄사 3종 제거·대체 추임새)');
+  ok(/assets\/voices\/manifest\.js\?v=VoiceTrim1/.test(idx), '캐시버스터 VoiceTrim1: assets/voices/manifest.js');
   ['js/feature-guides.js'].forEach((f) => {
     ok(new RegExp(f.replace('.', '\\.') + '\\?v=VoiceFix1').test(idx), '캐시버스터 VoiceFix1 유지: ' + f);
   });
