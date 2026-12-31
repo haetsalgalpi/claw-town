@@ -9,7 +9,7 @@
   var OPEN = true;    /* 2026-12-27 1월 오픈 — 서버 적용 완료 */
   /* 새 달은 여기에 한 줄 더한다. 보상 = [종류, 개수] 또는 [재료·씨앗, 이름, 개수] */
   var BOARDS = [{
-    id: '2027-01', name: '1월 출석판', until: '1월 31일까지',
+    id: '2027-01', name: '1월 출석판', until: '1월 31일까지', theme: 'newyear',
     start: '2027-01-01T00:00:00+09:00', end: '2027-02-01T00:00:00+09:00',
     rewards: [
       [['coin', 100]], [['mat', 'wood', 3]], [['ticket', 1]], [['seed', 'green', 3]], [['mat', 'button', 2]], [['coin', 200]], [['dia', 15]],
@@ -46,16 +46,17 @@
       return session() === s && r && r.ok ? r.data : null;
     }).catch(function () { return null; });
   }
-  function take(d) {
+  /* 자정을 넘겨 도착한 응답은 요청일 기준으로 기록해 ensure에서 새 날짜를 다시 조회한다. */
+  function take(d, requestedDay) {
     if (!d || !d.board) return false;
     info = { board: d.board, days: Number(d.days) || 0, today: d.today === true };
-    readDay = kstDay();
+    readDay = requestedDay;
     return true;
   }
   function load() {
     if (preview || loading || busy || !current() || !account()) return;
-    loading = true; lastTry = Date.now();
-    call('get_attendance').then(function (d) { take(d); loading = false; ensure(); });
+    var requestedDay = kstDay(); loading = true; lastTry = Date.now();
+    call('get_attendance').then(function (d) { take(d, requestedDay); loading = false; ensure(); });
   }
   /* 세이브를 먼저 올리고 → 서버가 지급하고 → 서버 상태를 다시 받는다. 같은 날 다시 눌러도 서버가 한 번만 준다.
      기다리는 사이 로그아웃하거나 다시 로그인했으면 요청하지 않고, 늦게 온 답도 쓰지 않는다 */
@@ -63,11 +64,11 @@
     if (!ready()) return;
     if (preview) { info.days++; info.today = info.days >= current().rewards.length; toast('출석 보상을 받았어요'); return paint(); }
     busy = true; paint();
-    var mine = who;
+    var mine = who, requestedDay = kstDay();
     function same() { return !!mine && who === mine && session() === mine; }
     cloud().pushSave().then(function (r) { return same() && r && r.ok ? call('claim_attendance') : null; }).then(function (d) {
       if (!same()) return null;
-      if (!take(d) || d.ok !== true) { toast('지금은 받을 수 없어요 · 잠시 뒤 다시 시도해 주세요'); return null; }
+      if (!take(d, requestedDay) || d.ok !== true) { toast('지금은 받을 수 없어요 · 잠시 뒤 다시 시도해 주세요'); return null; }
       if (window.ClawTools && typeof d.dia === 'number') window.ClawTools.dia = d.dia;
       return cloud().refresh().then(function () { if (same() && !d.duplicate) toast('출석 보상을 받았어요'); });
     }).catch(function () { if (same()) toast('지금은 받을 수 없어요 · 잠시 뒤 다시 시도해 주세요'); }).then(function () { busy = false; ensure(); });
@@ -87,7 +88,7 @@
     return '<li class="att-cell' + (n % WEEK === 0 ? ' big' : '') + (got ? ' got' : '') + (next ? ' next' : '') + '"' + (next ? ' aria-current="step"' : '') + '>' +
       '<b class="att-n">' + n + '</b><span class="att-items">' + items.map(function (it) {
         return '<span class="att-item"><img src="' + it.img + '" alt="' + it.name + '" decoding="async"><i>' + it.n + '</i></span>';
-      }).join('') + '</span>' + (got ? '<svg class="att-paw" viewBox="0 0 32 32" role="img" aria-label="출석 완료"><ellipse cx="16" cy="21" rx="7.5" ry="6"/><circle cx="6.5" cy="14" r="3.2"/><circle cx="12.4" cy="8.6" r="3.4"/><circle cx="19.6" cy="8.6" r="3.4"/><circle cx="25.5" cy="14" r="3.2"/></svg>' : '') + '</li>';
+      }).join('') + '</span>' + (got ? '<span class="att-seal" role="img" aria-label="출석 완료"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="21" rx="7.5" ry="6"/><circle cx="6.5" cy="14" r="3.2"/><circle cx="12.4" cy="8.6" r="3.4"/><circle cx="19.6" cy="8.6" r="3.4"/><circle cx="25.5" cy="14" r="3.2"/></svg></span>' : '') + '</li>';
   }
   function paint() {
     var host = $('attendBoard'), b = current(), dot = $('seasonDot');
@@ -101,8 +102,9 @@
     var cells = b.rewards.map(function (_, i) { return cell(b, i); }).join('');
     info = keep;
     host.setAttribute('aria-busy', String(busy || loading));
-    host.innerHTML = '<div class="wish-heading"><h3>' + b.name + '</h3><b>' + show.days + ' / ' + b.rewards.length + '</b></div>' +
-      '<p class="att-sub">' + b.until + ' · 하루 한 칸</p>' +
+    var head = '<div class="wish-heading"><h3>' + b.name + '</h3><b>' + show.days + ' / ' + b.rewards.length + '</b></div>' + '<p class="att-sub">' + b.until + ' · 하루 한 칸</p>';
+    host.classList.toggle('att-newyear', b.theme === 'newyear');   /* 달마다 다른 그림 옷 — css/attendance.css */
+    host.innerHTML = '<div class="att-hero">' + head + '</div>' +
       '<button type="button" class="btn primary att-go" data-att="' + (login ? 'login' : known() ? 'claim' : 'load') + '"' + (login || ready() || (!known() && !loading) ? '' : ' disabled') + '>' +
       (login ? '로그인하고 출석하기' : full ? '모두 채웠어요' : !known() ? (loading ? '불러오는 중…' : '다시 불러오기') : info.today ? '오늘 출석 완료' : '출석하기') + '</button><ol class="att-grid">' + cells + '</ol>';
   }
