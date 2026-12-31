@@ -41,8 +41,14 @@ assert.deepEqual(K.actives(start - 1), []);
 assert.deepEqual(K.actives(start), [s]);
 assert.equal(K.active(start), s);
 assert.deepEqual(K.actives(overlap), [s, antique]);   /* 1월 겹침 — 둘 다 열린다 */
-assert.deepEqual(K.actives(end), [antique]);
-assert.deepEqual(K.actives(Date.parse(antique.end)), []);
+assert.deepEqual(K.actives(end), [antique, K.byId('confession_room')]);
+const confession = K.byId('confession_room');   /* 2월은 골동품 가게와 겹치고 3월은 혼자 열린다 */
+assert.deepEqual(K.actives(Date.parse(confession.start) - 1), [s, antique]);
+assert.deepEqual(K.actives(Date.parse(confession.start)), [antique, confession]);
+assert.deepEqual(K.actives(Date.parse(antique.end)), [confession]);
+assert.deepEqual(K.actives(Date.parse(confession.end)), []);
+assert.deepEqual(C.sets.confession.map((x) => x.rank), C.sets.antique.map((x) => x.rank));
+assert.deepEqual(confession.weights, antique.weights);
 assert.equal(s.exchangeType, 'season');
 assert.equal(antique.exchangeType, 'seasonNew');
 const gift = cmd('gift');

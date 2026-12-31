@@ -84,6 +84,26 @@
     }
   }
 
+  /* 연습실 스탠드 조명 — 양쪽 가장자리의 크림빛 + 종이 하트(정지 상태) */
+  function drawRehearsal(ctx, w, h, night, heart){
+    var rnd = seedRnd(20270201);
+    [0, 1].forEach(function(side){
+      ctx.save();
+      ctx.translate(side * w, h * .22); ctx.scale(w * .46, h * .78);
+      var g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, 'rgba(255,240,205,' + (night ? .4 : .5) + ')'); g.addColorStop(1, 'rgba(255,236,196,0)');
+      ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    });
+    for(var i = 0; i < 6; i++){
+      var s = w * (.034 + rnd() * .02);
+      ctx.save();
+      ctx.translate(w * (i + .2 + rnd() * .6) / 6, h * (.08 + rnd() * .8)); ctx.rotate(rnd() * .8 - .4);
+      ctx.drawImage(heart, -s / 2, -s / 2, s, s * heart.height / heart.width);
+      ctx.restore();
+    }
+  }
+
   /* 스테인드글라스 빛무리 — 방에 비치는 네 겹 가운데 한 겹을 같은 세기로 그린다(정지 상태) */
   function drawStained(ctx, w, h, img, layer){
     var glow = layer.matches('.glow') ? 1 : 0, floor = layer.matches('.floor') ? 1 : 0;
@@ -187,6 +207,7 @@
       var fx = roomFx();
       if(fx.effect === 'snow') drawSnow(ctx, frame.width, frame.height);
       else if(fx.effect === 'meteor') drawMeteors(ctx, frame.width, frame.height);
+      else if(fx.effect === 'rehearsal') drawRehearsal(ctx, frame.width, frame.height, night, await loadImage('assets/myroom/cfr_room_fx_heart.webp'));
     }
     ctx.restore();
   }

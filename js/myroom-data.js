@@ -55,8 +55,8 @@
   var FLOOR_LINE = 40;                       /* 벽/바닥 경계선 — .mr-wall 높이 60% 이므로 아래에서부터 40% */
   /* 바닥선만 따로 쓰는 물건
      · 종탑: 벽 슬롯이지만 바닥에 서므로 벽/바닥 경계에 맞춘다
-     · 골동품 소파: 침대보다 낮아 앞의 장식대·타자기에 가리므로 뒤쪽으로 올린다 */
-  var SLOT_GROUND = { xmas_bell_tower: FLOOR_LINE, antique_rest_area: 16 };
+     · 골동품·고백 연습실 소파: 침대보다 낮아 앞의 장식대·타자기에 가리므로 뒤쪽으로 올린다 */
+  var SLOT_GROUND = { xmas_bell_tower: FLOOR_LINE, antique_rest_area: 16, cfr_rest_area: 16 };
 
   function round2(n){ return Math.round(n * 100) / 100; }
 
@@ -124,6 +124,12 @@
       note:'시즌 인테리어 컬렉션 · 12종 · 공방 시즌 뽑기', accent:'#b07a3c',
       season:{ start:'01-01', end:'02-28', label:'1~2월 시즌 한정' },
       cover:'assets/myroom/antique-shop/background.jpg' },
+    /* openAt 전에는 시장 계정에만 보인다(themeHidden) */
+    { id:'confession_room', name:'고백 연습실', emoji:'💌',
+      sub:'하고 싶은 말을 몰래 연습하는 방. 편지를 쓰고, 구기고, 거울 앞에서 한 번 더 말해 봐요.',
+      note:'시즌 인테리어 컬렉션 · 12종 · 공방 시즌 뽑기', accent:'#d9736d', openAt:'2027-02-01T00:00:00+09:00',
+      season:{ start:'02-01', end:'03-31', label:'2~3월 시즌 한정' },
+      cover:'assets/banners/confession_room.webp' },
     { id:'upcoming', name:'새로운 방', emoji:'🔮', sub:'다음 컬렉션 준비 중', soon:true }
   ];
 
@@ -682,7 +688,65 @@
     desc:'아치형 스테인드글라스의 꽃무늬가 벽과 바닥에 색색의 빛으로 비쳐요.'
   });
 
+  /* =========================================================
+     인테리어 컬렉션 · 💌 고백 연습실 (12종 + 방 효과)
+     · 2027-02-01 ~ 2027-04-01 공방 '시즌 뽑기' 도안으로만 만든다(craftOnly) · 원화 지피 PR #139
+     ========================================================= */
+  [
+    { id:'cfr_wall_left', slot:'wall_left', name:'연습 횟수 달력', w:304, h:364,
+      desc:'연습한 날마다 점을 찍는 달력. 생각보다 점이 드문드문해요.' },
+    { id:'cfr_main_display', slot:'main_display', name:'못 보낸 편지 책장', w:376, h:472,
+      plushSlots:[ {x:29,y:58,w:37}, {x:71,y:58,w:37}, {x:29,y:33,w:37}, {x:71,y:33,w:37}, {x:29,y:7,w:37}, {x:71,y:7,w:37} ],
+      desc:'못 보낸 편지를 꽂아 두려던 책장. 지금은 친구들이 앉아 있어요 · 인형 6명' },
+    { id:'cfr_rest_area', slot:'rest_area', name:'산호색 벨벳 소파', w:407, h:280,
+      desc:'조개껍데기처럼 등을 감싸는 벨벳 소파. 두 사람이 앉으면 조금 가까워요.' },
+    { id:'cfr_wall_right', slot:'wall_right', name:'커튼 드리운 창', w:362, h:370,
+      desc:'산호색 커튼을 묶어 둔 창. 누가 오는지 여기서 먼저 살펴봐요.' },
+    { id:'cfr_decor_left', slot:'decor_left', name:'구겨진 편지 바구니', w:224, h:275,
+      desc:'첫 줄에서 멈춘 편지가 가득한 바구니. 버리지는 못했어요.' },
+    { id:'cfr_table', slot:'table', name:'편지 쓰는 책상', w:384, h:323,
+      desc:'깃펜과 잉크, 봉투까지 준비된 책상. 이제 쓰기만 하면 돼요.' },
+    { id:'cfr_decor_center', slot:'decor_center', name:'문 앞에서 멈춘 발자국', w:237, h:312,
+      desc:'몇 걸음 다가가다 나란히 멈춘 발자국. 다음 한 걸음이 어려웠나 봐요.' },
+    { id:'cfr_decor_right', slot:'decor_right', name:'스탠드 마이크 조명', w:157, h:385,
+      nightGlows:[ {x:50,y:12,r:26} ], nightAura:true,
+      desc:'마이크를 달아 놓은 스탠드 조명. 소리는 나지 않으니 마음 놓고 연습해요.' },
+    { id:'cfr_background', slot:'background', name:'장미빛 연습실 벽', w:1536, h:681, kind:'bg', nightTint:'soft',
+      desc:'장미빛 줄무늬 벽지. 얼굴이 빨개져도 티가 덜 나요.' },
+    { id:'cfr_floor', slot:'floor', name:'낮은 무대 마루', w:1536, h:340, kind:'bg', nightTint:'soft',
+      desc:'한 뼘 높이의 무대 마루. 올라서면 목소리가 조금 떨려요.' },
+    { id:'cfr_rug', slot:'rug', name:'무대 앞 반달 매트', w:472, h:157,
+      desc:'봉투를 수놓은 반달 매트. 여기 서서 첫마디를 꺼내요.' },
+    { id:'cfr_special_display', slot:'special_display', name:'전신 거울', w:263, h:378,
+      plushSlots:[ {x:50,y:7,w:66} ],
+      desc:'표정을 연습하는 전신 거울. 거울 앞에 친구 한 명이 설 수 있어요 · 인형 1명' }
+  ].forEach(function(it){
+    it.theme = 'confession_room';
+    it.img = 'assets/myroom/' + it.id + (it.kind === 'bg' ? '.jpg' : '.png');
+    it.price = null;
+    it.limited = true;
+    it.craftOnly = true;
+    it.acquire = '💌 공방 시즌 뽑기';
+    if(it.kind !== 'bg') it.place = placeForItem(it.slot, it.w, it.h, it.id);
+    registerItem(it);
+  });
+  registerItem({
+    id:'cfr_room_fx', slot:'room_fx', theme:'confession_room', kind:'fx',
+    name:'연습실 스탠드 조명', img:'assets/myroom/cfr_room_fx.png', w:375, h:472,
+    price:null, limited:true, craftOnly:true, secret:true, effect:'rehearsal',
+    acquire:'💌 공방 시즌 SECRET',
+    desc:'크림색 조명이 천천히 켜졌다 잦아들고, 접은 종이 하트가 드문드문 내려와요.'
+  });
+
+  /* 아직 열리지 않은 테마 — 시장 계정만 미리 본다. 판정은 시즌 기계와 같다(js/collections.js) */
+  function themeHidden(id){
+    var th = window.MyRoomData.themeById(id);
+    if(!th || !th.openAt || Date.now() >= Date.parse(th.openAt)) return false;
+    try { return !window.ClawCloud.isMayor(); } catch(e){ return true; }
+  }
+
   window.MyRoomData = {
+    themeHidden: themeHidden,
     STAGE_AR: STAGE_AR,
     ROOM_SLOTS: ROOM_SLOTS,
     SLOT_ANCHORS: SLOT_ANCHORS,
@@ -698,7 +762,7 @@
       return null;
     },
     itemsForSlot: function(slotId){
-      return ROOM_ITEMS.filter(function(it){ return it.slot === slotId; });
+      return ROOM_ITEMS.filter(function(it){ return it.slot === slotId && !themeHidden(it.theme); });
     },
     specialItems: function(){
       return ROOM_ITEMS.filter(function(it){ return !!it.mailOnly; });
