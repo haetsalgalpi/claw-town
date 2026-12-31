@@ -1326,41 +1326,11 @@
       desc:'진주빛 가구 12종으로 꾸미는 나만의 방 · 전체 미리보기',
       image:'assets/ui/banner-pearl-palace.jpg', imageHasText:true,
       action:{ roomTheme:'pearl_palace' } },
-    { id:'welcome', title:'클로 타운에 오신 걸 환영해요',
-      desc:'인형 뽑기방 · 마을 식당 · 마이룸이 모인 작은 마을',
-      image:'assets/ui/banner-day.jpg',
-      bg:'linear-gradient(110deg,#ffe6f1 0%,#fff4f9 60%,#fff8ec 100%)',
-      action:{ go:'town' } },
-    { id:'night', title:'밤이 되면 마을에 별이 내려와요',
-      desc:'낮·밤 버튼으로 마을의 시간을 바꿔 보세요',
-      image:'assets/ui/banner-night.jpg',
-      bg:'linear-gradient(110deg,#efe6ff 0%,#f7f1ff 60%,#fff4fa 100%)',
-      action:{ theme:'dark' } },
-    { id:'claw', title:'상시 · 테마 · 시즌 인형 뽑기',
-      desc:'10분마다 새 인형이 채워지고, 테마 기계는 매시 정각에 교대해요',
-      image:'assets/ui/banner-claw.jpg',
-      bg:'linear-gradient(110deg,#ffe1ec 0%,#fff3f8 55%,#fff9f0 100%)',
-      action:{ go:'lobby' } },
-    { id:'pity', title:'15번 놓치면 다음은 확정!',
-      desc:'집게가 인형을 꼭 잡아 출구까지 데려가요',
-      image:'assets/ui/banner-pity.jpg',
-      bg:'linear-gradient(110deg,#ece3ff 0%,#f6f1ff 55%,#fff6fb 100%)',
-      action:{ go:'lobby' } },
     { id:'diner', title:'돈까스 특식과 주방 알바',
       desc:'한 끼 먹고 집게 힘을 올리고, 알바로 코인을 모아요',
       image:'assets/ui/banner-diner.jpg',
       bg:'linear-gradient(110deg,#ffeccc 0%,#fff7e6 55%,#fffdf6 100%)',
       action:{ go:'diner' } },
-    { id:'dex', title:'마을 친구들 도감',
-      desc:'모은 친구를 확인하고 빈 칸을 채워 보세요',
-      image:'assets/ui/banner-dex.jpg',
-      bg:'linear-gradient(110deg,#dff2ff 0%,#f0faff 55%,#fbfdff 100%)',
-      action:{ go:'dex' } },
-    { id:'myroom', title:'내 방을 꾸며 보세요',
-      desc:'가구와 인형으로 마이룸을 채우는 재미',
-      image:'assets/ui/banner-myroom.jpg',
-      bg:'linear-gradient(110deg,#e2f7e8 0%,#f2fcf5 55%,#fbfffc 100%)',
-      action:{ go:'myroom' } },
     { id:'fountain', title:'소원의 분수',
       desc:'매일 무료로 소원을 빌고 보상을 받아 보세요',
       image:'assets/ui/banner-fountain.jpg',
@@ -1375,6 +1345,17 @@
       image:'assets/ui/banner-lost-mitten-desk.jpg', centerCopy:true,
       season:{ start:'2027-01-01T00:00:00+09:00', end:'2027-02-01T00:00:00+09:00' },
       action:{ machine:'lost_mitten_desk' } }
+  );
+  /* ❄️ 1월 출석판 배너 — 2027-01-01 ~ 01-31 KST 운영.
+     기간 전에는 시장 계정에만 미리 보이고, 끝나면 모두에게 숨는다(season).
+     그림에 글씨가 들어 있어 영어는 별도 그림(imageEn)을 쓴다 → js/game.js 가 언어에 따라 고른다.
+     first:true 로 캐러셀 맨 앞(1순위)에 둔다. 누르면 이벤트 화면의 시즌 이벤트(출석판) 탭을 연다. */
+  EVENT_BANNERS.unshift(
+    { id:'jan-attendance', first:true, kicker:'1월 새해 이벤트', title:'1월 출석판 오픈!',
+      desc:'매일 출석하고 다이아 · 별조각 · 코인 받자',
+      image:'assets/ui/banner-jan-attendance.jpg', imageEn:'assets/ui/banner-jan-attendance-en.jpg', imageHasText:true,
+      season:{ start:'2027-01-01T00:00:00+09:00', end:'2027-02-01T00:00:00+09:00' },
+      action:{ attendance:true } }
   );
 
   /* 실제 소식(live_events)이 없을 때 전광판에 흐르는 게임 팁·공지 */

@@ -846,7 +846,19 @@
     else raw = (DATA.BILLBOARD_SLIDES || []).map(function(x){
       return { id:x.id, title:x.title, desc:x.body, bg:'linear-gradient(110deg,#ffe6f1,#fff4f9)' };
     });
-    return raw.filter(bannerSeasonOpen);
+    var list = raw.filter(bannerSeasonOpen);
+    /* first:true 배너(1월 출석판 등 1순위)를 맨 앞으로 — 나머지는 지금 순서 그대로 */
+    if(list.some(function(b){ return b && b.first; })){
+      list.sort(function(a, b){ return (b && b.first ? 1 : 0) - (a && a.first ? 1 : 0); });
+    }
+    return list;
+  }
+  /* 그림에 글씨가 구워진 배너는 영어용 그림(imageEn)을 따로 쓴다 */
+  function bannerImage(b){
+    if(!b) return '';
+    var en = false;
+    try { en = !!(window.I18n && I18n.getLang && I18n.getLang() === 'en'); } catch(e){}
+    return (en && b.imageEn) ? b.imageEn : b.image;
   }
 
   function renderEventsInto(car){
@@ -865,7 +877,7 @@
       slide.style.setProperty('--ev-bg', b.bg || 'linear-gradient(110deg,#ffe6f1,#fff4f9)');
       if(b.image){
         var im = document.createElement('img');
-        im.className = 'tw-ev-img'; im.src = b.image; im.alt = ''; im.decoding = 'async';
+        im.className = 'tw-ev-img'; im.src = bannerImage(b); im.alt = ''; im.decoding = 'async';
         slide.appendChild(im);
       }
       var body = el('span', 'tw-ev-body');
@@ -927,6 +939,13 @@
     /* 매일 첫 방문 팝업처럼 배너 바깥에서도 같은 동작을 알고 싶어 할 때 */
     try { document.dispatchEvent(new CustomEvent('claw:banner-action', { detail:{ id: b && b.id } })); } catch(e){}
     var a = (b && b.action) || {};
+    if(a.attendance){
+      /* 이벤트 화면으로 간 뒤 시즌 이벤트(출석판) 탭을 연다 — claw:screen 직후라 패널 전환이 이어진다 */
+      showScreen('events');
+      var seasonTab = document.getElementById('seasonTab');
+      if(seasonTab && seasonTab.getAttribute('aria-pressed') !== 'true') seasonTab.click();
+      return;
+    }
     if(a.roomTheme && window.MyRoom){
       window.MyRoom.ui.interiorTab = 'theme';
       window.MyRoom.ui.themePreview = a.roomTheme;
@@ -4100,7 +4119,7 @@
       if(group.icon){
         var icon = document.createElement('img');
         icon.className = 'collection-machine-badge';
-        icon.src = 'assets/titles/'+group.icon;
+        icon.src = 'assets/titles/'+group.icon+'?v=AntiqueTitle1';
         icon.alt = '';
         award.appendChild(icon);
       } else {
@@ -4230,7 +4249,7 @@
       var label = el('div','collection-machine-art');
       var badge = document.createElement('img');
       badge.className = 'collection-machine-badge';
-      badge.src = 'assets/titles/'+group.title.icon;
+      badge.src = 'assets/titles/'+group.title.icon+'?v=AntiqueTitle1';
       badge.alt = '';
       label.appendChild(badge);
       label.appendChild(el('span','',group.title.name + (progress.complete ? ' · 해금 완료' : ' · '+progress.goal+'종 수집 보상')));
@@ -5743,6 +5762,10 @@
     }
     /* 영어/한국어 전환 때 로비 간판 이름과 글꼴 크기를 다시 맞춘다 */
     document.addEventListener('claw:i18n', function(){ if(currentScreen === 'lobby') renderLobby(); });
+    /* 언어를 바꾸면 그림에 글씨가 구워진 배너는 그 언어용 그림으로 다시 그린다 */
+    document.addEventListener('claw:i18n', function(){
+      evCars.forEach(function(car){ renderEventsInto(car); restartEventTimer(car); });
+    });
     if(window.ResizeObserver && $('arcadeStage')){
       try { new ResizeObserver(function(){ if(currentScreen === 'lobby') scheduleArcadeFit(); }).observe($('arcadeStage')); } catch(e){}
     }
