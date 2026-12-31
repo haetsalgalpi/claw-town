@@ -6,11 +6,11 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8086/';
 
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined });
-  /* o: query · w/h · en · calm · login(ms: 서버 응답 시간, 'never') · broken(실패할 파일) · hang(응답 없는 파일) · toBoot */
+  /* o: query · w/h · en · calm · login(ms: 서버 응답 시간, 'never') · broken(실패할 파일) · hang(응답 없는 파일) · late(5초 뒤에 오는 파일) · busy(ms: 시작 직후 바쁜 시간) · toBoot */
   async function open(name, o) {
     const c = await b.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, reducedMotion: o.calm ? 'reduce' : 'no-preference' });
     const p = await c.newPage(), errors = [], calls = [];
-    let release; const held = new Promise(r => { release = r; });
+    let release, armed = false; const held = new Promise(r => { release = r; });
     p.on('pageerror', e => errors.push(e.message));
     await p.exposeFunction('__rpc', async n => {
       calls.push(n);
@@ -28,6 +28,13 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8086/';
         key: document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })),
         doll: getComputedStyle(el.querySelector('.bl-doll')).animationName, claw: getComputedStyle(el.querySelector('.bl-claw')).display,
         over: el.scrollWidth > innerWidth || el.scrollHeight > innerHeight || [...el.querySelectorAll('.bl-logo,.bl-tip,.bl-meter,.bl-stage')].some(x => { const q = x.getBoundingClientRect(); return q.left < 0 || q.right > innerWidth || q.top < 0 || q.bottom > innerHeight; }) });
+      /* 밖에서 refresh() 를 부른 횟수. 게임 자신은 안쪽 함수를 바로 쓰므로 세지 않는다 */
+      window.__refresh = 0;
+      document.addEventListener('DOMContentLoaded', () => {
+        const f = ClawCloud.refresh; ClawCloud.refresh = function () { window.__refresh++; return f.apply(this, arguments); };
+        /* 맨 마지막 순서로 화면을 붙잡아, 그 사이에 서버 응답이 먼저 도착하게 한다 */
+        if (o.busy) window.addEventListener('DOMContentLoaded', () => { const end = performance.now() + o.busy; while (performance.now() < end); });
+      });
       new MutationObserver(() => {
         const el = document.getElementById('bootLoading'), r = window.__bl;
         if (el && !r.at) { r.at = performance.now(); r.mid = probe(el); }
@@ -42,6 +49,7 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8086/';
       const f = decodeURIComponent(new URL(r.request().url()).pathname);
       if (o.broken && f.includes(o.broken)) return r.fulfill({ status: 404, body: '' });
       if (o.hang && f.includes(o.hang)) return;   /* 끝까지 답하지 않는다 */
+      if (armed && o.late && f.includes(o.late)) return setTimeout(() => r.fulfill({ path: ROOT + f }).catch(() => {}), 5000);
       if (o.toBoot && f === '/') return r.fulfill({ contentType: 'text/html', body: fs.readFileSync(ROOT + '/index.html', 'utf8').replace('<body>', '<body class="to-boot">') });
       return r.fulfill({ path: ROOT + (f === '/' ? '/index.html' : f) }).catch(() => r.abort());
     });
@@ -50,6 +58,7 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8086/';
       await p.evaluate(() => { localStorage.clear(); ClawTown.storage.set('account', { id: 'p1', token: 'tok', nickname: 'TEST', save_seq: 3 }); });
       calls.length = 0;
     }
+    armed = true;
     await p.goto(URL0 + (o.query || ''), { waitUntil: 'commit' });
     return { name, p, c, errors, calls, release };
   }
@@ -92,6 +101,20 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8086/';
       assert.strictEqual((await t.p.evaluate(() => __bl.done.length)), 1, '늦게 끝나도 다시 전환하지 않는다');
       assert.strictEqual(await t.p.locator('#bootLoading').count(), 0);
       return t;
+    },
+    /* 응답이 바로 오거나 화면이 걷힌 뒤에 게임이 시작돼도, 복원 요청 수는 로딩 화면이 없을 때와 같다 */
+    async count() {
+      const run = async (name, o, ms) => {
+        const t = await open(name, o); await t.p.waitForTimeout(ms);
+        const n = [t.calls.filter(x => x === 'get_player').length, await t.p.evaluate(() => __refresh)];
+        if (!o.query) await clear(t); await t.c.close(); return n;
+      };
+      /* 마지막 값: 로딩 화면이 refresh() 를 부르는 횟수. 걷힌 뒤에 시작하면 0 */
+      for (const [name, o, ms, own] of [['바로 응답', { login: 1, busy: 600 }, 4000, 1], ['늦은 시작', { login: 300, late: 'js/mine.js' }, 8000, 0]]) {
+        const [on, off] = await Promise.all([run(name, o, ms), run(name + ' 끔', { ...o, query: '?loading=off' }, ms)]);
+        assert.ok(off[0] > 0, name + ': 복원 요청이 있다');
+        assert.deepStrictEqual([on[0], on[1] - off[1]], [off[0], own], `${name}: 요청 수가 같고 refresh() 는 ${own}번 (${on}/${off})`);
+      }
     },
     async image() { const t = await open('그림 실패', { broken: 'mist_chinchilla.png' }); normal(await ended(t), t.name, 1300); await clear(t); return t; },
     async hang() { const t = await open('스크립트 응답 없음', { hang: 'js/mine.js' }); capped(await ended(t), t.name); await clear(t); return t; },

@@ -1,7 +1,7 @@
 /* 첫 로딩 화면 — 친칠라와 집게.
    <body> 맨 앞에서 바로 실행된다. 게임 시작은 뒤에서 그대로 진행되고, 이 화면은 위에 덮였다가 걷힌다.
    · 최소 1.3초(동작 줄이기는 0.5초), 최대 4.2초. 최대 시간이 되면 전환 효과 없이 바로 걷는다.
-   · 로그인 복원 요청이 이미 진행 중이면 refresh() 가 같은 Promise 를 돌려준다. 새 요청을 만들지 않는다.
+   · 로그인 복원은 게임이 보낸 요청의 Promise 를 같이 기다릴 뿐, 새 요청을 만들지 않는다.
    · 초대 링크(?room=)·계정 삭제(?account=delete)는 바로 들어간다. ?loading=off 는 확인용.
    · PR #49 의 로딩(body.to-boot)이 있으면 겹치지 않게 물러난다. */
 (function (root, doc) {
@@ -85,17 +85,17 @@
     }));
     wait(doc.fonts && doc.fonts.ready);
     wait(new Promise(function (ok) { setTimeout(ok, calm() ? CALM_MIN_MS : MIN_MS); }));
-    /* 게임 시작(DOMContentLoaded)이 끝난 뒤, 진행 중인 로그인 복원까지 기다린다 */
+    /* 게임 시작(document 의 DOMContentLoaded)에서 복원 요청이 나간다. window 는 그 바로 다음, 응답이 오기 전에 불려서
+       refresh() 가 진행 중인 Promise 를 그대로 준다. 이미 걷힌 뒤라면 부르지 않는다(새 요청이 되기 때문) */
     wait(new Promise(function (ok) {
       function ready() {
-        setTimeout(function () {
-          sealed = true;
-          var cloud = root.ClawCloud, p = null;
-          try { if (cloud && cloud.isLoggedIn && cloud.isLoggedIn()) p = cloud.refresh(); } catch (e) {}
-          Promise.resolve(p).then(ok, ok);
-        }, 0);
+        sealed = true;
+        if (!active) return ok();
+        var cloud = root.ClawCloud, p = null;
+        try { if (cloud && cloud.isLoggedIn && cloud.isLoggedIn()) p = cloud.refresh(); } catch (e) {}
+        Promise.resolve(p).then(ok, ok);
       }
-      if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', ready); else ready();
+      root.addEventListener('DOMContentLoaded', ready, { once: true });
     }));
   } catch (e) { finish(true); }
 })(window, document);
