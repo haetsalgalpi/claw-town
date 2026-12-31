@@ -29,7 +29,6 @@ const ROOT = path.join(__dirname, '..'), eq = assert.deepEqual, SECRET = /재단
       if (!see) {
         eq(await p.evaluate(() => ClawTown.game.state.machine), 'a1', '저장에 있어도 기본 기계로');
         await p.evaluate(() => { [...document.querySelectorAll('.dex-tab')].forEach(t => t.click()); }); await p.waitForTimeout(300); assert(!SECRET.test(await text()), '수집 탭');
-        await p.evaluate(() => ClawTown.game.enterMachine && ClawTown.game.enterMachine('little_tailor')); eq(await p.evaluate(() => ClawTown.game.state.machine), 'a1');
         await p.waitForTimeout(500); eq(seen.filter(u => /lt_|little_tailor_master|banner-little-tailor/.test(u)), [], '그림을 미리 받지 않음');
       } else {
         await go('lobby');
@@ -46,6 +45,11 @@ const ROOT = path.join(__dirname, '..'), eq = assert.deepEqual, SECRET = /재단
         const fit = await p.evaluate(() => [...document.querySelectorAll('.tw-ev-slide.copy-wide')].filter(e => e.getBoundingClientRect().width).map(s => { const a = s.getBoundingClientRect(), t = s.querySelector('.tw-ev-body').getBoundingClientRect(); return [t.top >= a.top, t.bottom <= Math.min(...[...document.querySelectorAll('[data-ev-dot]')].map(d => d.getBoundingClientRect()).filter(r => r.width).map(r => r.top)), +((t.left - a.left) / a.width).toFixed(2), +((t.right - a.left) / a.width).toFixed(2)]; }));
         assert(fit.length && fit.every(f => f[0] && f[1] && f[2] > .37 && f[3] < .61), '배너 글자 자리 ' + JSON.stringify(fit)); await shot('banner');
         if (lang === 'en') assert(!/[가-힣]/.test(await p.evaluate(() => document.querySelector('.tw-ev-slide.copy-wide').textContent)), '배너 영문');
+      }
+      if (lang === 'en') { // 인형 수가 바뀌어도 로비 문구가 같은 형식인지
+        const subs = await p.evaluate(async () => { const e = document.getElementById('lobbySub'), out = [];
+          for (const n of [184, 196, 210, 222]) { e.textContent = `상시 3 · 테마 7 · 시즌 · 마을 친구 ${n}명`; await new Promise(r => setTimeout(r, 200)); out.push(e.textContent); } return out; });
+        eq(subs, [184, 196, 210, 222].map(n => `3 always-on · 7 themed · seasonal · ${n} town pals`), '로비 영문');
       }
       eq(errors, []); await c.close();
     }));

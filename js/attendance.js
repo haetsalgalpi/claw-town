@@ -46,16 +46,17 @@
       return session() === s && r && r.ok ? r.data : null;
     }).catch(function () { return null; });
   }
-  function take(d) {
+  /* 자정을 넘겨 도착한 응답은 요청일 기준으로 기록해 ensure에서 새 날짜를 다시 조회한다. */
+  function take(d, requestedDay) {
     if (!d || !d.board) return false;
     info = { board: d.board, days: Number(d.days) || 0, today: d.today === true };
-    readDay = kstDay();
+    readDay = requestedDay;
     return true;
   }
   function load() {
     if (preview || loading || busy || !current() || !account()) return;
-    loading = true; lastTry = Date.now();
-    call('get_attendance').then(function (d) { take(d); loading = false; ensure(); });
+    var requestedDay = kstDay(); loading = true; lastTry = Date.now();
+    call('get_attendance').then(function (d) { take(d, requestedDay); loading = false; ensure(); });
   }
   /* 세이브를 먼저 올리고 → 서버가 지급하고 → 서버 상태를 다시 받는다. 같은 날 다시 눌러도 서버가 한 번만 준다.
      기다리는 사이 로그아웃하거나 다시 로그인했으면 요청하지 않고, 늦게 온 답도 쓰지 않는다 */
@@ -63,11 +64,11 @@
     if (!ready()) return;
     if (preview) { info.days++; info.today = info.days >= current().rewards.length; toast('출석 보상을 받았어요'); return paint(); }
     busy = true; paint();
-    var mine = who;
+    var mine = who, requestedDay = kstDay();
     function same() { return !!mine && who === mine && session() === mine; }
     cloud().pushSave().then(function (r) { return same() && r && r.ok ? call('claim_attendance') : null; }).then(function (d) {
       if (!same()) return null;
-      if (!take(d) || d.ok !== true) { toast('지금은 받을 수 없어요 · 잠시 뒤 다시 시도해 주세요'); return null; }
+      if (!take(d, requestedDay) || d.ok !== true) { toast('지금은 받을 수 없어요 · 잠시 뒤 다시 시도해 주세요'); return null; }
       if (window.ClawTools && typeof d.dia === 'number') window.ClawTools.dia = d.dia;
       return cloud().refresh().then(function () { if (same() && !d.duplicate) toast('출석 보상을 받았어요'); });
     }).catch(function () { if (same()) toast('지금은 받을 수 없어요 · 잠시 뒤 다시 시도해 주세요'); }).then(function () { busy = false; ensure(); });

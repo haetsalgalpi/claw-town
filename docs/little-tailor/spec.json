@@ -5,7 +5,7 @@
   "prefix": "lt_",
   "name": {"ko": "꼬마 재단사 양복점", "en": "The Little Tailor's Shop"},
   "season": null,
-  "releaseDate": null,
+  "releaseDate": "2027-01-10",
   "palette": {"main": "#B96854", "cream": "#FFF4E2", "olive": "#747F58"},
   "title": {"ko": "첫 옷을 지은 손", "en": "Maker of Your First Outfit"},
   "draft": ["dolls.name.en", "dolls.line", "title"],
