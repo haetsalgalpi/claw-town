@@ -56,11 +56,11 @@ var CONFIG = {
     android:value="ca-app-pub-################~##########" />
 ```
 
-같은 파일의 `MobileAdsInitProvider` 제거 블록(`tools:node="remove"`)은 이때 함께 지웁니다.
+이 앱 ID 는 vc6(1.4)부터 들어 있습니다. `js/ads.js` 의 ID 를 채우기 전까지 광고는 나오지 않습니다.
 
-> 앱 ID 없이 `MobileAdsInitProvider` 가 남아 있으면 앱이 켜지자마자 종료됩니다(`Missing application ID`).
-> 그래서 ID 발급 전에는 이 provider 를 최종 manifest 에서 뺍니다. 테스트 ID 를 넣은 빌드는 Play Console 에 올리지 않습니다.
-> 둘 중 하나만 맞는지는 `node scripts/test-android-admob-startup.cjs` 가 확인합니다.
+> 이 meta-data 를 지우면 AdMob 플러그인이 든 앱은 켜지자마자 종료됩니다(`Missing application ID`). vc5(1.3)가 이 상태였습니다.
+> `node scripts/test-android-admob-startup.cjs` 가 원본 manifest 를 확인하고, 뒤에 빌드 결과 manifest(텍스트 XML) 경로를 붙이면 그것도 확인합니다.
+> 테스트 ID 를 넣은 빌드는 Play Console 에 올리지 않습니다.
 
 ## 3. 테스트 광고로 먼저 확인하기 (Play Console 에 올리지 않는 빌드에서만)
 

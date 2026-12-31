@@ -22,7 +22,7 @@ function checkSource(xml, jsAppId) {
   if (!meta) return !removed ? '앱 ID 가 없는데 자동 초기화 provider 를 빼지 않았다' : jsAppId ? 'js/ads.js 에만 앱 ID 가 있다' : '';
   if (removed) return '앱 ID 를 넣었는데 provider 제거 블록이 남아 있다';
   if (!/^ca-app-pub-\d{16}~\d{10}$/.test(id || '')) return '앱 ID 형식이 틀렸다';
-  return jsAppId !== id ? 'js/ads.js 와 manifest 의 앱 ID 가 다르다' : '';
+  return jsAppId && jsAppId !== id ? 'js/ads.js 와 manifest 의 앱 ID 가 다르다' : '';   /* js 가 비어 있으면 광고만 꺼진 상태 */
 }
 /* 빌드 결과 manifest */
 const checkMerged = (xml) => (find(xml, 'provider', PROVIDER) && !find(xml, 'meta-data', APP_ID)) ? '빌드 결과에 provider 만 있고 앱 ID 가 없다' : '';
@@ -51,8 +51,8 @@ const Ads = win.ClawAds, jsAppId = Ads.CONFIG ? Ads.CONFIG.appId : (read('js/ads
   const prov = `<provider android:name="${PROVIDER}" android:authorities="x" />`, rm = prov.replace(' />', ' tools:node="remove" />');
   assert.ok(checkSource('', ''), 'vc5 상태를 잡는다');
   assert.ok(checkSource(`<!-- ${rm} -->`, ''), '주석은 제거 블록으로 보지 않는다');
-  assert.ok(checkSource(meta + rm, ID)); assert.ok(checkSource(rm, ID)); assert.ok(checkSource(meta, ''));
-  assert.strictEqual(checkSource(meta, ID), ''); assert.strictEqual(checkSource(rm, ''), '');
+  assert.ok(checkSource(meta + rm, ID)); assert.ok(checkSource(rm, ID)); assert.ok(checkSource(meta, ID.replace('~0', '~1')));
+  assert.strictEqual(checkSource(meta, ID), ''); assert.strictEqual(checkSource(meta, ''), ''); assert.strictEqual(checkSource(rm, ''), '');
   assert.ok(checkMerged(prov)); assert.strictEqual(checkMerged(prov + meta), ''); assert.strictEqual(checkMerged(''), '');
   if (process.argv[2]) assert.strictEqual(checkMerged(fs.readFileSync(process.argv[2], 'utf8')), '');
   console.log('android-admob-startup OK' + (process.argv[2] ? ' (빌드 결과 포함)' : ''));

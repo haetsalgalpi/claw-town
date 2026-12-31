@@ -233,7 +233,7 @@ console.log('PASS batch');
 /* ---------- 천장 3분류 · 2027-01-15 겹침 시즌 · 상시 도안 뽑기 1보석 ---------- */
 assert.deepEqual(C.exchange.always, [0, 30, 60, 150, 600]);
 assert.deepEqual(C.exchange.season, [0, 25, 50, 120, 500]);
-assert.deepEqual(C.exchange.seasonNew, [0, 25, 50, 120, 500]);
+assert.deepEqual(C.exchange.seasonNew, [0, 30, 60, 150, 600]);
 assert.equal(K.exchangeOf(K.always()), C.exchange.always);
 assert.equal(K.exchangeOf(s), C.exchange.season);
 assert.equal(K.exchangeOf(antique), C.exchange.seasonNew);
@@ -273,18 +273,18 @@ assert.equal(ovStock().gem, 94);
 ovApply(ovCmd('draw', { season: 'always_starlit', count: 1 }));
 assert.equal(ovStock().gem, 93);   /* 상시는 1보석 */
 assert.equal(ovState.workshop.plans[C.sets.antique.find((x) => x.rank === 4).id], 1);
-/* 천장(조각 교환): 시즌 25 · 신규 시즌 25 · 상시 30 */
+/* 천장(조각 교환): 시즌 25 · 신규 시즌 30 · 상시 30 */
 ovApply(ovCmd('exchange', { id: 'xmas_wreath', season: s.id }));
 assert.equal(ovStock().piece, 4975);
 ovApply(ovCmd('exchange', { id: 'antique_floor', season: antique.id }));
-assert.equal(ovStock().piece, 4950);
+assert.equal(ovStock().piece, 4945);
 ovApply(ovCmd('exchange', { id: 'starlit_clock', season: 'always_starlit' }));
-assert.equal(ovStock().piece, 4920);
-/* 4성 SECRET 천장: 시즌 500 · 신규 시즌 500 · 상시 600 */
+assert.equal(ovStock().piece, 4915);
+/* 4성 SECRET 천장: 시즌 500 · 신규 시즌 600 · 상시 600 */
 ovApply(ovCmd('exchange', { id: 'xmas_snow_fx', season: s.id }));
 ovApply(ovCmd('exchange', { id: 'antique_room_fx', season: antique.id }));
 ovApply(ovCmd('exchange', { id: 'starlit_secret', season: 'always_starlit' }));
-assert.equal(ovStock().piece, 4920 - 500 - 500 - 600);
+assert.equal(ovStock().piece, 4915 - 500 - 600 - 600);
 /* 크리스마스가 끝난 2/15 — 골동품은 계속 열리고 크리스마스 뽑기·교환만 막힌다 */
 ovEnv.now = Date.parse('2027-02-15T12:00:00+09:00');
 ovReject(ovCmd('draw', { season: s.id, count: 1 }));
