@@ -29,12 +29,24 @@ const { chromium } = require('playwright-core'),
   const sleep = (ms) => p.waitForTimeout(ms);
   const click = async (s) => { await p.locator(s).first().click(); await sleep(165); };
   let checks = 0;
+  /* 가방에 보이는 보유 수량만 뽑는다 — 조회 전후 비교용 */
+  const amounts = (json) => {
+    const s = JSON.parse(json), out = { 코인: s.coins, '초기화 티켓': s.tickets, '각성 티켓': s.awakenTicket,
+      '광산 입장권': s.mine.tickets.count, '일반 원석': s.mine.ore, '무지개 원석': s.mine.rainbow, 유물: s.mine.relic };
+    const put = (head, o) => { for (const [k, v] of Object.entries(o)) out[head + k] = v && typeof v === 'object' ? v.amount : v; };
+    put('교환권:', s.vouchers); put('재료:', s.workshop.stock); put('도안:', s.workshop.plans); put('씨앗:', s.garden.seeds);
+    for (const it of s.mine.items) out['장신구:' + it.t] = (out['장신구:' + it.t] || 0) + 1;
+    return out;
+  };
+  const changed = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]);
   const ok = (c, m) => { assert.ok(c, m); checks++; };
   try {
     await p.goto('http://127.0.0.1:8086/', { timeout: 20000 });
     await click('#dailyBannerDismiss');
     await p.evaluate(() => {
       const s = ClawTown.game.state;
+      /* 입장권은 날짜가 지나면 5장으로 다시 채워지므로 오늘(KST) 날짜로 넣는다 */
+      const day = ClawMineStages.kstDay(Date.now());
       s.coins = 411; s.tickets = 19; s.awakenTicket = 2;
       s.vouchers = { furniture_voucher: 1, title_voucher: { amount: 1 }, doll_voucher: 1 };
       s.workshop = {
@@ -44,7 +56,7 @@ const { chromium } = require('playwright-core'),
           { antique_room_fx: 1, antique_table: 2 },
         ),
       };
-      s.mine = { ore: 12, rainbow: 3, relic: 1, tickets: { day: '2026-12-26', count: 29 }, items: [{ uid: 1, t: 10, lv: 2, owner: 'siamese' }, { uid: 2, t: 11, lv: 0, owner: null }, { uid: 3, t: 10, lv: 0, owner: null }], sets: [null, null, null], next: 4 };
+      s.mine = { ore: 12, rainbow: 3, relic: 1, tickets: { day, count: 29 }, items: [{ uid: 1, t: 10, lv: 2, owner: 'siamese' }, { uid: 2, t: 11, lv: 0, owner: null }, { uid: 3, t: 10, lv: 0, owner: null }], sets: [null, null, null], next: 4 };
       s.garden = { seeds: { 1: 13, 2: 6, 3: 4, 4: 1 } };
     });
     const before = await p.evaluate(() => JSON.stringify(ClawTown.game.state));
@@ -75,7 +87,7 @@ const { chromium } = require('playwright-core'),
     const tb = all.find((x) => x.title.startsWith('토파즈 브로치 · '));
     ok(tb && /assets\/mine\/acc\/a11\.webp$/.test(tb.src) && /· 1$/.test(tb.title), '보유 장신구 토파즈 브로치 1개 + a11.webp');
     ok(has(all, '스테인드글라스 빛무리 도안') && has(all, '황동 다리 원형 앤티크 테이블 도안'), '골동품 도안 표시');
-    ok(!all.some((x) => x.title.startsWith('별빛 단추 · ')) || true, 'sanity');
+    ok(all.some((x) => x.title === '별빛 단추 · 2'), '별빛 단추 2개 표시');
 
     // 소모품 탭
     await click('[data-group=use]');
@@ -139,13 +151,30 @@ const { chromium } = require('playwright-core'),
     );
     ok(plans.some((t) => t.includes('스테인드글라스 빛무리')) && plans.some((t) => t.includes('황동 다리 원형 앤티크 테이블')), '도안 탭: 골동품 도안');
 
-    // 0개 숨김 — 각성 티켓 0, 무지개 원석 0
+    // 가방을 보기만 했을 때 보유 수량이 그대로인지
+    const was = amounts(before);
+    const now = amounts(await p.evaluate(() => JSON.stringify(ClawTown.game.state)));
+    ok(Object.values(was).every(Number.isFinite), '조회 전 수량이 모두 숫자');
+    assert.deepStrictEqual(changed(was, now), [], '가방 조회 뒤 수량이 바뀜'); checks++;
+    // 비교 자체 점검 — 저장값에서 수량 하나를 바꾸면 그 항목만 잡아낸다
+    for (const [name, edit] of [
+      ['코인', (s) => { s.coins += 1; }], ['초기화 티켓', (s) => { s.tickets -= 1; }],
+      ['광산 입장권', (s) => { s.mine.tickets.count -= 1; }], ['장신구:10', (s) => { s.mine.items.pop(); }],
+      ['도안:antique_table', (s) => { s.workshop.plans.antique_table += 1; }], ['재료:button', (s) => { s.workshop.stock.button = 0; }],
+      ['씨앗:4', (s) => { delete s.garden.seeds[4]; }], ['교환권:title_voucher', (s) => { s.vouchers.title_voucher.amount = 0; }],
+    ]) {
+      const s = JSON.parse(before); edit(s);
+      assert.deepStrictEqual(changed(was, amounts(JSON.stringify(s))), [name], '수량 변경을 잡지 못함: ' + name); checks++;
+    }
+
+    // 0개 숨김 — 각성 티켓·무지개 원석·입장권·장신구·별빛 단추
     await p.keyboard.press('Escape');
-    await p.evaluate(() => { const s = ClawTown.game.state; s.awakenTicket = 0; s.mine.rainbow = 0; s.mine.tickets = { day: '2026-12-26', count: 0 }; s.mine.items = []; });
+    await p.evaluate(() => { const s = ClawTown.game.state; s.awakenTicket = 0; s.mine.rainbow = 0; s.mine.tickets = { day: ClawMineStages.kstDay(Date.now()), count: 0 }; s.workshop.stock.button = 0; s.mine.items = []; });
     await click('#bagOpen');
     const all2 = await slots();
     ok(!has(all2, '각성 티켓'), '각성 티켓 0개면 숨김');
     ok(!has(all2, '무지개 원석'), '무지개 원석 0개면 숨김');
+    ok(!has(all2, '별빛 단추'), '별빛 단추 0개면 숨김');
     ok(!has(all2, '광산 입장권'), '광산 입장권 0장이면 숨김');
     ok(!has(all2, '가넷 귀걸이') && !has(all2, '토파즈 브로치'), '보유 장신구 0종이면 숨김');
     ok(has(all2, '일반 원석') && has(all2, '유물'), '나머지 원석·유물은 유지');
@@ -154,8 +183,11 @@ const { chromium } = require('playwright-core'),
     const ov = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     ok(!ov, '가로 오버플로 없음');
     ok(errors.length === 0, '콘솔·페이지 오류 0: ' + errors.join(' | '));
-    // 조회 전후 프로필 동일 (읽기 전용 확인용 — 0개 숨김 테스트에서 바꾼 값 제외)
-    ok(typeof before === 'string');
+    // 입장권 날짜가 지났으면 0장이어도 5장으로 보인다
+    await p.keyboard.press('Escape');
+    await p.evaluate(() => { ClawTown.game.state.mine.tickets = { day: '2026-12-26', count: 0 }; });
+    await click('#bagOpen');
+    ok((await slots()).some((x) => x.title === '광산 입장권 · 5'), '날짜가 지난 입장권은 5장으로 표시');
     console.log('PASS ' + checks + ' checks');
   } finally { await b.close(); }
 })().catch((e) => { console.error(e); process.exit(1); });
