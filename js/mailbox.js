@@ -68,7 +68,7 @@
   });
   function itemMeta(key){ return ITEM_BY_KEY[String(key || '').toLowerCase()] || null; }
   var TITLE_ICON_PATH = 'assets/titles/';
-  var TITLE_ICON_VER = '20261209MR';
+  var TITLE_ICON_VER = 'AntiqueTitle1';
   var badgeTimer = null, lastBadgeAt = 0, lastAccId = null;
   var lastDailyAt = 0;
 
