@@ -272,6 +272,7 @@ const sql = read(sqlPath);
   ok(!i18n.includes('4m부터 일반 원석 후보의 12%'), 'EN 죽은 12% 키 제거');
   /* 172종 → 184종 */
   ok(!read('js/data.js').includes('172종') && !/\d+[종명]/.test(read('js/data.js').match(/id:'theme', tag:'NEW'.*/)[0]), 'data.js 전광판에 고정 수 없음');
+  ok(!/'[^'\n]*상시 \d+대[^'\n]*'/.test(read('js/data.js')), 'data.js 배너·전광판에 고정 기계 수 없음');
   const idx = read('index.html');
   ok(!idx.includes('172종') && !idx.includes('172명'), 'index.html 172종/172명 제거');
   /* 인형·기계 수는 오픈일마다 바뀌므로 초기 문구와 검색 설명에 고정하지 않는다 */
