@@ -5,8 +5,11 @@ NPC가 먼저 말을 거는 "우연한 만남"과 뽑기 성공 반응을 담당
 
 > **2026-12-25 VoiceFix1** — 이 문서 아래의 2026-12-21 표(51종)는 당시 기준 기록이다.
 > 현재 `js/encounter.js` 는 일반 대사 **90종**(리나·파코·에단 각 30종, 상점 `myroom-interior` · 도감 `dex` ·
-> 이벤트 `events` 추가) + 뽑기 성공 반응 **12종**(리나 8 · 파코 2 · 에단 2)이며, `manifest.js` 82개 음성이
-> 전부(82/82) 어딘가에 연결돼 있다. 음성·대사 확인은 `node scripts/test-voice-coverage.cjs` 가 기준이다.
+> 이벤트 `events` 추가) + 뽑기 성공 반응 **12종**(리나 8 · 파코 2 · 에단 2)이며, `manifest.js` 79개 음성이
+> 전부(79/79) 어딘가에 연결돼 있다.
+> - **2026-12-31 VoiceTrim1** — 시은 님 요청으로 감탄사 3종(리나 '오케이' · 리나 '감사합니다' · 파코 '흐흐')을 빼고,
+>   그 대사 5곳은 같은 화면에서 겹치지 않는 다른 추임새로 바꿨다(리나 상점 `hihi` · 이벤트 `uwa2` · 뽑기 성공 `hihi2`,
+>   파코 식당 `heoheo` · 상점 `haha`). `manifest.js` · `encounter.js` 캐시버스터 `VoiceTrim1`. 음성·대사 확인은 `node scripts/test-voice-coverage.cjs` 가 기준이다.
 > - `CHANCE` 0.50 → 0.30 · 하루 상한 2~3회(`MAX_CAP=3`) · `profile.encounter.lastAt` 15분 쿨다운
 > - 뽑기 성공 반응(`claw:doll-won`): 확률 25% / 신규·3·4성 40% · 5분 쿨다운 · 30초 겹침 가드 · 하루 4회
 > - `js/voice.js`: 단일 재사용 `<audio>` · 첫 제스처 무음 WAV unlock · 제스처 안 즉시 재생 · stop 시 src 유지
@@ -21,7 +24,7 @@ NPC가 먼저 말을 거는 "우연한 만남"과 뽑기 성공 반응을 담당
 | `css/encounter.css` | 인카운터 패널 색 · 배지 · 감자꽃 글꼴 |
 | `assets/voices/manifest.js` | 실제로 있는 음성 파일 목록(빌드가 다시 씀) |
 | `scripts/test-encounter.cjs` | Playwright 검증(무음 진행 · 모의 재생 · EN · 상한) |
-| `scripts/test-voice-coverage.cjs` | Node 검증(82/82 연결 · 가이드 3곳 · ClawVoice 안정화 · 인카운터 90종/페이싱/번역) |
+| `scripts/test-voice-coverage.cjs` | Node 검증(79/79 연결 · 가이드 3곳 · ClawVoice 안정화 · 인카운터 90종/페이싱/번역) |
 
 ## 1. 음성 파일 규칙
 
@@ -39,7 +42,7 @@ NPC가 먼저 말을 거는 "우연한 만남"과 뽑기 성공 반응을 담당
   - 규칙: `assets/voices/{rina|paco|ethan}/{npc}_sfx_{slug}.mp3`, 모노 44.1kHz 128kbps, 앞뒤 무음 정리 + 8/25ms 페이드,
     평균 음량 -16.5 dB 기준 정규화(피크 리미터 0.80). `js/voice.js` 의 ID 정규식도 두 꼴을 모두 받는다
     (`rina_01` / `rina_sfx_annyeong`). 변환 리포트: `scripts_tmp/convert_sfx_extra_report.json`.
-  - `npm run build:www` 가 `assets/voices/**/*.mp3` 를 스캔해 `assets/voices/manifest.js` 를 다시 쓴다(현재 82개 = 본편 30 + 효과음 52).
+  - `npm run build:www` 가 `assets/voices/**/*.mp3` 를 스캔해 `assets/voices/manifest.js` 를 다시 쓴다(현재 79개 = 본편 30 + 효과음 49).
   **목록에 없는 음성은 요청조차 하지 않으므로** 녹음 전에도 404·지연 없이 대사가 그대로 진행된다.
 
 ## 2. 재생 규칙 (`js/voice.js`)
@@ -187,14 +190,14 @@ ClawVoice.playing / pending / current / isMuted / available(id)
 | rina_myroom_01 | 리나 | 마이룸 + 노크 | wave | **rina_sfx_mwohae (뭐해?)** |
 | paco_shop_01 | 파코 | 공방 | gentle | **paco_02** |
 | paco_shop_02 | 파코 | 공방 | default | **paco_sfx_eoseowa (어서 와 (paco_01 앞))** |
-| paco_shop_03 | 파코 | 공방 | sewing | **paco_sfx_hehe (흐흐 (paco_09 앞))** |
+| paco_shop_03 | 파코 | 공방 | sewing | **paco_sfx_ja (자! (paco_10 앞))** |
 | paco_shop_04 | 파코 | 공방 | plush | **paco_09** |
 | paco_shop_05 | 파코 | 공방 | thinking | **paco_sfx_eum (음…)** |
 | paco_shop_06 | 파코 | 공방 | gentle | **paco_sfx_heoheo (허허.)** |
 | paco_shop_07 | 파코 | 공방 | default | **paco_sfx_haha (하하하하 (paco_05 앞))** |
 | paco_diner_01 | 파코 | 식당 | gentle | **paco_sfx_o (오!)** |
 | paco_diner_02 | 파코 | 식당 | thinking | **paco_sfx_eum2 (음… (2))** |
-| paco_diner_03 | 파코 | 식당 | default | **paco_sfx_hehe (흐흐 (paco_09 앞))** |
+| paco_diner_03 | 파코 | 식당 | default | **paco_sfx_heoheo (허허.)** |
 | paco_lobby_01 | 파코 | 뽑기방 | surprised | **paco_sfx_eora (어라?)** |
 | paco_lobby_02 | 파코 | 뽑기방 | default | **paco_sfx_eottae (어때? (paco_03 앞))** |
 | paco_map_01 | 파코 | 마을 지도 | default | **paco_sfx_annyeong (안녕?)** |
@@ -238,9 +241,7 @@ ClawVoice.playing / pending / current / isMuted / available(id)
 | 리나 | rina_sfx_a | 아! | rina_sfx_raw.wav 77.05–77.51s |
 | 리나 | rina_sfx_eua | 으아! | rina_sfx_raw.wav 79.63–80.20s |
 | 리나 | rina_sfx_eua2 | 으아! (2) | rina_sfx_raw.wav 81.71–82.34s |
-| 리나 | rina_sfx_ok | 오케이 | rina_sfx_raw.wav 87.91–88.53s |
 | 리나 | rina_sfx_mwohae | 뭐해? | rina_sfx_raw.wav 102.56–103.24s |
-| 리나 | rina_sfx_gamsa | 감사합니다 | rina_sfx_raw.wav 110.15–111.29s |
 | 리나 | rina_sfx_eo | 어? (rina_01 앞) | rina_01.mp3 0.06–0.40s |
 | 리나 | rina_sfx_jjajan | 짜잔! (rina_02 앞) | rina_02.mp3 0.02–0.86s |
 | 리나 | rina_sfx_hehe | 헤헤 (rina_05 앞) | rina_05.mp3 0.08–0.94s |
@@ -258,7 +259,6 @@ ClawVoice.playing / pending / current / isMuted / available(id)
 | 파코 | paco_sfx_eottae | 어때? (paco_03 앞) | paco_03.mp3 0.09–0.62s |
 | 파코 | paco_sfx_haha | 하하하하 (paco_05 앞) | paco_05.mp3 0.09–1.27s |
 | 파코 | paco_sfx_daedan | 대단한데? (paco_07 앞) | paco_07.mp3 0.09–0.92s |
-| 파코 | paco_sfx_hehe | 흐흐 (paco_09 앞) | paco_09.mp3 0.08–0.55s |
 | 파코 | paco_sfx_ja | 자! (paco_10 앞) | paco_10.mp3 0.08–0.62s |
 | 에단 | ethan_sfx_a | 아! | ethan_sfx_raw.wav 7.46–7.74s |
 | 에단 | ethan_sfx_a2 | 아! (2) | ethan_sfx_raw.wav 10.62–10.89s |
@@ -284,7 +284,7 @@ ClawVoice.playing / pending / current / isMuted / available(id)
 ## 5. 검증
 
 ```
-node scripts/test-voice-coverage.cjs      # 82/82 · 가이드 3곳 · ClawVoice · 인카운터 페이싱 (Node)
+node scripts/test-voice-coverage.cjs      # 79/79 · 가이드 3곳 · ClawVoice · 인카운터 페이싱 (Node)
 CHROME_BIN=<chrome-headless-shell> node scripts/test-encounter.cjs   # 로컬 Playwright
 ```
 
