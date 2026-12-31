@@ -56,8 +56,11 @@ var CONFIG = {
     android:value="ca-app-pub-################~##########" />
 ```
 
-> 이 meta-data 가 없으면 AdMob SDK 가 앱을 켤 때 초기화되지 않습니다. 그래서 ID 발급 전인 지금은
-> 일부러 넣지 않았습니다(테스트 ID를 넣은 빌드를 Play Console 에 올리면 정책 위반).
+같은 파일의 `MobileAdsInitProvider` 제거 블록(`tools:node="remove"`)은 이때 함께 지웁니다.
+
+> 앱 ID 없이 `MobileAdsInitProvider` 가 남아 있으면 앱이 켜지자마자 종료됩니다(`Missing application ID`).
+> 그래서 ID 발급 전에는 이 provider 를 최종 manifest 에서 뺍니다. 테스트 ID 를 넣은 빌드는 Play Console 에 올리지 않습니다.
+> 둘 중 하나만 맞는지는 `node scripts/test-android-admob-startup.cjs` 가 확인합니다.
 
 ## 3. 테스트 광고로 먼저 확인하기 (Play Console 에 올리지 않는 빌드에서만)
 
