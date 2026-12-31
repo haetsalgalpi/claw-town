@@ -486,7 +486,7 @@ console.log('\n[3] UI · game.js · CSS · EN 번역');
   ].forEach(([f, v]) => {
     ok(new RegExp(f.replace(/[.]/g, '\\.').replace(/\//g, '\\/') + '\\?v=' + v).test(idx), '캐시버스터 ' + v + ' ' + f);
   });
-  ok(/js\/feature-guides\.js\?v=VoiceFix1/.test(idx) && /js\/encounter\.js\?v=MineRebal1/.test(idx), '변경 없는 feature-guides 는 VoiceFix1 유지 · encounter 는 MineRebal1 (리나 대사)');
+  ok(/js\/feature-guides\.js\?v=VoiceFix1/.test(idx) && /js\/encounter\.js\?v=VoiceTrim1/.test(idx), '변경 없는 feature-guides 는 VoiceFix1 유지 · encounter 는 VoiceTrim1 (감탄사 3종 제거)');
 
   /* game.js 배선 */
   const gs = read('js/game.js');
