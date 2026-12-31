@@ -271,12 +271,12 @@ const sql = read(sqlPath);
   ok(!i18n.includes('보석 두 배') && !i18n.includes('doubling gems'), 'EN feature-guides 키 갱신');
   ok(!i18n.includes('4m부터 일반 원석 후보의 12%'), 'EN 죽은 12% 키 제거');
   /* 172종 → 184종 */
-  ok(!read('js/data.js').includes('172종') && read('js/data.js').includes('마을 친구 184종을 만나 보세요'), 'data.js 전광판 184종');
+  ok(!read('js/data.js').includes('172종') && !/\d+[종명]/.test(read('js/data.js').match(/id:'theme', tag:'NEW'.*/)[0]), 'data.js 전광판에 고정 수 없음');
   const idx = read('index.html');
   ok(!idx.includes('172종') && !idx.includes('172명'), 'index.html 172종/172명 제거');
-  const n184 = (idx.match(/184종/g) || []).length;
-  ok(n184 >= 2 && idx.includes('마을 친구 184종 수집'), 'index.html meta 184종 (' + n184 + '곳)');
-  ok(idx.includes('상시 3 · 테마 6 · 시즌 · 마을 친구 184명'), 'index.html 로비 초기 문구 184명');
+  /* 인형·기계 수는 오픈일마다 바뀌므로 초기 문구와 검색 설명에 고정하지 않는다 */
+  ok(!/184[종명]|기계 \d+대|테마 \d/.test(idx), 'index.html 고정 수 없음');
+  ok(idx.includes('id="lobbySub">상시 · 테마 · 시즌 기계와 마을 친구들<'), 'index.html 로비 초기 문구');
   /* 도감 수 실제 = 기간 가려진 인형 제외 (2026-12-25 기준 184) */
   const base = window.CLAW_DATA.DOLLS.filter(d => !d.commemorative);
   ok(base.length === 222, '기념 2종 제외 기본 도감 222종 (양복점 14종·고백 연습실 12종은 오픈 전 숨김)');
@@ -335,7 +335,7 @@ const sql = read(sqlPath);
   /* 2026-12-26 LevelTitles4 — cloud.js 는 레벨 칭호 4종 원화 연결로 갱신 */
   ok(/js\/cloud\.js\?v=CoinReset1/.test(idx), '캐시버스터 CoinReset1 js/cloud.js');
   ok(/js\/myroom\.js\?v=Stain1/.test(idx), '캐시버스터 TicketsArt1 js/myroom.js');
-  ok(/js\/data\.js\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 js/data.js (상점 초기화 티켓 원화)');
+  ok(/js\/data\.js\?v=Tailor3/.test(idx), '캐시버스터 TicketsArt1 js/data.js (상점 초기화 티켓 원화)');
   ok(idx.includes('js/furniture-effects.js?v=AntiquePity1'), '캐시버스터 JobCap1 js/furniture-effects.js');
   ok(/js\/mine-data\.js\?v=Confess1/.test(idx), '캐시버스터 Region1Ease js/mine-data.js');
   keepP1.forEach(f => {
