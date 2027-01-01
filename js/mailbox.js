@@ -371,7 +371,7 @@
         M.mail = box.mails;
         M.loaded = true;
         M.pending = localPending(box);
-        return '<div class="mail-guest-note">💡 닉네임으로 로그인하면 계정의 가구 효과 생산품을 어느 기기에서나 받아요.</div>' +
+        return '<div class="mail-guest-note">로그인하면 기기 간 연동</div>' +
           mailListHtml();
       }
       return '<div class="mail-guest">' +

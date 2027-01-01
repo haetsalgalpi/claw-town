@@ -37,11 +37,13 @@ function other(change) { change(db.state.game); db.coins = db.state.game.coins; 
     await p.route(URL0 + '**', r => { const f = decodeURIComponent(new URL(r.request().url()).pathname); return r.fulfill({ path: ROOT + (f === '/' ? '/index.html' : f) }).catch(() => r.abort()); });
     await p.goto(URL0, { waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => window.ClawTown && ClawTown.game && window.MineLink);
-    const game = await p.evaluate(() => { MineLink.bag && MineLink.bag(); return JSON.parse(JSON.stringify(ClawTown.game.state)); });
+    const game = await p.evaluate(() => { return JSON.parse(JSON.stringify(ClawTown.game.state)); });
     Object.assign(game, { coins: 1000, mailbox: { coinCredits: 0, ticketCredits: 0 }, residentTour: { owner: 'p1', index: 99, done: true, skipped: true }, workshopTour: { owner: 'p1', index: 99, skipped: true, granted: true },
       workshop: { stock: { gem: 5, cloth: 10 }, revision: 1, plans: {}, locked: {}, crafted: {}, gift: -1 },
       mine: { ore: 100, rainbow: 5, relic: 1, best: 50, bestRunRainbow: 2, stages: { n1_1: { stars: 1, best: 40 } }, stageClaims: { n1_1: 1 }, stageXp: 0, next: 4, party: [], sets: [null, null, null], first25: false, lastRun: '', stageLast: null,
         items: [{ uid: 1, t: 6, lv: 1, owner: null }, { uid: 2, t: 8, lv: 0, owner: 'abyssinian' }, { uid: 3, t: 9, lv: 0, owner: null }] } });
+    // Seed the mock server after replacing game.mine, using the same KST ticket defaults as the client.
+    game.mine.tickets = await p.evaluate(() => window.ClawMineStages.normalizeTickets());
     db.state = sorted({ game, myroom: {}, onboarding_completed: true });
     await p.evaluate(() => { localStorage.clear(); ClawTown.storage.set('account', { id: 'p1', token: 'tok', nickname: 'TEST', save_seq: 3 }); });
     await p.goto(URL0, { waitUntil: 'domcontentloaded' });

@@ -18,6 +18,7 @@ global.setInterval = (fn) => {
   tick = fn;
 };
 global.document = {
+  addEventListener() {},
   getElementById: () => ({ addEventListener() {} }),
   querySelector: (q) => shop && q === '#screen-workshop.active',
 };

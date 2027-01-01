@@ -34,8 +34,8 @@ ok(idx.indexOf('id="mnSumCalc"') > idx.indexOf('id="mnSumScoreRow"') && idx.inde
    '#mnSumCalc — 이번 판 점수(row) 아래 · 장신구 보너스(acc) 위');
 /* 2026-12-24 CitrineMat1 — 황수정 귀걸이 재료 판매 보너스·용어 통일로 mine.css · mine-data.js · mine.js · workshop-mine.js · mine-link.js · i18n-en.js 갱신 */
 const BUSTERS = {
-  'css/mine.css': 'AccRate1', 'css/cloud.css': 'MineScoreGuide1', 'js/cloud.js': 'JanBan1',
-  'js/i18n-en.js': 'ConfessJan1', 'js/mine-data.js': 'Confess1', 'js/mine.js': 'B8Dec28',
+  'css/mine.css': 'SubClean1', 'css/cloud.css': 'MineScoreGuide1', 'js/cloud.js': 'JanBan1',
+  'js/i18n-en.js': 'ConfessDex1', 'js/mine-data.js': 'Confess1', 'js/mine.js': 'B8Dec28',
   'js/partner-dialogues.js': 'MineScoreGuide1'
 };
 Object.keys(BUSTERS).forEach(f => {
@@ -143,11 +143,37 @@ ok(!('pini_pink' in T) && !('gipi_butter' in T), '기념 인형 2종은 TALENT_O
   const h = crypto.createHash('sha256').update(Object.keys(rest).sort().map(k => k + ':' + rest[k]).join(',')).digest('hex');
   ok(Object.keys(rest).length === 184 && h === 'e3cacab6900eb3de575d7029bacb3610130084db92633a4309f7f91311eac0e9', '기존 TALENT_OF 184종 무변경');
 }
-/* 재능 분포 고르게 (12종 17~19종 · 222종 평균 18.5) */
+/* 재능 분포 고르게 (12종 16~20종 · 222종 평균 18.5 · 양복점·고백 연습실은 확정 4종 재능에 배정) */
 {
   const cnt = {};
   Object.keys(T).forEach(k => { cnt[T[k]] = (cnt[T[k]] || 0) + 1; });
-  for (let i = 0; i < 12; i++) ok((cnt[i] || 0) >= 17 && (cnt[i] || 0) <= 19, '재능 ' + i + ' 분포 적정 (' + (cnt[i] || 0) + ')');
+  for (let i = 0; i < 12; i++) ok((cnt[i] || 0) >= 16 && (cnt[i] || 0) <= 20, '재능 ' + i + ' 분포 적정 (' + (cnt[i] || 0) + ')');
+}
+/* 양복점 14종 — 확정 재능 4종 (10 연금술사 4 · 8 천재 전략가 4 · 2 행운의 손 3 · 11 별을 읽는 자 3) */
+{
+  const LT = {
+    10: ['lt_button_chick', 'lt_skein_lamb', 'lt_shoes', 'lt_bowtie'],
+    8: ['lt_chalk', 'lt_pattern_dachshund', 'lt_beret_bear', 'lt_scissor_raccoon'],
+    2: ['lt_pincushion_cat', 'lt_sewing_hamster', 'lt_apron_rabbit'],
+    11: ['lt_count_fox', 'lt_starcloak_swan', 'lt_little_tailor']
+  };
+  const want = Object.keys(LT).flatMap(k => LT[k]);
+  const have = Object.keys(T).filter(k => k.startsWith('lt_'));
+  ok(have.length === 14 && want.length === 14 && want.every(id => have.includes(id)), '양복점 14종 전부 배정');
+  Object.keys(LT).forEach(k => LT[k].forEach(id => ok(T[id] === +k, '양복점 재능 ' + id + ' → ' + k + ' ' + MD.TALENTS[k].name)));
+}
+/* 고백 연습실 12종 — 확정 재능 4종 (3 기적의 주인공 3 · 5 시간 여행자 3 · 9 보물 사냥꾼 3 · 6 불굴의 용사 3) */
+{
+  const CFR = {
+    3: ['cfr_mic', 'cfr_stove', 'cfr_bear'],
+    5: ['cfr_letter', 'cfr_paper', 'cfr_crab'],
+    9: ['cfr_daisy', 'cfr_parrot', 'cfr_kangaroo'],
+    6: ['cfr_sloth', 'cfr_flamingo', 'cfr_giraffe']
+  };
+  const want = Object.keys(CFR).flatMap(k => CFR[k]);
+  const have = Object.keys(T).filter(k => k.startsWith('cfr_'));
+  ok(have.length === 12 && want.length === 12 && want.every(id => have.includes(id)), '고백 연습실 12종 전부 배정');
+  Object.keys(CFR).forEach(k => CFR[k].forEach(id => ok(T[id] === +k, '고백 연습실 재능 ' + id + ' → ' + k + ' ' + MD.TALENTS[k].name)));
 }
 /* 4성(시크릿 · 기념 제외) 12개 재능 모두 최소 1종 */
 {

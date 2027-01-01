@@ -56,10 +56,6 @@
   margin:0; font-size:max(13px, 2.85cqw); font-weight:900; line-height:1.1; letter-spacing:-.035em;
   color:#6b4750; white-space:nowrap;
 }
-#screen-lobby .arcade-sub {
-  margin:0; font-size:max(10px, 1.95cqw); line-height:1.15; font-weight:800; color:#805c65;
-  letter-spacing:-.02em; max-width:17em; text-wrap:balance; word-break:keep-all;
-}
 
 /* ---------- 스테이지 위 기계 6대 ---------- */
 #screen-lobby .lobby-sections { position:absolute; inset:0; display:block; gap:0; pointer-events:none; }

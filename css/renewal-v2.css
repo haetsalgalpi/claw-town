@@ -36,8 +36,8 @@
   box-shadow: 0 2px 6px #39221022;
 }
 #screen-diner .choice-art { width: 66px; height: 66px; object-fit: contain; }
-#screen-diner small, #screen-work small, #screen-menu small, #screen-potato .diner-sub,
-#screen-work .diner-sub, #screen-work .menu-note, #screen-myroom-interior .shop-good-desc {
+#screen-diner small, #screen-work small, #screen-menu small,
+#screen-myroom-interior .shop-good-desc {
   color: var(--renewal-muted);
 }
 #screen-menu .menu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
@@ -159,10 +159,6 @@
   background: var(--renewal-card); color: var(--renewal-muted); font-size: .78rem; font-weight: 800;
 }
 .shop-sell-wallet b { font-size: .95rem; font-weight: 900; color: var(--renewal-ink); font-variant-numeric: tabular-nums; }
-.shop-sell-sub {
-  margin: 0; padding: 7px 10px; border-radius: 11px; border: 1px solid var(--renewal-border);
-  background: var(--renewal-card); font-size: .72rem; line-height: 1.5; color: var(--renewal-muted); font-weight: 700;
-}
 .shop-sell-sec { display: grid; gap: 6px; }
 .shop-sell-sec h3 {
   justify-self: start; display: inline-flex; align-items: center; gap: 5px; margin: 2px 0 0;
@@ -236,10 +232,6 @@
 .shop-sell-go:disabled { filter: grayscale(.55) opacity(.55); cursor: default; box-shadow: none; }
 .shop-sell-go:focus-visible, .shop-qty-btn:focus-visible, .shop-qty-max:focus-visible, .shop-qty-input:focus-visible {
   outline: 3px solid #ff9ec6; outline-offset: 2px;
-}
-.shop-sell-note {
-  margin: 0; padding: 6px 10px; border-radius: 10px; border: 1px dashed var(--renewal-border);
-  background: var(--renewal-card); font-size: .68rem; line-height: 1.45; color: var(--renewal-muted); font-weight: 700; text-align: center;
 }
 @media (min-width: 640px) {
   .shop-sell-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
