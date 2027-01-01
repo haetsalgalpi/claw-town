@@ -39,6 +39,7 @@ const bench = {
   getBoundingClientRect: () => ({ width: 390, height: 844, top: 0, right: 390, left: 0, bottom: 844 }),
 };
 global.document = {
+  addEventListener() {},
   hidden: false,
   getElementById: (id) => (id === 'bench' ? bench : null),
   querySelector: () => null,
