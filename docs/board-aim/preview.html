@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>클로타운 · 성과 양복점</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3ece5;color:#553c36;font:14px "Noto Sans CJK KR",sans-serif}main{max-width:416px;margin:auto;padding:14px 10px}nav,header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:5px}button{font:inherit;font-weight:700;cursor:pointer;border:none;color:inherit;background:#fff8e9;padding:9px 12px;border-radius:14px;box-shadow:0 2px #63412e38}nav{background:#e8d9ce;border-radius:19px;padding:5px;margin-bottom:14px}nav button{flex:1;background:none;box-shadow:none}button[aria-pressed=true],.fill{background:#386961;color:white;box-shadow:0 3px #284f49}button:active{translate:0 2px}button:disabled{cursor:default;translate:none}
+#board{border:6px solid #855438;border-radius:21px;padding:9px 10px 14px;background:repeating-linear-gradient(0deg,#693c2c30 0 2px,transparent 3px 65px),linear-gradient(105deg,#a76b46,#ce9464 50%,#a86c48);box-shadow:inset 0 0 0 3px #edba83,0 4px #653f31}
+header{color:#fff3d5;padding:4px 3px 12px;text-shadow:0 2px #703c29}h1{font:700 clamp(18px,5.6vw,22px) serif;margin:0}
+#balance{display:flex;align-items:center;background:#603d30;border-radius:20px;padding:2px 10px 2px 3px}#balance img{width:35px}
+article{position:relative;border-radius:3px 7px 2px 5px;padding:13px 10px 10px;margin:6px 1px 12px;background:linear-gradient(104deg,#f7e3c0,#fff6df 40%,#f8e6c7);box-shadow:0 3px 5px #4b210c55;transform:rotate(-.6deg)}
+article:nth-child(even){transform:rotate(.65deg);background:linear-gradient(105deg,#eee1ca,#fff9eb)}
+article:before{content:"";position:absolute;top:-5px;left:48%;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#ffb299,#ae4339 48%,#71312c);box-shadow:1px 2px 2px #65402f80}article:nth-child(even):before{background:radial-gradient(circle at 35% 25%,#ecffff,#578983 48%,#29514a)}article:last-child{margin-bottom:0}
+h2{font:700 16px "Noto Serif CJK KR",serif;margin:0 0 6px;border-bottom:1px dashed #bb9468;padding-bottom:5px}.row img{width:34px;height:34px;background:#e9d2b0;border-radius:50%;padding:2px}.row span{flex:1;font-size:12px}.row b{display:block}.fill{font-size:13px;min-height:42px;padding:6px 10px;border-radius:10px}.fill:disabled{background:#ded1be;color:#735849;box-shadow:none}.fill.done{color:#a44538;border:2px solid;border-radius:50%;background:none;transform:rotate(-9deg)}
+footer{margin:15px 0}small{font-size:12px;color:#73564b}#stage{position:relative;overflow:hidden;width:100%;aspect-ratio:780/870;background:#e0c8ca;border-radius:18px;isolation:isolate;cursor:crosshair;touch-action:manipulation}#stage img{position:absolute;pointer-events:none;user-select:none}#bg{width:100%}#shelf{width:93%;left:3.5%;top:calc(50% + 10px);transform:translateY(-50%)}.doll{width:28%;bottom:calc(50% - 10px + .424%);transform:translate(-50%,var(--foot))}#gun{width:25%;left:37.5%;bottom:-3%}#aim,#puff,#cork{width:32px;left:50%;top:43%;transform:translate(-50%,-50%)}#puff,#cork{opacity:0}#puff{width:44px}#cork{width:16px}.lit{filter:url(#rim)}label{display:block;padding:10px 0}input{accent-color:#386961}#fire{width:100%}#hint{display:block;margin:12px 0;text-align:center}
+html:lang(en) nav button{padding:9px 5px;font-size:13px}html:lang(en) h2{font:700 15px Georgia,serif}html:lang(en) h1{font:700 19px Georgia,serif}
+</style>
+<svg width="0" height="0" style="position:absolute"><filter id="rim" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="1" result="edge"/><feFlood flood-color="#fff8db"/><feComposite in2="edge" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></svg>
+<main>
+<nav><button id="a" aria-pressed="true">성 게시판</button><button id="b" aria-pressed="false">양복점 사격</button><button id="lang" style="flex:none" aria-label="English">EN</button></nav>
+<section id="castle"><div id="board"><header><h1>성내 물자 현황</h1><div id="balance"><img data-key="ledger_leaf" alt="보급 증서"><b id="count" aria-live="polite">12</b></div></header><div id="notes"></div></div>
+<footer><small>시안용 수량 · 보유 / 필요</small><button id="reset">처음으로</button></footer></section>
+<section id="shoot" hidden><div id="stage">
+<img id="bg" data-key="booth" alt="양복점 노점"><img id="shelf" data-key="shelf" alt="">
+<img class="doll" style="left:20%;--foot:4.375%" data-key="lt_little_tailor" alt="재단사">
+<img class="doll" style="left:50%;--foot:9.6875%" data-key="lt_shoes" alt="구두">
+<img class="doll" style="left:80%;--foot:7.8125%" data-key="lt_starcloak_swan" alt="백조">
+<img id="gun" data-key="popper" alt="코르크 장난감"><img id="cork" data-key="cork" alt=""><img id="puff" data-key="puff" alt=""><img id="aim" class="lit" data-key="aim" alt="조준점"></div>
+<label><input type="checkbox" checked id="outline"> <span id="rimText">밝은 테두리 1px</span></label>
+<button id="fire" class="fill">한 발 쏘기</button><small id="hint">노점을 눌러 조준 · 판정과 보상 없는 연출 시안</small></section></main>
+<script>
+const assets={"magma_obsidian":"../../assets/cloland/supply/magma_obsidian.webp","popper":"../../assets/shoot/tailor/popper.webp","shelf":"../../assets/shoot/tailor/shelf.webp","amethyst_shard":"../../assets/cloland/supply/amethyst_shard.webp","aim":"../../assets/shoot/tailor/aim.webp","lt_little_tailor":"../../assets/dolls/lt_little_tailor.png","puff":"../../assets/shoot/tailor/puff.webp","booth":"../../assets/shoot/tailor/booth.webp","ledger_leaf":"../../assets/cloland/supply/ledger_leaf.webp","lt_shoes":"../../assets/dolls/lt_shoes.png","lt_starcloak_swan":"../../assets/dolls/lt_starcloak_swan.png","moss_copper":"../../assets/cloland/supply/moss_copper.webp","ancient_gold":"../../assets/cloland/supply/ancient_gold.webp","firefly_crystal":"../../assets/cloland/supply/firefly_crystal.webp","cork":"../../assets/shoot/tailor/cork.webp"};
+const el=id=>document.getElementById(id);
+const entries=[
+['성내 조명 교체 필요','반딧불 수정','firefly_crystal',3,2],
+['기념품점 진열대 경첩 부족','이끼 구리','moss_copper',1,2],
+['대홀 창 장식 교체 필요','자수정 조각','amethyst_shard',2,1],
+['정문 손잡이 교체 필요','고대 금조각','ancient_gold',1,1],
+['벽난로 안쪽 돌판 부족','화염 흑요석','magma_obsidian',0,1]];
+let en=false;
+const english=[
+ ['Castle lights need replacing','Firefly Crystal'],
+ ['Shop display hinges running low','Moss Copper'],
+ ['Hall window trim needs replacing','Amethyst Shard'],
+ ['Gate handles need replacing','Ancient Gold'],
+ ['Fireplace lining stones running low','Magma Obsidian']];
+const done=new Set();
+function reset(){
+ done.clear();
+ render();
+}
+function render(){
+ const t=(ko,eng)=>en?eng:ko;
+ document.documentElement.lang=t('ko','en');
+ document.title=t('클로타운 · 성과 양복점','Claw Town · Castle & Tailor');
+ for(const [id,ko,eng] of [
+ ['a','성 게시판','Castle Board'],['b','양복점 사격','Tailor Booth'],
+ ['lang','EN','한글'],['reset','처음으로','Reset'],['rimText','밝은 테두리 1px','Light outline · 1px'],
+ ['fire','한 발 쏘기','Fire once'],['hint','노점을 눌러 조준 · 판정과 보상 없는 연출 시안','Tap to aim · Preview only, no prizes']]){
+  el(id).textContent=t(ko,eng);
+ }
+ el('lang').setAttribute('aria-label',t('English','한국어'));
+ document.querySelector('h1').textContent=t('성내 물자 현황','Castle Supplies');
+ document.querySelector('footer small').textContent=t('시안용 수량 · 보유 / 필요','Sample · Have / Need');
+ for(const [key,ko,eng] of [['ledger_leaf','보급 증서','Supply Certificate'],['booth','양복점 노점','Tailor booth'],['lt_little_tailor','재단사','Tailor'],['lt_shoes','구두','Shoes'],['lt_starcloak_swan','백조','Swan'],['popper','코르크 장난감','Cork popper'],['aim','조준점','Reticle']]){
+  document.querySelector('[data-key="'+key+'"]').alt=t(ko,eng);
+ }
+ el('count').textContent=12+done.size;
+ el('notes').replaceChildren();
+ for(const [index,[koTitle,koName,key,stock,need]] of entries.entries()){
+  const title=t(koTitle,english[index][0]),name=t(koName,english[index][1]);
+  const card=document.createElement('article'),short=stock<need;
+  card.innerHTML='<h2>'+title+'</h2><div class="row"><img alt="" src="'+assets[key]+'"><span>'+name+'<b>'+stock+' / '+need+'</b></span><button class="fill">'+(short?t('재료 부족','Not enough'):t('물자 보충','Restock'))+'</button></div>';
+  const btn=card.querySelector('button');
+  btn.disabled=short;
+  function complete(){
+   btn.disabled=true;btn.textContent=t('보충 완료','Restocked');btn.classList.add('done');
+   card.querySelector('b').textContent=t('남은 수량 ','Left ')+(stock-need);
+  }
+  if(done.has(key))complete();
+  btn.onclick=()=>{
+   if(btn.disabled||done.has(key))return;
+   done.add(key);complete();
+   el('count').textContent=12+done.size;
+  };
+  el('notes').append(card);
+ }
+}
+el('lang').onclick=()=>{en=!en;render()};
+reset();el('reset').onclick=reset;
+document.querySelectorAll('[data-key]').forEach(i=>i.src=assets[i.dataset.key]);
+for(const tab of ['a','b'])el(tab).onclick=()=>{
+ el('castle').hidden=tab==='b';el('shoot').hidden=tab==='a';
+ for(const id of ['a','b'])el(id).setAttribute('aria-pressed',String(tab===id));
+};
+el('outline').onchange=e=>el('aim').classList.toggle('lit',e.target.checked);
+const stage=el('stage'), fire=el('fire');
+stage.onclick=e=>{
+ if(fire.disabled)return;
+ const r=stage.getBoundingClientRect();
+ for(const [k,v,size] of [['left',e.clientX-r.left,r.width],['top',e.clientY-r.top,r.height]]){
+  el('aim').style[k]=100*Math.max(18,Math.min(v,size-18))/size+'%';
+ }
+};
+fire.onclick=async()=>{
+ if(fire.disabled)return;
+ fire.disabled=true;
+ const aim=el('aim'),puff=el('puff'),cork=el('cork');
+ // All three layers share the same centered transform. Preserve fractional positions.
+ const {left,top}=getComputedStyle(aim);
+ const end={left,top};
+ Object.assign(puff.style,end);
+ try{
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   el('gun').animate([{translate:'0 0'},{translate:'0 9px',offset:.22},{translate:'0 0'}],260);
+   await cork.animate([{left:'50%',top:'75%',opacity:1},{...end,opacity:1}],170).finished;
+  }
+  await puff.animate([{opacity:0},{opacity:.86,offset:.22},{opacity:0}],260).finished;
+ }finally{fire.disabled=false}
+};
+</script></html>
