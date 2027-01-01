@@ -91,6 +91,7 @@
   }
 
   function maybeOpen(){
+    if(window.ClawLoading?.active()) return;   /* 첫 로딩 화면 위로 뜨지 않게 */
     if(window.ResidentTour?.active()) return;
     if(!waitingForVisit && pending() && document.querySelector('#screen-myroom.active') &&
        !document.querySelector('.modal.on, #cloudModal[aria-hidden="false"]')) open(false);
@@ -125,4 +126,5 @@
   document.addEventListener('claw:account-closed', maybeOpen);
   window.ClawTownGuide = {open:function(){ open(true); }, close:finish, pending:pending};
   document.addEventListener('DOMContentLoaded', maybeOpen);
+  document.addEventListener('claw:loading-done', maybeOpen);
 })();

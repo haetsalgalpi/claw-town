@@ -102,7 +102,7 @@
     var cells = b.rewards.map(function (_, i) { return cell(b, i); }).join('');
     info = keep;
     host.setAttribute('aria-busy', String(busy || loading));
-    var head = '<div class="wish-heading"><h3>' + b.name + '</h3><b>' + show.days + ' / ' + b.rewards.length + '</b></div>' + '<p class="att-sub">' + b.until + ' · 하루 한 칸</p>';
+    var head = '<div class="wish-heading"><h3>' + b.name + '</h3><b>' + show.days + ' / ' + b.rewards.length + '</b></div>' + '<p class="att-sub">' + b.until + '</p>';
     host.classList.toggle('att-newyear', b.theme === 'newyear');   /* 달마다 다른 그림 옷 — css/attendance.css */
     host.innerHTML = '<div class="att-hero">' + head + '</div>' +
       '<button type="button" class="btn primary att-go" data-att="' + (login ? 'login' : known() ? 'claim' : 'load') + '"' + (login || ready() || (!known() && !loading) ? '' : ' disabled') + '>' +

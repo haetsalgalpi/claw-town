@@ -2123,12 +2123,6 @@
 
     var liveList = themeLiveList();
     lobbyHourSlot = themeHourSlot();
-    var alwaysCount = MACHINES.filter(function(m){ return m.cat === 'always'; }).length;
-    var themeCount = themePool().length;
-    if($('lobbySub')) $('lobbySub').textContent =
-      '상시 ' + alwaysCount +
-      ' · 테마 ' + themeCount +
-      ' · 시즌 · 마을 친구 ' + visibleBaseDolls().length + '명';
 
     var grid = el('div', 'lobby-grid arcade-grid');
     var items = [
@@ -3868,6 +3862,133 @@
   var dexFilter = 'all';
   var missingOnly = false;
   var dexTab = 'all';
+  /* 🔍 도감 검색 · 희귀도 · 재능 필터 (전체 도감 탭 전용)
+     · 검색어는 인형 이름(한/영)과 재능 이름(한/영)에 걸린다
+     · 미발견 인형은 이름이 '???' 로 가려지므로 이름·재능 검색에는 걸리지 않는다
+     · 희귀도는 미발견 카드에도 원래 보이므로 미발견 인형도 그대로 거른다 */
+  var dexQuery = '';
+  var dexRarity = 'all';
+  var dexTalent = 'all';
+  var dexEnFlat = null;
+
+  function dexEnMap(){
+    if(dexEnFlat) return dexEnFlat;
+    dexEnFlat = {};
+    (function walk(o){
+      if(!o || typeof o !== 'object') return;
+      Object.keys(o).forEach(function(k){
+        if(k === 'meta') return;
+        var v = o[k];
+        if(typeof v === 'string'){ dexEnFlat[k] = v; }
+        else if(v && typeof v === 'object') walk(v);
+      });
+    })(window.I18N_EN || null);
+    return dexEnFlat;
+  }
+  function dexEnText(ko){
+    var m = dexEnMap();
+    return m[ko] || '';
+  }
+  function dexNormQuery(v){
+    return String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function dexHasNewFilter(){
+    return !!(dexQuery || dexRarity !== 'all' || dexTalent !== 'all');
+  }
+  function dexTalentIdx(d){
+    var MD = window.MineData;
+    if(!MD || !MD.TALENTS || !MD.talentOf || isGiftDoll(d.id)) return -1;
+    return MD.talentOf(d.id);
+  }
+  function dexPass(d){
+    if(dexRarity !== 'all' && d.grade !== dexRarity) return false;
+    var ti = dexTalentIdx(d);
+    if(dexTalent !== 'all'){
+      /* 미발견 인형의 재능은 도감에서 아직 보여 주지 않는다 */
+      if(ti < 0 || String(ti) !== String(dexTalent) || !foundOf(d.id)) return false;
+    }
+    if(dexQuery){
+      if(!foundOf(d.id)) return false;
+      var MD = window.MineData;
+      var talKo = (ti >= 0 && MD && MD.TALENTS[ti]) ? MD.TALENTS[ti].name : '';
+      var hay = [d.name, dexEnText(d.name), talKo, talKo ? dexEnText(talKo) : ''].join(' ').toLowerCase();
+      var tokens = dexQuery.split(' ');
+      for(var i=0;i<tokens.length;i++) if(tokens[i] && hay.indexOf(tokens[i]) < 0) return false;
+    }
+    return true;
+  }
+  function buildDexTools(){
+    var rar = $('dexRarity'), tal = $('dexTalent');
+    if(rar && !rar.childElementCount){
+      var rarOpts = [{ id:'all', label:'전체' }];
+      Object.keys(DATA.GRADE).forEach(function(g){ rarOpts.push({ id:g, label:DATA.GRADE[g].label }); });
+      rarOpts.forEach(function(o){
+        var b = el('button', 'dex-chip', o.label);
+        b.type = 'button';
+        b.setAttribute('data-rarity', o.id);
+        b.addEventListener('click', function(){ dexRarity = o.id; renderDex(); });
+        rar.appendChild(b);
+      });
+    }
+    if(tal && !tal.childElementCount){
+      var MD = window.MineData;
+      var talOpts = [{ id:'all', label:'전체', icon:'' }].concat(
+        (MD && MD.TALENTS ? MD.TALENTS : []).map(function(t, k){ return { id:String(k), label:t.name, icon:t.icon || '' }; })
+      );
+      talOpts.forEach(function(o){
+        var b = el('button', 'dex-chip');
+        b.type = 'button';
+        b.setAttribute('data-talent', o.id);
+        if(o.icon){
+          var im = document.createElement('img');
+          im.src = o.icon; im.alt = ''; im.draggable = false; im.setAttribute('aria-hidden', 'true');
+          b.appendChild(im);
+        }
+        b.appendChild(document.createTextNode(o.label));
+        b.addEventListener('click', function(){ dexTalent = o.id; renderDex(); });
+        tal.appendChild(b);
+      });
+    }
+  }
+  function paintDexTools(shown, hasNew){
+    buildDexTools();
+    var rar = $('dexRarity'), tal = $('dexTalent');
+    if(rar) rar.querySelectorAll('[data-rarity]').forEach(function(b){
+      var on = b.getAttribute('data-rarity') === dexRarity;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if(tal) tal.querySelectorAll('[data-talent]').forEach(function(b){
+      var on = b.getAttribute('data-talent') === dexTalent;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var inp = $('dexSearch');
+    if($('dexSearchClear')) $('dexSearchClear').hidden = !(inp && inp.value);
+    if($('dexActive')) $('dexActive').hidden = !hasNew;
+    if($('dexCount')) $('dexCount').textContent = hasNew ? ('총 ' + shown + '종') : '';
+  }
+  function bindDexTools(){
+    var inp = $('dexSearch');
+    if(!inp) return;
+    inp.addEventListener('input', function(){
+      dexQuery = dexNormQuery(inp.value);
+      if(currentScreen === 'dex') renderDex();
+    });
+    inp.addEventListener('keydown', function(e){
+      if(e.key !== 'Escape' || !inp.value) return;
+      inp.value = ''; dexQuery = '';
+      if(currentScreen === 'dex') renderDex();
+    });
+    if($('dexSearchClear')) $('dexSearchClear').addEventListener('click', function(){
+      inp.value = ''; dexQuery = ''; inp.focus();
+      if(currentScreen === 'dex') renderDex();
+    });
+    if($('dexReset')) $('dexReset').addEventListener('click', function(){
+      inp.value = ''; dexQuery = ''; dexRarity = 'all'; dexTalent = 'all';
+      if(currentScreen === 'dex') renderDex();
+    });
+  }
   function foundOf(id){ return !!(S.found && S.found[id]) || (S.got[id] || 0) > 0; }
   function coinValueOf(d){ return DATA.COIN_VALUE[d.grade] || 3; }
 
@@ -4267,12 +4388,13 @@
       (d.grade === 'hard' ? ' rare' : '') + (d.grade === 'secret' ? ' secret' : '') +
       (gift ? ' memorial' : ''));
     var awLv = (found && !gift && window.DollAwaken) ? window.DollAwaken.levelOf(d.id) : 0;
+    card.setAttribute('data-doll', d.id);
     card.innerHTML =
       '<div class="dc-art"></div>' +
       (ownership ? '<span class="dc-own">×' + ownership + '</span>'
                  : (found ? '<span class="dc-own zero">0</span>' : '<span class="dc-lock">🔒</span>')) +
       '<div class="dc-name">' + (found ? d.name : '???') + '</div>' +
-      '<div class="dc-grade">' + (DATA.GRADE[d.grade] ? DATA.GRADE[d.grade].label : '') + ' ' + stars5(d.stars) + '</div>' +
+      '<div class="dc-grade"><span class="dc-grade-l">' + (DATA.GRADE[d.grade] ? DATA.GRADE[d.grade].label : '') + '</span> ' + stars5(d.stars) + '</div>' +
       (awLv
         ? '<span class="dc-aw" aria-label="각성 ' + awLv + '각">★' + awLv + '</span>' : '');
     card.querySelector('.dc-art').appendChild(makeThumb(d.id, 144));
@@ -4294,6 +4416,7 @@
     var isCollection = dexTab === 'collection';
     $('dexFilters').hidden = dexTab !== 'all';
     $('dexGrid').hidden = dexTab !== 'all';
+    if($('dexTools')) $('dexTools').hidden = dexTab !== 'all';
     $('swapWrap').hidden = !isSwap;
     $('collectionWrap').hidden = !isCollection;
     updateCollectionBadges();
@@ -4333,6 +4456,7 @@
     });
     filters.appendChild(toggle);
     var giftOnly = (dexFilter === 'gift');
+    var hasNew = dexHasNewFilter();
     var list = DOLLS.filter(function(d){
       if(dollHidden(d)) return false;
       if(!giftOnly && isGiftDoll(d.id)) return false;
@@ -4344,21 +4468,30 @@
       if(pm) return (pm.dolls || []).indexOf(d.id) >= 0;
       var m = MACHINE_BY[dexFilter];
       return m && m.pool.indexOf(d) >= 0;
-    });
+    }).filter(dexPass);
+    /* 전체 보기에서는 기념 인형을 맨 끝 '기념' 구역에 따로 붙인다 — 기존 흐름을 끊지 않는다.
+       새 필터가 켜져 있으면 기념 인형도 같은 조건으로 거르고, 맞는 게 있을 때만 구역을 연다. */
+    var giftList = [];
+    if(dexFilter === 'all'){
+      giftList = GIFT_DOLLS.filter(function(d){ return !dollHidden(d); }).filter(dexPass);
+      if(hasNew && missingOnly) giftList = giftList.filter(function(d){ return !foundOf(d.id); });
+    }
+    var shown = list.length + giftList.length;
     var collected = visibleBaseDolls().filter(function(d){ return foundOf(d.id); }).length;
     /* 기념 인형은 보통 도감 수에 넣지 않는다 — 기념 구역 머리에 따로 센다 */
     $('dexSummary').textContent = collected + ' / ' + visibleBaseDolls().length + ' 모음';
 
     var grid = $('dexGrid');
     grid.innerHTML = '';
-    if(missingOnly && !list.length) grid.appendChild(el('p','','모두 수집했어요!'));
+    if(missingOnly && !list.length && !hasNew) grid.appendChild(el('p','','모두 수집했어요!'));
+    if(hasNew && !shown) grid.appendChild(el('p','dex-empty','조건에 맞는 인형이 없어요'));
     if(giftOnly && list.length) grid.appendChild(giftHeadEl());
     list.forEach(function(d){ grid.appendChild(dexCardEl(d)); });
-    /* 전체 보기에서는 맨 끝에 '기념' 구역을 따로 붙인다 — 기존 172종 흐름을 끊지 않는다 */
-    if(dexFilter === 'all' && GIFT_DOLLS.length){
+    if(dexFilter === 'all' && GIFT_DOLLS.length && (!hasNew || giftList.length)){
       grid.appendChild(giftHeadEl());
-      GIFT_DOLLS.forEach(function(d){ grid.appendChild(dexCardEl(d)); });
+      (hasNew ? giftList : GIFT_DOLLS).forEach(function(d){ grid.appendChild(dexCardEl(d)); });
     }
+    paintDexTools(shown, hasNew);
   }
 
   /* =========================================================
@@ -4490,11 +4623,6 @@
           '<span class="alba-go">시작하기 ›</span>' +
         '</button>';
     }).join('');
-    if($('albaSub')){
-      $('albaSub').textContent = S.sandwichShifts > 0 || S.shiftsCompleted > 0
-        ? '지금까지 알바 ' + (S.shiftsCompleted + S.sandwichShifts) + '회 완료'
-        : '오늘은 어떤 일을 해 볼까요?';
-    }
     window.ClawMastery?.paint();
   }
 
@@ -5671,6 +5799,7 @@
     document.querySelectorAll('.dex-tab').forEach(function(b){
       b.addEventListener('click', function(){ setDexTab(b.getAttribute('data-dex')); });
     });
+    bindDexTools();
     if($('btnSwapAll')) $('btnSwapAll').addEventListener('click', exchangeAll);
     if($('btnHallOfFame')) $('btnHallOfFame').addEventListener('click', function(){
       if(window.ClawCloud && window.ClawCloud.openRankings) window.ClawCloud.openRankings('mine');

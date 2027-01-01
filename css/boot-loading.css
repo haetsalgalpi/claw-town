@@ -1,0 +1,91 @@
+/* 첫 로딩 화면 (js/boot-loading.js) */
+.boot-loading {
+  position: fixed; inset: 0; z-index: 100000; box-sizing: border-box; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+  background: radial-gradient(circle at 50% 26%, #fffdf4 0%, #ffe9f2 52%, #ffd8e7 100%);
+  color: #8f5573; touch-action: none;
+}
+.boot-loading.is-leaving { opacity: 0; pointer-events: none; transition: opacity .16s linear; }
+.boot-loading p { margin: 0; }
+
+/* 종이 오려 붙인 로고 — 글자 하나씩 투명 WebP 로 잘라 원래 자리·기울기·간격 그대로 겹쳐 둔다.
+   자리(%): js/boot-loading.js LOGO (원본 2172×724 PNG 실측값) */
+.bl-logo {
+  position: relative; display: block; flex: none;
+  width: min(78vw, 300px); max-width: 100%;
+  --bl-step: 90ms;
+}
+.boot-loading[lang="en"] .bl-logo { width: min(86vw, 324px); --bl-step: 60ms; }
+.bl-letter {
+  position: absolute; display: block;
+  transform-origin: 50% 58%;
+  opacity: 0;
+  animation:
+    blLetterPop .58s cubic-bezier(.22, 1, .36, 1) calc(var(--bl-i, 0) * var(--bl-step)) both,
+    blLetterWave 1.9s ease-in-out calc(var(--bl-i, 0) * var(--bl-step) + 1.05s) infinite;
+  will-change: transform, opacity;
+  pointer-events: none; -webkit-user-drag: none; user-select: none;
+}
+.bl-letter:nth-of-type(odd) { --bl-rot: -8deg; --bl-rot2: 4deg; }
+.bl-letter:nth-of-type(even) { --bl-rot: 9deg; --bl-rot2: -4deg; }
+@keyframes blLetterPop {
+  0% { opacity: 0; transform: translateY(16px) scale(.32) rotate(var(--bl-rot, -8deg)); }
+  38% { opacity: 1; transform: translateY(-7px) scale(1.17) rotate(var(--bl-rot2, 4deg)); }
+  62% { opacity: 1; transform: translateY(3px) scale(.95) rotate(-1deg); }
+  80% { transform: translateY(-2px) scale(1.04) rotate(.5deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+@keyframes blLetterWave {
+  0%, 70%, 100% { transform: translateY(0); }
+  80% { transform: translateY(-3px); }
+  88% { transform: translateY(0); }
+}
+/* 글자를 하나라도 못 읽으면 원래 글씨 제목으로 조용히 대신한다 */
+.bl-logo-text { display: none; }
+.bl-logo.is-fallback { aspect-ratio: auto !important; }
+.bl-logo.is-fallback .bl-letter { display: none; }
+.bl-logo.is-fallback .bl-logo-text {
+  display: block; text-align: center;
+  font-weight: 900; font-size: clamp(30px, 10vw, 44px); line-height: 1; letter-spacing: -.04em;
+  color: #d64f86; -webkit-text-stroke: 6px #fffaf2; paint-order: stroke fill; text-shadow: 0 3px 0 #b4487a;
+}
+
+.bl-stage {
+  position: relative; flex: none; width: min(58vw, 34vh, 220px); aspect-ratio: 1;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.bl-doll {
+  width: 62%; height: auto; display: block; transform-origin: 50% 92%;
+  filter: drop-shadow(0 8px 6px rgba(110, 60, 90, .25));
+  animation: blHop 1.3s cubic-bezier(.3, .7, .4, 1) both, blBreathe 1.9s ease-in-out 1.3s infinite;
+}
+@keyframes blHop {
+  0%, 100% { transform: none; }
+  22% { transform: translateY(-2px); }
+  42% { transform: translateY(-18px) rotate(-6deg); }
+  62% { transform: translateY(4px) scale(1.06, .94); }
+  72% { transform: translateY(-4px); }
+}
+@keyframes blBreathe { 50% { transform: translateY(-3px) scale(1.015); } }
+.bl-tip {
+  min-height: 2.9em; max-width: 30ch; text-align: center; word-break: keep-all;
+  font-size: 13px; font-weight: 700; line-height: 1.45;
+}
+.bl-meter { width: min(78vw, 290px); display: flex; flex-direction: column; gap: 6px; }
+.bl-bar {
+  height: 15px; box-sizing: border-box; border: 2px solid #fff; border-radius: 999px; overflow: hidden; background: #fff;
+  box-shadow: inset 0 2px 4px rgba(150, 80, 110, .22), 0 2px 0 #f0b8cd;
+}
+.bl-bar i {
+  display: block; height: 100%; width: 0; border-radius: 999px; transition: width .28s ease;
+  background: repeating-linear-gradient(-45deg, #ff9ec4 0 10px, #ff7fae 10px 20px);
+}
+.bl-status { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 800; }
+.bl-status b { font-variant-numeric: tabular-nums; color: #b83d72; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bl-letter { animation: none; opacity: 1; transform: none; }
+  .bl-doll { animation: none; }
+  .bl-bar i, .boot-loading.is-leaving { transition: none; }
+}

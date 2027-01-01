@@ -231,7 +231,7 @@ const sql = read(sqlPath);
    ========================================================= */
 {
   const my = read('js/myroom.js');
-  ok(my.includes('재료는 가구 효과(상점 할인·구매 환급) 대상이 아니에요') && my.includes('추천 특가는 가구 효과(상점 할인·구매 환급) 대상이 아니에요'), '재료 상점·추천 특가 제외 안내 1줄');
+  ok(my.includes('재료는 가구 효과(할인·환급) 제외') && my.includes('추천 특가는 가구 효과(할인·환급) 제외'), '재료 상점·추천 특가 제외 안내 1줄');
   /* 05·06 은 일반 상품(가구·초기화 티켓)에만 적용, 재료 상점은 정가 그대로 — 기존 코드 규칙 유지 */
   ok(my.includes('if(plain) return it.price') || my.includes("var unitPay = row ? { base:row[0], price:row[0], pct:0, saved:0 } : shopPrice(good.price);"), '재료 상점 정가(05 제외) 규칙 유지');
 
@@ -277,7 +277,7 @@ const sql = read(sqlPath);
   ok(!idx.includes('172종') && !idx.includes('172명'), 'index.html 172종/172명 제거');
   /* 인형·기계 수는 오픈일마다 바뀌므로 초기 문구와 검색 설명에 고정하지 않는다 */
   ok(!/184[종명]|기계 \d+대|테마 \d/.test(idx), 'index.html 고정 수 없음');
-  ok(idx.includes('id="lobbySub">상시 · 테마 · 시즌 기계와 마을 친구들<'), 'index.html 로비 초기 문구');
+  ok(!idx.includes('id="lobbySub"') && !idx.includes('상시 3 · 테마 6'), 'index.html 로비 부제 제거');
   /* 도감 수 실제 = 기간 가려진 인형 제외 (2026-12-25 기준 184) */
   const base = window.CLAW_DATA.DOLLS.filter(d => !d.commemorative);
   ok(base.length === 210, '기념 2종 제외 기본 도감 210종 (양복점 14종은 오픈 전 숨김)');
@@ -299,7 +299,7 @@ const sql = read(sqlPath);
     ['"집게 뽑기 1코인 환급": "Claw pull 1-coin refund"', 'EN 분홍수정'],
     ['"일반 버섯 회복": "Regular mushroom heal"', 'EN 월장석'],
     ['"⚠️ 판매 단가 기준으로는 손해예요 — 일반 원석 30개(판매 120코인) → 무지개 원석 1개(판매 30코인 · -75%)": "⚠️ A loss at sell prices — 30 regular ore (sell 120 coins) → 1 rainbow ore (sell 30 coins · -75%)"', 'EN 원석 경고 1'],
-    ['"재료는 가구 효과(상점 할인·구매 환급) 대상이 아니에요": "Materials are not eligible for furniture effects (shop discount / purchase refund)"', 'EN 재료 상점 안내'],
+    ['"재료는 가구 효과(할인·환급) 제외": "Materials are not eligible for furniture effects (discount / refund)"', 'EN 재료 상점 안내'],
     ['"유료 집게 뽑기 성공 시만 (실패·무료·푸쉬·도안 뽑기 제외)": "Paid claw pulls only, on success (misses, free pulls, push machine, blueprint draws excluded)"', 'EN 분홍수정 note'],
     ['"일반 원석 +1개 (상자·알·유물·무지개 제외)": "+1 regular ore (chests, eggs, relics, rainbow excluded)"', 'EN 다이아 note'],
     ['"액티브 재능만 (패시브 재능 제외) · 충전 하한 6칸(치유·수호천사 12칸)": "Active talents only (passive excluded) · charge floor 6 (Healing Angel / Guardian Angel 12)"', 'EN 자수정 note'],
@@ -309,8 +309,8 @@ const sql = read(sqlPath);
   /* 캐시버스터 — 2026-12-25 SoundVol1 로 갱신된 파일 + VoiceFix1(변경 없음) · BalPolish1 · P1Glossary1 유지 파일 */
   const soundVol = ['js/voice.js'];
   ok(/js\/audio\.js\?v=TabPop1/.test(idx), '캐시버스터 TabPop1 js/audio.js');
-  ok(/js\/game\.js\?v=TailorJan1/.test(idx), '캐시버스터 Mastery2 js/game.js');
-  ok(/js\/i18n-en\.js\?v=TailorJan1/.test(idx), '캐시버스터 Mastery2 js/i18n-en.js');
+  ok(/js\/game\.js\?v=TailorDex1/.test(idx), '캐시버스터 TailorDex1 js/game.js');
+  ok(/js\/i18n-en\.js\?v=TailorDex1/.test(idx), '캐시버스터 TailorDex1 js/i18n-en.js');
   soundVol.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1 ' + f);
   });
@@ -323,19 +323,19 @@ const sql = read(sqlPath);
   ok(/js\/encounter\.js\?v=VoiceTrim1/.test(idx) && /js\/mine-stages-data\.js\?v=B8Dec28/.test(idx), '캐시버스터 VoiceTrim1 js/encounter.js · B8Dec28 js/mine-stages-data.js (감탄사 3종 제거 · 리밸런싱)');
   const balPolish = ['css/dish.css',
     'js/level-data.js', 'js/mine-score.js'];
-  ok(/css\/renewal-v2\.css\?v=TicketsArt1/.test(idx), '캐시버스터 TicketsArt1 css/renewal-v2.css');
+  ok(/css\/renewal-v2\.css\?v=SubClean1/.test(idx), '캐시버스터 SubClean1 css/renewal-v2.css');
   ok(/js\/mine\.js\?v=B8Dec28/.test(idx), '캐시버스터 MineConflict1 js/mine.js');
   balPolish.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f);
   });
-  ok(/css\/mine\.css\?v=AccRate1/.test(idx), '캐시버스터 EnergyBar1 css/mine.css');
+  ok(/css\/mine\.css\?v=SubClean1/.test(idx), '캐시버스터 SubClean1 css/mine.css');
   const keepP1 = ['css/workshop.css'];
   ok(/js\/workshop-mine\.js\?v=AccRate1/.test(idx), '캐시버스터 AccRate1 js/workshop-mine.js (강화 확률)');
   ok(idx.includes('js/workshop.js?v=CastlePuff1'), '캐시버스터 CastlePuff1 js/workshop.js');
   ok(idx.includes('js/dish.js?v=B8Dec28') && idx.includes('js/garden.js?v=B8Dec28'), '캐시버스터 dish.js HeartPay1 · garden.js CastlePuff1');
   /* 2026-12-26 LevelTitles4 — cloud.js 는 레벨 칭호 4종 원화 연결로 갱신 */
   ok(/js\/cloud\.js\?v=JanBan1/.test(idx), '캐시버스터 JanBan1 js/cloud.js');
-  ok(/js\/myroom\.js\?v=Stain1/.test(idx), '캐시버스터 TicketsArt1 js/myroom.js');
+  ok(/js\/myroom\.js\?v=SubClean1/.test(idx), '캐시버스터 SubClean1 js/myroom.js');
   ok(/js\/data\.js\?v=TailorJan1/.test(idx), '캐시버스터 TicketsArt1 js/data.js (상점 초기화 티켓 원화)');
   ok(idx.includes('js/furniture-effects.js?v=AntiquePity1'), '캐시버스터 JobCap1 js/furniture-effects.js');
   ok(/js\/mine-data\.js\?v=Tailor1/.test(idx), '캐시버스터 Region1Ease js/mine-data.js');
