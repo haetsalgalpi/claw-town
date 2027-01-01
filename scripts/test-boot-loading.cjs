@@ -1,5 +1,7 @@
 /* 첫 로딩 화면(js/boot-loading.js): 최소·최대 시간, 입력 차단 해제, 로그인 복원 1회, 그림 실패·응답 없음, 건너뛰는 주소,
    저장된 '나의 단짝' 우선 표시 · 깨진 저장값/없는 인형 id 폴백 · 게스트 랜덤 풀 6~10종 검증
+   · 글자 로고: 한글 4글자·영문 8글자 WebP 가 제자리(원본 위치 %)에 로드되고 차례로 튀어 오르는지(지연 간격), 집게 없음,
+     글자 그림 실패 시 원래 글씨 제목 폴백 검증
    실행: node scripts/test-boot-loading.cjs (playwright-core · CHROME_BIN). 외부 요청은 모두 막는다. */
 'use strict';
 const { chromium } = require('playwright-core'), assert = require('assert'), path = require('path'), fs = require('fs');
@@ -25,16 +27,24 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8086/';
       if (o.rand !== undefined) Math.random = function () { return o.rand; };
       const q = { from() { return this; }, select() { return this; }, order() { return this; }, limit: () => Promise.resolve({ data: [] }), channel() { return this; }, on() { return this; }, subscribe() { return this; }, unsubscribe() {} };
       window.supabase = { createClient: () => ({ ...q, removeChannel() {}, rpc: n => window.__rpc(n).then(data => ({ data, error: null })) }) };
-      window.__bl = { at: 0, done: [], gone: 0, pct: [], guideEarly: false, mid: null, img: null };
+      window.__bl = { at: 0, done: [], gone: 0, pct: [], guideEarly: false, mid: null, img: null, letters: [], fallback: false };
       /* 로딩 인형 그림의 마지막 상태 — 성공/폴백/숨김을 끝난 뒤에도 볼 수 있게 */
       const grab = im => { window.__bl.img = { id: im.getAttribute('data-doll-id'), source: im.getAttribute('data-doll-source'), src: im.getAttribute('src'), w: im.naturalWidth, hidden: im.style.visibility === 'hidden' }; };
       document.addEventListener('load', e => { if (e.target && e.target.classList && e.target.classList.contains('bl-doll')) grab(e.target); }, true);
       document.addEventListener('error', e => { if (e.target && e.target.classList && e.target.classList.contains('bl-doll')) grab(e.target); }, true);
       /* 게임 스크립트가 바쁠 때도 로딩 화면이 뜬 상태에서 재도록 페이지 안에서 바로 기록한다 */
+      /* 글자 로고 — 글자별 파일·애니메이션·지연·로드 여부 */
+      const lettersOf = el => [...el.querySelectorAll('.bl-logo .bl-letter')].map(x => ({
+        file: (x.getAttribute('src') || '').split('/').pop().split('?')[0], anim: getComputedStyle(x).animationName,
+        delay: parseFloat(getComputedStyle(x).animationDelay) || 0, w: x.naturalWidth, h: x.naturalHeight,
+        left: x.style.left, top: x.style.top, width: x.style.width, height: x.style.height }));
       const probe = el => ({
         top: document.elementFromPoint(innerWidth / 2, innerHeight - 20) === el, ko: /[가-힣]/.test(el.innerHTML),
         key: document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })),
-        doll: getComputedStyle(el.querySelector('.bl-doll')).animationName, claw: getComputedStyle(el.querySelector('.bl-claw')).display,
+        doll: getComputedStyle(el.querySelector('.bl-doll')).animationName, claw: !!el.querySelector('.bl-claw, .bl-stage svg'),
+        letters: lettersOf(el), aspect: el.querySelector('.bl-logo').style.aspectRatio, logoLang: el.querySelector('.bl-logo').getAttribute('data-logo-lang'),
+        letterAnim: [...el.querySelectorAll('.bl-logo .bl-letter')].map(x => getComputedStyle(x).animationName),
+        letterOpacity: [...el.querySelectorAll('.bl-logo .bl-letter')].map(x => getComputedStyle(x).opacity),
         dollId: el.querySelector('.bl-doll').getAttribute('data-doll-id'), dollSource: el.querySelector('.bl-doll').getAttribute('data-doll-source'),
         over: el.scrollWidth > innerWidth || el.scrollHeight > innerHeight || [...el.querySelectorAll('.bl-logo,.bl-tip,.bl-meter,.bl-stage')].some(x => { const q = x.getBoundingClientRect(); return q.left < 0 || q.right > innerWidth || q.top < 0 || q.bottom > innerHeight; }) });
       /* 밖에서 refresh() 를 부른 횟수. 게임 자신은 안쪽 함수를 바로 쓰므로 세지 않는다 */
@@ -47,7 +57,15 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8086/';
       new MutationObserver(() => {
         const el = document.getElementById('bootLoading'), r = window.__bl;
         if (el && !r.at) { r.at = performance.now(); r.mid = probe(el); }
-        if (el) { r.pct.push(+el.querySelector('.bl-status b').textContent.replace('%', '')); grab(el.querySelector('.bl-doll')); }
+        if (el) {
+          r.pct.push(+el.querySelector('.bl-status b').textContent.replace('%', ''));
+          grab(el.querySelector('.bl-doll'));
+          r.letters = [...el.querySelectorAll('.bl-logo .bl-letter')].map(x => ({
+            file: (x.getAttribute('src') || '').split('/').pop().split('?')[0], anim: getComputedStyle(x).animationName, delay: parseFloat(getComputedStyle(x).animationDelay) || 0,
+            w: x.naturalWidth, h: x.naturalHeight, left: x.style.left, top: x.style.top, width: x.style.width, height: x.style.height }));
+          const lg = el.querySelector('.bl-logo'); r.fallback = lg.classList.contains('is-fallback');
+          if (r.fallback) r.fallbackText = getComputedStyle(el.querySelector('.bl-logo-text')).display;
+        }
         if (el && !el.classList.contains('is-leaving') && document.querySelector('dialog[open], #residentTour:not([hidden])')) r.guideEarly = true;
         if (!el && r.at && !r.gone) r.gone = performance.now() - r.at;
       }).observe(document, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'open', 'hidden'] });
@@ -91,6 +109,18 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8086/';
     assert.ok(r.done.length === 1 && r.done[0] >= 4050 && r.done[0] < 4600, `${name}: 상한에서 끝난다 (${r.done})`);
     assert.ok(r.gone - r.done[0] < 40, `${name}: 상한에서는 전환 지연이 없다 (${r.gone - r.done[0]})`);
   };
+  /* 글자 로고 검증 — 개수, 파일 순서, 제자리 %, 로드 완료, 차례로 튀어 오르는 지연, 집게 없음 */
+  const checkLetters = (r, name, lang, n, step) => {
+    const pre = lang === 'ko' ? 'ko-' : 'en-';
+    assert.strictEqual(r.mid.claw, false, name + ': 집게·집게 줄이 없다');
+    assert.deepStrictEqual(r.letters.map(x => x.file), Array.from({ length: n }, (_, i) => `${pre}${i + 1}.webp`), name + `: ${lang} 글자 ${n}장이 순서대로`);
+    assert.deepStrictEqual(r.letters.map(x => x.anim.split(',')[0].trim()), Array(n).fill('blLetterPop'), name + ': 글자마다 뿅 튀는 애니메이션');
+    const delays = r.letters.map(x => Math.round(x.delay * 1000));
+    assert.deepStrictEqual(delays, Array.from({ length: n }, (_, i) => i * step), name + `: 지연 간격 ${step}ms 씩 (${delays})`);
+    assert.ok(r.letters.every(x => x.w > 0 && x.h > 0), name + ': 글자 그림이 전부 읽힌다');
+    assert.ok(r.letters.every(x => x.left.endsWith('%') && x.top.endsWith('%') && x.width.endsWith('%') && x.height.endsWith('%')), name + ': 글자 자리가 % 로 잡혀 있다');
+    assert.ok(r.letters.every(x => !x.anim.includes('none')), name + ': 글자 애니메이션 켜짐');
+  };
   const cases = {
     async guest() {
       const t = await open('게스트', {}), r = await ended(t);
@@ -99,6 +129,9 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8086/';
       assert.ok(pool.length >= 6 && pool.length <= 10 && pool.includes('mist_chinchilla'), '게스트 랜덤 풀 6~10종·친칠라 포함');
       assert.ok(pool.includes(r.mid.dollId) && r.mid.dollSource === 'random', `게스트는 풀에서 랜덤 인형 (${r.mid.dollId}/${r.mid.dollSource})`);
       assert.ok(r.img && r.img.w > 0 && !r.img.hidden, '그림이 실제로 읽힌다');
+      checkLetters(r, t.name, 'ko', 4, 90);
+      assert.strictEqual(r.mid.aspect, '1799 / 584', '한글 로고 비율');
+      assert.ok(!t.reqs.some(f => /bl-claw|claw\.svg/i.test(f)), '집게 그림을 요청하지 않는다');
       normal(r, t.name, 1300); await clear(t);
       assert.ok(!t.calls.includes('get_player'), '게스트는 복원 요청이 없다');
       return t;
@@ -221,12 +254,23 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8086/';
     async css() { const t = await open('글꼴 응답 없음', { hang: '.woff2' }); const r = await ended(t); assert.ok(r.done[0] < 4600); await clear(t); return t; },
     async calm() {
       const t = await open('동작 줄이기', { calm: true }), r = await ended(t);
-      assert.deepStrictEqual([r.mid.doll, r.mid.claw], ['none', 'none'], '움직임 없음');
+      assert.strictEqual(r.mid.doll, 'none', '인형 움직임 없음');
+      assert.deepStrictEqual(r.mid.letterAnim, ['none', 'none', 'none', 'none'], '글자 움직임 없음');
+      assert.deepStrictEqual(r.mid.letterOpacity, ['1', '1', '1', '1'], '글자는 바로 보인다');
       normal(r, t.name, 500); await clear(t); return t;
+    },
+    /* 글자 그림을 못 읽으면 원래 글씨 제목으로 폴백하고 로딩은 그대로 끝난다 */
+    async logoFallback() {
+      const t = await open('로고 글자 실패', { broken: 'ko-1.webp' }), r = await ended(t);
+      assert.strictEqual(r.fallback, true, '글자 실패 → is-fallback');
+      assert.ok(r.fallbackText && r.fallbackText !== 'none', `제목 글씨가 보인다 (${r.fallbackText})`);
+      normal(r, t.name, 1300); await clear(t); return t;
     },
     async english() {
       const t = await open('영어 320', { en: true, w: 320, h: 568 }), r = await ended(t);
       assert.deepStrictEqual([r.mid.ko, r.mid.over], [false, false], '영어 문구, 잘림 없음');
+      checkLetters(r, t.name, 'en', 8, 60);
+      assert.strictEqual(r.mid.aspect, '2108 / 437', '영문 로고 비율');
       normal(r, t.name, 1300); await clear(t); return t;
     },
     async skips() {

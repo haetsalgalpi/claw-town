@@ -1,5 +1,8 @@
-/* 첫 로딩 화면 — 인형과 집게.
+/* 첫 로딩 화면 — 글자 로고와 인형.
    <body> 맨 앞에서 바로 실행된다. 게임 시작은 뒤에서 그대로 진행되고, 이 화면은 위에 덮였다가 걷힌다.
+   · 로고: 종이 오려 붙인 '클로 타운'(한글 4글자)·'Claw Town'(영문 8글자)을 글자마다 투명 WebP 로 잘라
+     원래 자리·기울기·간격 그대로 겹쳐 두고, 왼쪽부터 차례로 뿅뽕뵹뾰로롱 튀어 오르게 한다(동작 줄이기면 바로 표시).
+     글자를 못 읽으면 원래 글씨 제목으로 대신한다.
    · 인형: 이 기기에 저장된 '나의 단짝'(claw_town_orig_v1:myroom → partner)이 있으면 그 인형을 먼저 띄운다.
      없거나 게스트·첫 방문·저장값이 깨졌으면 DOLL_POOL 에서 들어올 때마다 무작위로 한 마리 고른다.
      그림을 못 읽으면 조용히 풀의 다른 인형으로 바꾸고, 모두 실패하면 그림만 숨기고 화면은 그대로 진행한다.
@@ -24,9 +27,47 @@
     ['식당 알바는 손이 빠를수록 코인이 더 많이 쌓여요.', 'The faster you work at the diner, the more coins you earn.']
   ];
   var TEXT = {
-    ko: { name: '클로 타운', label: '불러오는 중', status: '마을 문을 여는 중…' },
-    en: { name: 'Claw Town', label: 'Loading', status: 'Opening the town gate…' }
+    ko: { label: '불러오는 중', status: '마을 문을 여는 중…' },
+    en: { label: 'Loading', status: 'Opening the town gate…' }
   };
+  /* 글자 로고 — assets/ui/boot-logo/*.webp (원본 2172×724 투명 PNG 에서 글자별로 잘라 900px 기준으로 줄임).
+     glyphs: [파일, width, height, left%, top%, width%, height%] — % 는 로고 최종 테두리(한글 1799×584 · 영문 2108×437) 기준.
+     한글은 떨어진 획(ㅋ·ㅡ·ㄹ 등)을 한 음절로 묶어 4장, 영문은 알파벳 8장. */
+  var LOGO_DIR = 'assets/ui/boot-logo/', LOGO_V = '?v=BootLogo1';
+  var LOGO = {
+    ko: {
+      name: '클로 타운', aspect: '1799 / 584', step: '90ms',
+      glyphs: [
+        ['ko-1.webp', 235, 296, -0.2223, -0.6849, 26.1256, 101.3699],   /* 클 */
+        ['ko-2.webp', 211, 208, 24.6804, 15.7534, 23.4019, 71.0616],    /* 로 */
+        ['ko-3.webp', 227, 222, 50.6392, 10.9589, 25.1807, 76.0274],    /* 타 */
+        ['ko-4.webp', 216, 263, 76.2646, 3.4247, 23.9578, 90.0685]      /* 운 */
+      ]
+    },
+    en: {
+      name: 'Claw Town', aspect: '2108 / 437', step: '60ms',
+      glyphs: [
+        ['en-1.webp', 145, 188, -0.1898, 0.2288, 16.129, 100.6865],     /* C */
+        ['en-2.webp', 52, 183, 15.5123, 0.6865, 5.74, 97.9405],         /* l */
+        ['en-3.webp', 114, 131, 21.1575, 28.3753, 12.666, 70.0229],     /* a */
+        ['en-4.webp', 149, 134, 31.3093, 24.2563, 16.556, 71.8535],     /* w */
+        ['en-5.webp', 132, 188, 50.0474, -0.9153, 14.6584, 100.9153],   /* T */
+        ['en-6.webp', 116, 128, 60.3416, 27.9176, 12.8558, 68.4211],    /* o */
+        ['en-7.webp', 145, 131, 71.8691, 24.4851, 16.0816, 70.4805],    /* w */
+        ['en-8.webp', 120, 134, 86.8596, 25.1716, 13.3302, 72.0824]     /* n */
+      ]
+    }
+  };
+  /* 글자 로고 HTML — 글자마다 제자리에 겹쳐 두고 CSS 가 차례로 튀어 오르게 한다 */
+  function logoHtml(lang) {
+    var L = LOGO[lang], s = '<div class="bl-logo" role="img" aria-label="' + L.name + '" data-logo-lang="' + lang + '" style="aspect-ratio:' + L.aspect + ';--bl-step:' + L.step + '">';
+    for (var i = 0; i < L.glyphs.length; i++) {
+      var g = L.glyphs[i];
+      s += '<img class="bl-letter" src="' + LOGO_DIR + g[0] + LOGO_V + '" width="' + g[1] + '" height="' + g[2] + '" alt="" draggable="false"' +
+        ' style="left:' + g[3] + '%;top:' + g[4] + '%;width:' + g[5] + '%;height:' + g[6] + '%;--bl-i:' + i + '">';
+    }
+    return s + '<span class="bl-logo-text" aria-hidden="true">' + L.name + '</span></div>';
+  }
   var started = Date.now(), active = false, sealed = false, total = 0, finished = 0, shown = 0;
   var el = null, fill = null, bar = null, pct = null, limit = 0;
   root.ClawLoading = { active: function () { return active; }, pool: DOLL_POOL.slice() };
@@ -102,19 +143,24 @@
     el.id = 'bootLoading'; el.className = 'boot-loading'; el.lang = lang;
     el.setAttribute('data-i18n-skip', '');
     el.innerHTML =
-      '<p class="bl-logo" aria-hidden="true">' + t.name + '</p>' +
+      logoHtml(lang) +
       '<div class="bl-stage" aria-hidden="true">' +
-        '<svg class="bl-claw" viewBox="0 0 100 160" fill="none" stroke="#bf7b46" stroke-linecap="round" stroke-width="8">' +
-          '<path d="M50 0V86"/><path d="M42 88Q0 116 34 148"/><path d="M58 88Q100 116 66 148"/><circle cx="50" cy="86" r="15" fill="#ffd67d"/></svg>' +
         '<img class="bl-doll" src="' + DOLL_DIR + doll.id + '.png" alt="" width="320" height="320" data-doll-id="' + doll.id + '" data-doll-source="' + doll.source + '"></div>' +
       '<p class="bl-tip">' + tip + '</p>' +
       '<div class="bl-meter"><div class="bl-bar" role="progressbar" aria-label="' + t.label + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>' +
         '<p class="bl-status"><span>' + t.status + '</span><b>0%</b></p></div>';
     doc.body.appendChild(el);
     fill = el.querySelector('.bl-bar i'); bar = el.querySelector('.bl-bar'); pct = el.querySelector('.bl-status b');
+    /* 글자 그림을 하나라도 못 읽으면 로고 자리에 원래 글씨 제목을 대신 보여 준다 */
+    var logo = el.querySelector('.bl-logo'), letters = logo.querySelectorAll('.bl-letter');
+    function logoFail() { logo.classList.add('is-fallback'); }
+    for (var li = 0; li < letters.length; li++) {
+      letters[li].addEventListener('error', logoFail);
+      if (letters[li].complete && !letters[li].naturalWidth) logoFail();
+    }
     root.addEventListener('keydown', swallow, true);
 
-    var img = el.querySelector('img');
+    var img = el.querySelector('.bl-doll');   /* 첫 img 는 글자 로고라 인형을 클래스로 찾는다 */
     wait(new Promise(function (ok) {
       var tried = {}, settled = false;
       tried[doll.id] = true;
