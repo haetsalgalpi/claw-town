@@ -26,16 +26,28 @@
   /* 마을에서 들어오면 지금 진열대의 황수정 귀걸이 보너스를 그대로 쓴다 */
   try { var worn = sessionStorage.getItem('clawtown_cloland_test_bonus'); if (worn !== null) s.bonus = +worn || 0; } catch (e) {}
 
+  /* 마을에서 받은 도감 — 없으면 시험용 8종을 모두 모은 것으로 본다. 인형 = [번호, 한글, 영문, 모았는지, 묶음, 그림] */
+  var groups = [];
+  try {
+    var dex = JSON.parse(sessionStorage.getItem('clawtown_cloland_test_dolls'));
+    if (dex && dex.list && dex.list.length) { groups = dex.groups; C.dolls = dex.list.concat(C.dolls.filter(function (d) { return !dex.list.some(function (x) { return x[0] === d[0]; }); }).map(function (d) { return [d[0], d[1], d[2], 0, -1, '']; })); }
+  } catch (e) {}
+  var mine = C.dolls.filter(function (d) { return d[3] !== 0; });
+
   /* ---------- 화면 상태 ---------- */
-  var ui = { tab: 'show', furn: 'shelf', stand: 'shelf', slot: 0, product: 'postcard', doll: C.dolls[0][0], n: 0, day: 0, speed: 1 };
+  var ui = { tab: 'show', furn: 'shelf', stand: 'shelf', slot: 0, product: 'postcard', n: 0, day: 0, speed: 1 };
   var TABS = [['store', '🏠', '매장', 'Store'], ['show', '🧺', '진열', 'Display'], ['craft', '🧵', '제작', 'Craft'], ['order', '🎫', '주문', 'Orders'], ['book', '📒', '장부', 'Ledger']];
   var toastTimer = 0;
   function toast(text) { var b = $('toast'); b.textContent = text; b.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { b.classList.remove('on'); }, 1900); }
   function dollOf(id) { return C.dolls.filter(function (d) { return d[0] === id; })[0]; }
-  function itemName(key) { var p = K.productOf(key), d = dollOf(key.split(':')[1]); return nm(p) + (d ? ' · ' + (en ? d[2] : d[1]) : ''); }
+  function itemName(key) { var p = K.productOf(key), d = dollOf(key.split(':')[1]); return nm(p) + (d ? ' · ' + dollName(d) : ''); }
+  function dollName(d) { return (en ? d[2] : d[1]) || '???'; }
+  function dollImg(id) { var d = dollOf(id); return (d && d[5]) || 'assets/dolls/' + id + '.png'; }
+  /* 상품마다 마지막에 고른 인형을 기억한다 */
+  function dollFor(product) { var id = (s.lastDoll || {})[product]; return mine.some(function (d) { return d[0] === id; }) ? id : (mine[0] || C.dolls[0])[0]; }
   function item(key) {
-    var p = K.productOf(key), d = key.split(':')[1] || (p.doll && C.dolls[0][0]);
-    return p.doll ? '<span class="item ' + p.doll + '"><img src="assets/dolls/' + d + '.png" alt="" draggable="false"></span>' : '<span class="item">' + p.icon + '</span>';
+    var p = K.productOf(key), d = key.split(':')[1] || (p.doll && dollFor(p.id));
+    return p.doll ? '<span class="item ' + p.doll + '"><img src="' + dollImg(d) + '" alt="" draggable="false"></span>' : '<span class="item">' + p.icon + '</span>';
   }
   function matIcon(m) { return m.img ? '<img src="' + m.img + '" alt="">' : '<span>' + m.icon + '</span>'; }
   function why(r) {
@@ -196,10 +208,15 @@
     var id = ui.product, p = K.products[id], open = K.hasProduct(s, id), max = Math.max(1, K.craftMax(s, id)), n = Math.max(1, Math.min(ui.n || max, max)), lv = s.prod[id], cost = K.upgradeCost('product', lv), top = lv >= C.maxLevel;
     var shut = s.phase !== 'prep' && !C.craft.whileOpen;
     var html = '<div class="list" data-keep="c">' + C.products.map(function (x) {
-      var ok = K.hasProduct(s, x.id); return '<button type="button" data-a="product:' + x.id + '" aria-pressed="' + (x.id === id) + '"' + (ok ? '' : ' class="off"') + '>' + item(K.keyOf(x.id, x.id === id ? ui.doll : C.dolls[0][0])) + '<span>' + nm(x) + '<small>' + (ok ? 'Lv.' + s.prod[x.id] + ' · ' + K.price(s, x.id) + t('코인', ' coins') : '🔒 ' + t('명성 ', 'Fame ') + x.fame) + '</small></span></button>';
+      var ok = K.hasProduct(s, x.id); return '<button type="button" data-a="product:' + x.id + '" aria-pressed="' + (x.id === id) + '"' + (ok ? '' : ' class="off"') + '>' + item(K.keyOf(x.id, dollFor(x.id))) + '<span>' + nm(x) + '<small>' + (ok ? 'Lv.' + s.prod[x.id] + ' · ' + K.price(s, x.id) + t('코인', ' coins') : '🔒 ' + t('명성 ', 'Fame ') + x.fame) + '</small></span></button>';
     }).join('') + '</div><div class="card" data-keep="cc"><h2>' + nm(p) + '<small>' + t('창고 ', 'Stored ') + K.stored(s) + '/' + C.warehouse + '</small></h2>';
     if (!open) return html + '<p class="muted">' + t('명성 ' + p.fame + '이 되면 열려요', 'Opens at Fame ' + p.fame) + '</p></div>';
-    if (p.doll) html += '<div class="picks" data-keep="d">' + C.dolls.map(function (d) { return '<button type="button" data-a="doll:' + d[0] + '" aria-pressed="' + (d[0] === ui.doll) + '" aria-label="' + (en ? d[2] : d[1]) + '">' + item(K.keyOf(id, d[0])) + '</button>'; }).join('') + '</div>';
+    if (p.doll && !mine.length) return html + '<p class="muted">' + t('뽑기에서 인형을 모으면 만들 수 있어요', 'Collect a plushie first to make this') + '</p></div>';
+    if (p.doll) {
+      var cur = dollFor(id), last = (s.recent || []).filter(function (k) { return k !== cur && mine.some(function (d) { return d[0] === k; }); }).slice(0, 5);
+      html += '<button type="button" class="doll-now" data-a="dolls">' + item(K.keyOf(id, cur)) + '<span>' + dollName(dollOf(cur)) + '<b>' + t('인형 바꾸기', 'Change plushie') + '</b></span></button>';
+      if (last.length) html += '<div class="picks last">' + last.map(function (k) { return '<button type="button" data-a="doll:' + k + '" aria-label="' + dollName(dollOf(k)) + '"><img src="' + dollImg(k) + '" alt="" draggable="false"></button>'; }).join('') + '</div>';
+    }
     html += '<div class="mats">' + Object.keys(p.mats).map(function (k) { var need = p.mats[k] * n; return '<span class="' + (s.mats[k] < need ? 'bad' : '') + '" title="' + nm(C.mats[k]) + '">' + matIcon(C.mats[k]) + nm(C.mats[k]) + ' ' + need + '/' + num(s.mats[k]) + '</span>'; }).join('') + '<span>' + t('제작비 ', 'Cost ') + (Math.round(K.benchCost(s, id) * n * 100) / 100) + '</span><span>' + t('판매가 ', 'Price ') + K.price(s, id) + (top ? '' : ' → ' + K.price(s, id, lv + 1)) + '</span></div>';
     if (s.craft) html += '<p class="muted">' + t(itemName(s.craft.key) + ' ' + s.craft.n + '개 만드는 중', 'Making ' + s.craft.n + ' × ' + itemName(s.craft.key)) + '</p><button type="button" class="go tap" data-a="hurry"><i id="craftBar"></i><span>' + t('🔨 누르면 빨라져요', '🔨 Tap to speed up') + '</span></button>';
     else html += '<div class="row">' + stepper('n', n, max) + btn('craft:' + n, shut ? t('영업 뒤에', 'Closed only') : t('만들기', 'Craft'), 'go', shut) + '</div>';
@@ -235,7 +252,7 @@
 
   /* ---------- 창 ---------- */
   var box = $('box'), pickSec = 120;
-  function openBox(html) { box.innerHTML = html; if (!box.open) box.showModal(); }
+  function openBox(html, cls) { box.className = cls || ''; box.innerHTML = html; if (!box.open) box.showModal(); }
   function askOpen() {
     var hs = K.hours(s); if (hs.indexOf(pickSec) < 0) pickSec = hs[hs.length - 1];
     var r = K.visitorRange(s, pickSec);
@@ -251,6 +268,47 @@
   }
   function resetBox(kind, seed) { openBox('<h2>' + t('다시 시작할까요?', 'Start over?') + '</h2><p>' + t('지금 시험판 기록이 지워져요.', 'This test progress will be erased.') + '</p><div class="row">' + btn('close', t('그만두기', 'Cancel'), 'go alt') + btn('reset:' + kind + ':' + seed, t('다시 시작', 'Start over')) + '</div>'); }
   function doneBox(r) { openBox('<h2>' + t(r.day + '일째 마감', 'Day ' + r.day + ' closed') + '</h2>' + report(r, r.wage) + '<div class="row" style="margin-top:10px">' + btn('close', t('확인', 'OK')) + '</div>'); }
+
+  /* 인형 고르기 — pk: 보는 묶음(fav·all·묶음 번호) · 찾는 말 · 지금 살펴보는 인형 */
+  var pk = { tab: 'all', q: '', id: '' };
+  function fav(id) { return (s.favs || []).indexOf(id) >= 0; }
+  function squash(x) { return String(x).toLowerCase().replace(/\s/g, ''); }
+  function dollList() {
+    var q = squash(pk.q);
+    return C.dolls.filter(function (d) {
+      return (pk.tab === 'all' || (pk.tab === 'fav' ? fav(d[0]) : d[4] === +pk.tab)) && (!q || (d[3] !== 0 && squash(d[1] + ' ' + d[2]).indexOf(q) >= 0));
+    }).sort(function (a, b) { return (b[3] !== 0) - (a[3] !== 0); });
+  }
+  function dollGrid() {
+    var q = squash(pk.q), id = ui.product, list = dollList();
+    if (!list.length) return '<p class="muted">' + (pk.tab === 'fav' && !q ? t('인형을 고르고 ☆를 누르면 여기에 모여요', 'Pick a plushie and tap ☆ to keep it here') : t('찾는 인형이 없어요', 'No plushies found')) + '</p>';
+    return list.map(function (d) {
+      var own = d[3] !== 0, n = s.stock[K.keyOf(id, d[0])] || 0;
+      return '<button type="button" data-a="peek:' + d[0] + '" aria-pressed="' + (d[0] === pk.id) + '"' + (own ? '' : ' disabled') + ' aria-label="' + (own ? dollName(d) + (n ? ' · ' + t('창고 ', 'Stored ') + n : '') : t('아직 못 모은 인형', 'Not collected yet')) + '"><img src="' + dollImg(d[0]) + '" alt="" loading="lazy" draggable="false"><span>' + (own ? dollName(d) : '???') + '</span>' + (n ? '<sub>' + n + '</sub>' : '') + (own && fav(d[0]) ? '<i>★</i>' : '') + '</button>';
+    }).join('');
+  }
+  function dollFoot() {
+    /* 고른 인형이 지금 목록에 없으면 확정하지 못하게 한다 — 찾는 말을 지우면 돌아온다 */
+    if (!dollList().some(function (d) { return d[0] === pk.id; })) return '<p class="muted">' + t('목록에서 인형을 골라 주세요', 'Pick a plushie from the list') + '</p>';
+    var on = fav(pk.id), n = s.stock[K.keyOf(ui.product, pk.id)] || 0;
+    return item(K.keyOf(ui.product, pk.id)) + '<div><b>' + dollName(dollOf(pk.id)) + '</b><small>' + t('창고 ', 'Stored ') + n + '</small></div><button type="button" class="star" data-a="fav" aria-pressed="' + on + '" aria-label="' + t('즐겨찾기', 'Favorite') + '">' + (on ? '★' : '☆') + '</button>' + btn('doll:' + pk.id, t('이 인형으로', 'Use this'));
+  }
+  function dollBox() {
+    openBox('<header><h2>' + t('인형 고르기', 'Choose a plushie') + '</h2><button type="button" class="shut" data-a="close" aria-label="' + t('닫기', 'Close') + '">✕</button></header>' +
+      '<div class="find"><button type="button" data-a="group:all">' + t('전체', 'All') + '</button><button type="button" data-a="group:fav">★ ' + t('즐겨찾기', 'Saved') + '</button>' +
+      (groups.length ? '<select id="dollGroup" aria-label="' + t('테마별', 'By theme') + '"><option value="">' + t('테마별', 'Theme') + '</option>' + groups.map(function (g, i) { return C.dolls.some(function (d) { return d[4] === i; }) ? '<option value="' + i + '">' + (en ? g[1] : g[0]) + '</option>' : ''; }).join('') + '</select>' : '') +
+      '</div><input id="dollFind" type="search" autocomplete="off" maxlength="20" placeholder="' + t('이름으로 찾기', 'Search by name') + '" aria-label="' + t('이름으로 찾기', 'Search by name') + '"><div id="dollGrid" class="dolls"></div><footer id="dollFoot"></footer>', 'pick');
+    $('dollFind').value = pk.q; $('dollFind').addEventListener('input', function () { pk.q = this.value; $('dollGrid').scrollTop = 0; drawDolls(); });
+    if ($('dollGroup')) $('dollGroup').addEventListener('change', function () { pk.tab = this.value || 'all'; $('dollGrid').scrollTop = 0; drawDolls(); });
+    drawDolls();
+    var on = $('dollGrid').querySelector('[aria-pressed=true]'); if (on) { on.scrollIntoView({ block: 'center' }); on.focus({ preventScroll: true }); }
+  }
+  function drawDolls() {
+    var g = $('dollGrid'); if (!g) return;
+    var top = g.scrollTop; g.innerHTML = dollGrid(); g.scrollTop = top; $('dollFoot').innerHTML = dollFoot();
+    box.querySelectorAll('[data-a^=group]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.a === 'group:' + pk.tab); });
+    if ($('dollGroup')) { var v = /^\d+$/.test(pk.tab) ? pk.tab : ''; $('dollGroup').value = v; $('dollGroup').classList.toggle('on', !!v); }
+  }
 
   /* ---------- 누르기 ---------- */
   function done(r, ok) { if (r.ok) { if (ok) toast(ok); } else toast(why(r)); return r.ok; }
@@ -285,9 +343,17 @@
     },
     fillAll: function () { var n = K.refillAll(s); if (n) { filled(); toast(t(n + '개 채웠어요', n + ' restocked')); } },
     take: function () { var r = K.takeBack(s, ui.stand, ui.slot); done(r, r.ok && t(r.n + '개를 창고로 옮겼어요', r.n + ' returned')); },
-    product: function (k) { ui.product = k; ui.n = 0; }, doll: function (k) { ui.doll = k; },
+    product: function (k) { ui.product = k; ui.n = 0; },
+    dolls: function () { pk.id = dollFor(ui.product); pk.q = ''; pk.tab = 'all'; dollBox(); },
+    group: function (k) { pk.tab = k; $('dollGrid').scrollTop = 0; drawDolls(); },
+    peek: function (k) { pk.id = k; drawDolls(); var b = box.querySelector('[data-a="peek:' + k + '"]'); if (b) b.focus({ preventScroll: true }); },
+    fav: function () { s.favs = fav(pk.id) ? s.favs.filter(function (k) { return k !== pk.id; }) : [pk.id].concat(s.favs || []); drawDolls(); (box.querySelector('.star') || box.querySelector('[data-a="group:fav"]')).focus(); },
+    doll: function (k) {
+      var was = dollFor(ui.product); (s.lastDoll = s.lastDoll || {})[ui.product] = k;
+      s.recent = [k, was].concat(s.recent || []).filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 6); if (box.open) box.close();
+    },
     n: function (d) { var m = Math.max(1, K.craftMax(s, ui.product)); ui.n = Math.max(1, Math.min(m, (ui.n || m) + +d)); },
-    craft: function (n) { done(K.craft(s, ui.product, K.products[ui.product].doll ? ui.doll : null, +n)); },
+    craft: function (n) { done(K.craft(s, ui.product, K.products[ui.product].doll ? dollFor(ui.product) : null, +n)); },
     upProduct: function () { done(K.upgradeProduct(s, ui.product), t('강화했어요', 'Upgraded')); },
     day: function (i) { ui.day = +i; },
     sec: function (n) { pickSec = +n; askOpen(); },
@@ -298,7 +364,7 @@
     bonus: function () { s.bonus = s.bonus >= 30 ? 0 : s.bonus >= 15 ? 30 : 15; try { sessionStorage.setItem('clawtown_cloland_test_bonus', s.bonus); } catch (e) {} drawAll(true); save(); menuBox(); },
     night: function () { theme(root.dataset.theme === 'dark' ? 'light' : 'dark'); menuBox(); },
     'new': function (kind) { resetBox(kind, parseInt($('seed').value, 10) >>> 0); },
-    reset: function (kind, seed) { var had = s.bonus; s = K.create(kind, +seed); s.bonus = had; ui.day = 0; ui.slot = 0; ui.n = 0; box.close(); toast(t('새로 시작했어요', 'Started over')); }
+    reset: function (kind, seed) { var had = s; s = K.create(kind, +seed); s.bonus = had.bonus; ['favs', 'lastDoll', 'recent'].forEach(function (k) { if (had[k]) s[k] = had[k]; }); ui.day = 0; ui.slot = 0; ui.n = 0; box.close(); toast(t('새로 시작했어요', 'Started over')); }
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
