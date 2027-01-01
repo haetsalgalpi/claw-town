@@ -132,7 +132,7 @@ html[data-theme="dark"] .village-night img.snow-layer { filter:brightness(.76) s
   /* 배너를 조금 작게 해서 지도 위쪽(내 집)이 가려지지 않게 */
   #screen-map .map-banner { width:min(82%,320px); }
 }
-.atlas button:active span,.quick-menu button:active svg { scale:.94; }
+.atlas button:active span,.quick-menu button:active .game-icon { scale:.94; }
 .map-pin span { transition:scale .15s; }
 /* 마을 성 — 연기와 한마디 (js/game-shell.js) */
 .atlas .castle-tap { position:absolute; left:21.6851%; top:1.7495%; width:57.4586%; height:16.2063%; z-index:1; padding:0; border:0; background:none; box-shadow:none; }
@@ -336,3 +336,12 @@ html[data-theme="dark"] .sv-label { color: #e6d8fb; }
 html[data-theme="dark"] .sv-val { color: #ffb6d4; }
 html[data-theme="dark"] .sv-reset { background: #5a3f6e; border-color: #8a63e0; color: #ffe1ee; }
 html[data-theme="dark"] .sv-hint { color: #c8b6e8; }
+
+/* 원화 아이콘(assets/ui/icons) — 선 아이콘보다 크게 그리되, 위쪽 여백을 써서 버튼 크기는 그대로 두고 글자와 겹치지 않게 한다 */
+.game-icon.ui-art { width:32px; height:32px; margin:-4px 0; object-fit:contain; }
+.game-dock .game-icon.ui-art { width:30px; height:30px; margin:-6px 0 0; }
+.quick-menu .game-icon.ui-art { width:30px; height:30px; margin:-4px 0 1px; }
+.room-name .game-icon.ui-art { width:30px; height:30px; margin:-3px 0; }
+.game-hud .sound-btn .game-icon.ui-art { width:24px; height:24px; margin:-2px; }
+.season-notice .game-icon.ui-art { width:80px; height:80px; margin:-6px 0; }
+@media (max-width:340px) { .sheet-grid .game-icon.ui-art { width:26px; height:26px; margin:-1px 0; } }
