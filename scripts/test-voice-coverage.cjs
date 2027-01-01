@@ -529,8 +529,8 @@ console.log('\n[5] index.html 캐시버스터 VoiceFix1 · VoiceTrim1');
   ['js/voice.js'].forEach((f) => {
     ok(new RegExp(f.replace('.', '\\.') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1: ' + f);
   });
-  ok(/js\/game\.js\?v=JanBan1/.test(idx), '캐시버스터 MineP3Live1: js/game.js');
-  ok(/js\/i18n-en\.js\?v=JanBan1/.test(idx), '캐시버스터 TicketsArt1: js/i18n-en.js');
+  ok(/js\/game\.js\?v=SubClean1/.test(idx), '캐시버스터 SubClean1: js/game.js');
+  ok(/js\/i18n-en\.js\?v=SubClean1/.test(idx), '캐시버스터 SubClean1: js/i18n-en.js');
   ok(/js\/encounter\.js\?v=VoiceTrim1/.test(idx), '캐시버스터 VoiceTrim1: js/encounter.js (감탄사 3종 제거·대체 추임새)');
   ok(/assets\/voices\/manifest\.js\?v=VoiceTrim1/.test(idx), '캐시버스터 VoiceTrim1: assets/voices/manifest.js');
   ['js/feature-guides.js'].forEach((f) => {

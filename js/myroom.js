@@ -1033,7 +1033,7 @@
           return '<option value="' + esc(theme.id) + '"' + (UI.shopTheme === theme.id ? ' selected' : '') + '>' +
             esc(theme.name) + '</option>';
         }).join('') + '</select></label><button type="button" data-mr="int-tab" data-v="kind">방에서 미리보기</button></div>' : '') +
-      (category === 'materials' ? '<p class="shop-restock">재입고까지 <time id="shopRestock"></time></p><p class="shop-fx-note">재료는 가구 효과(상점 할인·구매 환급) 대상이 아니에요</p>' : '') +
+      (category === 'materials' ? '<p class="shop-restock">재입고까지 <time id="shopRestock"></time></p><p class="shop-fx-note">재료는 가구 효과(할인·환급) 제외</p>' : '') +
       '<div class="shop-grid">' + products.slice(UI.shopPage * 16, UI.shopPage * 16 + 16).map(function(it){
         var left = it.kind === 'material' ? WorkshopCore.materialRemaining(g.state, it.id, now) : null;
         var action = category === 'furniture' ? 'shop-furniture' : it.kind === 'certificate' ? 'certificate' : 'shop-detail';
@@ -1127,7 +1127,7 @@
     dialog.className = 'shop-detail food-detail adpick-dialog';
     dialog.setAttribute('aria-label', '재료 선택');
     dialog.innerHTML = '<h2>재료 선택</h2>' +
-      '<p class="adpick-sub">광고를 보면 고른 재료 1개를 받아요 · 하루 ' + lim + '번</p>' +
+      '<p class="adpick-sub">하루 ' + lim + '번</p>' +
       '<div class="adpick-list" role="radiogroup" aria-label="받을 재료">' +
         list.map(function(it){
           return '<button type="button" class="adpick-row" role="radio" aria-checked="false" data-adpick="' + esc(it.id) + '">' +
@@ -1365,10 +1365,8 @@
     }
     host.innerHTML = '<div class="shop-sell">' +
       '<div class="shop-sell-wallet"><span>🪙 보유 코인</span><b id="shopSellCoins">' + fmt(coins()) + '</b></div>' +
-      '<p class="shop-sell-sub">정원에서 수확한 재료와 광산에서 캔 원석을 코인으로 팔아요 · 수량을 입력하고 판매를 누르면 바로 팔려요</p>' +
       sec('🌿', '정원 재료', cat.garden) +
       sec('⛏️', '광산 재료', cat.mine) +
-      '<p class="shop-sell-note">별빛 단추·별빛 보석·유물 같은 핵심 재화는 팔 수 없어요</p>' +
       '</div>';
     syncCoins();
   }
@@ -1429,7 +1427,7 @@
           '<span class="shop-deal-price"><s>' + fmt(row[0]) + '</s> 🪙 <b>' + fmt(pay) + '</b></span>' +
           '<small>' + (left ? '남은 수량 ' + left : '오늘 완료') + '</small></button>';
       }).join('') + '</div>' +
-      '<p class="shop-fx-note">추천 특가는 가구 효과(상점 할인·구매 환급) 대상이 아니에요</p>';
+      '<p class="shop-fx-note">추천 특가는 가구 효과(할인·환급) 제외</p>';
   }
   /* 1초마다 남은 시간을 다시 적고, 날짜가 바뀌면 추천 4종을 새로 뽑아 다시 그린다 */
   function dealClock(){
@@ -1470,7 +1468,7 @@
         '<button type="button" data-step="max">최대</button></div>' : '') +
       '<p data-total></p><button type="button" class="btn primary" data-purchase>구매</button> ' +
       '<button type="button" class="btn ghost" data-close>닫기</button>' +
-      '<small class="deal-detail-note">매일 00:00 KST 에 추천 4종이 바뀌고, 한도도 함께 처음으로 돌아가요.</small>';
+      '<small class="deal-detail-note">매일 00:00 갱신</small>';
     var count = 1;
     var buy = dialog.querySelector('[data-purchase]');
     function refresh(){

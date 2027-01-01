@@ -1290,7 +1290,6 @@ html[data-theme="light"] .pool-cell.locked{ background:color-mix(in srgb, var(--
 .menu-card b{ font-size:13.5px; word-break:keep-all; line-height:1.25; }
 .menu-card small{ color:var(--dim); font-size:11px; line-height:1.45; }
 .menu-card .price{ margin-top:auto; font-size:12px; font-weight:800; color:var(--yellow); }
-.menu-note{ margin-top:10px; font-size:11px; color:var(--dim); line-height:1.5; }
 
 .potato-stage{
   position:relative; border-radius:18px; overflow:hidden; background:var(--panel2);
@@ -1344,7 +1343,7 @@ html[data-theme="light"] .pool-cell.locked{ background:color-mix(in srgb, var(--
 .swap-head{ display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:16px;
   background:linear-gradient(120deg, color-mix(in srgb, var(--yellow) 22%, var(--panel)), var(--panel));
   border:1.5px solid var(--line); }
-.swap-note{ flex:1; font-size:11.5px; line-height:1.55; color:var(--dim); }
+.swap-note{ flex:1; font-size:11.5px; line-height:1.55; color:var(--dim); word-break:keep-all; }
 .swap-head .btn{ flex:0 0 auto; }
 .swap-list{ display:flex; flex-direction:column; gap:8px; }
 .swap-row{ display:grid; grid-template-columns:44px 1fr auto auto; gap:10px; align-items:center;
