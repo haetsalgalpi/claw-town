@@ -549,7 +549,6 @@
 .mn-dlg-rest{ padding:16px; gap:8px; text-align:center; }
 .mn-rest-guard, .mn-rest-pick{ display:flex; flex-direction:column; gap:8px; }
 .mn-rest-guard[hidden], .mn-rest-pick[hidden]{ display:none; }
-.mn-dlg-rest .mn-rest-lead{ margin:2px 0; font:900 14px/1.35 system-ui; color:#5b4038; }
 .mn-rest-go{ width:100%; min-height:56px; padding:14px 10px; font-size:14px; touch-action:manipulation; }
 /* 보호 단계 — 쉼터가 뜬 직후엔 잠깐 잠겨 연타로 열리지 않는다 */
 .mn-rest-guard:not(.ready) .mn-rest-go{ opacity:.55; pointer-events:none; }

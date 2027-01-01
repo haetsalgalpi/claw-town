@@ -2121,12 +2121,6 @@
 
     var liveList = themeLiveList();
     lobbyHourSlot = themeHourSlot();
-    var alwaysCount = MACHINES.filter(function(m){ return m.cat === 'always'; }).length;
-    var themeCount = themePool().length;
-    if($('lobbySub')) $('lobbySub').textContent =
-      '상시 ' + alwaysCount +
-      ' · 테마 ' + themeCount +
-      ' · 시즌 · 마을 친구 ' + visibleBaseDolls().length + '명';
 
     var grid = el('div', 'lobby-grid arcade-grid');
     var items = [
@@ -4488,11 +4482,6 @@
           '<span class="alba-go">시작하기 ›</span>' +
         '</button>';
     }).join('');
-    if($('albaSub')){
-      $('albaSub').textContent = S.sandwichShifts > 0 || S.shiftsCompleted > 0
-        ? '지금까지 알바 ' + (S.shiftsCompleted + S.sandwichShifts) + '회 완료'
-        : '오늘은 어떤 일을 해 볼까요?';
-    }
     window.ClawMastery?.paint();
   }
 

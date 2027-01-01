@@ -91,7 +91,7 @@ const en = read('js/i18n-en.js');
  ['"매일 출석하고 다이아 · 별조각 · 코인 받자": "Check in every day for Diamonds · Star Pieces · Coins"', 'EN 설명']]
   .forEach(([s, m]) => ok(en.includes(s), m));
 const idx = read('index.html');
-['js/data.js?v=JanBan1', 'js/game.js?v=JanBan1', 'js/i18n-en.js?v=JanBan1', 'js/cloud.js?v=JanBan1', 'js/mailbox.js?v=JanBan1']
+['js/data.js?v=JanBan1', 'js/game.js?v=SubClean1', 'js/i18n-en.js?v=SubClean1', 'js/cloud.js?v=JanBan1', 'js/mailbox.js?v=SubClean1']
   .forEach(s => ok(idx.includes(s), 'index.html ' + s));
 
 /* ── 5) 골동품 가게 칭호 아이콘 교체 ── */

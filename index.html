@@ -58,7 +58,7 @@
 }
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-<link rel="stylesheet" href="css/app.css?v=Mastery2" />
+<link rel="stylesheet" href="css/app.css?v=SubClean1" />
 <link rel="stylesheet" href="css/myroom.css?v=Stain1" />
 <link rel="stylesheet" href="css/collections.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/cloud.css?v=MineScoreGuide1" />
@@ -75,14 +75,14 @@
 <link rel="stylesheet" href="css/encounter.css?v=VoiceEnc1">
 <link rel="stylesheet" href="css/workshop.css?v=P1Glossary1">
 <link rel="stylesheet" href="css/atelier.css?v=Atelier1">
-<link rel="stylesheet" href="css/renewal-v2.css?v=TicketsArt1">
+<link rel="stylesheet" href="css/renewal-v2.css?v=SubClean1">
 <link rel="stylesheet" href="css/dia-shop.css?v=DiaShop2" />
 <link rel="stylesheet" href="css/garden.css?v=CitrineMat1">
 <link rel="stylesheet" href="css/bag.css?v=B8Dec28">
 <link rel="stylesheet" href="css/tool-sheet.css?v=B8Dec28">
-<link rel="stylesheet" href="css/mine.css?v=AccRate1">
+<link rel="stylesheet" href="css/mine.css?v=SubClean1">
 <link rel="stylesheet" href="css/weekly-rank.css?v=WeeklyRank1">
-<link rel="stylesheet" href="css/arcade-lobby.css?v=UiSmall1">
+<link rel="stylesheet" href="css/arcade-lobby.css?v=SubClean1">
 <link rel="stylesheet" href="css/typography.css?v=TownType1">
 <link rel="stylesheet" href="css/doll-visit.css?v=DollVisit2">
 <link rel="stylesheet" href="css/boot-loading.css?v=BootLoad1">
@@ -222,7 +222,6 @@
         <button class="back arcade-back" type="button" data-go="map">← 마을</button>
         <div class="arcade-heading">
           <h2 class="screen-title arcade-title">인형 뽑기방</h2>
-          <span class="diner-sub arcade-sub" id="lobbySub">상시 3 · 테마 6 · 시즌 · 마을 친구 184명</span>
         </div>
       </div>
       <div class="lobby-sections" id="lobbyGrid"></div>
@@ -374,11 +373,9 @@
     <div class="room-head">
       <button class="back" data-go="diner">← 식당 입구</button>
       <h2 class="screen-title">주방 알바</h2>
-      <span class="diner-sub" id="albaSub">오늘은 어떤 일을 해 볼까요?</span>
     </div>
     <p class="mastery-line" data-mastery="cook" hidden></p>
     <div class="alba-list" id="albaList"></div>
-    <p class="menu-note" data-i18n-html="알바비는 끝날 때마다 <b>코인</b>으로 바로 들어오고, 일한 만큼 그대로 저장돼요.">알바비는 끝날 때마다 <b>코인</b>으로 바로 들어오고, 일한 만큼 그대로 저장돼요.</p>
   </section>
 
   <!-- ================= 알바 · 감자 깎기 ================= -->
@@ -386,7 +383,6 @@
     <div class="room-head">
       <button class="back" data-go="work">← 주방 알바</button>
       <h2 class="screen-title">감자 깎기 알바</h2>
-      <span class="diner-sub" id="workSub">45초 동안 코인을 벌어요</span>
     </div>
     <div class="panel potato-panel">
       <div class="potato-shift"><b id="potatoShift">대기 중</b><span id="potatoScore">손질 0개 · 0코인</span></div>
@@ -420,7 +416,6 @@
           <span>버리기</span>
         </button>
       </div>
-      <p class="menu-note" data-i18n-html="감자를 끝까지 깎으면 <b>+2 코인</b>, 황금 감자는 <b>+8 코인</b>! 썩은 감자는 버려 주세요.">감자를 끝까지 깎으면 <b>+2 코인</b>, 황금 감자는 <b>+8 코인</b>! 썩은 감자는 버려 주세요.</p>
     </div>
   </section>
 
@@ -447,7 +442,7 @@
         <img class="sw-stamp" id="swStamp" src="assets/minigame/sandwich/success_stamp.png" alt="" draggable="false" hidden>
         <div class="sw-spark" id="swSpark" aria-hidden="true"></div>
       </div>
-      <p class="sw-note" id="swNote">아래쪽 식빵부터 차곡차곡 쌓아 주세요</p>
+      <p class="sw-note" id="swNote"></p>
     </div>
 
     <div class="sw-actions">
@@ -589,7 +584,7 @@
 
     <div class="swap-wrap" id="swapWrap" hidden>
       <div class="swap-head">
-        <p class="swap-note" data-i18n-html="같은 친구를 코인으로 바꿔요 — 노멀 3 · 보통 5 · 레어 8 · 시크릿 15코인<br>도감에 발견한 기록은 그대로 남아요.">같은 친구를 코인으로 바꿔요 — 노멀 3 · 보통 5 · 레어 8 · 시크릿 15코인<br>도감에 발견한 기록은 그대로 남아요.</p>
+        <p class="swap-note" data-i18n-html="같은 친구를 코인으로 바꿔요 — 노멀 3 · 보통 5 · 레어 8 · 시크릿 15코인">같은 친구를 코인으로 바꿔요 — 노멀 3 · 보통 5 · 레어 8 · 시크릿 15코인</p>
         <button class="btn primary" id="btnSwapAll" type="button">전부 교환</button>
       </div>
       <div class="swap-list" id="swapList"></div>
@@ -922,7 +917,6 @@
     <dialog id="mnRest" class="mn-dlg mn-dlg-rest" aria-labelledby="mnCamp">
       <h2 id="mnCamp">🏕️ 50 m 쉼터</h2>
       <div class="mn-rest-guard" id="mnRestGuard">
-        <p class="mn-rest-lead">🏕️ 쉼터에 도착했어요!</p>
         <button type="button" class="mn-btn primary mn-rest-go" id="mnRestGo">특수능력 고르기</button>
       </div>
       <div class="mn-rest-pick" id="mnRestPick" hidden>
@@ -1119,7 +1113,7 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=JanBan1"></script>
+<script src="js/i18n-en.js?v=SubClean1"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
 <script src="js/ads.js?v=B8Dec28"></script>
@@ -1148,12 +1142,12 @@
 <script src="js/mastery-data.js?v=Mastery2"></script>
 <script src="js/mastery.js?v=B8Dec28"></script>
 <script src="js/tools.js?v=B8Dec28"></script>
-<script src="js/game.js?v=JanBan1"></script>
+<script src="js/game.js?v=SubClean1"></script>
 <script src="js/myroom-data.js?v=Stain1"></script>
 <script src="js/furniture-effects.js?v=AntiquePity1"></script>
 <script src="js/partner-dialogues.js?v=MineScoreGuide1"></script>
 <script src="js/dia-shop.js?v=DiaPrice1"></script>
-<script src="js/myroom.js?v=Stain1"></script>
+<script src="js/myroom.js?v=SubClean1"></script>
 <script src="js/level-data.js?v=BalPolish1"></script>
 <script src="js/art-slots.js?v=LevelMineArt1"></script>
 <script src="js/mine-score.js?v=BalPolish1"></script>
@@ -1167,9 +1161,9 @@
 <script src="js/cloud.js?v=JanBan1"></script>
 <script src="js/level-ui.js?v=B8Dec28"></script>
 <script src="js/myroom-share.js?v=Stain1"></script>
-<script src="js/mailbox.js?v=JanBan1"></script>
+<script src="js/mailbox.js?v=SubClean1"></script>
 <script src="js/wish-fountain.js?v=CoinSync1"></script>
-<script src="js/attendance.js?v=AttendJan3"></script>
+<script src="js/attendance.js?v=SubClean1"></script>
 <script src="js/push-screen.js?v=UiSmall1"></script>
 <script src="js/town-guide.js?v=BootLoad1"></script>
 <script src="js/resident-tour.js?v=BootLoad1"></script>
