@@ -104,7 +104,9 @@ fire.onclick=async()=>{
  if(fire.disabled)return;
  fire.disabled=true;
  const aim=el('aim'),puff=el('puff'),cork=el('cork');
- const end={left:aim.offsetLeft+'px',top:aim.offsetTop+'px'};
+ // All three layers share the same centered transform. Preserve fractional positions.
+ const {left,top}=getComputedStyle(aim);
+ const end={left,top};
  Object.assign(puff.style,end);
  try{
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
