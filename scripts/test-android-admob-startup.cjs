@@ -10,21 +10,30 @@ const PROVIDER = 'com.google.android.gms.ads.MobileAdsInitProvider';
 
 const ID_FORM = /^ca-app-pub-\d{16}~\d{10}$/;
 const attr = (tag, name) => (tag.match(new RegExp('\\s' + name + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')')) || []).slice(1).find((v) => v !== undefined);
-/* <application> 바로 아래에 있는 태그만 모은다. activity 안의 meta-data 는 SDK 가 읽지 않는다 */
-function inApplication(xml, name, androidName) {
-  const open = [], out = [];
-  for (const t of xml.replace(/<!--[\s\S]*?-->/g, '').match(/<\/?[A-Za-z](?:"[^"]*"|'[^']*'|[^>"'])*>/g) || []) {
-    const tag = t.match(/^<\/?([\w.-]+)/)[1];
-    if (t[1] === '/') { open.pop(); continue; }
-    if (open.join('/') === 'manifest/application' && tag === name && attr(t, 'android:name') === androidName) out.push(t);
-    if (!/\/>$/.test(t)) open.push(tag);
-  }
-  return out;
+/* 태그를 차례로 읽는다. 중간에 끊기거나 짝이 안 맞거나 <manifest><application> 이 하나가 아니면 null */
+function parse(xml) {
+  const open = [], list = [];
+  let apps = 0, roots = 0;
+  const body = xml.replace(/^\uFEFF/, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<\?[\s\S]*?\?>/g, '');
+  const rest = body.replace(/<(\/?)([A-Za-z][\w.:-]*)((?:"[^"]*"|'[^']*'|[^<>"'])*)>/g, (t, close, tag, more) => {
+    if (close) { list.push({ bad: open.pop() !== tag }); return ''; }
+    const at = open.join('/');
+    if (!at) roots++;
+    if (at === 'manifest' && tag === 'application') apps++;
+    list.push({ at, tag, text: t, bad: !at && tag !== 'manifest' });
+    if (!/\/\s*$/.test(more)) open.push(tag);
+    return '';
+  });
+  return rest.trim() || open.length || roots !== 1 || apps !== 1 || list.some((x) => x.bad) ? null : list;
 }
+/* <application> 바로 아래에 있는 태그만 모은다. activity 안의 meta-data 는 SDK 가 읽지 않는다 */
+const inApplication = (list, name, androidName) => list.filter((x) => x.at === 'manifest/application' && x.tag === name && attr(x.text, 'android:name') === androidName).map((x) => x.text);
 
 /* 원본 manifest: 문제가 있으면 이유를 돌려준다 */
 function checkSource(xml, jsAppId) {
-  const metas = inApplication(xml, 'meta-data', APP_ID), meta = metas[0], prov = inApplication(xml, 'provider', PROVIDER)[0];
+  const list = parse(xml);
+  if (!list) return 'manifest 가 온전하지 않다';
+  const metas = inApplication(list, 'meta-data', APP_ID), meta = metas[0], prov = inApplication(list, 'provider', PROVIDER)[0];
   const removed = !!prov && attr(prov, 'tools:node') === 'remove';
   const id = meta && attr(meta, 'android:value');
   if (!meta) return !removed ? '앱 ID 가 없는데 자동 초기화 provider 를 빼지 않았다' : jsAppId ? 'js/ads.js 에만 앱 ID 가 있다' : '';
@@ -35,8 +44,9 @@ function checkSource(xml, jsAppId) {
 }
 /* 빌드 결과 manifest: provider 가 있으면 앱 ID 가 있어야 하고, 적힌 ID 는 형식이 맞고 원본과 같아야 한다 */
 function checkMerged(xml, sourceId) {
-  const metas = inApplication(xml, 'meta-data', APP_ID), prov = inApplication(xml, 'provider', PROVIDER)[0];
-  if (!/<application\b/.test(xml)) return '빌드 결과 manifest 를 읽지 못했다';
+  const list = parse(xml);
+  if (!list) return '빌드 결과 manifest 가 온전하지 않다';
+  const metas = inApplication(list, 'meta-data', APP_ID), prov = inApplication(list, 'provider', PROVIDER)[0];
   if (!metas.length) return prov ? '빌드 결과에 provider 만 있고 앱 ID 가 없다' : '';
   if (metas.length > 1) return '빌드 결과에 앱 ID 가 두 번 적혀 있다';
   const id = attr(metas[0], 'android:value');
@@ -45,7 +55,7 @@ function checkMerged(xml, sourceId) {
 }
 
 const manifest = read('android/app/src/main/AndroidManifest.xml');
-const sourceMeta = inApplication(manifest, 'meta-data', APP_ID)[0], sourceId = sourceMeta && attr(sourceMeta, 'android:value');
+const sourceMeta = inApplication(parse(manifest) || [], 'meta-data', APP_ID)[0], sourceId = sourceMeta && attr(sourceMeta, 'android:value');
 const usesAdmob = /capacitor-community-admob/.test(read('android/app/capacitor.build.gradle'));
 
 /* 앱에서 도는 것처럼 js/ads.js 를 읽고, 광고 플러그인이 불리는지 센다 */
@@ -83,7 +93,13 @@ const Ads = win.ClawAds, jsAppId = Ads.CONFIG ? Ads.CONFIG.appId : (read('js/ads
   assert.match(out(prov + tag(OTHER)), /원본과 다르다/); assert.match(out(prov + meta, null), /원본과 다르다/);
   assert.match(out(prov + meta + tag(OTHER)), /두 번/);
   assert.match(checkMerged(nested(meta).replace('<activity', prov + '<activity'), ID), /provider 만/, '빌드 결과: activity 안의 앱 ID 는 인정하지 않는다');
-  assert.match(checkMerged('', ID), /읽지 못했다/);
+  /* 온전하지 않은 파일은 통과시키지 않는다. 정상 파일을 어느 글자에서 잘라도 실패해야 한다 */
+  const good = `<?xml version="1.0"?>\n${app(prov + meta)}`;
+  assert.strictEqual(checkMerged(good + '\n', ID), '');
+  for (let n = 0; n < good.length; n++) assert.match(checkMerged(good.slice(0, n), ID), /온전하지 않다/, n + '글자에서 잘림');
+  for (const x of ['<!-- <application> -->', '<manifest><application>', '<manifest></manifest>', '<application></application>', good + good, good + 'x', `<manifest><application></manifest></application>`,
+    `<manifest><application/><application>${prov}</application></manifest>`, good.replace('<application', '<!-- <application')]) assert.match(checkMerged(x, ID), /온전하지 않다/, x.slice(0, 60));
+  assert.match(checkSource(manifest.slice(0, -20), ''), /온전하지 않다/);
   assert.strictEqual(out(prov + meta), ''); assert.strictEqual(out(meta + prov), ''); assert.strictEqual(out('', null), '');
   if (process.argv[2]) assert.strictEqual(checkMerged(fs.readFileSync(process.argv[2], 'utf8'), sourceId), '');
   console.log('android-admob-startup OK' + (process.argv[2] ? ' (빌드 결과 포함)' : ''));
