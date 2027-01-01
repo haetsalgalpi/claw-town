@@ -4675,6 +4675,16 @@ window.I18N_EN = {
     "🚩 신고 기능은 준비 중이에요 · 지금은 운영자 메일(haetsalgalpi@gmail.com)로 알려 주세요": "🚩 Reporting is coming soon · For now, please let us know at haetsalgalpi@gmail.com",
     "마을 손님": "Town visitors",
     "← 마을로": "← Back to town"
+  },
+
+  /* ---------- dexSearch1 — 🔍 도감 검색·희귀도·재능 필터 (2027-01-02) ---------- */
+  "dexSearch1": {
+    "희귀도": "Rarity",
+    "재능": "Talent",
+    "희귀도 필터": "Rarity filter",
+    "검색어 지우기": "Clear search",
+    "조건에 맞는 인형이 없어요": "No dolls match this filter.",
+    "총 {0}종": "{0} found"
   }
 
 };

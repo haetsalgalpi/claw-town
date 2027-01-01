@@ -1379,6 +1379,52 @@ html[data-theme="light"] .pool-cell.locked{ background:color-mix(in srgb, var(--
   padding:7px 13px; font-size:12px; font-weight:700; cursor:pointer; color:var(--dim);
 }
 .dfilter.on{ color:var(--ink); border-color:var(--pink); box-shadow:0 0 16px rgba(255,79,150,.25); }
+/* 🔍 도감 검색·희귀도·재능 필터 — 전체 도감 탭에서만 보인다 */
+.dex-tools{ display:flex; flex-direction:column; gap:7px; margin-bottom:10px; }
+.dex-tools[hidden]{ display:none !important; }
+.dex-search{ position:relative; display:flex; }
+.dex-search input{
+  width:100%; padding:10px 40px 10px 13px; border:1.5px solid var(--line); border-radius:13px;
+  background:var(--panel); color:var(--ink); font:800 12.5px/1.25 system-ui,sans-serif; letter-spacing:-.01em;
+  -webkit-appearance:none; appearance:none; margin:0;
+}
+.dex-search input::placeholder{ color:var(--dim); opacity:.72; font-weight:700; }
+.dex-search input::-webkit-search-cancel-button,
+.dex-search input::-webkit-search-decoration{ -webkit-appearance:none; display:none; }
+.dex-search input:focus{ outline:none; border-color:var(--pink); box-shadow:0 0 0 3px rgba(255,95,158,.18); }
+.dex-search-x{
+  position:absolute; right:5px; top:50%; transform:translateY(-50%);
+  width:30px; height:30px; padding:0; border:0; border-radius:50%; background:var(--panel2); color:var(--ink);
+  font-size:17px; font-weight:800; line-height:1; cursor:pointer; display:grid; place-items:center;
+}
+.dex-search-x[hidden]{ display:none; }
+.dex-row{ display:flex; align-items:center; gap:7px; min-width:0; }
+.dex-row-label{ flex:0 0 auto; width:36px; font-size:11px; font-weight:800; color:var(--dim); letter-spacing:-.01em; white-space:nowrap; }
+html[data-lang="en"] .dex-row-label{ width:44px; }
+.dex-chips{ display:flex; flex-wrap:wrap; gap:5px; min-width:0; }
+.dex-chips-scroll{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; padding:1px 0; }
+.dex-chips-scroll::-webkit-scrollbar{ display:none; }
+.dex-chip{
+  flex:0 0 auto; display:inline-flex; align-items:center; gap:4px; border:1px solid var(--line);
+  background:var(--panel); border-radius:999px; padding:6px 11px; min-height:28px;
+  font-size:11.5px; font-weight:800; line-height:1.1; color:var(--dim); cursor:pointer; white-space:nowrap;
+}
+.dex-chip img{ width:16px; height:16px; object-fit:contain; }
+.dex-chip.on{ color:var(--ink); border-color:var(--pink); background:color-mix(in srgb, var(--pink) 14%, var(--panel)); box-shadow:0 0 14px rgba(255,79,150,.22); }
+.dex-active{ display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+.dex-active[hidden]{ display:none; }
+.dex-count{ font-size:11.5px; font-weight:800; color:var(--dim); }
+.dex-reset{
+  border:1px solid var(--line); background:var(--panel2); color:var(--ink); border-radius:999px;
+  padding:5px 11px; font-size:11.5px; font-weight:800; line-height:1.1; cursor:pointer;
+}
+.dex-empty{ grid-column:1 / -1; margin:26px 0; text-align:center; font-size:12.5px; font-weight:700; color:var(--dim); }
+@media (max-width: 360px){
+  .dex-chip{ padding:5px 9px; font-size:11px; min-height:27px; }
+  .dex-row{ gap:5px; }
+  .dex-row-label{ width:34px; }
+  html[data-lang="en"] .dex-row-label{ width:40px; }
+}
 .dex-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr)); gap:12px; }
 .dex-card{
   position:relative; border:1px solid var(--line); border-radius:16px; padding:8px 8px 10px;
