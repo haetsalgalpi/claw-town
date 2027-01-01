@@ -307,7 +307,7 @@ const sql = read(sqlPath);
   const soundVol = ['js/voice.js'];
   ok(/js\/audio\.js\?v=TabPop1/.test(idx), '캐시버스터 TabPop1 js/audio.js');
   ok(/js\/game\.js\?v=DexSearch1/.test(idx), '캐시버스터 DexSearch1 js/game.js');
-  ok(/js\/i18n-en\.js\?v=DexSearch1/.test(idx), '캐시버스터 DexSearch1 js/i18n-en.js');
+  ok(/js\/i18n-en\.js\?v=DemolAw1/.test(idx), '캐시버스터 DexSearch1 js/i18n-en.js');
   soundVol.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1 ' + f);
   });
@@ -321,7 +321,7 @@ const sql = read(sqlPath);
   const balPolish = ['css/dish.css',
     'js/level-data.js', 'js/mine-score.js'];
   ok(/css\/renewal-v2\.css\?v=SubClean1/.test(idx), '캐시버스터 SubClean1 css/renewal-v2.css');
-  ok(/js\/mine\.js\?v=B8Dec28/.test(idx), '캐시버스터 MineConflict1 js/mine.js');
+  ok(/js\/mine\.js\?v=DemolAw1/.test(idx), '캐시버스터 DemolAw1 js/mine.js');
   balPolish.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=BalPolish1').test(idx), '캐시버스터 BalPolish1 ' + f);
   });
@@ -335,7 +335,7 @@ const sql = read(sqlPath);
   ok(/js\/myroom\.js\?v=SubClean1/.test(idx), '캐시버스터 SubClean1 js/myroom.js');
   ok(/js\/data\.js\?v=JanBan1/.test(idx), '캐시버스터 JanBan1 js/data.js (상점 초기화 티켓 원화)');
   ok(idx.includes('js/furniture-effects.js?v=AntiquePity1'), '캐시버스터 JobCap1 js/furniture-effects.js');
-  ok(/js\/mine-data\.js\?v=AccRate1/.test(idx), '캐시버스터 Region1Ease js/mine-data.js');
+  ok(/js\/mine-data\.js\?v=DemolAw1/.test(idx), '캐시버스터 DemolAw1 js/mine-data.js');
   keepP1.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=P1Glossary1').test(idx), '캐시버스터 P1Glossary1 유지 ' + f);
   });
@@ -355,7 +355,7 @@ const sql = read(sqlPath);
   ['루비 반지', '에메랄드 브로치', '황수정 귀걸이', '진주 목걸이', '오팔 팔찌', '분홍수정 머리핀',
    '사파이어 목걸이', '자수정 팔찌', '다이아몬드 반지', '월장석 펜던트', '가넷 귀걸이', '토파즈 브로치'].forEach(x => ok(doc.includes(x), '장신구 12종: ' + x));
   ok(doc.includes('파괴의 화신') && doc.includes('별을 읽는 자') && doc.includes('치유의 천사'), '광산 재능 12종');
-  ok(doc.includes('3×3') && doc.includes('5×5') && doc.includes('floor = 0') && doc.includes('진짜 3×3(9칸)') && doc.includes('20칸') && doc.includes('15칸'), '3×3/5×5 — 파괴의 화신 진짜 정사각형 · 균열 기존 동작 유지');
+  ok(doc.includes('3×3') && doc.includes('5×5') && doc.includes('7×8') && doc.includes('floor = 0') && doc.includes('파괴의 화신 0~5각') && doc.includes('20칸') && doc.includes('15칸'), '파괴의 화신 0~5각 폭파 범위 · 균열 기존 동작 유지');
   ok(doc.includes('기본 점수 ÷ 50 (가넷 귀걸이 +% 적용 · 토파즈 브로치 제외 · 0점=0 XP)'), '사전 광산 XP 비례식');
   ok(doc.includes('| 접시 정리 | 30초 · 목숨 ♥3 |') && doc.includes('정답/20'), '사전 접시 정리 30초 · XP 목표 20장');
   ok(doc.includes('collector200') && doc.includes('196'), 'collector200 최대 196종 (미결정 주의)');

@@ -430,7 +430,7 @@ def rock_checks(page):
     click_cell(page, 3, 1)
     st = state_snapshot(page)
     r2 = grid_row(st, 2)
-    check("파괴의 화신 3×3: t17 은 안 깨지고 주변 보석은 수집",
+    check("파괴의 화신 0각 십자: t17 은 안 깨지고 주변 보석은 수집",
           r2 == [0, 0, 17, 6, 17, 0, 0] and st["loot"] == 1, {"row2": r2, "loot": st["loot"], "y": st["y"]})
 
     # 균열 t5

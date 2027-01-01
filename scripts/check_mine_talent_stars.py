@@ -56,7 +56,11 @@ else:
 
 # ---------- 독립 계산표 (mine-data.js 사본) ----------
 AW_PARAM = {
-    0:  {'radius': [1, 1, 1, 1, 2, 2], 'gem': [0, 0, 0, 1, 1, 2]},
+    0:  {'shape': ['cross', 'rect', 'rect', 'rect', 'rect', 'rect'],
+         'w': [1, 3, 5, 5, 7, 7], 'h': [1, 3, 3, 5, 5, 7],
+         'greatShape': ['rect', 'rect', 'rect', 'rect', 'rect', 'rect'],
+         'greatW': [3, 5, 5, 7, 7, 7], 'greatH': [3, 3, 5, 5, 7, 8],
+         'gem': [0, 0, 0, 0, 0, 0]},
     1:  {'heal': [4, 6, 7, 9, 11, 13]},
     2:  {'extra': [0.15, 0.25, 0.32, 0.40, 0.48, 0.55]},
     3:  {'revive': [6, 10, 12, 14, 16, 18]},
@@ -110,9 +114,16 @@ def pct(v):
     return int(math.floor(v * 100 + 0.5))
 
 
+def blast_label(v, great, en=False):
+    sh = v['greatShape'] if great else v['shape']
+    if sh == 'cross':
+        return 'Cross (5)' if en else '십자 + (5칸)'
+    return ('%d×%d' % (v['greatW'], v['greatH'])) if great else ('%d×%d' % (v['w'], v['h']))
+
+
 def expected_stat_ko(k, lv, stars):
     v = expected_params(k, lv, stars)
-    if k == 0:  return '3×3 무료 채굴' + (' · 보석 +%d' % v['gem'] if v.get('gem') else '')
+    if k == 0:  return blast_label(v, False) + ' 무료 채굴' + (' · 원석 +%d' % v['gem'] if v.get('gem') else '')
     if k == 1:  return '에너지 +%d' % v['heal']
     if k == 2:  return '+1개 %d%%' % pct(v['extra'])
     if k == 3:  return '부활 시 에너지 %d' % v['revive']
@@ -129,7 +140,7 @@ def expected_stat_ko(k, lv, stars):
 
 def expected_stat_en(k, lv, stars):
     v = expected_params(k, lv, stars)
-    if k == 0:  return '3×3 free dig' + (' · gem +%d' % v['gem'] if v.get('gem') else '')
+    if k == 0:  return blast_label(v, False, True) + ' free dig' + (' · ore +%d' % v['gem'] if v.get('gem') else '')
     if k == 1:  return 'Energy +%d' % v['heal']
     if k == 2:  return '+1 ore %d%%' % pct(v['extra'])
     if k == 3:  return 'Revive at %d energy' % v['revive']
@@ -156,14 +167,14 @@ def expected_fx(k, lv, grade, stars, en=False):
     ko = not en
     if k == 0:
         gem = v['gem']
-        suf = (' · 보석 +%d' % gem if ko else ' · gem +%d' % gem) if gem else ''
+        suf = (' · 원석 +%d' % gem if ko else ' · ore +%d' % gem) if gem else ''
         if good:
             return {'grade': grade, 'badge': badge, 'tag': tag,
-                    'main': ('3×3 무료 채굴' if ko else '3×3 free dig') + suf,
+                    'main': blast_label(v, False, not ko) + (' 무료 채굴' if ko else ' free dig') + suf,
                     'add': '에너지 +2' if ko else 'Energy +2', 'delta': '⚡ +2' if ko else 'Energy +2'}
         return {'grade': grade, 'badge': badge, 'tag': tag,
-                'main': ('5×5 대폭파' if ko else '5×5 big blast') + suf,
-                'add': '범위 확장' if ko else 'wider range', 'delta': '5×5 폭파' if ko else '5×5 blast'}
+                'main': blast_label(v, True, not ko) + (' 대폭파' if ko else ' big blast') + suf,
+                'add': '범위 확장' if ko else 'wider range', 'delta': blast_label(v, True, not ko) + (' 폭파' if ko else ' blast')}
     if k == 1:
         heal = v['heal'] or 6
         heal = heal + 2 if good else min(14, int(math.floor(heal * 1.5 + 0.5)) + 2)
@@ -338,7 +349,7 @@ with sync_playwright() as pw:
             const D = MineData;
             return [D.statText(1, 0, 4), D.statText(2, 1, 3), D.statText(2, 1, 4),
                     D.statText(8, 0, 4), D.talentParams(8, 0, 4).chargeCut, D.statText(0, 0, 3), D.statText(11, 0, 4)];
-          }""") == ['에너지 +7', '+1개 31%', '+1개 35%', '6층 −1 · 아래 6칸', 1, '3×3 무료 채굴 · 보석 +1', '무지개 24%'])
+          }""") == ['에너지 +7', '+1개 31%', '+1개 35%', '6층 −1 · 아래 6칸', 1, '십자 + (5칸) 무료 채굴 · 원석 +1', '무지개 24%'])
     check('A10 캐시버스터 — game.js · mine-data.js(MineScoreGuide1) · mine.js · workshop-awaken.js',
           len(data['scripts']) == 4 and any('mine-data.js?v=MineScoreGuide1' in s for s in data['scripts'])
           and any('mine.js?v=MineScoreGuide1' in s for s in data['scripts'])

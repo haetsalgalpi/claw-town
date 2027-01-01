@@ -565,9 +565,10 @@ with sync_playwright() as pw:
     }""")
     print('BLAST', json.dumps(blast, ensure_ascii=False))
     full_heal = 6 + blast['bonus9'] + 3 * blast['perks2']
-    expect_blast = 10 + full_heal + 8 * (full_heal // 2)
+    # 0각 파괴의 화신은 십자(중심 + 상하좌우 4칸) — 간접 4칸은 회복 절반
+    expect_blast = 10 + full_heal + 4 * (full_heal // 2)
     check('blast_indirect_energy_halved', blast['energy'] == expect_blast,
-          {'energy': blast['energy'], 'expect': expect_blast, 'old_full': 10 + 9 * full_heal})
+          {'energy': blast['energy'], 'expect': expect_blast, 'old_full': 10 + full_heal + 4 * full_heal})
     check('blast_old_full_would_overfill', blast['energy'] < 10 + 9 * full_heal, blast)
 
     # 직접 밟은 버섯은 절반이 아니다

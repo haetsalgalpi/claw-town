@@ -167,11 +167,11 @@ ok(/id="mnAccSum"/.test(idx) === false, '불필요 id 없음');
 CACHE_BUSTER_CHECK: {
   /* 2026-12-25 VoiceFix1 — i18n-en.js 갱신 · BalPolish1 — mine.js · mine-score.js · mine.css/mine-data/workshop-mine 은 P1Glossary1 유지 */
   /* 2026-12-26 MineHubKit1 — mine.js · mine.css 갱신(광산 맵 검정 띠 제거 · 진행 중 탭 바 숨김 · 보드 확대) · MineRebal1 — i18n-en 갱신(리나 대사) · mine-link MineP3Live1 · mine-score BalPolish1 유지 */
-  ok(/js\/mine\.js\?v=B8Dec28/.test(idx), '캐시버스터 EnergyBar1 js/mine.js');
+  ok(/js\/mine\.js\?v=DemolAw1/.test(idx), '캐시버스터 DemolAw1 js/mine.js');
   ok(/js\/mine-score\.js\?v=BalPolish1/.test(idx), '캐시버스터 BalPolish1 js/mine-score.js');
-  ok(/js\/i18n-en\.js\?v=DexSearch1/.test(idx), '캐시버스터 DexSearch1 js/i18n-en.js');
+  ok(/js\/i18n-en\.js\?v=DemolAw1/.test(idx), '캐시버스터 DexSearch1 js/i18n-en.js');
   ok(/css\/mine\.css\?v=SubClean1/.test(idx), '캐시버스터 SubClean1 css/mine.css');
-  ok(idx.includes('js/mine-data.js?v=AccRate1'), '캐시버스터 mine-data.js');
+  ok(idx.includes('js/mine-data.js?v=DemolAw1'), '캐시버스터 mine-data.js DemolAw1');
   ok(idx.includes('js/workshop-mine.js?v=AccRate1'), '캐시버스터 AccRate1 js/workshop-mine.js (강화 확률)');
   ok(/js\/mine-link\.js\?v=AccRate1/.test(idx), '캐시버스터 mine-link.js MineP3Live1');
 }

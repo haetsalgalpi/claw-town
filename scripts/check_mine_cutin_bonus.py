@@ -71,7 +71,11 @@ STAR_BONUS = {
 }
 # mine-data.js AW_PARAM 사본 — 기대 문구를 파이썬에서 독립적으로 계산한다
 PARAM = {
-    0: {'radius': [1, 1, 1, 1, 2, 2], 'gem': [0, 0, 0, 1, 1, 2]},
+    0: {'shape': ['cross', 'rect', 'rect', 'rect', 'rect', 'rect'],
+        'w': [1, 3, 5, 5, 7, 7], 'h': [1, 3, 3, 5, 5, 7],
+        'greatShape': ['rect', 'rect', 'rect', 'rect', 'rect', 'rect'],
+        'greatW': [3, 5, 5, 7, 7, 7], 'greatH': [3, 3, 5, 5, 7, 8],
+        'gem': [0, 0, 0, 0, 0, 0]},
     1: {'heal': [4, 6, 7, 9, 11, 13]},
     4: {'jump': [3, 4, 4, 5, 6, 7]},
     5: {'back': [2, 3, 3, 4, 5, 6]},
@@ -139,9 +143,15 @@ def expected(k, grade, lang='ko'):
     ko = lang != 'en'
     if k == 0:
         gem = p['gem']
+        suf = (' · 원석 +%d' % gem if ko else ' · ore +%d' % gem) if gem else ''
+        def lbl(great):
+            sh = p['greatShape'] if great else p['shape']
+            if sh == 'cross':
+                return '십자 + (5칸)' if ko else 'Cross (5)'
+            return ('%d×%d' % (p['greatW'], p['greatH'])) if great else ('%d×%d' % (p['w'], p['h']))
         if good:
-            return badge, ('3×3 무료 채굴' if ko else '3×3 free dig') + (' · 보석 +%d' % gem if (gem and ko) else (' · gem +%d' % gem if gem else '')), ('에너지 +2' if ko else 'Energy +2'), tag, ('⚡ +2' if ko else 'Energy +2')
-        return badge, ('5×5 대폭파' if ko else '5×5 big blast') + (' · 보석 +%d' % gem if (gem and ko) else (' · gem +%d' % gem if gem else '')), ('범위 확장' if ko else 'wider range'), tag, ('5×5 폭파' if ko else '5×5 blast')
+            return badge, lbl(False) + (' 무료 채굴' if ko else ' free dig') + suf, ('에너지 +2' if ko else 'Energy +2'), tag, ('⚡ +2' if ko else 'Energy +2')
+        return badge, lbl(True) + (' 대폭파' if ko else ' big blast') + suf, ('범위 확장' if ko else 'wider range'), tag, lbl(True) + (' 폭파' if ko else ' blast')
     if k == 1:
         heal = p['heal']
         if good:

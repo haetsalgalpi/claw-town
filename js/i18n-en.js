@@ -1585,7 +1585,7 @@ window.I18N_EN = {
      194개 ---------- */
   "mine": {
     "파괴의 화신": "Demolition Ace",
-    "선택한 칸과 주변 8칸을 무료 채굴": "Mine a tile and its 8 neighbors for free",
+    "선택한 칸 주변을 무료 채굴": "Free-dig tiles around target",
     "치유의 천사": "Healing Angel",
     "에너지 8 회복": "Restore 8 energy",
     "보석 채굴 시 2개씩 획득": "Get 2 gems each time you mine gems",

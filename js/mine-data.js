@@ -10,7 +10,7 @@
      desc 는 각성 단계와 상관없는 한 줄 요약이고, 실제 수치는 talentParams(k, 각성) 가 돌려준다.
      (0각 = 기본 재능을 낮춰 둔 상태, 1각부터 예전 성능, 3각에서 더 강해진다) */
   var TALENTS = [
-    { name:'파괴의 화신',   desc:'선택한 칸과 주변 8칸을 무료 채굴',        icon:'assets/mine/talents/d00.webp' },
+    { name:'파괴의 화신',   desc:'선택한 칸 주변을 무료 채굴',              icon:'assets/mine/talents/d00.webp' },
     { name:'치유의 천사',   desc:'에너지를 회복',                          icon:'assets/mine/talents/d01.webp' },
     { name:'행운의 손',     desc:'원석 채굴 시 일정 확률로 +1개',          icon:'assets/mine/talents/d02.webp' },
     { name:'기적의 주인공', desc:'채굴이 막히면 한 번 부활',                icon:'assets/mine/talents/d03.webp' },
@@ -201,7 +201,17 @@
   /* 재능별 수치 — [0각, 1각, 2각, 3각, 4각, 5각]
      여기에 인형 성급 보정(STAR_BONUS)이 stars(1~4)에 따라 더해진다. */
   var AW_PARAM = {
-    0:  { radius:[1, 1, 1, 1, 2, 2], gem:[0, 0, 0, 1, 1, 2] },              /* 파괴의 화신 */
+    /* 파괴의 화신 — 2027-01-02 0~5각 폭파 범위 개편.
+       기본: 십자 +(5칸) → 3×3 → 5×3 → 5×5 → 7×5 → 7×7
+       대성공(great): 3×3 → 5×3 → 5×5 → 7×5 → 7×7 → 7×8
+       · shape 'cross' = 중심 + 상하좌우 1칸(5칸) · 'rect' = w(가로)×h(세로)
+       · w 7은 보드 가로 전체(0~6열) · h 8(7×8)은 중심 줄에서 위 3줄·아래 4줄(깊은 층 쪽으로 한 줄 더)
+       · 각성 단계마다 폭파 모양이 커지므로 각성 gem 보정은 없음(성급 보정 STAR_BONUS[0].gem 은 유지) */
+    0:  { shape:['cross', 'rect', 'rect', 'rect', 'rect', 'rect'],
+          w:[1, 3, 5, 5, 7, 7], h:[1, 3, 3, 5, 5, 7],
+          greatShape:['rect', 'rect', 'rect', 'rect', 'rect', 'rect'],
+          greatW:[3, 5, 5, 7, 7, 7], greatH:[3, 3, 5, 5, 7, 8],
+          gem:[0, 0, 0, 0, 0, 0] },
     1:  { heal:[4, 6, 7, 9, 11, 13] },                                      /* 치유의 천사 */
     2:  { extra:[0.15, 0.25, 0.32, 0.40, 0.48, 0.55] },                     /* 행운의 손 — 원석 +1개 확률 */
     3:  { revive:[6, 10, 12, 14, 16, 18] },                                 /* 기적의 주인공 */
@@ -288,11 +298,17 @@
     out.chargeCut = AW_CHARGE_CUT[L] + ((b.chargeCut && b.chargeCut[S - 1]) || 0);
     return out;
   }
+  /* 파괴의 화신 폭파 모양 문구 — 기본/대성공 모양을 한·영 모두 정확히 표기한다 */
+  function blastLabel(v, great, en){
+    var shape = great ? v.greatShape : v.shape;
+    if(shape === 'cross') return en ? 'Cross (5)' : '십자 + (5칸)';
+    return (great ? v.greatW : v.w) + '×' + (great ? v.greatH : v.h);
+  }
   /* 영어 모드용 수치 문구 — 화면 문구가 조합형이라 사전 패턴으로는 못 바꾼다 */
   function statTextEn(k, lvl, stars){
     var v = talentParams(k, lvl, stars);
     switch(k){
-      case 0:  return '3×3 free dig' + (v.gem ? ' · ore +' + v.gem : '');
+      case 0:  return blastLabel(v, false, true) + ' free dig' + (v.gem ? ' · ore +' + v.gem : '');
       case 1:  return 'Energy +' + v.heal;
       case 2:  return '+1 ore ' + Math.round((v.extra || 0) * 100) + '%';
       case 3:  return 'Revive at ' + v.revive + ' energy';
@@ -315,7 +331,7 @@
     if(isEn()) return statTextEn(k, lvl, stars);
     var v = talentParams(k, lvl, stars);
     switch(k){
-      case 0:  return '3×3 무료 채굴' + (v.gem ? ' · 원석 +' + v.gem : '');
+      case 0:  return blastLabel(v, false, false) + ' 무료 채굴' + (v.gem ? ' · 원석 +' + v.gem : '');
       case 1:  return '에너지 +' + v.heal;
       case 2:  return '+1개 ' + Math.round((v.extra || 0) * 100) + '%';
       case 3:  return '부활 시 에너지 ' + v.revive;
@@ -348,16 +364,14 @@
     var heal, digs, cnv;
     switch(k){
       case 0:
-        o.main = en ? '3×3 free dig' + (v.gem ? ' · ore +' + v.gem : '')
-                    : '3×3 무료 채굴' + (v.gem ? ' · 원석 +' + v.gem : '');
+        o.main = blastLabel(v, !good, en) + (en ? (good ? ' free dig' : ' big blast') : (good ? ' 무료 채굴' : ' 대폭파')) +
+                 (v.gem ? (en ? ' · ore +' + v.gem : ' · 원석 +' + v.gem) : '');
         if(good){
           o.add = en ? 'Energy +2' : '에너지 +2';
           o.delta = en ? 'Energy +2' : '⚡ +2';
         } else {
-          o.main = en ? '5×5 big blast' + (v.gem ? ' · ore +' + v.gem : '')
-                      : '5×5 대폭파' + (v.gem ? ' · 원석 +' + v.gem : '');
           o.add = en ? 'wider range' : '범위 확장';
-          o.delta = en ? '5×5 blast' : '5×5 폭파';
+          o.delta = blastLabel(v, true, en) + (en ? ' blast' : ' 폭파');
         }
         break;
       case 1:                                   /* 치유의 천사 — 성공 +2 · 대성공 ×1.5+2(최대 14)+보호막 1 */
