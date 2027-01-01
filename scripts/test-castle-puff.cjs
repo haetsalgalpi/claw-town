@@ -19,6 +19,8 @@ const GEM = 'assets/workshop/gem.webp';
       const shot = n => process.env.SHOT && p.screenshot({ path: path.join(process.env.SHOT, `${n}-${tag}.png`) });
       await p.goto(URL0, { waitUntil: 'domcontentloaded' });
       await p.waitForFunction(() => window.ClawTown && ClawTown.game && window.ClawAudio);
+      // 첫 로딩 가림막이 사라진 뒤 대화창과 지도 입력을 준비한다.
+      await p.locator('#bootLoading').waitFor({ state: 'detached' });
       await p.addStyleTag({ content: '#dailyBannerModal { display: none !important; }' });
       await p.evaluate(() => {
         document.querySelectorAll('dialog[open]').forEach(d => d.close());
