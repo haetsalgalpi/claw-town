@@ -122,7 +122,7 @@
       /* 그림을 읽었으면 끝. 못 읽었으면(없는 인형 id·파일 오류) 아직 안 해 본 풀 인형으로 바꿔 다시 시도한다 */
       function settle() {
         if (settled) return;
-        if (img.naturalWidth) return done();
+        if (!active || img.naturalWidth) return done();
         img.onload = img.onerror = null;
         var next = randomPoolId(tried);
         if (!next) { img.style.visibility = 'hidden'; return done(); }   /* 전부 실패 — 그림만 숨기고 진행 */
