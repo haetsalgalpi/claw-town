@@ -67,10 +67,11 @@ function extractFn(src, name) {
   }
   throw new Error('not found ' + name);
 }
-const openSrc = extractFn(game, 'bannerSeasonOpen');
+/* bannerSeasonOpen 이 부르는 기간 함수도 같은 시계로 함께 실행한다 */
+const openSrc = ['seasonStartMs', 'seasonEndMs', 'bannerSeasonOpen'].map(n => extractFn(game, n)).join('\n');
 function openAt(iso, mayor) {
   const T = Date.parse(iso), C = class extends Date { static now() { return T; } };
-  const f = new Function('isMayorAccount', 'Date', 'return (' + openSrc + ')')(() => mayor, C);
+  const f = new Function('isMayorAccount', 'Date', openSrc + '\nreturn bannerSeasonOpen;')(() => mayor, C);
   return f(b);
 }
 ok(openAt('2026-12-31T23:59:59+09:00', false) === false, '12/31 일반 계정 숨김');
@@ -91,7 +92,7 @@ const en = read('js/i18n-en.js');
  ['"매일 출석하고 다이아 · 별조각 · 코인 받자": "Check in every day for Diamonds · Star Pieces · Coins"', 'EN 설명']]
   .forEach(([s, m]) => ok(en.includes(s), m));
 const idx = read('index.html');
-['js/data.js?v=JanBan1', 'js/game.js?v=DexSearch1', 'js/i18n-en.js?v=DexSearch1', 'js/cloud.js?v=JanBan1', 'js/mailbox.js?v=SubClean1']
+['js/data.js?v=TailorJan1', 'js/game.js?v=TailorDex1', 'js/i18n-en.js?v=TailorDex1', 'js/cloud.js?v=JanBan1', 'js/mailbox.js?v=SubClean1']
   .forEach(s => ok(idx.includes(s), 'index.html ' + s));
 
 /* ── 5) 골동품 가게 칭호 아이콘 교체 ── */

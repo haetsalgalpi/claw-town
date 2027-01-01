@@ -35,7 +35,7 @@ ok(idx.indexOf('id="mnSumCalc"') > idx.indexOf('id="mnSumScoreRow"') && idx.inde
 /* 2026-12-24 CitrineMat1 — 황수정 귀걸이 재료 판매 보너스·용어 통일로 mine.css · mine-data.js · mine.js · workshop-mine.js · mine-link.js · i18n-en.js 갱신 */
 const BUSTERS = {
   'css/mine.css': 'SubClean1', 'css/cloud.css': 'MineScoreGuide1', 'js/cloud.js': 'JanBan1',
-  'js/i18n-en.js': 'DexSearch1', 'js/mine-data.js': 'AccRate1', 'js/mine.js': 'B8Dec28',
+  'js/i18n-en.js': 'TailorDex1', 'js/mine-data.js': 'Tailor1', 'js/mine.js': 'B8Dec28',
   'js/partner-dialogues.js': 'MineScoreGuide1'
 };
 Object.keys(BUSTERS).forEach(f => {
@@ -133,21 +133,34 @@ const TALENT_EXPECT = {
   drizzle_tadpole: 4, dew_snail: 1, dew_axolotl: 2, maple_koala: 8, frost_crane: 5,
   mist_chinchilla: 7, moss_golem: 0, gale_wolf_pup: 3, pearl_shell_bunny: 10, stardust_bat: 11
 };
-ok(Object.keys(T).length === 196, 'TALENT_OF 196종 (184 + a3 12)');
+ok(Object.keys(T).length === 210, 'TALENT_OF 210종 (196 + 양복점 14)');
 A3_NEW.forEach(id => ok(T[id] === TALENT_EXPECT[id], 'TALENT_OF ' + id + ' → ' + TALENT_EXPECT[id] + ' ' + MD.TALENTS[T[id]].name));
 ok(!('pini_pink' in T) && !('gipi_butter' in T), '기념 인형 2종은 TALENT_OF 제외 유지');
 /* 기존 184종 무변경 (삽입 전 목록 해시 — 2026-12-23 MineAcc12 기준) */
 {
   const rest = {};
-  Object.keys(T).forEach(k => { if (!A3_NEW.includes(k)) rest[k] = T[k]; });
+  Object.keys(T).forEach(k => { if (!A3_NEW.includes(k) && !k.startsWith('lt_')) rest[k] = T[k]; });
   const h = crypto.createHash('sha256').update(Object.keys(rest).sort().map(k => k + ':' + rest[k]).join(',')).digest('hex');
   ok(Object.keys(rest).length === 184 && h === 'e3cacab6900eb3de575d7029bacb3610130084db92633a4309f7f91311eac0e9', '기존 TALENT_OF 184종 무변경');
 }
-/* 재능 분포 고르게 (12종 15~18종) */
+/* 재능 분포 고르게 (12종 16~20종 · 210종 평균 17.5 · 양복점은 확정 4종 재능에 배정) */
 {
   const cnt = {};
   Object.keys(T).forEach(k => { cnt[T[k]] = (cnt[T[k]] || 0) + 1; });
-  for (let i = 0; i < 12; i++) ok((cnt[i] || 0) >= 15 && (cnt[i] || 0) <= 18, '재능 ' + i + ' 분포 적정 (' + (cnt[i] || 0) + ')');
+  for (let i = 0; i < 12; i++) ok((cnt[i] || 0) >= 16 && (cnt[i] || 0) <= 20, '재능 ' + i + ' 분포 적정 (' + (cnt[i] || 0) + ')');
+}
+/* 양복점 14종 — 확정 재능 4종 (10 연금술사 4 · 8 천재 전략가 4 · 2 행운의 손 3 · 11 별을 읽는 자 3) */
+{
+  const LT = {
+    10: ['lt_button_chick', 'lt_skein_lamb', 'lt_shoes', 'lt_bowtie'],
+    8: ['lt_chalk', 'lt_pattern_dachshund', 'lt_beret_bear', 'lt_scissor_raccoon'],
+    2: ['lt_pincushion_cat', 'lt_sewing_hamster', 'lt_apron_rabbit'],
+    11: ['lt_count_fox', 'lt_starcloak_swan', 'lt_little_tailor']
+  };
+  const want = Object.keys(LT).flatMap(k => LT[k]);
+  const have = Object.keys(T).filter(k => k.startsWith('lt_'));
+  ok(have.length === 14 && want.length === 14 && want.every(id => have.includes(id)), '양복점 14종 전부 배정');
+  Object.keys(LT).forEach(k => LT[k].forEach(id => ok(T[id] === +k, '양복점 재능 ' + id + ' → ' + k + ' ' + MD.TALENTS[k].name)));
 }
 /* 4성(시크릿 · 기념 제외) 12개 재능 모두 최소 1종 */
 {

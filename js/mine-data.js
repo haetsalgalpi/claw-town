@@ -411,7 +411,7 @@
     return L >= AW_RATE.length ? 0 : AW_RATE[L];
   }
 
-  /* ---------- 인형 196종 → 재능 ---------- */
+  /* ---------- 인형 210종 → 재능 ---------- */
   var TALENT_OF = {
     abyssinian:9, acorn_squirrel:7, alpaca_baby:4, ancient_crystal_dragon:7, apprentice_wizard_cat:9, apron_dog:3,
     aqua_beluga_prince:5, aqua_clownfish:9, aqua_jellyfish:2, aqua_manta_ray:9, aqua_octopus:4, aqua_otter:6,
@@ -431,6 +431,9 @@
     golden_sepia_banded:10, guardian_phoenix:7, honeybee_corgi:5, kimbap_chick:5, king_potato:0,
     lmd_beetle:0, lmd_coatrack:3, lmd_earmuffs:1, lmd_ferret:8, lmd_mirror:11, lmd_mitten:7,
     lmd_moa:5, lmd_mole:6, lmd_purse:9, lmd_scarf:1, lmd_sparrow:2, lmd_top:4,
+    lt_apron_rabbit:2, lt_beret_bear:8, lt_bowtie:10, lt_button_chick:10, lt_chalk:8, lt_count_fox:11,
+    lt_little_tailor:11, lt_pattern_dachshund:8, lt_pincushion_cat:2, lt_scissor_raccoon:8, lt_sewing_hamster:2,
+    lt_shoes:10, lt_skein_lamb:10, lt_starcloak_swan:11,
     lullaby_musicbox_cat:3,
     magic_candle_ghost:8, magic_key_ferret:9, mainecoon:1, maple_koala:8, melon_frog:6, melonpan_turtle:3, milkyway_dream_fairy:10,
     mist_chinchilla:7, mochi_bear:1, moon_rabbit:8, moss_frog:8, moss_golem:0, mushroom_hedgehog:5, otter_baby:10, paint_blob:8,

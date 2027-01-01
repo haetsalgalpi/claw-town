@@ -17,10 +17,14 @@
     DATA.DOLLS.filter(function(d){return d.source === 'wish' || !!pushSources[d.source];}).map(function(d){return d.id;})
   ))).filter(function(id){ return !giftSet.has(id); });
   var releasedSet = new Set(released);
+  /* 아직 열지 않은 새 기계(openAt)의 인형은 단계 보상 목표 수에서 뺀다 */
+  var waiting = new Set(DATA.MACHINES.filter(function(m){ return m.openAt && !(Date.now() >= Date.parse(m.openAt)); })
+    .map(function(m){ return pools.get(m.id) || []; }).flat());
+  var openCount = released.filter(function(id){ return !waiting.has(id); }).length;
   var milestones = [
     [5,10],[10,20],[20,30],[30,50],[50,80],[75,100],[100,150],[125,200],
     [150,250],[200,400],[250,500],[300,600],[400,800],[500,1000]
-  ].filter(function(row){ return row[0] <= released.length; }).map(function(row){
+  ].filter(function(row){ return row[0] <= openCount; }).map(function(row){
     return {id:'dex:'+row[0],name:row[0]+'종 수집',goal:row[0],coins:row[1]};
   });
   var machines = [
@@ -46,7 +50,7 @@
     });
   });
   DATA.MACHINES.forEach(function(m){
-    if(m.collection) machines.push(Object.assign({id:'machine:'+m.id,machine:m.id,name:m.name,members:pools.get(m.id) || [],season:m.season || null},m.collection));
+    if(m.collection) machines.push(Object.assign({id:'machine:'+m.id,machine:m.id,name:m.name,members:pools.get(m.id) || [],season:m.season || (m.openAt ? {start:m.openAt} : null)},m.collection));
   });
   /* 시즌 기계 컬렉션·칭호는 오픈 전에는 일반 유저에게 보이지 않는다(시장 계정만 미리보기).
      기계 데이터의 season.start 와 ClawCloud.isMayor() 를 그대로 따른다. */

@@ -24,6 +24,7 @@ SECTION_OF = {
     'js/data.js': 'dolls',
     'js/aquarium-data.js': 'dolls',
     'js/paint-world.js': 'dolls',
+    'js/little-tailor.js': 'dolls',
     'js/bubbly-bathhouse.js': 'dolls',
     'js/push-machine.js': 'dolls',
     'js/myroom-data.js': 'room',

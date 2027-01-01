@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#fff4f9" />
 <title>클로 타운 · 인형 뽑기 마을 | 무료 웹 인형뽑기 게임</title>
-<meta name="description" content="가입 없이 바로 즐기는 무료 인형뽑기 웹게임 클로 타운(Claw Town). 상시·테마·시즌 인형 뽑기 기계 10대와 알까기 푸쉬 뽑기, 감자 깎기 알바, 마이룸 꾸미기, 마을 친구 184종 수집을 브라우저에서 즐겨 보세요." />
+<meta name="description" content="가입 없이 바로 즐기는 무료 인형뽑기 웹게임 클로 타운(Claw Town). 상시·테마·시즌 인형 뽑기 기계와 알까기 푸쉬 뽑기, 감자 깎기 알바, 마이룸 꾸미기, 마을 친구 수집을 브라우저에서 즐겨 보세요." />
 <meta name="keywords" content="클로 타운, 클로타운, Claw Town, 무료 인형뽑기 게임, 웹 인형뽑기, 마이룸 꾸미기, 알까기 푸쉬 뽑기, 인형뽑기 마을, 브라우저 게임, 무료 웹게임" />
 <meta name="robots" content="index, follow" />
 <meta name="googlebot" content="index, follow" />
@@ -36,7 +36,7 @@
   "name": "클로 타운",
   "alternateName": ["클로타운", "Claw Town", "인형 뽑기 마을"],
   "url": "https://haetsalgalpi.github.io/claw-town/",
-  "description": "가입 없이 바로 즐기는 무료 인형뽑기 웹게임. 상시·테마·시즌 인형 뽑기 기계 10대와 알까기 푸쉬 뽑기, 감자 깎기 알바, 마이룸 꾸미기, 마을 친구 184종 수집을 브라우저에서 즐길 수 있습니다.",
+  "description": "가입 없이 바로 즐기는 무료 인형뽑기 웹게임. 상시·테마·시즌 인형 뽑기 기계와 알까기 푸쉬 뽑기, 감자 깎기 알바, 마이룸 꾸미기, 마을 친구 수집을 브라우저에서 즐길 수 있습니다.",
   "image": "https://haetsalgalpi.github.io/claw-town/assets/og-claw-town.jpg",
   "inLanguage": "ko-KR",
   "genre": ["캐주얼 게임", "시뮬레이션"],
@@ -63,7 +63,7 @@
 <link rel="stylesheet" href="css/collections.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/cloud.css?v=MineScoreGuide1" />
 <link rel="stylesheet" href="css/mailbox.css?v=Keepsake1" />
-<link rel="stylesheet" href="css/town.css?v=UiSmall1" />
+<link rel="stylesheet" href="css/town.css?v=Tailor1" />
 <link rel="stylesheet" href="css/push-machine.css?v=20261212Dock1" />
 <link rel="stylesheet" href="css/wish-fountain.css?v=WishV2" />
 <link rel="stylesheet" href="css/attendance.css?v=AttendJan2" />
@@ -164,7 +164,7 @@
             <path d="M7 9.4h2.6M7 12.4h2.6M14.4 9.4H17M14.4 12.4H17" stroke="#c0798e" stroke-width="1.3" stroke-linecap="round"/>
           </svg>
         </span>
-        전체 도감 보기 <span class="dex-reward-dot" hidden role="img" aria-label="받을 수 있는 수집 보상"></span> <b id="townShowTotal">184종</b>
+        전체 도감 보기 <span class="dex-reward-dot" hidden role="img" aria-label="받을 수 있는 수집 보상"></span> <b id="townShowTotal"></b>
         <span class="more-arrow" aria-hidden="true">→</span>
       </button>
     </div>
@@ -1125,13 +1125,14 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=DexSearch1"></script>
+<script src="js/i18n-en.js?v=TailorDex1"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
 <script src="js/ads.js?v=B8Dec28"></script>
-<script src="js/data.js?v=JanBan1"></script>
+<script src="js/data.js?v=TailorJan1"></script>
 <script src="js/paint-world.js?v=20261212Dock1"></script>
 <script src="js/bubbly-bathhouse.js?v=20261212Pr2224"></script>
+<script src="js/little-tailor.js?v=Tailor1"></script>
 <script src="js/push-machine.js?v=20261212Dock1"></script>
 <script src="js/aquarium-data.js?v=20261212Dock1"></script>
 <script src="js/wish-data.js?v=Attend2"></script>
@@ -1144,7 +1145,7 @@
 <script src="js/art-m6.js?v=20261212Dock1"></script>
 <script src="js/physics.js?v=20261214jitter7"></script>
 <script src="js/hidden-titles.js?v=MineTitles1"></script>
-<script src="js/collections.js?v=A3Antique1"></script>
+<script src="js/collections.js?v=Tailor1"></script>
 <script src="js/audio.js?v=TabPop1"></script>
 <script src="assets/voices/manifest.js?v=VoiceTrim1"></script>
 <script src="js/voice.js?v=SoundVol1"></script>
@@ -1154,7 +1155,7 @@
 <script src="js/mastery-data.js?v=Mastery2"></script>
 <script src="js/mastery.js?v=B8Dec28"></script>
 <script src="js/tools.js?v=B8Dec28"></script>
-<script src="js/game.js?v=DexSearch1"></script>
+<script src="js/game.js?v=TailorDex1"></script>
 <script src="js/myroom-data.js?v=Stain1"></script>
 <script src="js/furniture-effects.js?v=AntiquePity1"></script>
 <script src="js/partner-dialogues.js?v=MineScoreGuide1"></script>
@@ -1163,7 +1164,7 @@
 <script src="js/level-data.js?v=BalPolish1"></script>
 <script src="js/art-slots.js?v=LevelMineArt1"></script>
 <script src="js/mine-score.js?v=BalPolish1"></script>
-<script src="js/mine-data.js?v=AccRate1"></script>
+<script src="js/mine-data.js?v=Tailor1"></script>
 <script src="js/mine-stages-data.js?v=B8Dec28"></script>
 <script src="js/mine-link.js?v=AccRate1"></script>
 <script src="js/sandwich.js?v=B8Dec28"></script>
@@ -1200,7 +1201,7 @@
 <script src="js/ethan.js?v=Replay3"></script>
 <script src="js/android.js?v=VibeToggle1"></script>
 <script src="js/village-effects.js?v=Seasons1"></script>
-<script src="js/doll-visit.js?v=DollVisit2"></script>
+<script src="js/doll-visit.js?v=Tailor1"></script>
 <script src="js/residents.js?v=MapFit2"></script>
 </body>
 </html>

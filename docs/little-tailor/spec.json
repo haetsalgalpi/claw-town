@@ -1,210 +1,28 @@
 {
- "note": "원화 전 기획 데이터. 게임은 이 파일을 읽지 않는다.",
- "id": "little_tailor",
- "cat": "theme",
- "prefix": "lt_",
- "name": {
-  "ko": "꼬마 재단사 양복점",
-  "en": "The Little Tailor's Shop"
- },
- "season": null,
- "releaseDate": null,
- "palette": {
-  "main": "#B96854",
-  "cream": "#FFF4E2",
-  "olive": "#747F58"
- },
- "title": {
-  "ko": "첫 옷을 지은 손",
-  "en": "Maker of Your First Outfit"
- },
- "draft": [
-  "dolls.name.en",
-  "dolls.line",
-  "title"
- ],
- "dolls": [
-  {
-   "id": "lt_button_chick",
-   "grade": "easy",
-   "stars": 1,
-   "name": {
-    "ko": "단추 병아리",
-    "en": "Button Chick"
-   },
-   "line": {
-    "ko": "데굴데굴, 단추가 자꾸 먼저 가요.",
-    "en": "Roll, roll! The button keeps getting ahead of me."
-   },
-   "look": "한 발을 들고 작은 단추를 굴리는 옆모습, 입을 살짝 벌림"
-  },
-  {
-   "id": "lt_skein_lamb",
-   "grade": "easy",
-   "stars": 1,
-   "name": {
-    "ko": "실타래 아기양",
-    "en": "Little Skein Lamb"
-   },
-   "line": {
-    "ko": "잠깐 졸았는데 등이 다 풀렸어요.",
-    "en": "I dozed off, and my back came unwound."
-   },
-   "look": "납작하게 엎드려 졸고, 등털 자체가 타원형 실뭉치"
-  },
-  {
-   "id": "lt_thimble_hedgehog",
-   "grade": "easy",
-   "stars": 1,
-   "name": {
-    "ko": "골무 고슴도치",
-    "en": "Thimble Hedgehog"
-   },
-   "line": {
-    "ko": "킁킁, 새 천 냄새가 나요!",
-    "en": "Sniff, sniff. I smell brand-new fabric!"
-   },
-   "look": "낮은 사다리꼴 골무 등판 아래로 코를 내밀고 킁킁거림"
-  },
-  {
-   "id": "lt_chalk",
-   "grade": "easy",
-   "stars": 1,
-   "name": {
-    "ko": "삼각 재단 초크",
-    "en": "Triangular Tailor's Chalk"
-   },
-   "line": {
-    "ko": "한쪽이 닳은 만큼 옷을 많이 그렸어요.",
-    "en": "One side wore down marking all those outfits."
-   },
-   "look": "둥근 삼각형, 한 변만 닳은 홈과 가는 봉제선, 표정 없는 사물"
-  },
-  {
-   "id": "lt_pattern_dachshund",
-   "grade": "mid",
-   "stars": 2,
-   "name": {
-    "ko": "옷본 닥스훈트",
-    "en": "Pattern-Paper Dachshund"
-   },
-   "line": {
-    "ko": "제가 누르고 있을게요. 끝까지 닿거든요.",
-    "en": "I can hold the paper down. I reach both ends."
-   },
-   "look": "길게 기지개를 켜며 앞발로 종이 옷본을 누르고 눈썹을 치켜듦"
-  },
-  {
-   "id": "lt_pincushion_cat",
-   "grade": "mid",
-   "stars": 2,
-   "name": {
-    "ko": "핀쿠션 고양이",
-    "en": "Pincushion Cat"
-   },
-   "line": {
-    "ko": "꾹꾹 눌러야 폭신해져요.",
-    "en": "Knead, knead — now it's nice and fluffy."
-   },
-   "look": "방석에 앞발을 꾹꾹 누르는 반달눈 고양이, 핀 없음"
-  },
-  {
-   "id": "lt_sewing_hamster",
-   "grade": "mid",
-   "stars": 2,
-   "name": {
-    "ko": "재봉틀 햄스터",
-    "en": "Sewing Machine Hamster"
-   },
-   "line": {
-    "ko": "조금만 돌렸는데 벌써 소매가 됐어요!",
-    "en": "I barely turned it, and there's already a sleeve!"
-   },
-   "look": "재봉틀 손바퀴에 두 손을 올리고 선 자세, 동그랗게 놀란 눈"
-  },
-  {
-   "id": "lt_beret_bear",
-   "grade": "mid",
-   "stars": 2,
-   "name": {
-    "ko": "체크 베레모 곰",
-    "en": "Checkered Beret Bear"
-   },
-   "line": {
-    "ko": "어울려요? 아직 보지 마세요.",
-    "en": "Does it suit me? Wait, don't look yet!"
-   },
-   "look": "반쯤 돌아앉아 모자를 내려 쓰며 수줍게 웃음"
-  },
-  {
-   "id": "lt_apron_rabbit",
-   "grade": "hard",
-   "stars": 3,
-   "name": {
-    "ko": "레이스 앞치마 토끼",
-    "en": "Lace Apron Rabbit"
-   },
-   "line": {
-    "ko": "한 바퀴 돌아 봐야 길이를 알 수 있어요.",
-    "en": "You have to twirl once to check the length."
-   },
-   "look": "긴 귀 한쪽을 뒤로 넘기고 치맛단을 펼쳐 확인함"
-  },
-  {
-   "id": "lt_count_fox",
-   "grade": "hard",
-   "stars": 3,
-   "name": {
-    "ko": "펠트 백작 여우",
-    "en": "Felt Count Fox"
-   },
-   "line": {
-    "ko": "꼬리가 돋보이도록 뒷자락은 짧게 부탁하오.",
-    "en": "Keep the back short, please, so my tail gets its moment."
-   },
-   "look": "비대칭 긴 재킷과 꼬리가 서로 반대 방향, 턱을 들고 미소"
-  },
-  {
-   "id": "lt_scissor_raccoon",
-   "grade": "hard",
-   "stars": 3,
-   "name": {
-    "ko": "가위 장인 너구리",
-    "en": "Scissor Master Raccoon"
-   },
-   "line": {
-    "ko": "자르기 전에 세 번 재요. 천은 한 장뿐이니까요.",
-    "en": "I measure three times. There is only one piece of cloth."
-   },
-   "look": "손잡이가 둥근 닫힌 천 가위를 무릎에 놓고 한쪽 눈을 감음, 날 노출 없음"
-  },
-  {
-   "id": "lt_starcloak_swan",
-   "grade": "secret",
-   "stars": 4,
-   "name": {
-    "ko": "별빛 망토 백조",
-    "en": "Starlight Cloak Swan"
-   },
-   "line": {
-    "ko": "별은 안감에 숨겼어요. 돌아볼 때만 보이게요.",
-    "en": "I hid the stars in the lining. They show when I turn."
-   },
-   "look": "목과 펼친 안감이 S자를 이루고, 숨은 별땀이 보이도록 옆을 돌아봄"
-  },
-  {
-   "id": "lt_needle_squirrel",
-   "grade": "secret",
-   "stars": 4,
-   "name": {
-    "ko": "황금 바늘 다람쥐",
-    "en": "Golden Needle Squirrel"
-   },
-   "line": {
-    "ko": "마지막 한 땀은 당신을 위해 남겨 뒀어요.",
-    "en": "I saved the very last stitch for you."
-   },
-   "look": "꼬리가 커다란 바늘귀 고리를 만들고 금실 한 줄이 통과함. 64px에서도 구멍이 보이게 넉넉히, 뾰족한 끝 없음"
-  }
- ]
+  "note": "확정 기획 데이터(인형 14종). 게임 데이터는 js/little-tailor.js 이고, 둘이 같은지는 scripts/test-little-tailor-spec.cjs 가 확인한다.",
+  "id": "little_tailor",
+  "cat": "theme",
+  "prefix": "lt_",
+  "name": {"ko": "꼬마 재단사 양복점", "en": "The Little Tailor's Shop"},
+  "season": null,
+  "releaseDate": "2027-01-10",
+  "palette": {"main": "#B96854", "cream": "#FFF4E2", "olive": "#747F58"},
+  "title": {"ko": "첫 옷을 지은 손", "en": "Maker of Your First Outfit"},
+  "draft": ["dolls.name.en", "dolls.line", "title"],
+  "dolls": [
+    {"id": "lt_button_chick", "grade": "easy", "stars": 1, "name": {"ko": "단추 병아리", "en": "Button Chick"}, "line": {"ko": "데굴데굴, 단추가 자꾸 먼저 가요.", "en": "Roll, roll! The button keeps getting ahead of me."}, "look": "한 발을 들고 두 날개로 커다란 단추를 굴리는 옆모습, 입을 살짝 벌림"},
+    {"id": "lt_skein_lamb", "grade": "easy", "stars": 1, "name": {"ko": "실타래 아기양", "en": "Little Skein Lamb"}, "line": {"ko": "잠깐 졸았는데 등이 다 풀렸어요.", "en": "I dozed off, and my back came unwound."}, "look": "납작하게 엎드려 졸고, 등털 자체가 타원형 실뭉치"},
+    {"id": "lt_chalk", "grade": "easy", "stars": 1, "name": {"ko": "삼각 재단 초크", "en": "Triangular Tailor's Chalk"}, "line": {"ko": "한쪽이 닳은 만큼 옷을 많이 그렸어요.", "en": "One side wore down marking all those outfits."}, "look": "둥근 삼각형 민트색 초크, 한쪽 모서리만 닳아 흰 가루가 보임, 웃는 얼굴"},
+    {"id": "lt_shoes", "grade": "easy", "stars": 1, "name": {"ko": "꼬마 구두", "en": "Little Button Shoes"}, "line": {"ko": "새 신발이에요. 아직 한 걸음도 안 걸었어요.", "en": "Brand-new shoes. We haven't taken a single step yet."}, "look": "단추와 레이스가 달린 갈색 구두 한 켤레, 표정 없는 사물"},
+    {"id": "lt_bowtie", "grade": "easy", "stars": 1, "name": {"ko": "체크 나비넥타이", "en": "Checkered Bow Tie"}, "line": {"ko": "반듯한가요? 살짝 삐뚤어야 멋인데요.", "en": "Am I on straight? A little crooked looks better."}, "look": "와인색 체크 나비넥타이, 가운데 매듭에 웃는 얼굴"},
+    {"id": "lt_pattern_dachshund", "grade": "mid", "stars": 2, "name": {"ko": "옷본 닥스훈트", "en": "Pattern-Paper Dachshund"}, "line": {"ko": "제가 누르고 있을게요. 끝까지 닿거든요.", "en": "I can hold the paper down. I reach both ends."}, "look": "길게 기지개를 켜며 앞발로 종이 옷본을 누르고 눈썹을 치켜듦"},
+    {"id": "lt_pincushion_cat", "grade": "mid", "stars": 2, "name": {"ko": "핀쿠션 고양이", "en": "Pincushion Cat"}, "line": {"ko": "꾹꾹 눌러야 폭신해져요.", "en": "Knead, knead — now it's nice and fluffy."}, "look": "방석에 앞발을 꾹꾹 누르는 반달눈 고양이, 핀 없음"},
+    {"id": "lt_sewing_hamster", "grade": "mid", "stars": 2, "name": {"ko": "재봉틀 햄스터", "en": "Sewing Machine Hamster"}, "line": {"ko": "조금만 돌렸는데 벌써 소매가 됐어요!", "en": "I barely turned it, and there's already a sleeve!"}, "look": "재봉틀 손바퀴에 두 손을 올리고 선 자세, 동그랗게 놀란 눈"},
+    {"id": "lt_beret_bear", "grade": "mid", "stars": 2, "name": {"ko": "체크 베레모 곰", "en": "Checkered Beret Bear"}, "line": {"ko": "어울려요? 아직 보지 마세요.", "en": "Does it suit me? Wait, don't look yet!"}, "look": "반쯤 돌아앉아 모자를 내려 쓰며 수줍게 웃음"},
+    {"id": "lt_apron_rabbit", "grade": "hard", "stars": 3, "name": {"ko": "레이스 앞치마 토끼", "en": "Lace Apron Rabbit"}, "line": {"ko": "한 바퀴 돌아 봐야 길이를 알 수 있어요.", "en": "You have to twirl once to check the length."}, "look": "긴 귀 한쪽을 뒤로 넘기고 치맛단을 펼쳐 확인함"},
+    {"id": "lt_count_fox", "grade": "hard", "stars": 3, "name": {"ko": "펠트 백작 여우", "en": "Felt Count Fox"}, "line": {"ko": "꼬리가 돋보이도록 뒷자락은 짧게 부탁하오.", "en": "Keep the back short, please, so my tail gets its moment."}, "look": "비대칭 긴 재킷과 꼬리가 서로 반대 방향, 턱을 들고 미소"},
+    {"id": "lt_scissor_raccoon", "grade": "hard", "stars": 3, "name": {"ko": "가위 장인 너구리", "en": "Scissor Master Raccoon"}, "line": {"ko": "자르기 전에 세 번 재요. 천은 한 장뿐이니까요.", "en": "I measure three times. There is only one piece of cloth."}, "look": "앉은 채 손잡이가 둥근 금색 천 가위를 두 손으로 든 모습, 초록 스카프"},
+    {"id": "lt_starcloak_swan", "grade": "secret", "stars": 4, "name": {"ko": "별빛 망토 백조", "en": "Starlight Cloak Swan"}, "line": {"ko": "별은 안감에 숨겼어요. 돌아볼 때만 보이게요.", "en": "I hid the stars in the lining. They show when I turn."}, "look": "진주 왕관과 리본, 별자수 라벤더 망토를 두르고 눈을 감은 옆모습"},
+    {"id": "lt_little_tailor", "grade": "secret", "stars": 4, "name": {"ko": "꼬마 재단사", "en": "The Little Tailor"}, "line": {"ko": "첫 손님 옷이에요. 별은 아직 다 못 달았어요.", "en": "It's for my very first customer. I'm still sewing on the stars."}, "look": "분홍 베레모에 연필을 꽂고 실패 위에 앉아 라벤더 별자수 원단을 꿰맴"}
+  ]
 }
