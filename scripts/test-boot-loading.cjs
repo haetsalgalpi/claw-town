@@ -1,4 +1,5 @@
-/* 첫 로딩 화면(js/boot-loading.js): 최소·최대 시간, 입력 차단 해제, 로그인 복원 1회, 그림 실패·응답 없음, 건너뛰는 주소
+/* 첫 로딩 화면(js/boot-loading.js): 최소·최대 시간, 입력 차단 해제, 로그인 복원 1회, 그림 실패·응답 없음, 건너뛰는 주소,
+   저장된 '나의 단짝' 우선 표시 · 깨진 저장값/없는 인형 id 폴백 · 게스트 랜덤 풀 6~10종 검증
    실행: node scripts/test-boot-loading.cjs (playwright-core · CHROME_BIN). 외부 요청은 모두 막는다. */
 'use strict';
 const { chromium } = require('playwright-core'), assert = require('assert'), path = require('path'), fs = require('fs');
@@ -6,10 +7,11 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8086/';
 
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined });
-  /* o: query · w/h · en · calm · login(ms: 서버 응답 시간, 'never') · broken(실패할 파일) · hang(응답 없는 파일) · late(5초 뒤에 오는 파일) · busy(ms: 시작 직후 바쁜 시간) · toBoot */
+  /* o: query · w/h · en · calm · login(ms: 서버 응답 시간, 'never') · broken(실패할 파일) · hang(응답 없는 파일) · late(5초 뒤에 오는 파일) · busy(ms: 시작 직후 바쁜 시간) · toBoot
+        store(미리 넣어 둘 localStorage 원본값) · rand(Math.random 고정값 — 랜덤 풀 선택을 결정적으로) */
   async function open(name, o) {
     const c = await b.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, reducedMotion: o.calm ? 'reduce' : 'no-preference' });
-    const p = await c.newPage(), errors = [], calls = [];
+    const p = await c.newPage(), errors = [], calls = [], reqs = [];
     let release, armed = false; const held = new Promise(r => { release = r; });
     p.on('pageerror', e => errors.push(e.message));
     await p.exposeFunction('__rpc', async n => {
@@ -19,14 +21,21 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8086/';
     });
     await p.addInitScript(o => {
       if (o.en) localStorage.setItem('clawtown_lang', 'en');
+      if (o.store) Object.keys(o.store).forEach(k => localStorage.setItem(k, o.store[k]));
+      if (o.rand !== undefined) Math.random = function () { return o.rand; };
       const q = { from() { return this; }, select() { return this; }, order() { return this; }, limit: () => Promise.resolve({ data: [] }), channel() { return this; }, on() { return this; }, subscribe() { return this; }, unsubscribe() {} };
       window.supabase = { createClient: () => ({ ...q, removeChannel() {}, rpc: n => window.__rpc(n).then(data => ({ data, error: null })) }) };
-      window.__bl = { at: 0, done: [], gone: 0, pct: [], guideEarly: false, mid: null };
+      window.__bl = { at: 0, done: [], gone: 0, pct: [], guideEarly: false, mid: null, img: null };
+      /* 로딩 인형 그림의 마지막 상태 — 성공/폴백/숨김을 끝난 뒤에도 볼 수 있게 */
+      const grab = im => { window.__bl.img = { id: im.getAttribute('data-doll-id'), source: im.getAttribute('data-doll-source'), src: im.getAttribute('src'), w: im.naturalWidth, hidden: im.style.visibility === 'hidden' }; };
+      document.addEventListener('load', e => { if (e.target && e.target.classList && e.target.classList.contains('bl-doll')) grab(e.target); }, true);
+      document.addEventListener('error', e => { if (e.target && e.target.classList && e.target.classList.contains('bl-doll')) grab(e.target); }, true);
       /* 게임 스크립트가 바쁠 때도 로딩 화면이 뜬 상태에서 재도록 페이지 안에서 바로 기록한다 */
       const probe = el => ({
         top: document.elementFromPoint(innerWidth / 2, innerHeight - 20) === el, ko: /[가-힣]/.test(el.innerHTML),
         key: document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })),
         doll: getComputedStyle(el.querySelector('.bl-doll')).animationName, claw: getComputedStyle(el.querySelector('.bl-claw')).display,
+        dollId: el.querySelector('.bl-doll').getAttribute('data-doll-id'), dollSource: el.querySelector('.bl-doll').getAttribute('data-doll-source'),
         over: el.scrollWidth > innerWidth || el.scrollHeight > innerHeight || [...el.querySelectorAll('.bl-logo,.bl-tip,.bl-meter,.bl-stage')].some(x => { const q = x.getBoundingClientRect(); return q.left < 0 || q.right > innerWidth || q.top < 0 || q.bottom > innerHeight; }) });
       /* 밖에서 refresh() 를 부른 횟수. 게임 자신은 안쪽 함수를 바로 쓰므로 세지 않는다 */
       window.__refresh = 0;
@@ -38,15 +47,20 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8086/';
       new MutationObserver(() => {
         const el = document.getElementById('bootLoading'), r = window.__bl;
         if (el && !r.at) { r.at = performance.now(); r.mid = probe(el); }
-        if (el) r.pct.push(+el.querySelector('.bl-status b').textContent.replace('%', ''));
+        if (el) { r.pct.push(+el.querySelector('.bl-status b').textContent.replace('%', '')); grab(el.querySelector('.bl-doll')); }
         if (el && !el.classList.contains('is-leaving') && document.querySelector('dialog[open], #residentTour:not([hidden])')) r.guideEarly = true;
         if (!el && r.at && !r.gone) r.gone = performance.now() - r.at;
       }).observe(document, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'open', 'hidden'] });
-      document.addEventListener('claw:loading-done', () => window.__bl.done.push(performance.now() - window.__bl.at));
+      document.addEventListener('claw:loading-done', () => {
+        window.__bl.done.push(performance.now() - window.__bl.at);
+        const im = document.querySelector('#bootLoading .bl-doll');
+        if (im) grab(im);
+      });
     }, o);
     await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
     await p.route(URL0 + '**', r => {
       const f = decodeURIComponent(new URL(r.request().url()).pathname);
+      reqs.push(f);
       if (o.broken && f.includes(o.broken)) return r.fulfill({ status: 404, body: '' });
       if (o.hang && f.includes(o.hang)) return;   /* 끝까지 답하지 않는다 */
       if (armed && o.late && f.includes(o.late)) return setTimeout(() => r.fulfill({ path: ROOT + f }).catch(() => {}), 5000);
@@ -60,7 +74,7 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8086/';
     }
     armed = true;
     await p.goto(URL0 + (o.query || ''), { waitUntil: 'commit' });
-    return { name, p, c, errors, calls, release };
+    return { name, p, c, errors, calls, reqs, release };
   }
   const ended = async t => { await t.p.waitForFunction(() => window.__bl && __bl.gone, null, { timeout: 9000 }); return t.p.evaluate(() => __bl); };
   const clear = async t => {
@@ -81,6 +95,10 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8086/';
     async guest() {
       const t = await open('게스트', {}), r = await ended(t);
       assert.ok(r.mid.top && !r.mid.key && !r.mid.over, '로딩 중에는 뒤 화면이 눌리지 않고 잘림이 없다');
+      const pool = await t.p.evaluate(() => ClawLoading.pool);
+      assert.ok(pool.length >= 6 && pool.length <= 10 && pool.includes('mist_chinchilla'), '게스트 랜덤 풀 6~10종·친칠라 포함');
+      assert.ok(pool.includes(r.mid.dollId) && r.mid.dollSource === 'random', `게스트는 풀에서 랜덤 인형 (${r.mid.dollId}/${r.mid.dollSource})`);
+      assert.ok(r.img && r.img.w > 0 && !r.img.hidden, '그림이 실제로 읽힌다');
       normal(r, t.name, 1300); await clear(t);
       assert.ok(!t.calls.includes('get_player'), '게스트는 복원 요청이 없다');
       return t;
@@ -116,7 +134,89 @@ const ROOT = path.resolve(__dirname, '..'), URL0 = 'http://127.0.0.1:8086/';
         assert.deepStrictEqual([on[0], on[1] - off[1]], [off[0], own], `${name}: 요청 수가 같고 refresh() 는 ${own}번 (${on}/${off})`);
       }
     },
-    async image() { const t = await open('그림 실패', { broken: 'mist_chinchilla.png' }); normal(await ended(t), t.name, 1300); await clear(t); return t; },
+    async image() {
+      const t = await open('그림 실패', { broken: 'mist_chinchilla.png' }), r = await ended(t);
+      assert.ok(r.img && (r.img.hidden || (r.img.w > 0 && !r.img.hidden)), '그림 실패에도 깨진 그림 없이 진행');
+      normal(r, t.name, 1300); await clear(t); return t;
+    },
+    /* 3번 — 저장된 '나의 단짝'(myroom.partner)이 있으면 랜덤보다 먼저 그 인형을 띄운다 */
+    async partner() {
+      const t = await open('단짝 인형', { store: { 'claw_town_orig_v1:myroom': JSON.stringify({ v: 1, partner: 'capybara_yuzu', plush: {} }) }, rand: 0.99 });
+      const r = await ended(t);
+      assert.deepStrictEqual([r.mid.dollId, r.mid.dollSource], ['capybara_yuzu', 'partner'], '저장된 나의 단짝을 먼저 띄운다');
+      assert.deepStrictEqual([r.img.id, r.img.source, r.img.w > 0, r.img.hidden], ['capybara_yuzu', 'partner', true, false], '단짝 그림이 실제로 읽힌다');
+      assert.ok(t.reqs.filter(f => f.includes('/assets/dolls/'))[0].endsWith('/capybara_yuzu.png'), '로딩 화면이 처음 요청한 인형 그림은 단짝');
+      normal(r, t.name, 1300); await clear(t); return t;
+    },
+    async partnerEn() {
+      const t = await open('단짝 인형 영어 320', { en: true, w: 320, h: 568, store: { 'claw_town_orig_v1:myroom': JSON.stringify({ partner: 'strawberry_cat' }) }, rand: 0.99 });
+      const r = await ended(t);
+      assert.deepStrictEqual([r.mid.ko, r.mid.over], [false, false], '영어 문구, 잘림 없음');
+      assert.deepStrictEqual([r.mid.dollId, r.mid.dollSource], ['strawberry_cat', 'partner'], '영어에서도 단짝 인형');
+      assert.ok(r.img.w > 0 && !r.img.hidden, '단짝 그림이 읽힌다');
+      normal(r, t.name, 1300); await clear(t); return t;
+    },
+    /* 2번 — 게스트·첫 방문은 풀에서 무작위, 풀 자체(종수·중복·파일 유효성)도 검증 */
+    async pool() {
+      const a = await open('게스트 랜덤 A', { rand: 0.02 }), ra = await ended(a);
+      const pool = await a.p.evaluate(() => ClawLoading.pool);
+      assert.ok(pool.length >= 6 && pool.length <= 10, `풀은 6~10종 (${pool.length})`);
+      assert.strictEqual(new Set(pool).size, pool.length, '풀에 중복이 없다');
+      assert.ok(pool.includes('mist_chinchilla'), '풀에 친칠라 포함');
+      for (const id of pool) {
+        const f = path.join(ROOT, 'assets/dolls', id + '.png'), buf = fs.readFileSync(f);
+        assert.ok(buf.length > 2000 && buf.length < 80 * 1024, `${id}: 용량 ${buf.length}`);
+        assert.strictEqual(buf.slice(1, 4).toString('ascii'), 'PNG', `${id}: PNG 서명`);
+        assert.deepStrictEqual([buf.readUInt32BE(16), buf.readUInt32BE(20)], [320, 320], `${id}: 320×320`);
+      }
+      assert.deepStrictEqual([ra.mid.dollId, ra.mid.dollSource], [pool[0], 'random'], 'rand 0.02 → 풀 첫 번째');
+      assert.ok(ra.img.w > 0 && !ra.img.hidden, '그림이 읽힌다');
+      normal(ra, a.name, 1300); await clear(a);
+      const b2 = await open('게스트 랜덤 B', { rand: 0.55 }), rb = await ended(b2);
+      assert.deepStrictEqual([rb.mid.dollId, rb.mid.dollSource], [pool[5], 'random'], 'rand 0.55 → 풀 여섯 번째');
+      assert.notStrictEqual(rb.mid.dollId, ra.mid.dollId, '들어올 때마다 다른 인형이 나올 수 있다');
+      normal(rb, b2.name, 1300); await clear(b2); await b2.c.close();
+      return a;
+    },
+    /* 저장값이 깨졌을 때 — 조용히 랜덤 풀로 */
+    async brokenJson() {
+      const t = await open('저장값 깨짐', { store: { 'claw_town_orig_v1:myroom': '{broken json' }, rand: 0.55 });
+      const r = await ended(t), pool = await t.p.evaluate(() => ClawLoading.pool);
+      assert.deepStrictEqual([r.mid.dollId, r.mid.dollSource], [pool[5], 'random'], '깨진 JSON → 랜덤 풀');
+      assert.ok(r.img.w > 0 && !r.img.hidden, '그림이 읽힌다');
+      normal(r, t.name, 1300); await clear(t); return t;
+    },
+    /* 존재하지 않는/옛 인형 id — 먼저 시도하고, 그림이 없으면 풀 인형으로 폴백 */
+    async oldPartner() {
+      const t = await open('없는 인형 id', { store: { 'claw_town_orig_v1:myroom': JSON.stringify({ partner: 'retired_doll_v0' }) }, rand: 0.0 });
+      const r = await ended(t), pool = await t.p.evaluate(() => ClawLoading.pool);
+      assert.deepStrictEqual([r.mid.dollId, r.mid.dollSource], ['retired_doll_v0', 'partner'], '저장값을 먼저 시도');
+      assert.deepStrictEqual([r.img.id, r.img.source, r.img.w > 0, r.img.hidden], [pool[0], 'fallback', true, false], '없는 인형이면 풀 인형으로 조용히 폴백');
+      normal(r, t.name, 1300); await clear(t); return t;
+    },
+    async weirdPartner() {
+      const t = await open('이상한 저장값', { store: { 'claw_town_orig_v1:myroom': JSON.stringify({ partner: '../evil' }) }, rand: 0.3 });
+      const r = await ended(t), pool = await t.p.evaluate(() => ClawLoading.pool);
+      assert.deepStrictEqual([r.mid.dollId, r.mid.dollSource], [pool[3], 'random'], '인형 id 모양이 아니면 무시하고 랜덤');
+      assert.ok(!t.reqs.some(f => f.includes('evil')), '이상한 경로는 요청하지 않는다');
+      normal(r, t.name, 1300); await clear(t); return t;
+    },
+    /* 풀 인형 그림이 깨졌을 때(onerror) — 다른 풀 인형으로 바꿔 다시 시도 */
+    async poolBroken() {
+      const t = await open('풀 그림 오류', { broken: 'mist_chinchilla.png', rand: 0.0 });
+      const r = await ended(t), pool = await t.p.evaluate(() => ClawLoading.pool);
+      assert.deepStrictEqual([r.mid.dollId, r.mid.dollSource], [pool[0], 'random'], '처음엔 풀 첫 번째');
+      assert.deepStrictEqual([r.img.id, r.img.source, r.img.w > 0, r.img.hidden], [pool[1], 'fallback', true, false], '그림 오류 시 다른 풀 인형으로 폴백');
+      normal(r, t.name, 1300); await clear(t); return t;
+    },
+    /* 풀 그림이 전부 실패해도 빈 화면·깨진 이미지 없이 정상 종료 */
+    async allBroken() {
+      const t = await open('전체 그림 실패', { broken: '/assets/dolls/', rand: 0.0 });
+      const r = await ended(t), pool = await t.p.evaluate(() => ClawLoading.pool);
+      assert.strictEqual(r.img && r.img.hidden, true, '모든 그림이 실패하면 그림만 숨긴다');
+      assert.ok(t.reqs.filter(f => f.includes('/assets/dolls/')).length >= pool.length, '풀을 한 바퀴 시도하고 멈춘다');
+      normal(r, t.name, 1300); await clear(t); return t;
+    },
     async hang() { const t = await open('스크립트 응답 없음', { hang: 'js/mine.js' }); capped(await ended(t), t.name); await clear(t); return t; },
     async css() { const t = await open('글꼴 응답 없음', { hang: '.woff2' }); const r = await ended(t); assert.ok(r.done[0] < 4600); await clear(t); return t; },
     async calm() {
