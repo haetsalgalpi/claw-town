@@ -217,7 +217,7 @@ ok(new RegExp('js/cloud\\.js\\?v=JanBan1').test(idx), 'cache buster cloud.js (Co
 ok(new RegExp('js/i18n-en\\.js\\?v=TailorJan1').test(idx), 'cache buster i18n-en.js (Mastery2)');
 ok(new RegExp('js/mine-link\\.js\\?v=AccRate1').test(idx), 'cache buster mine-link.js (MineP3Live1)');
 ok(/css\/cloud\.css\?v=MineScoreGuide1/.test(idx), 'cache buster cloud.css');
-ok(/js\/bag\.js\?v=B8Dec28/.test(idx) && /css\/app\.css\?v=Mastery2/.test(idx) && /css\/game-shell\.css\?v=P70Dec28h/.test(idx), 'cache buster bag.js(HudCoin1)/app.css(Mastery2)/game-shell.css(Seasons1)');
+ok(/js\/bag\.js\?v=B8Dec28/.test(idx) && /css\/app\.css\?v=Mastery2/.test(idx) && /css\/game-shell\.css\?v=IconArt1/.test(idx), 'cache buster bag.js(HudCoin1)/app.css(Mastery2)/game-shell.css(Seasons1)');
 ok(/js\/level-ui\.js\?v=B8Dec28/.test(idx) && /js\/ads\.js\?v=B8Dec28/.test(idx) && /js\/data\.js\?v=TailorJan1/.test(idx), 'cache buster TicketsArt1 level-ui/ads/data');
 ok(/assets\/ui\/tickets\/reset\.png\?v=TicketsArt1/.test(idx) && /assets\/ui\/tickets\/mine\.png\?v=TicketsArt1/.test(idx), 'index.html 티켓 원화 4종 연결 (상단바·뽑기방 HUD reset · 광산 허브 mine)');
 const png = fs.readFileSync(path.join(ROOT, 'assets/ui/tickets/awaken.png'));

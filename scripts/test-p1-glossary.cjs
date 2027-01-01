@@ -315,7 +315,7 @@ const sql = read(sqlPath);
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1 ' + f);
   });
   /* 2026-12-25 Seasons1 — game-shell.css 는 계절 배경 배포로 갱신 */
-  ok(/css\/game-shell\.css\?v=P70Dec28h/.test(idx), '캐시버스터 Seasons1 css/game-shell.css');
+  ok(/css\/game-shell\.css\?v=IconArt1/.test(idx), '캐시버스터 Seasons1 css/game-shell.css');
   const voiceFix = ['js/feature-guides.js'];
   voiceFix.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=VoiceFix1').test(idx), '캐시버스터 VoiceFix1 ' + f);
