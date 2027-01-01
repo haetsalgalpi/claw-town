@@ -661,7 +661,7 @@
         if (guest.owner !== account()?.id || active()) closeGuest(false);
         else { positionGuide(); syncPoll(); return; }
       }
-      if (!active()) return clear();
+      if (!active() || window.ClawLoading?.active()) return clear();
       const t = tour(),
         screen = $('.screen.active')?.id.slice(7);
       if (!screen || screen === 'myroom-visit' || $('.modal[aria-hidden="false"], #townGuide[open]'))
