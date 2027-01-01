@@ -17,8 +17,8 @@
     DATA.DOLLS.filter(function(d){return d.source === 'wish' || !!pushSources[d.source];}).map(function(d){return d.id;})
   ))).filter(function(id){ return !giftSet.has(id); });
   var releasedSet = new Set(released);
-  /* 아직 열지 않은 새 기계(openAt)의 인형은 단계 보상 목표 수에서 뺀다 */
-  var waiting = new Set(DATA.MACHINES.filter(function(m){ return m.openAt && !(Date.now() >= Date.parse(m.openAt)); })
+  /* 아직 열지 않은 기계(openAt · season.start)의 인형은 단계 보상 목표 수에서 뺀다 */
+  var waiting = new Set(DATA.MACHINES.filter(function(m){ var at = m.openAt || (m.season && m.season.start); return at && !(Date.now() >= Date.parse(at)); })
     .map(function(m){ return pools.get(m.id) || []; }).flat());
   var openCount = released.filter(function(id){ return !waiting.has(id); }).length;
   var milestones = [

@@ -605,3 +605,12 @@ html[data-theme="light"] .room-intro{ background:#fffaf3f2; }
 .tw-ev-slide.has-center-copy.copy-wide .promo-kicker{ font-size:2.27cqw; }
 .tw-ev-slide.has-center-copy.copy-wide .tw-ev-body b{ font-size:4.19cqw; }
 .tw-ev-slide.has-center-copy.copy-wide .tw-ev-body small{ font-size:2.63cqw; }
+/* 💌 고백 연습실 — 가운데 세 친구를 가리지 않게 왼쪽 커튼 위에 글자를 얹는다 */
+.tw-ev-slide.has-center-copy.copy-left::after{ content:''; position:absolute; z-index:1; inset:0; pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,246,240,.94) 0,rgba(255,246,240,.86) 17%,rgba(255,246,240,0) 30%); }
+.tw-ev-slide.has-center-copy.copy-left .tw-ev-body{ z-index:2; left:13.2%; top:43%; width:23.5%; color:#6A3236; }
+.tw-ev-slide.has-center-copy.copy-left .promo-kicker{ font-size:2.4cqw; color:#A8433F; }
+.tw-ev-slide.has-center-copy.copy-left .tw-ev-body b{ font-size:4.3cqw; color:#6A3236; }
+.tw-ev-slide.has-center-copy.copy-left .tw-ev-body small{ font-size:2.7cqw; color:#7A4A48; }
+html[lang="en"] .tw-ev-slide.has-center-copy.copy-left .tw-ev-body{ top:36%; }
+html[lang="en"] .tw-ev-slide.has-center-copy.copy-left .tw-ev-body b{ font-size:3.8cqw; }

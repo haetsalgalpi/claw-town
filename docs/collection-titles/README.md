@@ -20,5 +20,6 @@
 | 3행 4열 | 달빛 마법 도서관 | 비밀을 읽는 자 | 예정 |
 | 별도 아이콘 | 잃어버린 한 짝 보관소 | 한 짝을 잇는 수선사 | 시즌 (2027-01) · `assets/titles/title_lost_mitten_desk_master.png` |
 | 별도 아이콘 | 꼬마 재단사 양복점 | 첫 옷을 지은 손 | 2027-01-10 오픈 · `assets/titles/title_little_tailor_master.png` |
+| 별도 아이콘 | 고백 연습실 | 백한 번째 고백 | 시즌 (2027-02) · `assets/titles/title_confession_room_master.png` (임시 아이콘) |
 
 「한 짝을 잇는 수선사」(*The Mender of Lost Pairs*, `lost_mitten_desk_master`)는 배지 시트가 아니라 자체 256×256 아이콘 `assets/titles/title_lost_mitten_desk_master.png`를 쓴다. 2027-01-01 오픈 전에는 일반 유저의 칭호 목록·수집 목록에 보이지 않고 `클로타운 시장` 계정에만 보인다.

@@ -35,7 +35,7 @@ ok(idx.indexOf('id="mnSumCalc"') > idx.indexOf('id="mnSumScoreRow"') && idx.inde
 /* 2026-12-24 CitrineMat1 — 황수정 귀걸이 재료 판매 보너스·용어 통일로 mine.css · mine-data.js · mine.js · workshop-mine.js · mine-link.js · i18n-en.js 갱신 */
 const BUSTERS = {
   'css/mine.css': 'SubClean1', 'css/cloud.css': 'MineScoreGuide1', 'js/cloud.js': 'JanBan1',
-  'js/i18n-en.js': 'TailorDex1', 'js/mine-data.js': 'Tailor1', 'js/mine.js': 'B8Dec28',
+  'js/i18n-en.js': 'ConfessDex1', 'js/mine-data.js': 'Confess1', 'js/mine.js': 'B8Dec28',
   'js/partner-dialogues.js': 'MineScoreGuide1'
 };
 Object.keys(BUSTERS).forEach(f => {
@@ -133,17 +133,17 @@ const TALENT_EXPECT = {
   drizzle_tadpole: 4, dew_snail: 1, dew_axolotl: 2, maple_koala: 8, frost_crane: 5,
   mist_chinchilla: 7, moss_golem: 0, gale_wolf_pup: 3, pearl_shell_bunny: 10, stardust_bat: 11
 };
-ok(Object.keys(T).length === 210, 'TALENT_OF 210종 (196 + 양복점 14)');
+ok(Object.keys(T).length === 222, 'TALENT_OF 222종 (196 + 양복점 14 + 고백 연습실 12)');
 A3_NEW.forEach(id => ok(T[id] === TALENT_EXPECT[id], 'TALENT_OF ' + id + ' → ' + TALENT_EXPECT[id] + ' ' + MD.TALENTS[T[id]].name));
 ok(!('pini_pink' in T) && !('gipi_butter' in T), '기념 인형 2종은 TALENT_OF 제외 유지');
 /* 기존 184종 무변경 (삽입 전 목록 해시 — 2026-12-23 MineAcc12 기준) */
 {
   const rest = {};
-  Object.keys(T).forEach(k => { if (!A3_NEW.includes(k) && !k.startsWith('lt_')) rest[k] = T[k]; });
+  Object.keys(T).forEach(k => { if (!A3_NEW.includes(k) && !/^(lt|cfr)_/.test(k)) rest[k] = T[k]; });
   const h = crypto.createHash('sha256').update(Object.keys(rest).sort().map(k => k + ':' + rest[k]).join(',')).digest('hex');
   ok(Object.keys(rest).length === 184 && h === 'e3cacab6900eb3de575d7029bacb3610130084db92633a4309f7f91311eac0e9', '기존 TALENT_OF 184종 무변경');
 }
-/* 재능 분포 고르게 (12종 16~20종 · 210종 평균 17.5 · 양복점은 확정 4종 재능에 배정) */
+/* 재능 분포 고르게 (12종 16~20종 · 222종 평균 18.5 · 양복점·고백 연습실은 확정 4종 재능에 배정) */
 {
   const cnt = {};
   Object.keys(T).forEach(k => { cnt[T[k]] = (cnt[T[k]] || 0) + 1; });
@@ -161,6 +161,19 @@ ok(!('pini_pink' in T) && !('gipi_butter' in T), '기념 인형 2종은 TALENT_O
   const have = Object.keys(T).filter(k => k.startsWith('lt_'));
   ok(have.length === 14 && want.length === 14 && want.every(id => have.includes(id)), '양복점 14종 전부 배정');
   Object.keys(LT).forEach(k => LT[k].forEach(id => ok(T[id] === +k, '양복점 재능 ' + id + ' → ' + k + ' ' + MD.TALENTS[k].name)));
+}
+/* 고백 연습실 12종 — 확정 재능 4종 (3 기적의 주인공 3 · 5 시간 여행자 3 · 9 보물 사냥꾼 3 · 6 불굴의 용사 3) */
+{
+  const CFR = {
+    3: ['cfr_mic', 'cfr_stove', 'cfr_bear'],
+    5: ['cfr_letter', 'cfr_paper', 'cfr_crab'],
+    9: ['cfr_daisy', 'cfr_parrot', 'cfr_kangaroo'],
+    6: ['cfr_sloth', 'cfr_flamingo', 'cfr_giraffe']
+  };
+  const want = Object.keys(CFR).flatMap(k => CFR[k]);
+  const have = Object.keys(T).filter(k => k.startsWith('cfr_'));
+  ok(have.length === 12 && want.length === 12 && want.every(id => have.includes(id)), '고백 연습실 12종 전부 배정');
+  Object.keys(CFR).forEach(k => CFR[k].forEach(id => ok(T[id] === +k, '고백 연습실 재능 ' + id + ' → ' + k + ' ' + MD.TALENTS[k].name)));
 }
 /* 4성(시크릿 · 기념 제외) 12개 재능 모두 최소 1종 */
 {

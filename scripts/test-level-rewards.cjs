@@ -214,7 +214,7 @@ const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 ok(new RegExp('js/level-data\\.js\\?v=BalPolish1').test(idx), 'cache buster level-data.js (BalPolish1 — MINE_BASE_XP 주석 정리)');
 /* 2026-12-27 CoinReset1 — cloud.js 서버 강제 코인 리셋(resetEpoch) 반영 (i18n-en.js: JanSet1 · mine-link.js: MineP3Live1 유지) */
 ok(new RegExp('js/cloud\\.js\\?v=JanBan1').test(idx), 'cache buster cloud.js (CoinReset1)');
-ok(new RegExp('js/i18n-en\\.js\\?v=TailorDex1').test(idx), 'cache buster i18n-en.js (TailorDex1)');
+ok(new RegExp('js/i18n-en\\.js\\?v=ConfessDex1').test(idx), 'cache buster i18n-en.js (ConfessDex1)');
 ok(new RegExp('js/mine-link\\.js\\?v=AccRate1').test(idx), 'cache buster mine-link.js (MineP3Live1)');
 ok(/css\/cloud\.css\?v=MineScoreGuide1/.test(idx), 'cache buster cloud.css');
 ok(/js\/bag\.js\?v=B8Dec28/.test(idx) && /css\/app\.css\?v=DexSearch1/.test(idx) && /css\/game-shell\.css\?v=IconArt1/.test(idx), 'cache buster bag.js(HudCoin1)/app.css(DexSearch1)/game-shell.css(Seasons1)');

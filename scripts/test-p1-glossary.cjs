@@ -27,7 +27,7 @@ global.document = {
   readyState: 'loading', addEventListener: () => {}, getElementById: () => null,
   querySelector: () => null, querySelectorAll: () => [], dispatchEvent: () => {}
 };
-['data', 'paint-world', 'bubbly-bathhouse', 'little-tailor', 'push-machine', 'aquarium-data', 'wish-data',
+['data', 'paint-world', 'bubbly-bathhouse', 'little-tailor', 'confession-room', 'push-machine', 'aquarium-data', 'wish-data',
  'hidden-titles', 'collections', 'myroom-data'].forEach(f => require('../js/' + f + '.js'));
 global.window.ClawTown = {
   storage: {
@@ -65,13 +65,13 @@ const sql = read(sqlPath);
   ok(srcHas('js/cloud.js', "emoji:'🍀'") && !srcHas('js/cloud.js', "id:'secret10', name:'행운의 지배자', icon:'secret10.png', emoji:'👑'"), '클라이언트 secret10 이모지 🍀');
   function srcHas(f, s) { return read(f).includes(s); }
   /* 클라이언트 TITLES 77종 ↔ SQL 77케이스 완전 일치 */
-  /* 여는 날이 정해지지 않은 양복점 칭호만 서버 등록 전이다 */
-  const PENDING = 'little_tailor_master';
-  ok(C.titles.length === 78 && C.titleById(PENDING), '클라이언트 TITLES 77종 + 등록 전 1종 — ' + C.titles.length);
-  const missing = C.titles.filter(t => t.id !== PENDING && !(t.id in cases)).map(t => t.id);
+  /* 양복점·고백 연습실 칭호만 서버 등록 전이다 */
+  const PENDING = ['little_tailor_master', 'confession_room_master'];
+  ok(C.titles.length === 79 && PENDING.every(id => C.titleById(id)), '클라이언트 TITLES 77종 + 등록 전 2종 — ' + C.titles.length);
+  const missing = C.titles.filter(t => !PENDING.includes(t.id) && !(t.id in cases)).map(t => t.id);
   const extra = ids.filter(id => !C.titles.some(t => t.id === id));
   ok(missing.length === 0 && extra.length === 0, 'TITLES ↔ SQL id 완전 일치 (missing ' + missing + ' · extra ' + extra + ')');
-  const badLbl = C.titles.filter(t => t.id !== PENDING).filter(t => { const l = cases[t.id]; return !(l === t.name || l.endsWith(' ' + t.name)); }).map(t => t.id);
+  const badLbl = C.titles.filter(t => !PENDING.includes(t.id)).filter(t => { const l = cases[t.id]; return !(l === t.name || l.endsWith(' ' + t.name)); }).map(t => t.id);
   ok(badLbl.length === 0, 'SQL 배지 이름이 클라이언트 이름과 모두 일치 — ' + badLbl.join(','));
   const lmd = C.titleById('lost_mitten_desk_master');
   ok(lmd && lmd.name === '한 짝을 잇는 수선사' && lmd.category === 'collection', 'lost_mitten_desk_master 클라이언트 정의');
@@ -280,7 +280,7 @@ const sql = read(sqlPath);
   ok(!idx.includes('id="lobbySub"') && !idx.includes('상시 3 · 테마 6'), 'index.html 로비 부제 제거');
   /* 도감 수 실제 = 기간 가려진 인형 제외 (2026-12-25 기준 184) */
   const base = window.CLAW_DATA.DOLLS.filter(d => !d.commemorative);
-  ok(base.length === 210, '기념 2종 제외 기본 도감 210종 (양복점 14종은 오픈 전 숨김)');
+  ok(base.length === 222, '기념 2종 제외 기본 도감 222종 (양복점 14종·고백 연습실 12종은 오픈 전 숨김)');
   /* EN 번역 — 새 이름/문구 */
   const need = [
     ['"소원 코인 보상": "Wish coin reward"', 'EN 04 이름'],
@@ -309,8 +309,8 @@ const sql = read(sqlPath);
   /* 캐시버스터 — 2026-12-25 SoundVol1 로 갱신된 파일 + VoiceFix1(변경 없음) · BalPolish1 · P1Glossary1 유지 파일 */
   const soundVol = ['js/voice.js'];
   ok(/js\/audio\.js\?v=TabPop1/.test(idx), '캐시버스터 TabPop1 js/audio.js');
-  ok(/js\/game\.js\?v=TailorDex1/.test(idx), '캐시버스터 TailorDex1 js/game.js');
-  ok(/js\/i18n-en\.js\?v=TailorDex1/.test(idx), '캐시버스터 TailorDex1 js/i18n-en.js');
+  ok(/js\/game\.js\?v=ConfessDex1/.test(idx), '캐시버스터 ConfessDex1 js/game.js');
+  ok(/js\/i18n-en\.js\?v=ConfessDex1/.test(idx), '캐시버스터 ConfessDex1 js/i18n-en.js');
   soundVol.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=SoundVol1').test(idx), '캐시버스터 SoundVol1 ' + f);
   });
@@ -338,7 +338,7 @@ const sql = read(sqlPath);
   ok(/js\/myroom\.js\?v=SubClean1/.test(idx), '캐시버스터 SubClean1 js/myroom.js');
   ok(/js\/data\.js\?v=TailorJan1/.test(idx), '캐시버스터 TicketsArt1 js/data.js (상점 초기화 티켓 원화)');
   ok(idx.includes('js/furniture-effects.js?v=AntiquePity1'), '캐시버스터 JobCap1 js/furniture-effects.js');
-  ok(/js\/mine-data\.js\?v=Tailor1/.test(idx), '캐시버스터 Region1Ease js/mine-data.js');
+  ok(/js\/mine-data\.js\?v=Confess1/.test(idx), '캐시버스터 Region1Ease js/mine-data.js');
   keepP1.forEach(f => {
     ok(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=P1Glossary1').test(idx), '캐시버스터 P1Glossary1 유지 ' + f);
   });
