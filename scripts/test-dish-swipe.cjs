@@ -103,8 +103,11 @@ ok(decoded['bin_sink.png'].data[((80 * 160) + 80) * 4 + 3] === 255, 'bin_sink �
   else if(fourcc === 'VP8L'){ const b = buf.readUInt32LE(21); w = (b & 0x3fff) + 1; h = ((b >> 14) & 0x3fff) + 1; }
   ok(w === 756 && h === 1344, 'kitchen_scene.webp 756×1344 (' + w + '×' + h + ')');
 })();
-ok(fs.existsSync(path.join(ROOT, 'work/dish-swipe-art/processed_sheet.png')) ||
-   fs.existsSync('/workspace/work/dish-swipe-art/processed_sheet.png'), '검증 시트 존재');
+// 제작용 시트는 저장소 밖에 있다. 필요하면 DISH_QA_SHEET로 PNG 경로를 지정한다.
+if (process.env.DISH_QA_SHEET) {
+  const sheet = fs.readFileSync(process.env.DISH_QA_SHEET);
+  ok(sheet.subarray(0, 8).toString('hex') === '89504e470d0a1a0a', '검증 시트 PNG 시그니처');
+}
 
 /* =========================================================
    2) js/dish.js — 순수 규칙
