@@ -1334,6 +1334,36 @@
     S.energy = Math.min(S.cap, S.energy);
   }
 
+  /* 파괴의 화신 — 각성 단계·대성공 여부에 맞는 폭파 칸 목록(행 우선 순서).
+     · 십자(cross): 중심 + 상하좌우 1칸(5칸), 경계 클램프
+     · 사각형(rect): w×h 를 중심 (a,b) 기준으로 잡는다. 홀수 h 는 위아래 정가운데,
+       h 8(7×8)은 위 3줄·아래 4줄(깊은 층 쪽으로 한 줄 더). w 7은 보드 가로 전체(0~6열).
+       행 0 미만은 제외하고 열은 0~6으로 클램프한다. */
+  function blastCells(a, b, p, great){
+    var out = [];
+    var shape = great ? p.greatShape : p.shape;
+    if(shape === 'cross'){
+      for(var cj = b - 1; cj <= b + 1; cj++){
+        for(var ci = a - 1; ci <= a + 1; ci++){
+          if(ci < 0 || ci > 6 || cj < 0) continue;
+          if(Math.abs(ci - a) + Math.abs(cj - b) > 1) continue;
+          out.push([ci, cj]);
+        }
+      }
+      return out;
+    }
+    var w = Math.max(1, Math.floor((great ? p.greatW : p.w) || 1));
+    var h = Math.max(1, Math.floor((great ? p.greatH : p.h) || 1));
+    var c0 = w >= 7 ? 0 : a - Math.floor(w / 2);
+    var c1 = w >= 7 ? 6 : c0 + w - 1;
+    var r0 = b - Math.floor((h - 1) / 2);
+    var r1 = r0 + h - 1;
+    for(var j = Math.max(0, r0); j <= r1; j++){
+      for(var i = Math.max(0, c0); i <= Math.min(6, c1); i++) out.push([i, j]);
+    }
+    return out;
+  }
+
   function move(a, b){
     if(S.over || S.settling || !target(a, b)) return;
     if(S.armed === 8){
@@ -1370,9 +1400,9 @@
     var brave = !free && cost > 0 && !!D.TILES[t].cost &&
       S.team.indexOf(6) >= 0 && S.energy <= S.cap * braveP;
     var dx = Math.sign(a - S.x), dy = Math.sign(b - S.y);
-    /* 파괴의 화신(mode === true)만 floor = 0 — 지나온 윗줄까지 포함해 중앙 기준 진짜 3×3(9칸) · 5×5(25칸) 정사각형.
-       균열(t===5) · 신출귀몰(4) · 시간 여행자(5) 등은 기존 floor 동작 유지. */
-    var floor = (mode === 4 || mode === 5) ? b : (mode === true ? 0 : S.y);
+    /* 균열(t===5) · 신출귀몰(4) · 시간 여행자(5)는 기존 floor 동작 유지.
+       파괴의 화신(mode === true)은 각성 단계별 shape/w/h 로 따로 계산한다(blastCells). */
+    var floor = (mode === 4 || mode === 5) ? b : S.y;
     var before = S.loot, old = S.energy, beforeRare = S.rare, beforeRelic = S.relic, extra = '';
     var beforeKeys = S.keys;
     S.energy -= cost; S.steps++; S.trail[S.y] = S.x; S.x = a; S.y = b;
@@ -1382,18 +1412,23 @@
     if(mode) S.charge[mode === true ? 0 : mode] = 0;
     S.armed = false;
     var out = {};
-    /* 파괴의 화신 — 3×3 기본, 타이밍 대성공이면 5×5 대폭파, 3각이면 보석 +1 */
-    var blastR = 1;
-    if(mode === true && S.grade === 'great') blastR = 2;
     if(mode === true){
-      var blastGem = TP(0).gem || 0;
+      /* 파괴의 화신 — 각성 0~5각 폭파 모양(십자/3×3/5×3/5×5/7×5/7×7 · 대성공 3×3~7×8) · 성급 보정 gem */
+      var bp = TP(0);
+      var blastGem = bp.gem || 0;
       if(blastGem) S.loot += blastGem;
-    }
-    var radius = t === 5 ? 1 + S.perks[3] : (mode === true ? blastR : 0);
-    for(var jj = Math.max(floor, S.y - radius); jj <= S.y + radius; jj++){
-      for(var ii = Math.max(0, S.x - radius); ii <= Math.min(6, S.x + radius); ii++){
-        /* 파괴의 화신 — 밟은 중심 칸 말고 반경 안에서 함께 캐인 칸은 회복 절반 */
-        collect(ii, jj, out, mode === true && (ii !== S.x || jj !== S.y), ii === S.x && jj === S.y);
+      var bcells = blastCells(S.x, S.y, bp, S.grade === 'great');
+      for(var bi2 = 0; bi2 < bcells.length; bi2++){
+        var bi = bcells[bi2][0], bj = bcells[bi2][1];
+        /* 밟은 중심 칸 말고 함께 캐인 칸은 회복 절반 */
+        collect(bi, bj, out, bi !== S.x || bj !== S.y, bi === S.x && bj === S.y);
+      }
+    } else {
+      var radius = t === 5 ? 1 + S.perks[3] : 0;
+      for(var jj = Math.max(floor, S.y - radius); jj <= S.y + radius; jj++){
+        for(var ii = Math.max(0, S.x - radius); ii <= Math.min(6, S.x + radius); ii++){
+          collect(ii, jj, out, false, ii === S.x && jj === S.y);
+        }
       }
     }
     if(t === 16){

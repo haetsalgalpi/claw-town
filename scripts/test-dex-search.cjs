@@ -21,7 +21,7 @@ const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   .forEach(s => ok(idx.includes(s), 'index.html ' + s));
 ok(idx.includes('css/app.css?v=DexSearch1'), 'app.css 캐시버스터 DexSearch1');
 ok(idx.includes('js/game.js?v=DexSearch1'), 'game.js 캐시버스터 DexSearch1');
-ok(idx.includes('js/i18n-en.js?v=DexSearch1'), 'i18n-en.js 캐시버스터 DexSearch1');
+ok(idx.includes('js/i18n-en.js?v=DemolAw1'), 'i18n-en.js 캐시버스터 DexSearch1');
 const en = fs.readFileSync(path.join(ROOT, 'js/i18n-en.js'), 'utf8');
 [['희귀도', 'Rarity'], ['재능', 'Talent'], ['희귀도 필터', 'Rarity filter'], ['검색어 지우기', 'Clear search'], ['조건에 맞는 인형이 없어요', 'No dolls match this filter.'], ['총 {0}종', '{0} found']]
   .forEach(([k, v]) => ok(en.includes(`"${k}": "${v}"`), 'EN 번역 ' + k));
