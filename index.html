@@ -68,7 +68,7 @@
 <link rel="stylesheet" href="css/wish-fountain.css?v=WishV2" />
 <link rel="stylesheet" href="css/attendance.css?v=AttendJan2" />
 <link rel="stylesheet" href="css/town-guide.css?v=20261220Replay1" />
-<link rel="stylesheet" href="css/game-shell.css?v=P70Dec28h">
+<link rel="stylesheet" href="css/game-shell.css?v=IconArt1">
 <link rel="stylesheet" href="css/sandwich.css?v=UiSmall1">
 <link rel="stylesheet" href="css/dish.css?v=BalPolish1">
 <link rel="stylesheet" href="css/resident-tour.css?v=GuidedPlay2">
@@ -126,7 +126,7 @@
       <b id="hudGem">0</b>
     </span>
   </div>
-  <span id="hudFood" class="hud-food" hidden></span><button type="button" id="btnSound" class="sound-btn" aria-label="소리 끄기" title="소리 끄기" aria-pressed="true"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#sound"/></svg><span class="snd-bar" aria-hidden="true"></span></button><button type="button" data-sheet="settingsSheet" aria-label="게임 메뉴"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#menu"/></svg><span></span></button></header>
+  <span id="hudFood" class="hud-food" hidden></span><button type="button" id="btnSound" class="sound-btn" aria-label="소리 끄기" title="소리 끄기" aria-pressed="true"><img class="game-icon ui-art" src="assets/ui/icons/sound.webp" alt="" width="192" height="192"><span class="snd-bar" aria-hidden="true"></span></button><button type="button" data-sheet="settingsSheet" aria-label="게임 메뉴"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#menu"/></svg><span></span></button></header>
 <main id="app">
   <!-- ================= 마을 ================= -->
   <section id="screen-town" class="screen tw-screen">
@@ -635,18 +635,18 @@
     <div id="seasonPanel" role="region" aria-labelledby="seasonTab" hidden>
       <section class="panel att-board" id="attendBoard" hidden></section>
       <article class="panel season-notice">
-        <svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#gift"/></svg>
+        <img class="game-icon ui-art" src="assets/ui/icons/events.webp" alt="" width="192" height="192">
         <h3>시즌 이벤트 준비 중</h3>
         <p>다음 시즌에 새로운 선물과 함께 만나요!</p>
       </article>
     </div>
   </section>
 
-<section id="screen-myroom" class="screen active mr-screen" aria-label="마이룸"><div class="mr-stage-wrap"><div class="mr-stage" id="mrStageMain"></div></div><div class="room-name"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg><h1>마이룸</h1><span id="mrOwnLikes" hidden></span><span class="room-intro" id="mrRoomIntro" hidden data-i18n-skip></span></div>
+<section id="screen-myroom" class="screen active mr-screen" aria-label="마이룸"><div class="mr-stage-wrap"><div class="mr-stage" id="mrStageMain"></div></div><div class="room-name"><img class="game-icon ui-art" src="assets/ui/icons/myroom.webp" alt="" width="192" height="192"><h1>마이룸</h1><span id="mrOwnLikes" hidden></span><span class="room-intro" id="mrRoomIntro" hidden data-i18n-skip></span></div>
 <nav class="quick-menu" aria-label="마이룸 메뉴">
-<button type="button" id="btnMail"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#mail"/></svg><span>우편함</span><b class="claim-count" id="mailBadge" hidden></b></button>
+<button type="button" id="btnMail"><img class="game-icon ui-art" src="assets/ui/icons/mail.webp" alt="" width="192" height="192"><span>우편함</span><b class="claim-count" id="mailBadge" hidden></b></button>
 <button type="button" id="bagOpen" aria-haspopup="dialog"><img class="game-icon" src="assets/bag/main.webp" alt=""><span>내 가방</span></button>
-<button type="button" data-sheet="decorSheet"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#chair"/></svg><span>방 꾸미기</span></button>
+<button type="button" data-sheet="decorSheet"><img class="game-icon ui-art" src="assets/ui/icons/decorate.webp" alt="" width="192" height="192"><span>방 꾸미기</span></button>
 <button type="button" data-go="myroom-fx"><b class="qm-ico" aria-hidden="true">✨</b><span>가구 효과</span></button></nav>
   <button type="button" class="mr-mine-entry" data-go="mine" aria-label="새싹 광산으로 이동"><img src="assets/mine/entrance.webp" alt="" aria-hidden="true" decoding="async" width="96" height="96" /><span class="mr-mine-label">광산<b class="claim-count" id="mineBadge" hidden></b></span></button>
   <button type="button" class="mr-garden-entry" data-go="garden" aria-label="마법의 정원으로 이동"><img src="assets/garden/icon-garden.webp" alt="" aria-hidden="true" decoding="async" width="96" height="83" /><span class="mr-garden-label">정원<b class="claim-count" id="gardenBadge" hidden></b></span></button>
@@ -975,19 +975,19 @@
   </section>
 </main>
 <nav class="game-dock" aria-label="게임 하단 메뉴">
-  <button type="button" data-go="myroom" aria-current="page"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#house"/></svg><span>마이룸</span></button>
-  <button type="button" data-go="dex"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#album"/></svg><span>도감</span><b class="claim-count" id="homeDexBadge" hidden></b></button>
-  <button type="button" data-go="map"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#map"/></svg><span>마을</span></button>
-  <button type="button" data-go="events"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#gift"/></svg><span>이벤트</span><b class="wish-dot" id="fountainRewardBadge" aria-label="소원 또는 보상 가능" hidden></b></button>
-  <button type="button" id="tabProfile"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#profile"/></svg><span>프로필</span><b class="wish-dot" id="tabProfileRewardBadge" aria-label="받을 레벨 보상 있음" hidden></b></button>
+  <button type="button" data-go="myroom" aria-current="page"><img class="game-icon ui-art" src="assets/ui/icons/myroom.webp" alt="" width="192" height="192"><span>마이룸</span></button>
+  <button type="button" data-go="dex"><img class="game-icon ui-art" src="assets/ui/icons/dex.webp" alt="" width="192" height="192"><span>도감</span><b class="claim-count" id="homeDexBadge" hidden></b></button>
+  <button type="button" data-go="map"><img class="game-icon ui-art" src="assets/ui/icons/town.webp" alt="" width="192" height="192"><span>마을</span></button>
+  <button type="button" data-go="events"><img class="game-icon ui-art" src="assets/ui/icons/events.webp" alt="" width="192" height="192"><span>이벤트</span><b class="wish-dot" id="fountainRewardBadge" aria-label="소원 또는 보상 가능" hidden></b></button>
+  <button type="button" id="tabProfile"><img class="game-icon ui-art" src="assets/ui/icons/profile.webp" alt="" width="192" height="192"><span>프로필</span><b class="wish-dot" id="tabProfileRewardBadge" aria-label="받을 레벨 보상 있음" hidden></b></button>
 </nav>
 <dialog id="settingsSheet" class="game-sheet" aria-labelledby="settingsTitle">
   <header><h2 id="settingsTitle">게임 메뉴</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
   <div class="sheet-grid">
-<button type="button" id="btnBgm" aria-label="배경음악"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#sound"/></svg><span>배경음악</span></button>
-<button type="button" id="hudGuide" aria-label="마을 안내서"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#guide"/></svg><span>안내서</span></button>
-<button type="button" id="btnCoupon"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#voucher"/></svg><span>쿠폰</span></button>
-<button type="button" data-go="town"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#guide"/></svg><span>마을 소식</span></button>
+<button type="button" id="btnBgm" aria-label="배경음악"><img class="game-icon ui-art" src="assets/ui/icons/bgm.webp" alt="" width="192" height="192"><span>배경음악</span></button>
+<button type="button" id="hudGuide" aria-label="마을 안내서"><img class="game-icon ui-art" src="assets/ui/icons/guide.webp" alt="" width="192" height="192"><span>안내서</span></button>
+<button type="button" id="btnCoupon"><img class="game-icon ui-art" src="assets/ui/icons/coupon.webp" alt="" width="192" height="192"><span>쿠폰</span></button>
+<button type="button" data-go="town"><img class="game-icon ui-art" src="assets/ui/icons/news.webp" alt="" width="192" height="192"><span>마을 소식</span></button>
 <button type="button" id="dvToggle" aria-label="마을 손님" aria-pressed="true"><span aria-hidden="true">🐾</span><span>마을 손님</span></button></div>
   <section class="sv-card" aria-labelledby="svTitle">
     <div class="sv-head">
@@ -1015,12 +1015,12 @@
 <dialog id="decorSheet" class="game-sheet" aria-labelledby="decorSheetTitle"><header><h2 id="decorSheetTitle">방 꾸미기</h2>
 <button type="button" data-dismiss aria-label="닫기">×</button></header><div class="sheet-grid">
 <button type="button" data-go="myroom-fx" class="sheet-wide"><b aria-hidden="true">✨</b><span>가구 효과</span><small>장착한 가구가 매일 보상을 만들어요</small></button>
-<button type="button" data-go="myroom-interior"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#chair"/></svg><span>인테리어</span></button>
-<button type="button" data-go="myroom-plush"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#bear"/></svg><span>인형 배치</span></button>
-<button type="button" id="mrInvite"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#link"/></svg><span>초대 링크 복사</span></button>
-<button type="button" id="mrSaveCard"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#photo"/></svg><span>카드 저장</span></button>
-<button type="button" data-go="myroom-plush" id="mrPartnerEntry"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#gift"/></svg><span>나의 단짝</span></button>
-<button type="button" id="themeBtn"><svg class="game-icon" aria-hidden="true" viewBox="0 0 32 32"><use href="assets/ui/game-icons.svg#sun"/></svg><span><small id="themeName">낮</small> · 전환</span></button></div><p id="mrMainDolls"></p><div id="mrWelcome" class="mr-welcome" hidden></div></dialog>
+<button type="button" data-go="myroom-interior"><img class="game-icon ui-art" src="assets/ui/icons/interior.webp" alt="" width="192" height="192"><span>인테리어</span></button>
+<button type="button" data-go="myroom-plush"><img class="game-icon ui-art" src="assets/ui/icons/plush.webp" alt="" width="192" height="192"><span>인형 배치</span></button>
+<button type="button" id="mrInvite"><img class="game-icon ui-art" src="assets/ui/icons/invite.webp" alt="" width="192" height="192"><span>초대 링크 복사</span></button>
+<button type="button" id="mrSaveCard"><img class="game-icon ui-art" src="assets/ui/icons/save_card.webp" alt="" width="192" height="192"><span>카드 저장</span></button>
+<button type="button" data-go="myroom-plush" id="mrPartnerEntry"><img class="game-icon ui-art" src="assets/ui/icons/partner.webp" alt="" width="192" height="192"><span>나의 단짝</span></button>
+<button type="button" id="themeBtn"><img class="game-icon ui-art" src="assets/ui/icons/theme.webp" alt="" width="192" height="192"><span><small id="themeName">낮</small> · 전환</span></button></div><p id="mrMainDolls"></p><div id="mrWelcome" class="mr-welcome" hidden></div></dialog>
 
 
 <dialog id="gdSeedSheet" class="game-sheet gd-sheet" aria-labelledby="gdSeedTitle">
@@ -1143,7 +1143,7 @@
 <script src="assets/voices/manifest.js?v=VoiceTrim1"></script>
 <script src="js/voice.js?v=SoundVol1"></script>
 <script src="js/voice-data.js?v=Sfx1"></script>
-<script src="js/workshop-data.js?v=PresetOreEx1"></script>
+<script src="js/workshop-data.js?v=Antique600"></script>
 <script src="js/workshop-core.js?v=PresetOreEx1"></script>
 <script src="js/mastery-data.js?v=Mastery2"></script>
 <script src="js/mastery.js?v=B8Dec28"></script>
