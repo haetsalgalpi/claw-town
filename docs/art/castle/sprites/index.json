@@ -1,0 +1,614 @@
+[
+  {
+    "file": "crop-A-lettuce-seed.webp",
+    "x": 61,
+    "y": 49,
+    "width": 212,
+    "height": 235,
+    "pad": 10,
+    "pixels": 41882
+  },
+  {
+    "file": "crop-A-lettuce-young.webp",
+    "x": 361,
+    "y": 87,
+    "width": 210,
+    "height": 168,
+    "pad": 10,
+    "pixels": 19197
+  },
+  {
+    "file": "crop-A-lettuce-mature.webp",
+    "x": 643,
+    "y": 58,
+    "width": 261,
+    "height": 207,
+    "pad": 10,
+    "pixels": 38830
+  },
+  {
+    "file": "crop-A-lettuce-harvest.webp",
+    "x": 961,
+    "y": 62,
+    "width": 249,
+    "height": 209,
+    "pad": 10,
+    "pixels": 37663
+  },
+  {
+    "file": "crop-A-cucumber-seed.webp",
+    "x": 61,
+    "y": 352,
+    "width": 213,
+    "height": 237,
+    "pad": 10,
+    "pixels": 42255
+  },
+  {
+    "file": "crop-A-cucumber-young.webp",
+    "x": 349,
+    "y": 378,
+    "width": 232,
+    "height": 177,
+    "pad": 10,
+    "pixels": 17484
+  },
+  {
+    "file": "crop-A-cucumber-mature.webp",
+    "x": 642,
+    "y": 337,
+    "width": 273,
+    "height": 245,
+    "pad": 10,
+    "pixels": 41978
+  },
+  {
+    "file": "crop-A-cucumber-harvest.webp",
+    "x": 983,
+    "y": 367,
+    "width": 216,
+    "height": 207,
+    "pad": 10,
+    "pixels": 21855
+  },
+  {
+    "file": "crop-A-tomato-seed.webp",
+    "x": 59,
+    "y": 658,
+    "width": 216,
+    "height": 239,
+    "pad": 10,
+    "pixels": 43057
+  },
+  {
+    "file": "crop-A-tomato-young.webp",
+    "x": 344,
+    "y": 674,
+    "width": 243,
+    "height": 188,
+    "pad": 10,
+    "pixels": 18522
+  },
+  {
+    "file": "crop-A-tomato-mature.webp",
+    "x": 637,
+    "y": 640,
+    "width": 278,
+    "height": 258,
+    "pad": 10,
+    "pixels": 46147
+  },
+  {
+    "file": "crop-A-tomato-harvest.webp",
+    "x": 989,
+    "y": 672,
+    "width": 210,
+    "height": 210,
+    "pad": 10,
+    "pixels": 31198
+  },
+  {
+    "file": "crop-A-strawberry-seed.webp",
+    "x": 61,
+    "y": 965,
+    "width": 214,
+    "height": 240,
+    "pad": 10,
+    "pixels": 43220
+  },
+  {
+    "file": "crop-A-strawberry-young.webp",
+    "x": 357,
+    "y": 990,
+    "width": 215,
+    "height": 183,
+    "pad": 10,
+    "pixels": 16688
+  },
+  {
+    "file": "crop-A-strawberry-mature.webp",
+    "x": 633,
+    "y": 945,
+    "width": 282,
+    "height": 262,
+    "pad": 10,
+    "pixels": 50435
+  },
+  {
+    "file": "crop-A-strawberry-harvest.webp",
+    "x": 996,
+    "y": 965,
+    "width": 205,
+    "height": 232,
+    "pad": 10,
+    "pixels": 29471
+  },
+  {
+    "file": "crop-B-lettuce-seed.webp",
+    "x": 81,
+    "y": 55,
+    "width": 166,
+    "height": 250,
+    "pad": 10,
+    "pixels": 35690
+  },
+  {
+    "file": "crop-B-lettuce-young.webp",
+    "x": 357,
+    "y": 86,
+    "width": 214,
+    "height": 171,
+    "pad": 10,
+    "pixels": 20476
+  },
+  {
+    "file": "crop-B-lettuce-mature.webp",
+    "x": 644,
+    "y": 59,
+    "width": 260,
+    "height": 208,
+    "pad": 10,
+    "pixels": 40176
+  },
+  {
+    "file": "crop-B-lettuce-harvest.webp",
+    "x": 961,
+    "y": 61,
+    "width": 251,
+    "height": 211,
+    "pad": 10,
+    "pixels": 38533
+  },
+  {
+    "file": "crop-B-cucumber-seed.webp",
+    "x": 82,
+    "y": 359,
+    "width": 166,
+    "height": 251,
+    "pad": 10,
+    "pixels": 35705
+  },
+  {
+    "file": "crop-B-cucumber-young.webp",
+    "x": 348,
+    "y": 374,
+    "width": 234,
+    "height": 183,
+    "pad": 10,
+    "pixels": 18905
+  },
+  {
+    "file": "crop-B-cucumber-mature.webp",
+    "x": 642,
+    "y": 335,
+    "width": 275,
+    "height": 250,
+    "pad": 10,
+    "pixels": 44031
+  },
+  {
+    "file": "crop-B-cucumber-harvest.webp",
+    "x": 981,
+    "y": 365,
+    "width": 221,
+    "height": 209,
+    "pad": 10,
+    "pixels": 22336
+  },
+  {
+    "file": "crop-B-tomato-seed.webp",
+    "x": 81,
+    "y": 660,
+    "width": 166,
+    "height": 252,
+    "pad": 10,
+    "pixels": 35903
+  },
+  {
+    "file": "crop-B-tomato-young.webp",
+    "x": 343,
+    "y": 674,
+    "width": 244,
+    "height": 190,
+    "pad": 10,
+    "pixels": 20792
+  },
+  {
+    "file": "crop-B-tomato-mature.webp",
+    "x": 635,
+    "y": 640,
+    "width": 281,
+    "height": 261,
+    "pad": 10,
+    "pixels": 49420
+  },
+  {
+    "file": "crop-B-tomato-harvest.webp",
+    "x": 987,
+    "y": 671,
+    "width": 213,
+    "height": 212,
+    "pad": 10,
+    "pixels": 32185
+  },
+  {
+    "file": "crop-B-strawberry-seed.webp",
+    "x": 81,
+    "y": 964,
+    "width": 168,
+    "height": 249,
+    "pad": 10,
+    "pixels": 35995
+  },
+  {
+    "file": "crop-B-strawberry-young.webp",
+    "x": 356,
+    "y": 990,
+    "width": 218,
+    "height": 184,
+    "pad": 10,
+    "pixels": 18260
+  },
+  {
+    "file": "crop-B-strawberry-mature.webp",
+    "x": 631,
+    "y": 945,
+    "width": 286,
+    "height": 262,
+    "pad": 10,
+    "pixels": 53200
+  },
+  {
+    "file": "crop-B-strawberry-harvest.webp",
+    "x": 994,
+    "y": 963,
+    "width": 209,
+    "height": 235,
+    "pad": 10,
+    "pixels": 30428
+  },
+  {
+    "file": "crop-C-lettuce-seed.webp",
+    "x": 54,
+    "y": 75,
+    "width": 248,
+    "height": 244,
+    "pad": 10,
+    "pixels": 47376
+  },
+  {
+    "file": "crop-C-lettuce-young.webp",
+    "x": 395,
+    "y": 94,
+    "width": 250,
+    "height": 196,
+    "pad": 10,
+    "pixels": 28565
+  },
+  {
+    "file": "crop-C-lettuce-mature.webp",
+    "x": 710,
+    "y": 64,
+    "width": 311,
+    "height": 241,
+    "pad": 10,
+    "pixels": 56190
+  },
+  {
+    "file": "crop-C-lettuce-harvest.webp",
+    "x": 1066,
+    "y": 63,
+    "width": 296,
+    "height": 247,
+    "pad": 10,
+    "pixels": 54237
+  },
+  {
+    "file": "crop-C-cucumber-seed.webp",
+    "x": 55,
+    "y": 403,
+    "width": 246,
+    "height": 247,
+    "pad": 10,
+    "pixels": 49257
+  },
+  {
+    "file": "crop-C-cucumber-young.webp",
+    "x": 378,
+    "y": 410,
+    "width": 272,
+    "height": 220,
+    "pad": 10,
+    "pixels": 25946
+  },
+  {
+    "file": "crop-C-cucumber-mature.webp",
+    "x": 698,
+    "y": 374,
+    "width": 323,
+    "height": 286,
+    "pad": 10,
+    "pixels": 60034
+  },
+  {
+    "file": "crop-C-cucumber-harvest.webp",
+    "x": 1090,
+    "y": 404,
+    "width": 253,
+    "height": 235,
+    "pad": 10,
+    "pixels": 30325
+  },
+  {
+    "file": "crop-C-tomato-seed.webp",
+    "x": 55,
+    "y": 736,
+    "width": 250,
+    "height": 254,
+    "pad": 10,
+    "pixels": 52224
+  },
+  {
+    "file": "crop-C-tomato-young.webp",
+    "x": 374,
+    "y": 748,
+    "width": 286,
+    "height": 225,
+    "pad": 10,
+    "pixels": 28632
+  },
+  {
+    "file": "crop-C-tomato-mature.webp",
+    "x": 699,
+    "y": 714,
+    "width": 335,
+    "height": 296,
+    "pad": 10,
+    "pixels": 67020
+  },
+  {
+    "file": "crop-C-tomato-harvest.webp",
+    "x": 1076,
+    "y": 740,
+    "width": 284,
+    "height": 252,
+    "pad": 10,
+    "pixels": 49591
+  },
+  {
+    "file": "crop-C-strawberry-seed.webp",
+    "x": 54,
+    "y": 1079,
+    "width": 251,
+    "height": 266,
+    "pad": 10,
+    "pixels": 53987
+  },
+  {
+    "file": "crop-C-strawberry-young.webp",
+    "x": 387,
+    "y": 1104,
+    "width": 254,
+    "height": 211,
+    "pad": 10,
+    "pixels": 25304
+  },
+  {
+    "file": "crop-C-strawberry-mature.webp",
+    "x": 696,
+    "y": 1054,
+    "width": 328,
+    "height": 295,
+    "pad": 10,
+    "pixels": 69470
+  },
+  {
+    "file": "crop-C-strawberry-harvest.webp",
+    "x": 1111,
+    "y": 1075,
+    "width": 231,
+    "height": 271,
+    "pad": 10,
+    "pixels": 37854
+  },
+  {
+    "file": "icons-C-castle.webp",
+    "x": 66,
+    "y": 47,
+    "width": 264,
+    "height": 294,
+    "pad": 10,
+    "pixels": 51495
+  },
+  {
+    "file": "icons-C-hall.webp",
+    "x": 396,
+    "y": 23,
+    "width": 291,
+    "height": 313,
+    "pad": 10,
+    "pixels": 74464
+  },
+  {
+    "file": "icons-C-garden.webp",
+    "x": 756,
+    "y": 130,
+    "width": 304,
+    "height": 194,
+    "pad": 10,
+    "pixels": 46495
+  },
+  {
+    "file": "icons-C-greenhouse.webp",
+    "x": 1115,
+    "y": 49,
+    "width": 298,
+    "height": 292,
+    "pad": 10,
+    "pixels": 69661
+  },
+  {
+    "file": "icons-C-vault.webp",
+    "x": 46,
+    "y": 389,
+    "width": 293,
+    "height": 299,
+    "pad": 10,
+    "pixels": 70415
+  },
+  {
+    "file": "icons-C-banquet.webp",
+    "x": 373,
+    "y": 387,
+    "width": 340,
+    "height": 309,
+    "pad": 10,
+    "pixels": 67644
+  },
+  {
+    "file": "icons-C-gallery.webp",
+    "x": 792,
+    "y": 372,
+    "width": 236,
+    "height": 324,
+    "pad": 10,
+    "pixels": 52191
+  },
+  {
+    "file": "icons-C-shop.webp",
+    "x": 1107,
+    "y": 384,
+    "width": 317,
+    "height": 306,
+    "pad": 10,
+    "pixels": 80863
+  },
+  {
+    "file": "icons-C-hotel.webp",
+    "x": 30,
+    "y": 755,
+    "width": 305,
+    "height": 305,
+    "pad": 10,
+    "pixels": 81620
+  },
+  {
+    "file": "icons-C-suite.webp",
+    "x": 386,
+    "y": 747,
+    "width": 311,
+    "height": 312,
+    "pad": 10,
+    "pixels": 76980
+  },
+  {
+    "file": "icons-C-atlas.webp",
+    "x": 735,
+    "y": 745,
+    "width": 320,
+    "height": 320,
+    "pad": 10,
+    "pixels": 77734
+  },
+  {
+    "file": "icons-C-gate.webp",
+    "x": 1107,
+    "y": 750,
+    "width": 314,
+    "height": 305,
+    "pad": 10,
+    "pixels": 74792
+  },
+  {
+    "file": "extra-A-soil.webp",
+    "x": 32,
+    "y": 89,
+    "width": 380,
+    "height": 302,
+    "pad": 10,
+    "pixels": 64834
+  },
+  {
+    "file": "extra-A-wet.webp",
+    "x": 476,
+    "y": 89,
+    "width": 380,
+    "height": 302,
+    "pad": 10,
+    "pixels": 64734
+  },
+  {
+    "file": "extra-A-locked.webp",
+    "x": 919,
+    "y": 89,
+    "width": 380,
+    "height": 302,
+    "pad": 10,
+    "pixels": 64776
+  },
+  {
+    "file": "extra-A-basket.webp",
+    "x": 1385,
+    "y": 63,
+    "width": 338,
+    "height": 350,
+    "pad": 10,
+    "pixels": 75886
+  },
+  {
+    "file": "extra-A-mat.webp",
+    "x": 32,
+    "y": 563,
+    "width": 379,
+    "height": 207,
+    "pad": 10,
+    "pixels": 67989
+  },
+  {
+    "file": "extra-A-runner.webp",
+    "x": 483,
+    "y": 496,
+    "width": 361,
+    "height": 339,
+    "pad": 10,
+    "pixels": 95284
+  },
+  {
+    "file": "extra-A-floral.webp",
+    "x": 902,
+    "y": 527,
+    "width": 411,
+    "height": 274,
+    "pad": 10,
+    "pixels": 82156
+  },
+  {
+    "file": "extra-A-stripe.webp",
+    "x": 1356,
+    "y": 562,
+    "width": 391,
+    "height": 211,
+    "pad": 10,
+    "pixels": 75693
+  }
+]
