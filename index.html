@@ -76,6 +76,7 @@
 <link rel="stylesheet" href="css/workshop.css?v=P1Glossary1">
 <link rel="stylesheet" href="css/atelier.css?v=Atelier1">
 <link rel="stylesheet" href="css/renewal-v2.css?v=SubClean1">
+<link rel="stylesheet" href="css/kitchen.css?v=Kitchen2">
 <link rel="stylesheet" href="css/dia-shop.css?v=DiaShop2" />
 <link rel="stylesheet" href="css/garden.css?v=CitrineMat1">
 <link rel="stylesheet" href="css/bag.css?v=B8Dec28">
@@ -347,24 +348,30 @@
     <div class="diner-choose">
       <button class="choice guest" type="button" data-go="menu">
         <img class="choice-art" src="assets/renewal-v2/eat.png" alt="">
-        <span class="choice-body"><b>식사하기</b><small>맛있는 음식으로 특별한 효과를 얻어요!</small></span>
+        <span class="choice-body"><b>요리하기</b><small>텃밭에서 기른 재료로 직접 요리해요!</small></span>
       </button>
       <button class="choice work" type="button" data-go="work">
         <img class="choice-art" src="assets/renewal-v2/work.png" alt="">
         <span class="choice-body"><b>주방 알바하기</b><small>요리를 도와주고 코인을 벌어요!</small></span>
       </button>
+      <button class="choice field" type="button" data-go="field">
+        <img class="choice-art kt-choice-art" src="assets/kitchen/crops/strawberry-seed.webp" alt="">
+        <span class="choice-body"><b>내 텃밭</b><small>요리 재료가 될 작물을 키워요!</small></span>
+      </button>
     </div>
   </section>
 
-  <!-- ================= 손님 · 오늘의 메뉴 ================= -->
-  <section id="screen-menu" class="screen">
-    <div class="room-head">
-      <button class="back" data-go="diner">← 식당 입구</button>
-      <h2 class="screen-title">오늘의 메뉴</h2>
-    </div>
-    <div class="panel menu-panel">
-      <div id="menuBuff" class="food-status" hidden></div>
-      <div class="menu-grid" id="menuGrid"></div>
+  <!-- ================= 요리하기 ================= -->
+  <section id="screen-menu" class="screen kt-screen kt-menu-screen" aria-label="요리하기">
+    <div class="kt-bg kt-menu-bg" aria-hidden="true"><img src="assets/diner-bg.jpg" alt="" decoding="async"></div>
+    <div class="kt-menu-wrap">
+      <header class="kt-top">
+        <button type="button" class="kt-back" data-go="diner">← 식당 입구</button>
+        <h2 class="kt-top-title">요리하기</h2>
+        <span class="kt-purse" title="보유 코인"><svg class="kt-coin-svg" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.4" fill="#ffcf5c" stroke="#e0a52b" stroke-width="1.4"/><circle cx="10" cy="10" r="5.4" fill="#ffe9a8"/><path d="M10 6.4l1.1 2.3 2.5.3-1.8 1.8.5 2.5-2.3-1.3-2.3 1.3.5-2.5L6.4 9l2.5-.3z" fill="#e0a52b"/></svg><b id="ktMenuCoins">0</b></span>
+      </header>
+      <div id="ktBuffPill" class="kt-buff-pill" hidden></div>
+      <div class="kt-menu-grid" id="menuGrid"></div>
     </div>
   </section>
 
@@ -944,6 +951,30 @@
     </dialog>
   </section>
 
+  <!-- ================= 내 텃밭 ================= -->
+  <section id="screen-field" class="screen kt-screen kt-field-screen" aria-label="내 텃밭">
+    <div class="kt-bg kt-field-bg" aria-hidden="true"><img src="assets/garden/garden.jpg" alt="" decoding="async"></div>
+    <div class="kt-field-wrap">
+      <header class="kt-top">
+        <button type="button" class="kt-back" id="ktBack">← 식당 입구</button>
+        <h2 class="kt-top-title"><span class="kt-title-ico" aria-hidden="true">🌱</span> <span id="ktFieldTitle">내 텃밭</span></h2>
+        <span class="kt-purse" title="보유 코인"><svg class="kt-coin-svg" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.4" fill="#ffcf5c" stroke="#e0a52b" stroke-width="1.4"/><circle cx="10" cy="10" r="5.4" fill="#ffe9a8"/><path d="M10 6.4l1.1 2.3 2.5.3-1.8 1.8.5 2.5-2.3-1.3-2.3 1.3.5-2.5L6.4 9l2.5-.3z" fill="#e0a52b"/></svg><b id="ktCoins">0</b></span>
+      </header>
+      <div class="kt-plots" id="ktPlots" role="grid" aria-label="내 텃밭 밭 3×3"></div>
+      <nav class="kt-field-bar" aria-label="내 텃밭 메뉴">
+        <button type="button" class="kt-fbtn is-seed" id="ktSeedBtn"><span class="kt-fbtn-ico" aria-hidden="true">🌱</span><span>씨앗 심기</span></button>
+        <button type="button" class="kt-fbtn is-basket" id="ktBasketBtn"><span class="kt-fbtn-ico" aria-hidden="true">🧺</span><span>재료 바구니</span></button>
+        <button type="button" class="kt-fbtn is-garden" id="ktGardenBtn"><span class="kt-fbtn-ico" aria-hidden="true">🌷</span><span>왕실 정원 →</span></button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- ================= 직접 요리 (전체 화면) ================= -->
+  <section id="screen-cook" class="screen kt-screen kt-cook-screen" aria-label="요리 중">
+    <div class="kt-bg kt-cook-bg" aria-hidden="true"><img src="assets/diner-bg.jpg" alt="" decoding="async"></div>
+    <div class="kt-cook-wrap" id="ktCookRoot"></div>
+  </section>
+
   <!-- ================= 마법의 정원 ================= -->
   <section id="screen-garden" class="screen gd-screen" aria-label="마법의 정원">
     <div class="gd-frame">
@@ -1061,6 +1092,16 @@
   <div class="gd-sell-list" id="gdSellList"></div>
 </dialog>
 
+<dialog id="ktPickSheet" class="game-sheet kt-sheet" aria-labelledby="ktPickTitle">
+  <header><h2 id="ktPickTitle">심을 작물 고르기</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
+  <div class="kt-pick" id="ktPickList"></div>
+  <button type="button" class="kt-more" id="ktPickMore">그 외 작물 보기</button>
+</dialog>
+<dialog id="ktBasketSheet" class="game-sheet kt-sheet kt-basket-sheet" aria-labelledby="ktBasketTitle">
+  <header><h2 id="ktBasketTitle">재료 바구니</h2><button type="button" data-dismiss aria-label="닫기">×</button></header>
+  <div class="kt-basket" id="ktBasketList"></div>
+</dialog>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <div id="modal" class="modal hidden" aria-hidden="true">
@@ -1125,7 +1166,7 @@
     <button type="button" class="mini" data-guide="next"></button>
   </footer>
 </dialog>
-<script src="js/i18n-en.js?v=DexSearch1"></script>
+<script src="js/i18n-en.js?v=Kitchen2"></script>
 <script src="js/i18n.js?v=I18n1"></script>
 <script src="js/storage.js?v=20261212Dock1"></script>
 <script src="js/ads.js?v=B8Dec28"></script>
@@ -1154,7 +1195,9 @@
 <script src="js/mastery-data.js?v=Mastery2"></script>
 <script src="js/mastery.js?v=B8Dec28"></script>
 <script src="js/tools.js?v=B8Dec28"></script>
-<script src="js/game.js?v=DexSearch1"></script>
+<script src="js/kitchen-data.js?v=Kitchen2"></script>
+<script src="js/kitchen-core.js?v=Kitchen2"></script>
+<script src="js/game.js?v=Cooking1"></script>
 <script src="js/myroom-data.js?v=Stain1"></script>
 <script src="js/furniture-effects.js?v=AntiquePity1"></script>
 <script src="js/partner-dialogues.js?v=MineScoreGuide1"></script>
@@ -1170,7 +1213,7 @@
 <script src="js/dish.js?v=B8Dec28"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-config.js?v=20261212Dock1"></script>
-<script src="js/cloud.js?v=JanBan1"></script>
+<script src="js/cloud.js?v=Cooking1"></script>
 <script src="js/level-ui.js?v=B8Dec28"></script>
 <script src="js/myroom-share.js?v=Stain1"></script>
 <script src="js/mailbox.js?v=SubClean1"></script>
@@ -1193,6 +1236,7 @@
 <script src="js/weekly-rank.js?v=WeeklyRank2"></script>
 <script src="js/garden-data.js?v=CanGrowth1"></script>
 <script src="js/garden.js?v=B8Dec28"></script>
+<script src="js/kitchen.js?v=Kitchen2"></script>
 <script src="js/gear-summary.js?v=B8Dec28"></script>
 <script src="js/tool-sheet.js?v=B8Dec28"></script>
 <script src="js/mastery-cloud.js?v=B8Dec28"></script>
