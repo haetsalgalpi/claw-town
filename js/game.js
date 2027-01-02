@@ -164,6 +164,7 @@
     mailbox: null,  /* 우편 보상 누계(coinCredits·ticketCredits) — 서버가 확정한 값의 사본 */
     mailTitles: {}, /* 우편으로 받은 칭호 — 항상 객체(비어 있어도) */
     garden: null,   /* 마법의 정원 — 밭·물뿌리개·도감 (js/garden.js) */
+    kitchen: null,  /* 🌱 내 텃밭 — 작물 밭·식재료 재고 (js/kitchen-core.js · kitchen.js) */
     mine: null,     /* ⛏️ 새싹 광산 — 원석·장신구·프리셋 (js/mine-link.js) */
     ads: null,      /* 📺 보상형 광고 — 오늘·이번 주 받은 횟수 (js/ads.js, KST 날짜로 초기화) */
     awakening: null,/* ✨ 인형 각성 — { 인형id: 단계 } (js/mine-link.js DollAwaken) */
@@ -200,6 +201,8 @@
     /* 천장이 28 → 15로 내려갔다 — 예전 저장값이 더 쌓여 있으면 다음 시도에 바로 확정 */
     S.pity = Math.min(PITY_MAX, Math.max(0, Math.floor(S.pity || 0)));
     if(typeof S.bgm !== 'boolean') S.bgm = true;
+    /* 🌱 내 텃밭 — 기존 저장에는 없는 새 필드만 채운다(다른 진행도·마법 정원은 그대로) */
+    if(window.ClawKitchenCore && window.ClawKitchenCore.ensureProfile) window.ClawKitchenCore.ensureProfile(S);
   })();
   /* ---------- ✨ 가구 효과 도우미 ----------
      2차 실연동 — 장착 슬롯이 0개면 아무 값도 바뀌지 않는다(기존과 100% 동일).
@@ -4552,31 +4555,27 @@
   }
 
   function renderMenu(){
+    /* 🌱 마을 식당 — 오늘의 메뉴 → 직접 요리(js/kitchen.js) */
+    if(window.ClawKitchen && typeof window.ClawKitchen.renderMenu === 'function'){
+      window.ClawKitchen.renderMenu();
+      return;
+    }
     var grid = $('menuGrid');
-    grid.replaceChildren();
-    FOOD_MENU.forEach(function(food){
-      var b = el('button', 'menu-card');
-      b.type = 'button';
-      b.innerHTML = foodArt(food) + '<b>' + food.name + '</b><small>' + food.desc +
-        '</small><span class="price">' + food.price + ' 코인</span>';
-      b.addEventListener('click', function(){ showFoodDetail(food); });
-      grid.appendChild(b);
-    });
+    if(grid) grid.replaceChildren();
     updateFoodStatus();
   }
 
   function showFoodDetail(food){
-    var current = activeFood(Date.now());
-    var notice = !current ? '구매 즉시 효과가 적용돼요.' : current.id === food.id
-      ? '남은 시간은 누적되지 않고 15분으로 갱신돼요.'
-      : current.name + ' 효과가 사라지고 새 효과가 적용돼요.';
-    openModal('<div class="food-detail">' + foodArt(food) + '<h2>' + food.name + '</h2><p>' +
-      food.desc + ' · 15분</p><p>' + notice + '</p><button class="btn primary" id="buyTimedFood"' +
-      (S.coins < food.price ? ' disabled' : '') + '>' + food.price +
-      ' 코인으로 구매</button></div>');
-    $('buyTimedFood').addEventListener('click', function(){
-      if(buyMenu(food)){ closeModal(); renderMenu(); }
-    });
+    /* 요리 상세·직접 조리·완성 확인은 kitchen.js 하나로 통한다.
+       즉시 구매(buyTimedFood) 버튼은 더 이상 만들지 않는다. */
+    if(window.ClawKitchen && typeof window.ClawKitchen.openDish === 'function'){
+      window.ClawKitchen.openDish(typeof food === 'string' ? food : (food && food.id));
+    }
+  }
+
+  function foodById(id){
+    for(var i = 0; i < FOOD_MENU.length; i++) if(FOOD_MENU[i].id === id) return FOOD_MENU[i];
+    return null;
   }
 
   setInterval(function(){ if(!document.hidden) updateFoodStatus(); }, 1000);
@@ -4632,28 +4631,28 @@
     updatePeelBar();
   }
 
+  /* 즉시 구매 경로 차단 — 마을 식당은 직접 조리(js/kitchen.js)만 쓴다.
+     완성된 조리 세션의 결제는 kitchen.js 가 commitProfile 로 한 번에 저장한다. */
   function buyMenu(food){
-    if(FOOD_MENU.indexOf(food) < 0 || S.coins < food.price) return false;
-    var saved = Store.get('profile', null);
-    if(saved && (saved.coins !== S.coins ||
-        (saved.foodBuff?.startedAt || 0) !== (S.foodBuff?.startedAt || 0))){
-      toast('저장 기록이 바뀌었어요. 새로고침해 주세요.');
-      return false;
-    }
-    var now = Date.now();
-    var next = Object.assign({}, S, {
-      coins:S.coins - food.price,
-      buff:null,
-      coinsSpent:S.coinsSpent + food.price,
-      peakCoins:Math.max(S.peakCoins, S.coins),
-      foodBuff:{ id:food.id, effect:food.effect, value:food.value, startedAt:now, expiresAt:now + 900000 }
-    });
-    if(window.ClawGarden && window.ClawGarden.foodGrowth) window.ClawGarden.foodGrowth(next, now);
-    if(!Store.set('profile', next)){ toast('구매를 저장하지 못했어요.'); return false; }
+    return false;
+  }
+
+  /* kitchen.js 가 만든 "새 프로필"을 한 번에 저장한다.
+     · 저장(Store.set)이 성공한 뒤에만 메모리 S 와 지갑·버프 UI 를 바꾼다.
+     · 실패하면 S 도 저장소도 그대로 — 비용·버프가 남지 않는다. */
+  function commitProfile(next){
+    if(!next || typeof next !== 'object') return false;
+    if(window.ClawKitchenCore && window.ClawKitchenCore.profileCoinsHealthy &&
+       !window.ClawKitchenCore.profileCoinsHealthy(next)) return false;
+    var ok = false;
+    try { ok = Store.set('profile', next); } catch(e){ ok = false; }
+    if(!ok) return false;
     Object.assign(S, next);
-    updateWallet();
-    updateFoodStatus();
-    toast(food.name + ' 효과가 15분 동안 적용돼요.');
+    try { updateWallet(); } catch(e){}
+    try { updateFoodStatus(); } catch(e){}
+    try {
+      if(currentScreen === 'menu' && window.ClawKitchen && window.ClawKitchen.renderMenu) window.ClawKitchen.renderMenu();
+    } catch(e){}
     return true;
   }
 
@@ -5928,6 +5927,12 @@
     startPotato: startPotato,
     buyMenu: buyMenu,
     activeFood: activeFood,
+    foodMenu: function(){ return FOOD_MENU; },
+    foodById: foodById,
+    renderMenu: renderMenu,
+    updateFoodStatus: updateFoodStatus,
+    updateWallet: updateWallet,
+    commitProfile: commitProfile,
     potato: POT,
     get phase(){ return phase; },
     get claw(){ return claw; },
@@ -5996,6 +6001,7 @@
       if(!S.vouchers || typeof S.vouchers !== 'object') S.vouchers = {};
       S.mailbox = mailboxCopy(S.mailbox);
       S.mailTitles = mailTitlesCopy(S.mailTitles);
+      if(window.ClawKitchenCore && window.ClawKitchenCore.ensureProfile) window.ClawKitchenCore.ensureProfile(S);
       resetPullSave();
       applyTheme(S.theme);
       updateWallet();

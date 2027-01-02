@@ -697,6 +697,8 @@
         (value?.workshop?.revision || 0)) return false;
     if (key === 'profile' && (Store.get(key,null)?.garden?.revision || 0) >
         (value?.garden?.revision || 0)) return false;
+    if (key === 'profile' && (Store.get(key,null)?.kitchen?.revision || 0) >
+        (value?.kitchen?.revision || 0)) return false;
     var ok = origSet(key, value);
     if (key === 'profile' || key === 'myroom') saveSoon();
     return ok;
@@ -1088,6 +1090,14 @@
         ['dishDay','dishPlays','dishBest','dishShifts'].forEach(function(k){
           if (game[k] === undefined && prev[k] !== undefined) game[k] = prev[k];
         });
+        /* 🌱 내 텃밭(kitchen) — 운영 save_player 화이트리스트에 들어가기 전(마이그레이션 미적용)에는
+           서버 상태에 kitchen 이 없으므로 이 기기 값을 그대로 메운다(클라우드 동기화가 지우지 않게).
+           서버에 kitchen 이 생기면 revision 이 큰 쪽을 쓴다(밭·재고는 한 번에 저장되는 한 벌). */
+        if (prev.kitchen !== undefined) {
+          if (game.kitchen === undefined) game.kitchen = prev.kitchen;
+          else if (game.kitchen && prev.kitchen &&
+            ((prev.kitchen.revision || 0) > (game.kitchen.revision || 0))) game.kitchen = prev.kitchen;
+        }
       }
       var cloudCoins = Math.max(walletNum(state.game.coins), walletNum(cloud && cloud.coins));
       var cloudTickets = Math.max(walletNum(state.game.tickets), walletNum(cloud && cloud.tickets));
