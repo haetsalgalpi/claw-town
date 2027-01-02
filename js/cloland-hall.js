@@ -1,0 +1,175 @@
+(function () {
+'use strict';
+if (!window.ClolandGate.isOpen()) { location.replace('./'); return; }
+const colors={blue:null,rose:[188,102,138],lilac:[146,112,199],jade:[49,134,129],wine:[153,52,76],ink:[43,48,72],pearl:[215,205,202]};
+const parts={
+banners:['왕실 깃발'],
+rug:['중앙 카펫'],
+curtains:['왕실 커튼'],
+canopyL:['기념품점 차양'],
+canopyR:['식음료점 차양'],
+valance:['샹들리에 뒤 장막'],
+plumes:['갑옷 깃털·천']
+};
+function state(fame){
+ if(!Number.isInteger(fame)||fame<1)throw Error('Invalid fame');
+ return {stage:fame>=50?50:fame>=30?30:fame>=20?20:fame>=10?10:1,custom:fame>30}
+}
+const fabric={
+ banners:'M163 322H207V434L186 410L163 434Z M462 322H505V435L484 411L462 435Z',
+ rug:'M283 826Q333 831 383 826L432 1085H235Z M313 505H355L378 683H290Z',
+ curtains:`M68 213C74 172 110 143 176 141Q150 223 69 213Z M181 141C238 144 278 172 290 214Q208 222 181 141Z
+ M67 213L98 216Q94 246 80 266L86 337L68 340Z M289 212L259 215Q261 245 278 267L271 317H289Z
+ M376 214C389 172 433 144 488 141Q457 221 380 214Z M494 141C557 142 592 172 598 214Q517 221 494 141Z
+ M378 211L407 216Q403 243 389 264L396 317H377Z M600 213L570 216Q574 243 588 265L584 338L601 340Z
+ M432 188L455 174V245L433 254Z M526 175L553 197V250L540 245H526Z
+ M263 442Q269 396 326 388Q308 439 263 443Z M264 441L281 441L279 555L265 564Z
+ M342 388Q396 398 405 441Q361 437 342 388Z M390 441H405V563L390 555Z`,
+ canopyL:'M78 538L87 500Q118 462 163 467Q209 468 227 505L245 516V531L139 559L105 531L102 538H92Q103 493 138 475Q108 487 91 538Z',
+ canopyR:'M592 538L583 504Q550 466 505 467Q459 468 441 506L428 518V532L557 558L569 549L567 533L570 539H577Q566 490 529 476Q564 486 581 539Z',
+ valance:'M263 119V96Q275 40 331 32Q309 109 264 118Z M335 32Q397 37 404 96V119Q358 109 335 34Z',
+ plumes:'M53 613Q55 583 77 587Q89 590 86 606L76 605L68 602L60 616Z M582 606Q586 574 613 597L614 615L605 612L597 603Z M58 669H76V713H54Z M87 670H97V711H89Z M569 670H578V711H568Z M590 669H609V714H591Z'
+};
+function dye(ctx,choices,fame){
+ const source=ctx.getImageData(0,0,665,1182),p=source.data;
+ const mask=document.createElement('canvas');mask.width=665;mask.height=1182;
+ const m=mask.getContext('2d',{willReadFrequently:true});
+ for(const [id,key] of Object.entries(choices)){
+ const c=colors[key];if(!c||!fabric[id]||(id==='banners'&&fame<50))continue;
+ m.clearRect(0,0,665,1182);
+ for(let d of fabric[id].split('M').slice(1)){
+ let shape=new Path2D('M'+d);m.fill(shape);m.lineWidth=id==='banners'?0.6:2;m.stroke(shape)
+ }
+ const a=m.getImageData(0,0,665,1182).data;
+ for(let i=0;i<a.length;i+=4){
+ if(!a[i+3])continue;
+ const r=p[i],g=p[i+1],b=p[i+2],sat=b-Math.max(r,g);
+ const strength=Math.min(1,Math.max(0,(sat-3)/17),Math.max(0,(b-r-7)/20));
+ if(!strength)continue;
+ const y=.25*r+.6*g+.15*b,w=strength*a[i+3]/255;
+ for(let j=0;j<3;j++){const t=y<100?c[j]*y/100:c[j]+(255-c[j])*(y-100)/155;p[i+j]+=w*(t-p[i+j])}
+ }}
+ ctx.putImageData(source,0,0)
+}
+
+const q = selector => document.querySelector(selector);
+const core = window.ClolandShopCore;
+const saveKey = window.ClolandShopConfig.saveKey;
+const dyeKey = saveKey + '_hall_dyes_v1';
+function read(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+const en = read('clawtown_lang') === 'en';
+const t = (ko, english) => en ? english : ko;
+document.documentElement.lang = en ? 'en' : 'ko';
+q('h1').textContent = document.title = t('클로랜드','Cloland');
+const ctx = q('canvas').getContext('2d',{willReadFrequently:true});
+const sheet = q('#sheet'), opts = q('select');
+const names = ['Royal banners','Runner','Curtains','Gift awning','Café awning','Valance','Armor fabric'];
+const shades = en ? ['Blue','Rose','Lilac','Jade','Wine','Ink','Pearl'] :
+  ['블루','로즈','라일락','비취','와인','미드나잇','펄'];
+let fame, saved, draft, art;
+function draw(choices) {
+  if (!art) return;
+  ctx.drawImage(art,0,0);
+  if (fame > 30) dye(ctx,choices,fame);
+}
+function show(title, text, edit=false) {
+  q('h2').textContent = title;
+  q('p').textContent = text;
+  q('#editor').hidden = !edit;
+  q('#close').textContent = edit ? t('취소','Cancel') : t('닫기','Close');
+  sheet.showModal();
+}
+sheet.onclose = () => draw(saved);
+q('#close').onclick = () => sheet.close();
+q('#back').setAttribute('aria-label',t('마을로','Town'));
+q('#back').onclick = () => {
+  if (document.referrer && new URL(document.referrer).origin===location.origin && history.length>1) history.back();
+  else location.replace('./');
+};
+q('#pins').textContent = t('핀','Pins');
+q('#pins').onclick = e => {
+  const off = q('#stage').classList.toggle('clean');
+  e.currentTarget.setAttribute('aria-pressed',String(!off));
+};
+const facilities = [
+  ['전시실','Gallery',24,11,15],['연회장','Banquet',76,11,15],
+  ['왕실 정원','Garden',50,27,15],['기념품점','Gift shop',23,32,24],
+  ['식음료점','Café',77,32,24],['의뢰 게시판','Requests',16,59,25],
+  ['관리인 사무실','Office',83,59,25]
+];
+for (const [i,[ko,english,x,y,h]] of facilities.entries()) {
+  const b = document.createElement('button'), title = t(ko,english);
+  b.className = i<2 ? 'place upper' : 'place';
+  b.style.cssText = 'left:'+x+'%;top:'+y+'%;height:'+h+'%';
+  if (i===2) b.style.width='24%';
+  b.appendChild(document.createElement('span')).textContent = title;
+  b.onclick = () => {
+    if (i===3) location.href = 'cloland-shop.html';
+    else show(title,t('시험판에서는 기념품점을 이용할 수 있어요.','The gift shop is open in this test build.'));
+  };
+  q('#stage').appendChild(b);
+}
+function preview() {
+  for (const btn of q('#swatches').children)
+    btn.setAttribute('aria-pressed',String(btn.value===(draft[opts.value] || 'blue')));
+  draw(draft);
+}
+opts.setAttribute('aria-label',t('염색 부위','Fabric'));
+opts.onchange = preview;
+Object.keys(colors).forEach((color,i)=>{
+  const b = document.createElement('button');
+  b.value = color;
+  b.style.setProperty('--tone',colors[color]?'rgb('+colors[color].join(',')+')':'#535798');
+  b.append(document.createElement('i'),shades[i]);
+  b.onclick = () => { draft[opts.value] = color; preview(); };
+  q('#swatches').appendChild(b);
+});
+q('#custom').onclick = () => {
+  if (fame<=30) return show(t('왕실 염색','Royal dyes'),t('명성 31부터 부위별 색상을 바꿀 수 있어요.','Customize fabrics from Fame 31.'));
+  draft = {...saved};
+  opts.replaceChildren();
+  Object.keys(parts).forEach((id,i)=>{
+    if(id!=='banners'||fame>=50) opts.add(new Option(t(parts[id][0],names[i]),id));
+  });
+  opts.value='rug';
+  preview();
+  show(t('왕실 염색','Royal dyes'),t('시험판 전용 · 다이아 차감 없이 이 기기에 저장돼요.','Test only · Saved locally. No diamonds spent.'),true);
+};
+q('#reset').textContent = t('전체 기본색','Reset all');
+q('#reset').onclick = () => { draft={}; preview(); };
+q('#apply').textContent = t('적용','Apply');
+q('#apply').onclick = () => {
+  if(fame<=30) return;
+  try { localStorage.setItem(dyeKey,JSON.stringify(draft)); }
+  catch { q('p').textContent=t('저장할 수 없어요.','Could not save.'); return; }
+  saved = {...draft};
+  sheet.close();
+};
+// Read the shop's test save without starting, settling or persisting a shop session.
+function refresh() {
+  if(!window.ClolandGate.isOpen()){location.replace('./');return;}
+  let shop, raw;
+  try {shop=core.upgrade(JSON.parse(read(saveKey)));} catch {}
+  if(!core.valid(shop)||!Number.isFinite(shop.sat)) shop=core.create('early',1);
+  const f=core.fameOf(shop.sat);
+  fame=f.level;
+  saved={};
+  try {raw=JSON.parse(read(dyeKey));} catch {}
+  for(const id of Object.keys(parts)) {
+    if (typeof raw?.[id]==='string' && Object.hasOwn(colors,raw[id])) saved[id]=raw[id];
+  }
+  q('#level').textContent=t('명성 ','Fame ')+fame;
+  q('#coins').textContent='★ '+Math.round(shop.coins).toLocaleString();
+  q('progress').value=f.need?100*f.into/f.need:100;
+  q('progress').setAttribute('aria-label',t('명성','Fame'));
+  q('#custom').textContent=t('왕실 염색','Royal dyes')+(fame<=30?t(' · 명성 31',' · Fame 31'):'');
+  q('main').hidden=false;
+  const img=new Image();
+  img.onload=()=>{art=img;draw(saved);};
+  img.onerror=()=>location.replace('cloland-shop.html');
+  img.src='assets/cloland-hall/'+state(fame).stage+'.webp';
+}
+window.addEventListener('pageshow',refresh);
+})();

@@ -344,7 +344,7 @@
   }
   function fit() { var v = $('view'); root.style.setProperty('--u', v.clientHeight / 440 + 'px'); }
   $('name').textContent = t('기념품점', 'Gift shop'); document.title = t('기념품점 시험판 · 클로 타운', 'Gift shop test · Claw Town');
-  $('fame').setAttribute('aria-label', t('다음 명성까지', 'To next fame')); $('back').setAttribute('aria-label', t('마을로', 'Back to town')); $('menu').setAttribute('aria-label', t('시험 메뉴', 'Test menu'));
+  $('fame').setAttribute('aria-label', t('다음 명성까지', 'To next fame')); $('back').setAttribute('aria-label', document.referrer.includes('cloland-hall.html') ? t('성 내부로', 'Back to castle') : t('마을로', 'Back to town')); $('menu').setAttribute('aria-label', t('시험 메뉴', 'Test menu'));
   $('view').setAttribute('aria-label', t('매장, 좌우로 밀어 보기', 'Shop floor, swipe sideways'));
   $('saveWarn').firstChild.textContent = t('저장하지 못했어요', 'Could not save'); $('saveWarn').lastChild.textContent = t('다시 저장', 'Retry');
   theme(); $('shop').hidden = false; fit(); new ResizeObserver(fit).observe($('view'));

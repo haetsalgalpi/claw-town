@@ -68,7 +68,7 @@ await writeFile(
 
 await rm(output, { recursive: true, force: true });
 await mkdir(output);
-for (const name of ['index.html', 'cloland-shop.html', 'css', 'js', 'assets', 'favicon.svg']) {
+for (const name of ['index.html', 'cloland-shop.html', 'cloland-hall.html', 'css', 'js', 'assets', 'favicon.svg']) {
   await cp(new URL(name, root), new URL(name, output), { recursive: true });
 }
 console.log('정원 식물 그림', plantFiles.length + '종');

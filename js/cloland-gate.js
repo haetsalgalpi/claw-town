@@ -1,4 +1,4 @@
-/* 클로랜드 시험판 입구 — 마을 성을 이어서 5번 누르면 암호 창이 뜨고, 맞으면 기념품점 시험판으로 간다.
+/* 클로랜드 시험판 입구 — 마을 성을 이어서 5번 누르면 암호 창이 뜨고, 맞으면 성 내부 시험판으로 간다.
    공개된 정적 페이지라 진짜 잠금이 아니라 일반 유저가 우연히 들어가지 않게 하는 문이다. 실제 재화·서버와 연결되지 않은 화면만 연다. */
 (function () {
   'use strict';
@@ -23,7 +23,7 @@
     try { sessionStorage.setItem(PASS + '_mate', (window.MyRoom && window.MyRoom.partnerState().id) || ''); } catch (e) {}
     /* 황수정 귀걸이 보너스(%)도 읽기만 해서 넘긴다 */
     try { sessionStorage.setItem(PASS + '_bonus', (window.MineAccessories && window.MineAccessories.citrinePct()) || 0); } catch (e) {}
-    location.href = 'cloland-shop.html';
+    location.href = 'cloland-hall.html';
   }
   /* 이 창에만 쓰는 모양 — 게임 공용 CSS 는 건드리지 않는다 */
   var CSS = '.cloland-gate form{display:grid;gap:10px}.cloland-gate input{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;border:2px solid #d7b5ab;border-radius:14px;background:#fffdf8;color:#5b3f4a;font:900 20px/1 system-ui;text-align:center;letter-spacing:.3em}' +
