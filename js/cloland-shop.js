@@ -18,10 +18,19 @@
   var s, saveBad = false, dirty = false;
   function load() { try { var o = K.upgrade(JSON.parse(read(C.saveKey))); return K.valid(o) ? o : null; } catch (e) { return null; } }
   function save() {
-    try { localStorage.setItem(C.saveKey, JSON.stringify(s)); saveBad = false; dirty = false; } catch (e) { saveBad = true; }
+    if (read(C.saveKey) !== lastSnapshot) {
+      $("saveWarn").firstChild.textContent = t('다른 화면에서 저장했어요', 'Save changed elsewhere');
+      $("saveWarn").querySelector('button').textContent = t('다시 열기', 'Reload');
+      saveBad = true; $('saveWarn').hidden = false; return false;
+    }
+    try { var next = JSON.stringify(s); localStorage.setItem(C.saveKey, next); lastSnapshot = next; saveBad = false; dirty = false; } catch (e) { saveBad = true; }
     $('saveWarn').hidden = !saveBad;
     return !saveBad;
   }
+  var lastSnapshot = read(C.saveKey);
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted && read(C.saveKey) !== lastSnapshot) location.reload();
+  });
   s = load() || K.create('early', Date.now() % 100000);
   /* 마을에서 들어오면 지금 진열대의 황수정 귀걸이 보너스를 그대로 쓴다 */
   try { var worn = sessionStorage.getItem('clawtown_cloland_test_bonus'); if (worn !== null) s.bonus = +worn || 0; } catch (e) {}
@@ -40,6 +49,7 @@
   function matIcon(m) { return m.img ? '<img src="' + m.img + '" alt="">' : '<span>' + m.icon + '</span>'; }
   function why(r) {
     switch (r.error) {
+      case 'receipts': return t('납품 확인증이 ' + r.need + '장 모자라요', r.need + ' more receipts needed');
       case 'coins': return t('코인이 ' + num(r.need) + '개 모자라요', num(r.need) + ' more coins needed');
       case 'mats': return t('재료가 모자라요: ', 'Not enough: ') + Object.keys(r.lack).map(function (k) { return nm(C.mats[k]) + ' ' + r.lack[k]; }).join(', ');
       case 'full': return t('창고가 가득 찼어요', 'Storage is full');
@@ -168,8 +178,11 @@
     var rows = id === 'bench' ? C.craft.batch : K.STANDS.indexOf(id) >= 0 ? C.slotCap : null, n = rows && rows.filter(function (r) { return r[0] > lv; })[0];
     return n ? '<p class="muted">Lv.' + n[0] + ': ' + (id === 'bench' ? t('한 번에 ' + n[1] + '개', n[1] + ' at once') : t('칸당 ' + n[1] + '개', n[1] + ' per slot')) + '</p>' : '';
   }
+  function requirement(label, held, need) {
+    return '<span class="' + (held < need ? 'bad' : '') + '">' + label + ' ' + num(held) + '/' + need + '</span>';
+  }
   function storeTab() {
-    var id = ui.furn, f = C.furniture[id], open = K.hasFurn(s, id), lv = s.furn[id], cost = K.upgradeCost('furniture', lv), top = lv >= C.maxLevel;
+    var id = ui.furn, f = C.furniture[id], open = K.hasFurn(s, id), lv = s.furn[id], bill = K.furnitureQuote(s, id), top = lv >= C.maxLevel;
     var html = '<div class="list" data-keep="f">' + Object.keys(C.furniture).map(function (k) {
       var ok = K.hasFurn(s, k);
       return '<button type="button" data-a="furn:' + k + '" aria-pressed="' + (k === id) + '"' + (ok ? '' : ' class="off"') + '>' + ART.draw(k, s.skin[k]) + '<span>' + nm(C.furniture[k]) + '<small>' + (ok ? 'Lv.' + s.furn[k] : '🔒 ' + t('명성 ', 'Fame ') + C.furniture[k].fame) + '</small></span></button>';
@@ -178,7 +191,14 @@
     html += '<p>' + effect(id, lv) + '</p>' + (top ? '' : '<p class="muted">→ ' + effect(id, lv + 1) + '</p>') + nextStep(id, lv);
     if (id === 'counter') html += '<p class="muted">' + t('알바 급여는 알바가 판 이익의 10%', 'Staff wage: 10% of the profit they make') + '</p>' + btn('hire', s.hired ? t('알바 쉬게 하기', 'Send staff home') : K.fame(s) < C.staff.fame ? '🔒 ' + t('알바 · 명성 ', 'Staff · Fame ') + C.staff.fame : t('알바 고용', 'Hire staff'), 'go alt', K.fame(s) < C.staff.fame);
     html += '<div class="swatches">' + [0, 1, 2, 3, 4, 5].map(function (n) { var ok = n <= K.skins(s, id), w = ART.swatch(n); return '<button type="button" data-a="skin:' + n + '" aria-pressed="' + (s.skin[id] === n) + '" aria-label="' + t('외형 ', 'Look ') + (n + 1) + '" style="background:linear-gradient(135deg,' + w[0] + ' 50%,' + w[2] + ' 50%)"' + (ok ? '' : ' disabled') + '>' + (ok ? '' : 'Lv.' + n * C.skinEvery) + '</button>'; }).join('') + '</div>';
-    return html + '<div class="row end">' + btn('up', top ? t('최고 레벨', 'Max level') : t('강화 · ', 'Upgrade · ') + num(cost) + t('코인', ' coins'), 'go', top || s.coins < cost) + '</div></div>';
+    if (!top) {
+      html += '<p class="muted">' + t('강화 비용 · 보유 / 필요', 'Upgrade · Owned / required') + '</p><div class="mats">' +
+        requirement(t('코인','Coins'),s.coins,bill.coins) +
+        (bill.receipts ? requirement(t('납품 확인증','Receipts'),bill.have,bill.receipts) : '') +
+        Object.keys(bill.mats).map(function (k) { return requirement(nm(C.mats[k]),s.mats[k],bill.mats[k]); }).join('') + '</div>';
+      if (bill.have < bill.receipts) html += '<p class="muted">' + t('성 의뢰 게시판에서 납품하면 확인증을 받아요.', 'Earn receipts at the castle request board.') + '</p>';
+    }
+    return html + '<div class="row end">' + btn('up', top ? t('최고 레벨','Max level') : t('강화','Upgrade') + ' · Lv.' + (lv+1), 'go', !bill.check.ok) + '</div></div>';
   }
   function showTab() {
     var d = ui.stand, open = K.hasFurn(s, d), a = s.stands[d][ui.slot], cap = K.slotCap(s, d), now = K.lastKey(s, d, ui.slot), free = function (x) { return x ? x.n - x.held : 0; };
@@ -203,7 +223,9 @@
     html += '<div class="mats">' + Object.keys(p.mats).map(function (k) { var need = p.mats[k] * n; return '<span class="' + (s.mats[k] < need ? 'bad' : '') + '" title="' + nm(C.mats[k]) + '">' + matIcon(C.mats[k]) + nm(C.mats[k]) + ' ' + need + '/' + num(s.mats[k]) + '</span>'; }).join('') + '<span>' + t('제작비 ', 'Cost ') + (Math.round(K.benchCost(s, id) * n * 100) / 100) + '</span><span>' + t('판매가 ', 'Price ') + K.price(s, id) + (top ? '' : ' → ' + K.price(s, id, lv + 1)) + '</span></div>';
     if (s.craft) html += '<p class="muted">' + t(itemName(s.craft.key) + ' ' + s.craft.n + '개 만드는 중', 'Making ' + s.craft.n + ' × ' + itemName(s.craft.key)) + '</p><button type="button" class="go tap" data-a="hurry"><i id="craftBar"></i><span>' + t('🔨 누르면 빨라져요', '🔨 Tap to speed up') + '</span></button>';
     else html += '<div class="row">' + stepper('n', n, max) + btn('craft:' + n, shut ? t('영업 뒤에', 'Closed only') : t('만들기', 'Craft'), 'go', shut) + '</div>';
-    return html + '<div class="row end">' + btn('upProduct', top ? t('최고 레벨', 'Max level') : t('강화 · ', 'Upgrade · ') + num(cost) + t('코인', ' coins'), 'go alt', top || s.coins < cost) + '</div></div>';
+    var fee=K.productReceipts(s,id);
+    if(fee.receipts) html += '<div class="mats">'+requirement(t('납품 확인증 (보유/필요)','Receipts (owned/needed)'),fee.have,fee.receipts)+'</div>';
+    return html + '<div class="row end">' + btn('upProduct', top ? t('최고 레벨', 'Max level') : t('강화 · ', 'Upgrade · ') + num(cost) + t('코인', ' coins'), 'go alt', top || s.coins < cost || fee.have < fee.receipts) + '</div></div>';
   }
   function report(r, w) {
     var cell = function (l, v) { return '<div><small>' + l + '</small><b>' + v + '</b></div>'; };
@@ -312,7 +334,7 @@
   $('menu').addEventListener('click', menuBox);
   $('alert').addEventListener('click', function () { var l = lowSlots()[0]; if (!l) return; ui.tab = 'show'; ACT.stand(l[0]); ui.slot = l[1]; drawTabs(); drawAll(true); });
   $('back').addEventListener('click', function () { save(); if (history.length > 1 && document.referrer.indexOf(location.origin) === 0) history.back(); else location.href = './'; });
-  $('saveWarn').querySelector('button').addEventListener('click', function () { if (save()) toast(t('저장했어요', 'Saved')); });
+  $('saveWarn').querySelector('button').addEventListener('click', function () { if (read(C.saveKey) !== lastSnapshot) return location.reload(); if (save()) toast(t('저장했어요', 'Saved')); });
 
   /* ---------- 시간 — 화면이 가려지면 멈추고, 돌아오면 그 자리에서 이어진다 ---------- */
   var lastAt = null, sinceSave = 0, sincePanel = 0;
@@ -348,6 +370,8 @@
   $('view').setAttribute('aria-label', t('매장, 좌우로 밀어 보기', 'Shop floor, swipe sideways'));
   $('saveWarn').firstChild.textContent = t('저장하지 못했어요', 'Could not save'); $('saveWarn').lastChild.textContent = t('다시 저장', 'Retry');
   theme(); $('shop').hidden = false; fit(); new ResizeObserver(fit).observe($('view'));
+  var target = new URLSearchParams(location.search).get('facility');
+  if (Object.prototype.hasOwnProperty.call(C.furniture,target)) { ui.tab='store'; ui.furn=target; }
   buildWorld(); drawTabs(); drawAll(true); save(); requestAnimationFrame(frame);
   window.ClolandShopTest = { state: function () { return s; }, set: function (n) { s = n; drawn = {}; drawAll(true); }, ui: ui };
 })();

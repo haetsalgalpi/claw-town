@@ -76,10 +76,12 @@ function draw(choices) {
 }
 function show(title, text, edit=false) {
   q('h2').textContent = title;
+  orders.hidden=true;
+  q('p').hidden=false;
   q('p').textContent = text;
   q('#editor').hidden = !edit;
   q('#close').textContent = edit ? t('취소','Cancel') : t('닫기','Close');
-  sheet.showModal();
+  if(!sheet.open) sheet.showModal();
 }
 sheet.onclose = () => draw(saved);
 q('#close').onclick = () => sheet.close();
@@ -93,6 +95,119 @@ q('#pins').onclick = e => {
   const off = q('#stage').classList.toggle('clean');
   e.currentTarget.setAttribute('aria-pressed',String(!off));
 };
+// Provisional test economy. Use the shop's own inventory and one atomic save.
+const payouts={cotton:1,thread:1,cloth:2,wood:2,paint:3};
+const supplies = [
+  ['cotton',5,'쿠션 속 채우기','Stuff cushions'],
+  ['thread',3,'깃발 수선','Mend flags'],
+  ['cloth',2,'식탁보 교체','Replace table linen'],
+  ['wood',2,'벤치 보수','Repair benches'],
+  ['paint',1,'난간 도색','Paint railings']
+];
+const orders=q('#orders');
+const today=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+function supplyState(){
+  const raw=localStorage.getItem(saveKey);
+  const s=raw===null?core.create('early',Date.now()%100000):core.upgrade(JSON.parse(raw));
+  if(!core.valid(s)||!Number.isFinite(s.sat)||!s.mats) throw Error();
+  const day=today();
+  if(!s.supply) s.supply={day,done:[],receipts:0};
+  const b=s.supply;
+  if(!Number.isSafeInteger(b.receipts)||b.receipts<0||!Array.isArray(b.done)||b.day>day) throw Error();
+  if(!b.tiered){
+    // Credit the difference for the last retained board once.
+    b.receipts+=supplies.reduce((sum,[id])=>sum+(b.done.includes(id)?payouts[id]-1:0),0);
+    if(supplies.every(([id])=>b.done.includes(id))) b.receipts++;
+    b.tiered=true;
+  }
+  if(b.day!==day){ b.day=day; b.done=[]; }
+  return s;
+}
+function deliveryXP(s){
+  return Math.min(50,10*(1+Math.floor(core.fame(s)/10)));
+}
+function deliver(id,day){
+  let xp,paid,bonus;
+  try {
+    const s=supplyState(), b=s.supply;
+    const [,n]=supplies.find(row=>row[0]===id);
+    if(b.day!==day||b.done.includes(id)||!Number.isSafeInteger(s.mats[id])||s.mats[id]<n)
+      return board(t('목록을 갱신했어요.','List refreshed.'));
+    s.mats[id]-=n;
+    b.done.push(id);
+    bonus=b.done.length===supplies.length?1:0;
+    paid=payouts[id]+bonus;
+    b.receipts+=paid;
+    xp=deliveryXP(s);
+    s.sat+=xp;
+    localStorage.setItem(saveKey,JSON.stringify(s));
+  } catch {
+    q('p').hidden=false;
+    q('p').textContent=t('납품을 저장하지 못했어요.','Could not save delivery.');
+    return;
+  }
+  refresh();
+  board(t('확인증 +'+paid+' · 명성 경험치 +'+xp,'Receipts +'+paid+' · Fame XP +'+xp)
+    +(bonus?t(' (완료 보너스 1장 포함)',' (includes 1 daily bonus)'):''));
+}
+function board(message){
+  orders.replaceChildren();
+  let s;
+  try { s=supplyState(); } catch {
+    return show(t('의뢰 게시판','Requests'),t('시험 저장을 읽을 수 없어요.','Could not read test save.'));
+  }
+  const b=s.supply;
+  const xp=deliveryXP(s);
+  show(t('의뢰 게시판','Requests'),message||t('건당 명성 경험치 '+xp+' · 5건 완료 시 확인증 1장 추가','Fame XP +'+xp+' each · 1 bonus receipt for all five'));
+  const reward=document.createElement('div');
+  reward.textContent=message?t('건당 명성 경험치 '+xp,'Fame XP +'+xp+' each'):'';
+  orders.hidden=false;
+  const balance=document.createElement('div'), icon=new Image();
+  icon.src='assets/cloland/supply/ledger_leaf.webp';
+  icon.alt='';
+  balance.append(icon,t('납품 확인증 ','Receipts ')+b.receipts+'  ·  '+b.done.length+'/5');
+  orders.append(balance,reward);
+  for(const [id,n,ko,eng] of supplies){
+    const mat=window.ClolandShopConfig.mats[id], count=s.mats[id], done=b.done.includes(id);
+    const row=document.createElement('article'), info=document.createElement('div');
+    const amount=document.createElement('small'), btn=document.createElement('button');
+    amount.textContent=t(mat.ko,mat.en)+'  '+count+' / '+n;
+    const tier=payouts[id];
+    const label=['',t('쉬움','Easy'),t('보통','Normal'),t('어려움','Hard')][tier];
+    const pay=document.createElement('small');
+    pay.textContent=label+t(' · 확인증 '+tier+'장',' · Receipts +'+tier);
+    info.append(t(ko,eng),amount,pay);
+    btn.disabled=done||!Number.isSafeInteger(count)||count<n;
+    btn.textContent=done?t('완료','Done'):btn.disabled?t('부족','Short'):t('납품','Deliver');
+    btn.setAttribute('aria-label',t(ko,eng)+' '+btn.textContent);
+    btn.onclick=()=>deliver(id,b.day);
+    row.classList.toggle('done',done);
+    row.append(info,btn);
+    orders.append(row);
+  }
+  orders.append(t('시험판 재료 사용 · 매일 자정 갱신 (한국 시간)','Test supplies · Resets at midnight KST'));
+}
+function office(message){
+  let s;
+  const title=t('관리인 사무실','Office');
+  try { s=supplyState(); } catch {
+    return show(title,t('저장을 읽을 수 없어요.','Cannot read save.'));
+  }
+  show(title,t('시설 강화에는 코인과 재료가 필요해요. 10레벨부터 5레벨마다 확인증도 필요해요.','Use coins and materials. Receipts are required every 5 levels starting at Lv.10.'));
+  orders.replaceChildren();
+  orders.hidden=false;
+  orders.append(t('납품 확인증 ','Receipts ')+s.supply.receipts);
+  for(const [id,item] of Object.entries(window.ClolandShopConfig.furniture)){
+    const lv=s.furn[id], name=t(item.ko,item.en);
+    const row=document.createElement('article'), btn=document.createElement('button');
+    const locked=!core.hasFurn(s,id);
+    btn.disabled=locked||lv>=50;
+    btn.textContent=locked?t('명성 ','Fame ')+item.fame:lv>=50?'MAX':t('비용 보기','View costs');
+    btn.onclick=()=>{ location.href='cloland-shop.html?facility='+encodeURIComponent(id); };
+    row.append(name+' Lv.'+lv,btn);
+    orders.append(row);
+  }
+}
 const facilities = [
   ['전시실','Gallery',24,11,15],['연회장','Banquet',76,11,15],
   ['왕실 정원','Garden',50,27,15],['기념품점','Gift shop',23,32,24],
@@ -107,7 +222,9 @@ for (const [i,[ko,english,x,y,h]] of facilities.entries()) {
   b.appendChild(document.createElement('span')).textContent = title;
   b.onclick = () => {
     if (i===3) location.href = 'cloland-shop.html';
-    else show(title,t('시험판에서는 기념품점을 이용할 수 있어요.','The gift shop is open in this test build.'));
+    else if (i===5) board();
+    else if(i===6) office();
+    else show(title,t('준비 중인 시설이에요.','Coming soon.'));
   };
   q('#stage').appendChild(b);
 }

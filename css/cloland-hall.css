@@ -34,3 +34,10 @@ select{padding:8px;background:#414d76}
 #swatches i{display:block;background:var(--tone);width:27px;height:27px;border-radius:50%;margin:0 auto 4px}
 #swatches [aria-pressed=true]{border-color:#ffda8b}
 .row button{flex:1}
+#orders{background:#684137;border:4px ridge #b87b52;border-radius:12px;padding:6px;font-size:14px;margin:6px 0 10px}
+#orders img{width:34px;height:34px;object-fit:contain;vertical-align:middle}
+#orders article{display:flex;justify-content:space-between;align-items:center;text-align:left;background:linear-gradient(110deg,#ffefca,#fff9eb);color:#593529;border-radius:4px;padding:6px 9px;margin:6px 0;box-shadow:0 2px 2px #351c1a88;font-size:17px}
+#orders small{display:block;color:#765044}
+#orders button{background:#334473;color:white;padding:0 11px}
+#orders button:disabled{background:#e2d5c5;color:#614e49}
+#orders .done button{color:#953f3e;border:2px solid;background:transparent;transform:rotate(-6deg)}

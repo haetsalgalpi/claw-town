@@ -76,16 +76,54 @@
     return P[id].sat * (1 + sum * C.furnitureSatPerLevel) * (1 + lerp(0, C.wallSatMax, s.furn.wall) + (stand === 'glass' ? lerp(0, C.glassSatMax, s.furn.glass) : stand === 'shelf' ? lerp(0, C.shelfSatMax, s.furn.shelf) : 0));
   }
   function staffMs(s) { return lerp(C.staff.slowMs, C.staff.fastMs, s.furn.counter); }
+  // Test economy: current levels 1–9, 10–19, 20–29, 30–39, 40–49.
+  var parts = {
+    door: { wood: 3, ore: 2 }, clock: { ore: 3, wood: 1 },
+    shelf: { wood: 3, paint: 1 }, round: { wood: 2, cloth: 2 },
+    glass: { ore: 4, paint: 1 }, bench: { wood: 3, ore: 3 },
+    counter: { wood: 2, ore: 2 }, floor: { ore: 4, wood: 2 },
+    wall: { cloth: 3, paint: 2 }
+  };
+  // Keyed by destination level. 150 receipts per facility and 30 per product.
+  var facilityFees = {10:5,15:7,20:10,25:13,30:15,35:20,40:23,45:27,50:30};
+  var productFees = {10:2,20:4,30:6,40:8,50:10};
+  function receiptQuote(s, fees, lv) {
+    var held = s.supply && s.supply.receipts;
+    return {have:Number.isSafeInteger(held) && held >= 0 ? held : 0, receipts:fees[lv+1] || 0};
+  }
+  function productReceipts(s,id) { return receiptQuote(s,productFees,s.prod[id] || 1); }
+  function furnitureQuote(s, id) {
+    var lv = s.furn[id], tier = 1 + Math.floor(lv / 10);
+    var coins = upgradeCost('furniture', lv);
+    var fee = receiptQuote(s,facilityFees,lv), have = fee.have;
+    var mats = {}, lack = {};
+    Object.keys(parts[id]).forEach(function (key) {
+      var need = parts[id][key] * tier, count = s.mats[key];
+      mats[key] = need;
+      if (!Number.isSafeInteger(count) || count < need) lack[key] = need - (Number.isSafeInteger(count) ? count : 0);
+    });
+    var check = !hasFurn(s,id) ? no('locked') : lv >= MAX ? no('max') :
+      s.coins < coins ? no('coins',{need:coins-s.coins}) :
+      have < fee.receipts ? no('receipts',{need:fee.receipts-have}) :
+      Object.keys(lack).length ? no('mats',{lack:lack}) : YES;
+    return {coins:coins, receipts:fee.receipts, have:have, mats:mats, check:check};
+  }
   function upgradeFurniture(s, id) {
-    if (!hasFurn(s, id)) return no('locked');
-    var lv = s.furn[id]; if (lv >= MAX) return no('max');
-    var c = upgradeCost('furniture', lv); if (s.coins < c) return no('coins', { need: c - s.coins });
-    s.coins -= c; s.furn[id]++; return YES;
+    var bill = furnitureQuote(s,id);
+    if (!bill.check.ok) return bill.check;
+    s.coins -= bill.coins;
+    if (bill.receipts) s.supply.receipts -= bill.receipts;
+    Object.keys(bill.mats).forEach(function (key) { s.mats[key] -= bill.mats[key]; });
+    s.furn[id]++;
+    return YES;
   }
   function upgradeProduct(s, id) {
     if (!hasProduct(s, id)) return no('locked');
     var lv = s.prod[id] || 1; if (lv >= MAX) return no('max');
     var c = upgradeCost('product', lv); if (s.coins < c) return no('coins', { need: c - s.coins });
+    var fee = productReceipts(s,id);
+    if (fee.have < fee.receipts) return no('receipts',{need:fee.receipts-fee.have});
+    if (fee.receipts) s.supply.receipts -= fee.receipts;
     s.coins -= c; s.prod[id] = lv + 1; return YES;
   }
   function skins(s, id) { return Math.floor(s.furn[id] / C.skinEvery); }
@@ -399,6 +437,6 @@
 
   return { create: create, valid: valid, upgrade: upgrade, hurry: hurry, clone: clone, step: step, products: P, STANDS: STANDS, SPOT: SPOT, priceBase: priceBase, priceAt: priceAt, price: price, craftCost: craftCost, benchCost: benchCost, upgradeCost: upgradeCost,
     fameOf: fameOf, fame: fame, satFor: satFor, hasFurn: hasFurn, hasProduct: hasProduct, slotCap: slotCap, batch: batch, hours: hours, visitorRange: visitorRange, visitorMean: visitorMean, satOf: satOf, staffMs: staffMs, lerp: lerp,
-    upgradeFurniture: upgradeFurniture, upgradeProduct: upgradeProduct, skins: skins, setSkin: setSkin, keyOf: keyOf, productOf: productOf, stored: stored, craftMax: craftMax, craft: craft, fillMax: fillMax, fill: fill, lastKey: lastKey, refill: refill, refillAll: refillAll, put: put, takeBack: takeBack,
+    productReceipts: productReceipts, furnitureQuote: furnitureQuote, upgradeFurniture: upgradeFurniture, upgradeProduct: upgradeProduct, skins: skins, setSkin: setSkin, keyOf: keyOf, productOf: productOf, stored: stored, craftMax: craftMax, craft: craft, fillMax: fillMax, fill: fill, lastKey: lastKey, refill: refill, refillAll: refillAll, put: put, takeBack: takeBack,
     shown: shown, capacity: capacity, openShop: openShop, ready: ready, pay: pay, wage: wage, hire: hire };
 });
