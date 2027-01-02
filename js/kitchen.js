@@ -708,14 +708,49 @@
   }
 
   /* ---------- 엔진 1: 붓기 (pour) ---------- */
-  var CUP_GEOM = { x0: 30, x1: 124, yTop: 34, yBot: 154, w: 200, h: 169 };
-  /* 주전자 그림별 주둥이 끝 좌표(그림 가로·세로 대비 비율)와 붓는 기울기.
-     두 그림 모두 주둥이가 왼쪽·손잡이가 오른쪽이라, 주둥이를 회전 중심으로 삼아
-     반시계(-deg)로 기울이면 주둥이 끝이 컵 위에 고정된 채 물줄기와 맞닿는다. */
+  /* 측정컵 그림(460×389) 기준 좌표 — 눈금 0ml = yBot, 300ml = yTop. */
+  var CUP_GEOM = {
+    w: 460, h: 389,
+    x0: 69, x1: 285, yTop: 78.3, yBot: 354.5,
+    impactX: 192,
+    /* 속 빈 유리 실루엣 [y, 중심x, 반폭] — 컵 그림에서 잰 값(위는 넓고 바닥은 둥글게) */
+    inner: [
+      [66, 201, 149], [90, 201, 147], [150, 201, 138], [200, 202, 131],
+      [250, 202.5, 123.5], [290, 203, 115], [310, 203.5, 101.5],
+      [328, 204, 76], [338, 204.6, 48], [345, 205, 20], [348, 205, 7], [349.5, 205, 0]
+    ]
+  };
+  /* 주전자 그림별 주둥이 끝 좌표(그림 비율)와 붓는 기울기.
+     주둥이 끝을 회전 중심으로 삼아 반시계(-deg)로 기울이면 주둥이 끝이
+     제자리에 남은 채 몸통이 오른쪽 위로 들린다. */
   var PITCHER_GEOM = {
     'pitcher-milk.webp':  { fx: 0.009, fy: 0.246, tilt: -50 },
     'pitcher-water.webp': { fx: 0.009, fy: 0.410, tilt: -44 }
   };
+  /* 주둥이 끝(물줄기 시작점)을 컵 기준 어디에 둘지 — 컵 위쪽·오른쪽으로 살짝 들어
+     ml 눈금과 300 숫자를 가리지 않고, 물줄기가 포물선을 그리며 떨어지게. */
+  var POUR_ANCHOR = { fx: 0.58, fy: -0.05 };
+
+  function cupInnerAt(y) {
+    var t = CUP_GEOM.inner, i, a, b, k;
+    if (y <= t[0][0]) return { cx: t[0][1], rx: t[0][2] };
+    for (i = 1; i < t.length; i++) {
+      if (y <= t[i][0]) {
+        a = t[i - 1]; b = t[i]; k = (y - a[0]) / (b[0] - a[0]);
+        return { cx: a[1] + (b[1] - a[1]) * k, rx: a[2] + (b[2] - a[2]) * k };
+      }
+    }
+    var l = t[t.length - 1];
+    return { cx: l[1], rx: l[2] };
+  }
+  /* 유리 속 실루엣 그대로 클립 패스로 — 바닥이 둥글고 위가 넓은 컵 모양 */
+  var CUP_CLIP_D = (function () {
+    var pts = [], y, g;
+    for (y = 66; y <= 349.4; y += 2.2) { g = cupInnerAt(y); pts.push((g.cx - g.rx).toFixed(1) + ' ' + y.toFixed(1)); }
+    pts.push('205 350');
+    for (y = 349.4; y >= 66; y -= 2.2) { g = cupInnerAt(y); pts.push((g.cx + g.rx).toFixed(1) + ' ' + y.toFixed(1)); }
+    return 'M ' + pts.join(' L ') + ' Z';
+  })();
 
   function cupY(ml, maxMl) {
     var f = Math.max(0, Math.min(1, ml / maxMl));
@@ -723,23 +758,48 @@
   }
 
   function pourTicksSvg(step, cfg) {
-    var liquid = D.liquidById(step.liquid) || D.liquidById('milk');
     var maxMl = cfg.maxMl, stepMl = cfg.tickMl || 50;
     var G = CUP_GEOM;
     var yTopBand = cupY(cfg.targetMax, maxMl);
     var yBotBand = cupY(cfg.targetMin, maxMl);
+    var cyBand = (yTopBand + yBotBand) / 2;
     var ticks = '';
     for (var v = 0; v <= maxMl; v += stepMl) {
       var y = cupY(v, maxMl);
       var major = (v % 100 === 0);
-      var len = major ? 10 : 6;
+      var len = major ? 22 : 14;
       ticks += '<line class="kt-tick' + (major ? ' is-major' : '') + '" x1="' + (G.x1 - len) + '" y1="' + y.toFixed(1) + '" x2="' + G.x1 + '" y2="' + y.toFixed(1) + '"/>';
-      if (v > 0) ticks += '<text class="kt-tick-txt" x="' + (G.x1 + 4) + '" y="' + (y + 3).toFixed(1) + '">' + v + '</text>';
+      if (v > 0) ticks += '<text class="kt-tick-txt" x="' + (G.x1 + 8) + '" y="' + (y + 7).toFixed(1) + '">' + v + '</text>';
     }
-    ticks += '<text class="kt-tick-unit" x="' + (G.x1 + 4) + '" y="' + (G.yTop - 10) + '">ml</text>';
+    ticks += '<text class="kt-tick-unit" x="' + (G.x1 + 8) + '" y="' + (G.yTop - 12) + '">ml</text>';
     ticks += '<line class="kt-tick-axis" x1="' + G.x1 + '" y1="' + G.yTop + '" x2="' + G.x1 + '" y2="' + G.yBot + '"/>';
-    var band = '<rect class="kt-target-band" id="ktTargetBand" x="' + (G.x0 - 4) + '" y="' + yTopBand.toFixed(1) + '" width="' + (G.x1 - G.x0 + 8) + '" height="' + Math.max(8, (yBotBand - yTopBand)).toFixed(1) + '" rx="6"/>';
-    return '<svg class="kt-cup-ticks" viewBox="0 0 ' + G.w + ' ' + G.h + '" aria-hidden="true">' + band + ticks + '</svg>';
+
+    /* 목표 구간(180~220ml) — 판정·테스트용 투명 사각형 + 컵 허리를 감는 금색 점선 타원 띠 */
+    var band = '<rect class="kt-target-band" id="ktTargetBand" x="' + (G.x0 - 4) + '" y="' + yTopBand.toFixed(1) + '" width="' + (G.x1 - G.x0 + 8) + '" height="' + Math.max(8, (yBotBand - yTopBand)).toFixed(1) + '" rx="12"/>';
+    var rcx = 201, rrx = 150, rry = 33;
+    var ringD = 'M ' + (rcx - rrx) + ' ' + cyBand.toFixed(1) + ' A ' + rrx + ' ' + rry + ' 0 0 0 ' + (rcx + rrx) + ' ' + cyBand.toFixed(1);
+    var curlL = 'M ' + (rcx - rrx) + ' ' + cyBand.toFixed(1) + ' A ' + rrx + ' ' + rry + ' 0 0 1 ' + (rcx - 112) + ' ' + (cyBand - 23).toFixed(1);
+    var curlR = 'M ' + (rcx + rrx) + ' ' + cyBand.toFixed(1) + ' A ' + rrx + ' ' + rry + ' 0 0 0 ' + (rcx + 112) + ' ' + (cyBand - 23).toFixed(1);
+    function star(x, y, s) {
+      return '<path class="kt-ring-star" transform="translate(' + x + ' ' + y.toFixed(1) + ') scale(' + s + ')" d="M 0 -10 L 2.4 -2.4 L 10 0 L 2.4 2.4 L 0 10 L -2.4 2.4 L -10 0 L -2.4 -2.4 Z"/>';
+    }
+    var sparks = star(34, cyBand - 18, 1.15) + star(368, cyBand - 20, 1.3) +
+      star(17, cyBand + 3, 0.55) + star(387, cyBand + 2, 0.6) +
+      '<circle class="kt-ring-dot" cx="70" cy="' + (cyBand - 26).toFixed(1) + '" r="2.6"/>' +
+      '<circle class="kt-ring-dot" cx="334" cy="' + (cyBand - 26).toFixed(1) + '" r="2.6"/>' +
+      '<circle class="kt-ring-dot" cx="128" cy="' + (cyBand + 31).toFixed(1) + '" r="2.3"/>' +
+      '<circle class="kt-ring-dot" cx="286" cy="' + (cyBand + 31).toFixed(1) + '" r="2.3"/>';
+
+    return '<svg class="kt-cup-ticks" viewBox="0 0 460 389" aria-hidden="true">' +
+      band +
+      '<g class="kt-target-ring">' +
+        '<path class="kt-ring-glow" d="' + ringD + '"/>' +
+        '<path class="kt-ring-under" d="' + ringD + '"/>' +
+        '<path class="kt-ring-curl" d="' + curlL + '"/><path class="kt-ring-curl" d="' + curlR + '"/>' +
+        '<path class="kt-ring-dash" d="' + ringD + '"/>' +
+        '<g class="kt-ring-sparks">' + sparks + '</g>' +
+      '</g>' +
+      ticks + '</svg>';
   }
 
   function pourHtml(step) {
@@ -747,16 +807,69 @@
     var liquid = D.liquidById(step.liquid) || D.liquidById('milk');
     var img = toolUri(liquid.pitcher);
     var pg = PITCHER_GEOM[liquid.pitcher] || PITCHER_GEOM['pitcher-milk.webp'];
-    return '<div class="kt-engine kt-pour" id="ktEngine" data-engine="pour" data-liquid="' + esc(step.liquid) + '" data-ml="0" data-target-min="' + cfg.targetMin + '" data-target-max="' + cfg.targetMax + '" style="--kt-tilt:' + pg.tilt + 'deg">' +
+    var liq = esc(step.liquid);
+    var cupArt = esc(toolUri('measuring-cup'));
+    return '<div class="kt-engine kt-pour" id="ktEngine" data-engine="pour" data-liquid="' + liq + '" data-ml="0" data-target-min="' + cfg.targetMin + '" data-target-max="' + cfg.targetMax + '" style="--kt-tilt:' + pg.tilt + 'deg">' +
       '<div class="kt-pour-stage" id="ktPourStage">' +
       '<div class="kt-pour-pitcher" id="ktPitcher"><img src="' + esc(img) + '" alt="" draggable="false"></div>' +
-      '<div class="kt-pour-stream liq-' + esc(step.liquid) + '" id="ktStream" aria-hidden="true"><i></i></div>' +
+      '<svg class="kt-pour-stream liq-' + liq + '" id="ktStream" aria-hidden="true">' +
+        '<defs><linearGradient id="ktStreamGrad" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop class="kt-sg-0" offset="0"/><stop class="kt-sg-1" offset=".55"/><stop class="kt-sg-2" offset="1"/>' +
+        '</linearGradient></defs>' +
+        '<path class="kt-stream-edge" id="ktStreamEdge" d=""/>' +
+        '<path class="kt-stream-ribbon" id="ktStreamRibbon" d="" fill="url(#ktStreamGrad)"/>' +
+        '<path class="kt-stream-hi kt-sh-a" id="ktStreamHi" d=""/>' +
+        '<path class="kt-stream-hi kt-sh-b" id="ktStreamHi2" d=""/>' +
+        '<g class="kt-splash" id="ktSplash">' +
+          '<ellipse class="kt-splash-ring" cx="0" cy="1" rx="15" ry="4.6"/>' +
+          '<path class="kt-splash-crown" d="M -13 1 Q -11 -7 -7 -2 Q -5 -12 -1.5 -2.5 Q 0 -15 2 -2.5 Q 5 -12 8 -2 Q 11 -7 13 1 Z"/>' +
+          '<g class="kt-splash-drops">' +
+            '<circle class="kt-drop d1" cx="-17" cy="-8" r="1.9"/>' +
+            '<circle class="kt-drop d2" cx="-9.5" cy="-14" r="2.3"/>' +
+            '<circle class="kt-drop d3" cx="2.5" cy="-17.5" r="2.1"/>' +
+            '<circle class="kt-drop d4" cx="11" cy="-12.5" r="2.5"/>' +
+            '<circle class="kt-drop d5" cx="17.5" cy="-6.5" r="1.8"/>' +
+          '</g>' +
+        '</g>' +
+      '</svg>' +
       '<div class="kt-cup" id="ktCup">' +
-      '<div class="kt-cup-liquid liq-' + esc(step.liquid) + '" id="ktCupLiquid"></div>' +
-      '<img class="kt-cup-art" src="' + esc(toolUri('measuring-cup')) + '" alt="" draggable="false">' +
-      pourTicksSvg(step, cfg) +
-      '<div class="kt-cup-ripples" id="ktRipples" aria-hidden="true"><i></i><i></i><i></i></div>' +
-      '<div class="kt-cup-readout"><b id="ktMlNow">0</b><span>ml</span></div>' +
+        '<div class="kt-cup-liquid liq-' + liq + '" id="ktCupLiquid">' +
+          '<svg class="kt-cup-liquid-svg" viewBox="0 0 460 389" aria-hidden="true">' +
+            '<defs>' +
+              '<clipPath id="ktCupClip"><path d="' + CUP_CLIP_D + '"/></clipPath>' +
+              '<linearGradient id="ktLiqGrad" x1="0" y1="0" x2="0" y2="1">' +
+                '<stop class="kt-lg-0" offset="0"/><stop class="kt-lg-1" offset=".45"/><stop class="kt-lg-2" offset="1"/>' +
+              '</linearGradient>' +
+              '<linearGradient id="ktLiqSide" x1="0" y1="0" x2="1" y2="0">' +
+                '<stop offset="0" stop-color="#3a2415" stop-opacity=".18"/>' +
+                '<stop offset=".14" stop-color="#fff" stop-opacity="0"/>' +
+                '<stop offset=".40" stop-color="#fff" stop-opacity=".30"/>' +
+                '<stop offset=".60" stop-color="#fff" stop-opacity="0"/>' +
+                '<stop offset="1" stop-color="#3a2415" stop-opacity=".16"/>' +
+              '</linearGradient>' +
+            '</defs>' +
+            '<g clip-path="url(#ktCupClip)">' +
+              '<rect class="kt-liq-body" id="ktLiqBody" x="0" y="349" width="460" height="44" fill="url(#ktLiqGrad)"/>' +
+              '<rect class="kt-liq-side" id="ktLiqSide" x="0" y="349" width="460" height="44" fill="url(#ktLiqSide)"/>' +
+              '<ellipse class="kt-liq-base-glow" cx="203" cy="318" rx="96" ry="24"/>' +
+              '<ellipse class="kt-liq-base-line" cx="203" cy="331" rx="88" ry="16"/>' +
+              '<path class="kt-liq-glass-hi kt-gh1" d="M 104 150 C 96 210 102 282 130 328"/>' +
+              '<path class="kt-liq-glass-hi kt-gh2" d="M 306 138 C 312 200 310 260 290 314"/>' +
+              '<g class="kt-liq-surface-group" id="ktLiqSurfaceGroup">' +
+                '<ellipse class="kt-liq-surface" id="ktLiqSurface" cx="201" cy="349" rx="120" ry="9"/>' +
+                '<ellipse class="kt-liq-surface-hi" id="ktLiqSurfaceHi" cx="180" cy="347" rx="62" ry="4"/>' +
+                '<g id="ktRipples">' +
+                  '<ellipse class="kt-ripple r1" cx="192" cy="349" rx="18" ry="5.4"/>' +
+                  '<ellipse class="kt-ripple r2" cx="192" cy="349" rx="30" ry="8.6"/>' +
+                  '<ellipse class="kt-ripple r3" cx="192" cy="349" rx="42" ry="11.8"/>' +
+                '</g>' +
+              '</g>' +
+            '</g>' +
+          '</svg>' +
+        '</div>' +
+        '<img class="kt-cup-art" src="' + cupArt + '" alt="" draggable="false">' +
+        pourTicksSvg(step, cfg) +
+        '<div class="kt-cup-readout"><b id="ktMlNow">0</b><span>ml</span></div>' +
       '</div>' + sparklesHtml() + '</div>' +
       '<p class="kt-hint" id="ktHint">' + esc(t('꾹 눌러 붓고 초록 구간에서 손을 떼요')) + '</p>' +
       '<button type="button" class="kt-alt-btn is-hold" id="ktAlt"><span class="kt-alt-ico" aria-hidden="true">💧</span><span id="ktAltLabel">' + esc(t('꾹 눌러 붓기')) + '</span></button>' +
@@ -766,15 +879,73 @@
   function setupPour(step) {
     var cfg = D.cookCfg('pour');
     var rootEl = $('ktEngine'), stage = $('ktPourStage'), alt = $('ktAlt');
-    var cupEl = $('ktCup'), band = $('ktTargetBand'), mlEl = $('ktMlNow'), hint = $('ktHint'), altLabel = $('ktAltLabel');
-    var liquidEl = $('ktCupLiquid'), ripplesEl = $('ktRipples');
-    var pitcherEl = $('ktPitcher'), streamEl = $('ktStream');
+    var cupEl = $('ktCup'), band = $('ktTargetBand'), mlEl = $('ktMlNow'), hint = $('ktHint');
+    var ripplesEl = $('ktRipples');
+    var pitcherEl = $('ktPitcher');
+    var liqBody = $('ktLiqBody'), liqSide = $('ktLiqSide'), liqSurf = $('ktLiqSurface'), liqSurfHi = $('ktLiqSurfaceHi');
+    var ribbon = $('ktStreamRibbon'), edge = $('ktStreamEdge'), hi = $('ktStreamHi'), hi2 = $('ktStreamHi2');
+    var splashEl = $('ktSplash');
     var liquid = D.liquidById(step.liquid) || D.liquidById('milk');
     var pg = PITCHER_GEOM[liquid.pitcher] || PITCHER_GEOM['pitcher-milk.webp'];
     var st = { type: 'pour', ml: 0, pouring: false, locked: false, done: false, cfg: cfg, timer: null, lastTs: 0, cleanup: null };
+    var G = CUP_GEOM;
 
-    /* 주둥이 끝을 컵 입구(액체 표면 중심) 위에 고정하고, 물줄기는 주둥이 끝에서
-       지금 올라온 액체 표면까지 빈틈없이 닿게 매 프레임 다시 맞춘다. */
+    function pt(x, y) { return x.toFixed(1) + ' ' + y.toFixed(1); }
+    function pathOf(arr) {
+      var s = '', j;
+      for (j = 0; j < arr.length; j++) s += (j ? ' L ' : 'M ') + pt(arr[j][0], arr[j][1]);
+      return s;
+    }
+    function setEllipse(el, cx, cy, rx, ry) {
+      if (!el) return;
+      el.setAttribute('cx', cx.toFixed(1)); el.setAttribute('cy', cy.toFixed(1));
+      el.setAttribute('rx', Math.max(0, rx).toFixed(1)); el.setAttribute('ry', Math.max(0, ry).toFixed(1));
+    }
+
+    /* 주둥이 끝에서 액체 표면까지 포물선으로 휘어지는 물줄기 리본을 그린다 */
+    function drawStream(sx, sy, ix, iy, k) {
+      if (!ribbon) return;
+      var dx = ix - sx, dy = Math.max(16, iy - sy);
+      var dist = Math.max(20, Math.sqrt(dx * dx + dy * dy));
+      /* 출발 접선: 주둥이 기울기를 따라 왼쪽 아래로, 도착 접선: 거의 수직 */
+      var u0x = dx, u0y = dy * 0.36, u0l = Math.sqrt(u0x * u0x + u0y * u0y) || 1;
+      u0x /= u0l; u0y /= u0l;
+      var p0x = sx, p0y = sy;
+      var c1x = sx + u0x * dist * 0.36, c1y = sy + u0y * dist * 0.36;
+      var c2x = ix + 0.06 * dist, c2y = iy - dist * 0.46;
+      var p1x = ix, p1y = iy;
+      var N = 26, L = [], R = [], mid = [], i, t, mt, a, b, c, d, px, py, tx, ty, tl, nx, ny, w;
+      for (i = 0; i <= N; i++) {
+        t = i / N; mt = 1 - t;
+        a = mt * mt * mt; b = 3 * mt * mt * t; c = 3 * mt * t * t; d = t * t * t;
+        px = a * p0x + b * c1x + c * c2x + d * p1x;
+        py = a * p0y + b * c1y + c * c2y + d * p1y;
+        tx = 3 * mt * mt * (c1x - p0x) + 6 * mt * t * (c2x - c1x) + 3 * t * t * (p1x - c2x);
+        ty = 3 * mt * mt * (c1y - p0y) + 6 * mt * t * (c2y - c1y) + 3 * t * t * (p1y - c2y);
+        tl = Math.sqrt(tx * tx + ty * ty) || 1;
+        nx = -ty / tl; ny = tx / tl;
+        /* 주둥이에서 살짝 가늘게 시작해 중간에 넓어졌다가 표면에서 다시 오므라드는 폭 */
+        w = k * (7.6 + 4.6 * Math.sin(Math.min(1, t * 2.3) * Math.PI * 0.5) - 4.2 * t * t * t);
+        w *= 1 + 0.05 * Math.sin(t * 11 + 0.6);
+        L.push([px + nx * w * 0.5, py + ny * w * 0.5]);
+        R.push([px - nx * w * 0.5, py - ny * w * 0.5]);
+        mid.push([px, py, w, nx, ny]);
+      }
+      var dR = pathOf(L) + ' L ' + pathOf(R.slice().reverse()).slice(2) + ' Z';
+      ribbon.setAttribute('d', dR);
+      if (edge) edge.setAttribute('d', dR);
+      var h1 = [], h2 = [];
+      for (i = 2; i <= N - 3; i++) {
+        var m = mid[i];
+        h1.push([m[0] + m[3] * m[2] * 0.16, m[1] + m[4] * m[2] * 0.16]);
+        if (i >= 5 && i <= N - 6) h2.push([m[0] - m[3] * m[2] * 0.22, m[1] - m[4] * m[2] * 0.22]);
+      }
+      if (hi) hi.setAttribute('d', pathOf(h1));
+      if (hi2) hi2.setAttribute('d', pathOf(h2));
+      if (splashEl) splashEl.setAttribute('transform', 'translate(' + pt(ix, iy) + ')');
+    }
+
+    /* 주둥이 끝을 고정하고, 물줄기는 주둥이 끝에서 지금 액체 표면까지 닿게 매 프레임 다시 맞춘다. */
     function layout(f) {
       if (!stage || !cupEl || !pitcherEl) return;
       var sr = stage.getBoundingClientRect();
@@ -782,33 +953,43 @@
       if (!sr.width || !cr.width) return;
       var pw = pitcherEl.offsetWidth, ph = pitcherEl.offsetHeight;
       var cupLeft = cr.left - sr.left, cupTop = cr.top - sr.top;
-      var anchorX = cupLeft + cr.width * 0.425;
-      var anchorY = cupTop + cr.height * 0.045;
+      var anchorX = cupLeft + cr.width * POUR_ANCHOR.fx;
+      var anchorY = cupTop + cr.height * POUR_ANCHOR.fy;
       pitcherEl.style.left = (anchorX - pg.fx * pw).toFixed(1) + 'px';
       pitcherEl.style.top = (anchorY - pg.fy * ph).toFixed(1) + 'px';
       pitcherEl.style.transformOrigin = (pg.fx * 100).toFixed(2) + '% ' + (pg.fy * 100).toFixed(2) + '%';
       stage.style.setProperty('--kt-pour-x', anchorX.toFixed(1) + 'px');
       stage.style.setProperty('--kt-pour-y', anchorY.toFixed(1) + 'px');
-      if (streamEl) {
-        var surfaceY = cupTop + cr.height * (0.92 - 0.71 * f);
-        var topY = anchorY + 1;
-        streamEl.style.left = anchorX.toFixed(1) + 'px';
-        streamEl.style.top = topY.toFixed(1) + 'px';
-        streamEl.style.height = Math.max(4, surfaceY - topY + 5).toFixed(1) + 'px';
+
+      var k = Math.min(1.2, Math.max(0.72, cr.width / 222));
+      var ySurf = cupY(st.ml, cfg.maxMl);
+      var yS = Math.min(347.2, Math.max(66, ySurf));
+      var inner = cupInnerAt(yS);
+      var surfRx = Math.max(0, inner.rx - 0.6);
+      var surfRy = Math.max(2, 9.2 * Math.min(1.12, Math.max(0.42, surfRx / 120)));
+      if (liqBody) { liqBody.setAttribute('y', yS.toFixed(1)); liqBody.setAttribute('height', (G.h - yS + 6).toFixed(1)); }
+      if (liqSide) { liqSide.setAttribute('y', yS.toFixed(1)); liqSide.setAttribute('height', (G.h - yS + 6).toFixed(1)); }
+      setEllipse(liqSurf, inner.cx, yS, surfRx, surfRy);
+      setEllipse(liqSurfHi, inner.cx - surfRx * 0.2, yS - surfRy * 0.26, surfRx * 0.5, surfRy * 0.4);
+      if (ripplesEl) {
+        var rip = ripplesEl.children;
+        for (var i = 0; i < rip.length; i++) {
+          rip[i].setAttribute('cx', G.impactX.toFixed(1));
+          rip[i].setAttribute('cy', (yS + surfRy * 0.18).toFixed(1));
+        }
       }
+      var sx = anchorX + 4 * k, sy = anchorY + 1 * k;
+      var ix = cupLeft + cr.width * (G.impactX / G.w);
+      var iy = cupTop + cr.height * (yS / G.h) + 1;
+      drawStream(sx, sy, ix, iy, k);
     }
 
     function paint() {
       var f = Math.max(0, Math.min(1, st.ml / cfg.maxMl));
       rootEl.dataset.ml = String(Math.round(st.ml));
       if (mlEl) mlEl.textContent = String(Math.round(st.ml));
-      if (cupEl) {
-        cupEl.style.setProperty('--kt-fill', f.toFixed(4));
-        /* 컵 높이 기준 픽셀로 직접 계산 — 퍼센트 height 가 0 으로 풀리는 브라우저 대비 */
-        var ch = cupEl.clientHeight;
-        if (ch && liquidEl) liquidEl.style.height = (ch * 0.71 * f).toFixed(1) + 'px';
-        if (ch && ripplesEl) ripplesEl.style.bottom = (ch * (0.08 + 0.71 * f)).toFixed(1) + 'px';
-      }
+      rootEl.classList.toggle('has-liquid', st.ml > 0.8);
+      if (cupEl) cupEl.style.setProperty('--kt-fill', f.toFixed(4));
       layout(f);
       var inZone = st.ml >= cfg.targetMin && st.ml <= cfg.targetMax;
       if (band) band.classList.toggle('is-hit', inZone);
@@ -1027,12 +1208,30 @@
   }
 
   /* ---------- 엔진 3: 섞기 (stir) ---------- */
+  /* 볼 위에서 본 타원 표면을 따라 도는 소용돌이 팔(3갈래) — 정지 상태에서도 옅게 보인다 */
+  function bowlSwirlPath(offset, turns) {
+    var pts = [], n = 46, i, th, fr, x, y;
+    for (i = 0; i <= n; i++) {
+      th = offset + (i / n) * turns * Math.PI * 2;
+      fr = 0.07 + 0.89 * (i / n);
+      x = 230 + Math.cos(th) * 176 * fr;
+      y = 120 + Math.sin(th) * 34 * fr;
+      pts.push((i ? 'L ' : 'M ') + x.toFixed(1) + ' ' + y.toFixed(1));
+    }
+    return pts.join(' ');
+  }
   function stirHtml(step) {
     var cfg = D.cookCfg('stir');
     var mix = STIR_MIX[cook.dish.id] || '#f6a3bc';
     var ings = step.ings.map(function (id, i) {
       return '<img class="kt-bowl-ing" src="' + esc(harvestOf(id)) + '" alt="" draggable="false" data-i="' + i + '">';
     }).join('');
+    var swirls = '';
+    var offs = [0, Math.PI * 2 / 3, Math.PI * 4 / 3];
+    for (var s = 0; s < offs.length; s++) swirls += '<path class="kt-swirl-arm a' + s + '" d="' + bowlSwirlPath(offs[s], 1.22) + '"/>';
+    var bubbles = '';
+    var bub = [[146, 196, 7], [242, 214, 9], [306, 250, 6], [118, 216, 5], [204, 262, 8], [286, 198, 5]];
+    for (var b = 0; b < bub.length; b++) bubbles += '<circle class="kt-bowl-bubble" cx="' + bub[b][0] + '" cy="' + bub[b][1] + '" r="' + bub[b][2] + '"/>';
     return '<div class="kt-engine kt-stir" id="ktEngine" data-engine="stir" data-turns="0" data-need="' + cfg.turns + '">' +
       '<div class="kt-stir-stage" id="ktStirStage">' +
       '<svg class="kt-stir-track" viewBox="0 0 300 300" aria-hidden="true">' +
@@ -1044,7 +1243,42 @@
       '</svg>' +
       '<div class="kt-bowl-wrap" id="ktBowlWrap">' +
       '<div class="kt-bowl-liquid" id="ktBowlLiquid" style="--kt-mix:0;--kt-mix-color:' + mix + '">' +
-      '<i class="kt-liquid-a"></i><i class="kt-liquid-b"></i><i class="kt-liquid-swirl"></i></div>' +
+      '<svg class="kt-bowl-liq-svg" viewBox="0 0 460 328" aria-hidden="true">' +
+        '<defs>' +
+          '<clipPath id="ktBowlClip"><path d="M 42 94 C 72 46 146 26 230 26 C 314 26 388 46 418 94 C 420 146 402 194 374 226 C 344 262 296 296 230 296 C 164 296 116 262 86 226 C 58 194 40 146 42 94 Z"/></clipPath>' +
+          '<clipPath id="ktBowlSurfClip"><ellipse cx="230" cy="120" rx="184" ry="37"/></clipPath>' +
+          '<radialGradient id="ktBowlMix" cx=".5" cy=".42" r=".68">' +
+            '<stop offset="0" class="kt-bm-0"/><stop offset=".55" class="kt-bm-1"/><stop offset="1" class="kt-bm-2"/>' +
+          '</radialGradient>' +
+          '<linearGradient id="ktBowlCream" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0" stop-color="#fffaf0"/><stop offset=".5" stop-color="#fcefd9"/><stop offset="1" stop-color="#eeddc0"/>' +
+          '</linearGradient>' +
+          '<radialGradient id="ktBowlShade" cx=".5" cy=".42" r=".62">' +
+            '<stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/>' +
+            '<stop offset="1" stop-color="#8a5a3a" stop-opacity=".24"/>' +
+          '</radialGradient>' +
+        '</defs>' +
+        '<g clip-path="url(#ktBowlClip)">' +
+          '<rect class="kt-bowl-cream" x="10" y="120" width="440" height="200" fill="url(#ktBowlCream)"/>' +
+          '<rect class="kt-bowl-mix" x="10" y="120" width="440" height="200" fill="url(#ktBowlMix)"/>' +
+          '<rect class="kt-bowl-shade" x="10" y="120" width="440" height="200" fill="url(#ktBowlShade)"/>' +
+          '<ellipse class="kt-bowl-baseglow" cx="230" cy="268" rx="120" ry="22"/>' +
+          '<path class="kt-bowl-curl c1" d="M 86 180 C 140 214 214 228 300 214"/>' +
+          '<path class="kt-bowl-curl c2" d="M 130 234 C 180 258 244 262 314 244"/>' +
+          '<ellipse class="kt-bowl-surface" cx="230" cy="120" rx="184" ry="37"/>' +
+          '<ellipse class="kt-bowl-surface-rim" cx="230" cy="120" rx="184" ry="37"/>' +
+          '<g clip-path="url(#ktBowlSurfClip)">' +
+            '<g class="kt-bowl-swirls kt-liquid-swirl">' + swirls + '</g>' +
+            '<ellipse class="kt-bowl-sheen" cx="194" cy="108" rx="126" ry="17"/>' +
+          '</g>' +
+          bubbles +
+          '<path class="kt-bowl-gh g1" d="M 74 122 C 78 168 94 210 122 238"/>' +
+          '<path class="kt-bowl-gh g2" d="M 388 120 C 382 166 366 206 338 234"/>' +
+          '<ellipse class="kt-bowl-baseline" cx="230" cy="262" rx="112" ry="25"/>' +
+          '<path class="kt-bowl-rimhi" d="M 56 132 C 122 164 338 164 404 132"/>' +
+        '</g>' +
+      '</svg>' +
+      '</div>' +
       '<img class="kt-bowl-art" src="' + esc(toolUri('mixing-bowl')) + '" alt="" draggable="false">' +
       '<div class="kt-bowl-ings" id="ktBowlIngs">' + ings + '</div>' +
       '<div class="kt-spoon-pivot" id="ktSpoonPivot"><img class="kt-spoon-art" src="' + esc(toolUri('wooden-spoon')) + '" alt="" draggable="false"></div>' +

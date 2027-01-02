@@ -119,7 +119,7 @@ async function cleanShot(pg, name) {
         if (ml >= 190) break;
       }
       /* 화면을 찍는 동안 붓기가 계속 흘러 넘치지 않도록 시계를 잠시 멈춘다 */
-      { const tPause = await pg.evaluate('Date.now()'); await pg.clock.pauseAt(tPause + 60); }
+      { const tPause = await pg.evaluate('Date.now()'); await pg.clock.pauseAt(tPause + 250); }
       await pg.evaluate("(()=>{const t=document.getElementById('toast'); if(t) t.classList.remove('on');})()");
       await pg.waitForTimeout(320);   /* 붓는 자세·물줄기 전환(.28s) 끝난 뒤 */
       await pg.screenshot({ path: path.join(OUT, '04-pour-390-ko.png') });
@@ -161,12 +161,37 @@ async function cleanShot(pg, name) {
         const ml = await pgw.evaluate("Number(document.getElementById('ktEngine').dataset.ml)");
         if (ml >= 190) break;
       }
-      { const tPause = await pgw.evaluate('Date.now()'); await pgw.clock.pauseAt(tPause + 60); }
+      { const tPause = await pgw.evaluate('Date.now()'); await pgw.clock.pauseAt(tPause + 250); }
       await pgw.evaluate("(()=>{const t=document.getElementById('toast'); if(t) t.classList.remove('on');})()");
       await pgw.waitForTimeout(340);
       await pgw.screenshot({ path: path.join(OUT, '04b-pour-water-390-ko.png') });
       errors.push(...pgw._errs.map(e => 'page1b: ' + e));
       await pw.ctx.close();
+    }
+
+    /* ---------- 1c) 320 KO: 붓기(딸기우유) — 320px에서도 눈금·물줄기 잘림 없음 ---------- */
+    {
+      const kitchen = {
+        v: 1, revision: 1, plots: [null, null, null, null, null, null, null, null, null],
+        stock: { strawberry: 2, milk: 2 }, harvests: 0, planted: 0
+      };
+      const p3 = await openPage(browser, { w: 320, h: 640, lang: 'ko', profile: baseProfile({ coins: 120, kitchen }) });
+      const pg3 = p3.pg;
+      await pg3.evaluate("ClawTown.game.showScreen('menu')"); await pg3.clock.runFor(200);
+      await pg3.click('#menuGrid .kt-dish-card[data-dish="strawberry-milk"]'); await pg3.clock.runFor(180);
+      await pg3.click('#ktStartBtn'); await pg3.clock.runFor(220);
+      await pg3.evaluate("document.getElementById('ktAlt').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:1}))");
+      for (let i = 0; i < 80; i++) {
+        await pg3.clock.runFor(60);
+        const ml = await pg3.evaluate("Number(document.getElementById('ktEngine').dataset.ml)");
+        if (ml >= 190) break;
+      }
+      { const tPause = await pg3.evaluate('Date.now()'); await pg3.clock.pauseAt(tPause + 250); }
+      await pg3.evaluate("(()=>{const t=document.getElementById('toast'); if(t) t.classList.remove('on');})()");
+      await pg3.waitForTimeout(340);
+      await pg3.screenshot({ path: path.join(OUT, '04c-pour-320-ko.png') });
+      errors.push(...pg3._errs.map(e => 'page1c: ' + e));
+      await p3.ctx.close();
     }
 
     /* ---------- 2) 390 KO: 썰기 순간(실시간) · 굽기 · 공중제비(실시간) · 토핑 ---------- */
@@ -202,7 +227,7 @@ async function cleanShot(pg, name) {
         const ml = await pg7.evaluate("Number(document.getElementById('ktEngine').dataset.ml)");
         if (ml >= 184) break;
       }
-      { const tPause = await pg7.evaluate('Date.now()'); await pg7.clock.pauseAt(tPause + 60); }
+      { const tPause = await pg7.evaluate('Date.now()'); await pg7.clock.pauseAt(tPause + 250); }
       await pg7.evaluate("document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:2}))");
       await pg7.clock.resume();
       await pg7.clock.runFor(1300);
@@ -211,7 +236,7 @@ async function cleanShot(pg, name) {
         if (await pg7.evaluate("document.getElementById('ktEngine').dataset.inZone") === '1') break;
         await pg7.clock.runFor(16);
       }
-      { const tPause = await pg7.evaluate('Date.now()'); await pg7.clock.pauseAt(tPause + 60); }
+      { const tPause = await pg7.evaluate('Date.now()'); await pg7.clock.pauseAt(tPause + 250); }
       await cleanShot(pg7, '07-flip-390-ko.png');
       /* 08: 팬을 위로 튕긴 직후 공중제비(실시간 330ms, 시계는 잠긴 채라 착지 타이머는 아직) */
       await pg7.evaluate("document.getElementById('ktAlt').click()");
