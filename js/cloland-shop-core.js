@@ -84,9 +84,9 @@
     counter: { wood: 2, ore: 2 }, floor: { ore: 4, wood: 2 },
     wall: { cloth: 3, paint: 2 }
   };
-  // Keyed by destination level. Preserve the cumulative cost at each ten-level milestone.
-  var facilityFees = {10:12,15:12,20:13,25:22,30:23,35:35,40:35,45:54,50:54};
-  var productFees = {10:4,20:6,30:10,40:15,50:20};
+  // Keyed by destination level. 150 receipts per facility and 30 per product.
+  var facilityFees = {10:5,15:7,20:10,25:13,30:15,35:20,40:23,45:27,50:30};
+  var productFees = {10:2,20:4,30:6,40:8,50:10};
   function receiptQuote(s, fees, lv) {
     var held = s.supply && s.supply.receipts;
     return {have:Number.isSafeInteger(held) && held >= 0 ? held : 0, receipts:fees[lv+1] || 0};

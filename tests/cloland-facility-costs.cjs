@@ -14,7 +14,7 @@ for(const id of Object.keys(C.furniture)) {
     s.furn[id]=lv;
     s.supply={receipts:10};
     const bill=K.furnitureQuote(s,id);
-    assert.equal(bill.receipts>0,lv>=9 && (lv+1)%5===0);
+    assert.equal(bill.receipts,({10:5,15:7,20:10,25:13,30:15,35:20,40:23,45:27,50:30})[lv+1]||0);
     total+=bill.receipts;
     assert.equal(Object.keys(bill.mats).length,2);
     s.coins=bill.coins-1;
@@ -44,13 +44,13 @@ for(const id of Object.keys(C.furniture)) {
 const locked=K.create('early',1);
 locked.supply={receipts:10};
 blocked(locked,'glass');
-assert.equal(total,2340);
+assert.equal(total,1350);
 for (const {id} of C.products) {
   const s=K.create('late',1);
   s.prod[id]=1;
   s.coins=1000000;
   for(let lv=1;lv<50;lv++){
-    const n=({10:4,20:6,30:10,40:15,50:20})[lv+1]||0;
+    const n=({10:2,20:4,30:6,40:8,50:10})[lv+1]||0;
     s.supply={receipts:0};
     if(n){
       const before=structuredClone(s);
@@ -63,5 +63,5 @@ for (const {id} of C.products) {
     total+=n;
   }
 }
-assert.equal(total,3660);
+assert.equal(total,2070);
 console.log('OK',total);
