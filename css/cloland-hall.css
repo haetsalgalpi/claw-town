@@ -1,0 +1,36 @@
+@font-face{font-family:Jua;src:url(../assets/fonts/Jua.woff2);font-display:swap}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#19192c;color:#fff5dc;font:16px Jua,sans-serif}
+main{max-width:560px;height:100vh;height:100dvh;display:flex;flex-direction:column;margin:auto;background:#293969;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header,.row{display:flex;align-items:center;gap:6px;padding:4px}
+button,select{cursor:pointer;min-width:44px;min-height:44px;border:0;border-radius:12px;font:inherit;color:inherit;background:#ffffff12;touch-action:manipulation}
+h1{font-size:19px;margin:0;font-weight:400}
+#level{font:12px Jua,sans-serif}
+#coins,#apply,footer button{color:#523a45;background:#ffe8bc}
+#coins{margin-left:auto;border-radius:20px;padding:6px 10px}
+#back{font-size:26px}
+progress{width:100%;height:4px;flex:none;appearance:none;border:0}
+progress::-webkit-progress-bar{background:#505b88}
+progress::-webkit-progress-value{background:#ffda8b}
+section{min-height:0;flex:1;container-type:size;display:grid;place-items:center;background:#282541}
+#stage{width:min(100cqw,56.26cqh);position:relative;container-type:inline-size;aspect-ratio:665/1182}
+canvas{width:100%;display:block}
+.place{position:absolute;width:29%;transform:translateX(-50%);background:none;display:flex;justify-content:center;align-items:start;padding:0}
+.place.upper{align-items:end}
+.place span{white-space:nowrap;border-radius:22px;padding:.25em .58em;background:#293969;border:1px solid #edc687;font-size:clamp(12px,3.6cqw,18px);box-shadow:0 2px 4px #32234255}
+.place span:before{content:'✦ ';color:#f4cd87}
+.clean span{opacity:0}
+.place:focus-visible span,.place:active span{opacity:1}
+footer{padding:5px 10px;text-align:center}
+footer button,select,#close{width:100%}
+dialog{background:#293969;color:inherit;border:1px solid #edc687;border-radius:22px;width:min(94vw,390px);text-align:center;font:inherit}
+dialog::backdrop{background:#16152d99}
+h2{margin:4px;font-weight:400}
+p{line-height:1.45;word-break:keep-all}
+select{padding:8px;background:#414d76}
+#swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+#swatches button{border:2px solid transparent;font-size:14px;padding:5px 0}
+#swatches i{display:block;background:var(--tone);width:27px;height:27px;border-radius:50%;margin:0 auto 4px}
+#swatches [aria-pressed=true]{border-color:#ffda8b}
+.row button{flex:1}

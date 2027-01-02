@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>클로랜드</title>
+<link rel="stylesheet" href="css/cloland-hall.css">
+</head>
+<body>
+<main hidden>
+<header>
+<button id="back">‹</button>
+<div><h1>클로랜드</h1><span id="level"></span></div>
+<span id="coins"></span><button id="pins" aria-pressed="true">핀</button>
+</header>
+<progress max="100" value="0"></progress>
+<section><div id="stage">
+<canvas width="665" height="1182"></canvas>
+</div></section>
+<footer><button id="custom"></button></footer>
+</main>
+<dialog id="sheet">
+<h2></h2><p></p>
+<div id="editor" hidden>
+<select></select><div id="swatches"></div>
+<div class="row"><button id="reset"></button><button id="apply"></button></div>
+</div>
+<button id="close"></button>
+</dialog>
+<script src="js/cloland-gate.js?v=Hall1"></script>
+<script src="js/cloland-shop-config.js?v=ShopTest12"></script>
+<script src="js/cloland-shop-core.js?v=ShopTest12"></script>
+<script src="js/cloland-hall.js"></script>
+</body></html>
