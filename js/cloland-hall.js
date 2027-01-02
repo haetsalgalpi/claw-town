@@ -193,7 +193,7 @@ function office(message){
   try { s=supplyState(); } catch {
     return show(title,t('저장을 읽을 수 없어요.','Cannot read save.'));
   }
-  show(title,t('기념품점에서 코인, 납품 확인증, 재료를 함께 사용해 강화해요.','Upgrade at the gift shop with coins, receipts and materials.'));
+  show(title,t('시설 강화에는 코인과 재료가 필요해요. 10레벨부터 5레벨마다 확인증도 필요해요.','Use coins and materials. Receipts are required every 5 levels starting at Lv.10.'));
   orders.replaceChildren();
   orders.hidden=false;
   orders.append(t('납품 확인증 ','Receipts ')+s.supply.receipts);

@@ -6,21 +6,26 @@ function blocked(s,id) {
   assert.equal(K.upgradeFurniture(s,id).ok,false);
   assert.deepEqual(s,before);
 }
-blocked(K.create('early',1),'door');
+assert.ok(K.upgradeFurniture(K.create('early',1),'door').ok);
+let total=0;
 for(const id of Object.keys(C.furniture)) {
   for(let lv=1;lv<=49;lv++) {
     const s=K.create('late',1);
     s.furn[id]=lv;
     s.supply={receipts:10};
     const bill=K.furnitureQuote(s,id);
-    assert.equal(bill.receipts,1+Math.floor(lv/10));
+    assert.equal(bill.receipts>0,lv>=9 && (lv+1)%5===0);
+    total+=bill.receipts;
     assert.equal(Object.keys(bill.mats).length,2);
     s.coins=bill.coins-1;
     blocked(s,id);
     s.coins++;
-    s.supply.receipts=bill.receipts-1;
-    blocked(s,id);
-    s.supply.receipts++;
+    s.supply.receipts=bill.receipts;
+    if (bill.receipts) {
+      s.supply.receipts--;
+      blocked(s,id);
+      s.supply.receipts++;
+    }
     for(const [key,need] of Object.entries(bill.mats)){
       s.mats[key]=need-1;
       blocked(s,id);
@@ -39,4 +44,24 @@ for(const id of Object.keys(C.furniture)) {
 const locked=K.create('early',1);
 locked.supply={receipts:10};
 blocked(locked,'glass');
-console.log('Facility costs OK');
+assert.equal(total,2340);
+for (const {id} of C.products) {
+  const s=K.create('late',1);
+  s.prod[id]=1;
+  s.coins=1000000;
+  for(let lv=1;lv<50;lv++){
+    const n=({10:4,20:6,30:10,40:15,50:20})[lv+1]||0;
+    s.supply={receipts:0};
+    if(n){
+      const before=structuredClone(s);
+      assert.equal(K.upgradeProduct(s,id).ok,false);
+      assert.deepEqual(s,before);
+      s.supply.receipts=n;
+    }
+    assert.ok(K.upgradeProduct(s,id).ok);
+    assert.equal(s.supply.receipts,0);
+    total+=n;
+  }
+}
+assert.equal(total,3660);
+console.log('OK',total);

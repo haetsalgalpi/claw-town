@@ -84,10 +84,18 @@
     counter: { wood: 2, ore: 2 }, floor: { ore: 4, wood: 2 },
     wall: { cloth: 3, paint: 2 }
   };
+  // Keyed by destination level. Preserve the cumulative cost at each ten-level milestone.
+  var facilityFees = {10:12,15:12,20:13,25:22,30:23,35:35,40:35,45:54,50:54};
+  var productFees = {10:4,20:6,30:10,40:15,50:20};
+  function receiptQuote(s, fees, lv) {
+    var held = s.supply && s.supply.receipts;
+    return {have:Number.isSafeInteger(held) && held >= 0 ? held : 0, receipts:fees[lv+1] || 0};
+  }
+  function productReceipts(s,id) { return receiptQuote(s,productFees,s.prod[id] || 1); }
   function furnitureQuote(s, id) {
     var lv = s.furn[id], tier = 1 + Math.floor(lv / 10);
-    var coins = upgradeCost('furniture', lv), have = s.supply && s.supply.receipts;
-    if (!Number.isSafeInteger(have) || have < 0) have = 0;
+    var coins = upgradeCost('furniture', lv);
+    var fee = receiptQuote(s,facilityFees,lv), have = fee.have;
     var mats = {}, lack = {};
     Object.keys(parts[id]).forEach(function (key) {
       var need = parts[id][key] * tier, count = s.mats[key];
@@ -96,15 +104,15 @@
     });
     var check = !hasFurn(s,id) ? no('locked') : lv >= MAX ? no('max') :
       s.coins < coins ? no('coins',{need:coins-s.coins}) :
-      have < tier ? no('receipts',{need:tier-have}) :
+      have < fee.receipts ? no('receipts',{need:fee.receipts-have}) :
       Object.keys(lack).length ? no('mats',{lack:lack}) : YES;
-    return {coins:coins, receipts:tier, have:have, mats:mats, check:check};
+    return {coins:coins, receipts:fee.receipts, have:have, mats:mats, check:check};
   }
   function upgradeFurniture(s, id) {
     var bill = furnitureQuote(s,id);
     if (!bill.check.ok) return bill.check;
     s.coins -= bill.coins;
-    s.supply.receipts -= bill.receipts;
+    if (bill.receipts) s.supply.receipts -= bill.receipts;
     Object.keys(bill.mats).forEach(function (key) { s.mats[key] -= bill.mats[key]; });
     s.furn[id]++;
     return YES;
@@ -113,6 +121,9 @@
     if (!hasProduct(s, id)) return no('locked');
     var lv = s.prod[id] || 1; if (lv >= MAX) return no('max');
     var c = upgradeCost('product', lv); if (s.coins < c) return no('coins', { need: c - s.coins });
+    var fee = productReceipts(s,id);
+    if (fee.have < fee.receipts) return no('receipts',{need:fee.receipts-fee.have});
+    if (fee.receipts) s.supply.receipts -= fee.receipts;
     s.coins -= c; s.prod[id] = lv + 1; return YES;
   }
   function skins(s, id) { return Math.floor(s.furn[id] / C.skinEvery); }
@@ -426,6 +437,6 @@
 
   return { create: create, valid: valid, upgrade: upgrade, hurry: hurry, clone: clone, step: step, products: P, STANDS: STANDS, SPOT: SPOT, priceBase: priceBase, priceAt: priceAt, price: price, craftCost: craftCost, benchCost: benchCost, upgradeCost: upgradeCost,
     fameOf: fameOf, fame: fame, satFor: satFor, hasFurn: hasFurn, hasProduct: hasProduct, slotCap: slotCap, batch: batch, hours: hours, visitorRange: visitorRange, visitorMean: visitorMean, satOf: satOf, staffMs: staffMs, lerp: lerp,
-    furnitureQuote: furnitureQuote, upgradeFurniture: upgradeFurniture, upgradeProduct: upgradeProduct, skins: skins, setSkin: setSkin, keyOf: keyOf, productOf: productOf, stored: stored, craftMax: craftMax, craft: craft, fillMax: fillMax, fill: fill, lastKey: lastKey, refill: refill, refillAll: refillAll, put: put, takeBack: takeBack,
+    productReceipts: productReceipts, furnitureQuote: furnitureQuote, upgradeFurniture: upgradeFurniture, upgradeProduct: upgradeProduct, skins: skins, setSkin: setSkin, keyOf: keyOf, productOf: productOf, stored: stored, craftMax: craftMax, craft: craft, fillMax: fillMax, fill: fill, lastKey: lastKey, refill: refill, refillAll: refillAll, put: put, takeBack: takeBack,
     shown: shown, capacity: capacity, openShop: openShop, ready: ready, pay: pay, wage: wage, hire: hire };
 });

@@ -194,7 +194,7 @@
     if (!top) {
       html += '<p class="muted">' + t('강화 비용 · 보유 / 필요', 'Upgrade · Owned / required') + '</p><div class="mats">' +
         requirement(t('코인','Coins'),s.coins,bill.coins) +
-        requirement(t('납품 확인증','Receipts'),bill.have,bill.receipts) +
+        (bill.receipts ? requirement(t('납품 확인증','Receipts'),bill.have,bill.receipts) : '') +
         Object.keys(bill.mats).map(function (k) { return requirement(nm(C.mats[k]),s.mats[k],bill.mats[k]); }).join('') + '</div>';
       if (bill.have < bill.receipts) html += '<p class="muted">' + t('성 의뢰 게시판에서 납품하면 확인증을 받아요.', 'Earn receipts at the castle request board.') + '</p>';
     }
@@ -223,7 +223,9 @@
     html += '<div class="mats">' + Object.keys(p.mats).map(function (k) { var need = p.mats[k] * n; return '<span class="' + (s.mats[k] < need ? 'bad' : '') + '" title="' + nm(C.mats[k]) + '">' + matIcon(C.mats[k]) + nm(C.mats[k]) + ' ' + need + '/' + num(s.mats[k]) + '</span>'; }).join('') + '<span>' + t('제작비 ', 'Cost ') + (Math.round(K.benchCost(s, id) * n * 100) / 100) + '</span><span>' + t('판매가 ', 'Price ') + K.price(s, id) + (top ? '' : ' → ' + K.price(s, id, lv + 1)) + '</span></div>';
     if (s.craft) html += '<p class="muted">' + t(itemName(s.craft.key) + ' ' + s.craft.n + '개 만드는 중', 'Making ' + s.craft.n + ' × ' + itemName(s.craft.key)) + '</p><button type="button" class="go tap" data-a="hurry"><i id="craftBar"></i><span>' + t('🔨 누르면 빨라져요', '🔨 Tap to speed up') + '</span></button>';
     else html += '<div class="row">' + stepper('n', n, max) + btn('craft:' + n, shut ? t('영업 뒤에', 'Closed only') : t('만들기', 'Craft'), 'go', shut) + '</div>';
-    return html + '<div class="row end">' + btn('upProduct', top ? t('최고 레벨', 'Max level') : t('강화 · ', 'Upgrade · ') + num(cost) + t('코인', ' coins'), 'go alt', top || s.coins < cost) + '</div></div>';
+    var fee=K.productReceipts(s,id);
+    if(fee.receipts) html += '<div class="mats">'+requirement(t('납품 확인증 (보유/필요)','Receipts (owned/needed)'),fee.have,fee.receipts)+'</div>';
+    return html + '<div class="row end">' + btn('upProduct', top ? t('최고 레벨', 'Max level') : t('강화 · ', 'Upgrade · ') + num(cost) + t('코인', ' coins'), 'go alt', top || s.coins < cost || fee.have < fee.receipts) + '</div></div>';
   }
   function report(r, w) {
     var cell = function (l, v) { return '<div><small>' + l + '</small><b>' + v + '</b></div>'; };
