@@ -187,35 +187,23 @@ function board(message){
   }
   orders.append(t('시험판 재료 사용 · 매일 자정 갱신 (한국 시간)','Test supplies · Resets at midnight KST'));
 }
-const officeCost=10;
 function office(message){
   let s;
   const title=t('관리인 사무실','Office');
   try { s=supplyState(); } catch {
     return show(title,t('저장을 읽을 수 없어요.','Cannot read save.'));
   }
-  show(title,message||t('기념품점 시설 한 단계 강화 · 코인 차감 없음','Upgrade a gift shop facility by one level. No coins required.'));
+  show(title,t('기념품점에서 코인, 납품 확인증, 재료를 함께 사용해 강화해요.','Upgrade at the gift shop with coins, receipts and materials.'));
   orders.replaceChildren();
   orders.hidden=false;
-  orders.append(t('납품 확인증 ','Receipts ')+s.supply.receipts+t('장 · 강화당 ',' · Cost ')+officeCost+t('장',''));
+  orders.append(t('납품 확인증 ','Receipts ')+s.supply.receipts);
   for(const [id,item] of Object.entries(window.ClolandShopConfig.furniture)){
     const lv=s.furn[id], name=t(item.ko,item.en);
     const row=document.createElement('article'), btn=document.createElement('button');
     const locked=!core.hasFurn(s,id);
-    btn.disabled=locked||lv>=50||s.phase!=='prep'||s.supply.receipts<officeCost;
-    btn.textContent=locked?t('명성 ','Fame ')+item.fame:lv>=50?'MAX':s.phase!=='prep'?t('영업 종료 후','After closing'):t('강화','Upgrade');
-    btn.onclick=()=>{
-      if(!confirm(name+' Lv.'+lv+' → '+(lv+1)+'\n'+t('확인증 '+officeCost+'장을 사용할까요?', 'Spend '+officeCost+' receipts?'))) return;
-      try{
-        const next=supplyState();
-        if(next.phase!=='prep'||next.furn[id]!==lv||lv>=50||!core.hasFurn(next,id)||next.supply.receipts<officeCost)
-          return office(t('시설 정보를 갱신했어요.','Facilities refreshed.'));
-        next.supply.receipts-=officeCost;
-        next.furn[id]++;
-        localStorage.setItem(saveKey,JSON.stringify(next));
-      }catch{ return office(t('강화를 저장하지 못했어요.','Upgrade could not be saved.')); }
-      office(name+' Lv.'+(lv+1)+t(' 강화 완료',' upgraded'));
-    };
+    btn.disabled=locked||lv>=50;
+    btn.textContent=locked?t('명성 ','Fame ')+item.fame:lv>=50?'MAX':t('비용 보기','View costs');
+    btn.onclick=()=>{ location.href='cloland-shop.html?facility='+encodeURIComponent(id); };
     row.append(name+' Lv.'+lv,btn);
     orders.append(row);
   }

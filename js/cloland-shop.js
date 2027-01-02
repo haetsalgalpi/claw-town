@@ -49,6 +49,7 @@
   function matIcon(m) { return m.img ? '<img src="' + m.img + '" alt="">' : '<span>' + m.icon + '</span>'; }
   function why(r) {
     switch (r.error) {
+      case 'receipts': return t('납품 확인증이 ' + r.need + '장 모자라요', r.need + ' more receipts needed');
       case 'coins': return t('코인이 ' + num(r.need) + '개 모자라요', num(r.need) + ' more coins needed');
       case 'mats': return t('재료가 모자라요: ', 'Not enough: ') + Object.keys(r.lack).map(function (k) { return nm(C.mats[k]) + ' ' + r.lack[k]; }).join(', ');
       case 'full': return t('창고가 가득 찼어요', 'Storage is full');
@@ -177,8 +178,11 @@
     var rows = id === 'bench' ? C.craft.batch : K.STANDS.indexOf(id) >= 0 ? C.slotCap : null, n = rows && rows.filter(function (r) { return r[0] > lv; })[0];
     return n ? '<p class="muted">Lv.' + n[0] + ': ' + (id === 'bench' ? t('한 번에 ' + n[1] + '개', n[1] + ' at once') : t('칸당 ' + n[1] + '개', n[1] + ' per slot')) + '</p>' : '';
   }
+  function requirement(label, held, need) {
+    return '<span class="' + (held < need ? 'bad' : '') + '">' + label + ' ' + num(held) + '/' + need + '</span>';
+  }
   function storeTab() {
-    var id = ui.furn, f = C.furniture[id], open = K.hasFurn(s, id), lv = s.furn[id], cost = K.upgradeCost('furniture', lv), top = lv >= C.maxLevel;
+    var id = ui.furn, f = C.furniture[id], open = K.hasFurn(s, id), lv = s.furn[id], bill = K.furnitureQuote(s, id), top = lv >= C.maxLevel;
     var html = '<div class="list" data-keep="f">' + Object.keys(C.furniture).map(function (k) {
       var ok = K.hasFurn(s, k);
       return '<button type="button" data-a="furn:' + k + '" aria-pressed="' + (k === id) + '"' + (ok ? '' : ' class="off"') + '>' + ART.draw(k, s.skin[k]) + '<span>' + nm(C.furniture[k]) + '<small>' + (ok ? 'Lv.' + s.furn[k] : '🔒 ' + t('명성 ', 'Fame ') + C.furniture[k].fame) + '</small></span></button>';
@@ -187,7 +191,14 @@
     html += '<p>' + effect(id, lv) + '</p>' + (top ? '' : '<p class="muted">→ ' + effect(id, lv + 1) + '</p>') + nextStep(id, lv);
     if (id === 'counter') html += '<p class="muted">' + t('알바 급여는 알바가 판 이익의 10%', 'Staff wage: 10% of the profit they make') + '</p>' + btn('hire', s.hired ? t('알바 쉬게 하기', 'Send staff home') : K.fame(s) < C.staff.fame ? '🔒 ' + t('알바 · 명성 ', 'Staff · Fame ') + C.staff.fame : t('알바 고용', 'Hire staff'), 'go alt', K.fame(s) < C.staff.fame);
     html += '<div class="swatches">' + [0, 1, 2, 3, 4, 5].map(function (n) { var ok = n <= K.skins(s, id), w = ART.swatch(n); return '<button type="button" data-a="skin:' + n + '" aria-pressed="' + (s.skin[id] === n) + '" aria-label="' + t('외형 ', 'Look ') + (n + 1) + '" style="background:linear-gradient(135deg,' + w[0] + ' 50%,' + w[2] + ' 50%)"' + (ok ? '' : ' disabled') + '>' + (ok ? '' : 'Lv.' + n * C.skinEvery) + '</button>'; }).join('') + '</div>';
-    return html + '<div class="row end">' + btn('up', top ? t('최고 레벨', 'Max level') : t('강화 · ', 'Upgrade · ') + num(cost) + t('코인', ' coins'), 'go', top || s.coins < cost) + '</div></div>';
+    if (!top) {
+      html += '<p class="muted">' + t('강화 비용 · 보유 / 필요', 'Upgrade · Owned / required') + '</p><div class="mats">' +
+        requirement(t('코인','Coins'),s.coins,bill.coins) +
+        requirement(t('납품 확인증','Receipts'),bill.have,bill.receipts) +
+        Object.keys(bill.mats).map(function (k) { return requirement(nm(C.mats[k]),s.mats[k],bill.mats[k]); }).join('') + '</div>';
+      if (bill.have < bill.receipts) html += '<p class="muted">' + t('성 의뢰 게시판에서 납품하면 확인증을 받아요.', 'Earn receipts at the castle request board.') + '</p>';
+    }
+    return html + '<div class="row end">' + btn('up', top ? t('최고 레벨','Max level') : t('강화','Upgrade') + ' · Lv.' + (lv+1), 'go', !bill.check.ok) + '</div></div>';
   }
   function showTab() {
     var d = ui.stand, open = K.hasFurn(s, d), a = s.stands[d][ui.slot], cap = K.slotCap(s, d), now = K.lastKey(s, d, ui.slot), free = function (x) { return x ? x.n - x.held : 0; };
@@ -357,6 +368,8 @@
   $('view').setAttribute('aria-label', t('매장, 좌우로 밀어 보기', 'Shop floor, swipe sideways'));
   $('saveWarn').firstChild.textContent = t('저장하지 못했어요', 'Could not save'); $('saveWarn').lastChild.textContent = t('다시 저장', 'Retry');
   theme(); $('shop').hidden = false; fit(); new ResizeObserver(fit).observe($('view'));
+  var target = new URLSearchParams(location.search).get('facility');
+  if (Object.prototype.hasOwnProperty.call(C.furniture,target)) { ui.tab='store'; ui.furn=target; }
   buildWorld(); drawTabs(); drawAll(true); save(); requestAnimationFrame(frame);
   window.ClolandShopTest = { state: function () { return s; }, set: function (n) { s = n; drawn = {}; drawAll(true); }, ui: ui };
 })();
