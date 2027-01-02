@@ -1,0 +1,29 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>클로 타운 · 첫 우편</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#382d41;display:grid;place-items:center;font:600 15px system-ui;color:#60404a}main{width:min(100vw,56.25dvh);height:100dvh;position:relative;overflow:hidden;background:#fff4ed url(town.webp) center/cover;container-type:inline-size;text-align:center}section{position:absolute;inset:0;display:grid;justify-items:center;align-content:center;gap:4cqw}section[hidden]{display:none}
+button{font:inherit;cursor:pointer;color:#644052;border:2px solid white;border-radius:50px;background:#fff9ee;padding:3cqw 7cqw;box-shadow:0 4px #b87d86;transition:transform .12s;font-size:4cqw}button:active{transform:translateY(3px) scale(.97)}.pink{background:#a93861;color:white;width:68%;font-size:5cqw}
+#intro{background:radial-gradient(#fffdf5,#ffe2ed);font-size:4cqw}#intro img{width:35cqw;animation:hop 1.25s both}#intro svg{width:24cqw;position:absolute;left:38%;top:calc(50% - 53cqw);animation:lift 1.25s both}
+@keyframes hop{0%,100%{transform:none}42%{transform:translateY(-10cqw) rotate(-7deg)}69%{transform:translateY(2cqw) scale(1.08,.92)}82%{transform:translateY(-2cqw)}}
+@keyframes lift{0%{transform:translateY(-55cqw)}25%{transform:none}42%{transform:translateY(-10cqw)}75%,100%{transform:translateY(-75cqw)}}
+h1{position:absolute;top:14%;margin:0;color:#cc517d;font-size:13cqw;letter-spacing:-.08em;-webkit-text-stroke:1.6cqw ivory;paint-order:stroke fill;text-shadow:0 1.5cqw #966086}small{display:block;font-size:3cqw;letter-spacing:.28em;color:#805477;text-shadow:none;-webkit-text-stroke:0}
+#title{align-content:end;padding-bottom:12%;gap:3cqw}#mail,#open{background:#432f4c70;backdrop-filter:blur(5px)}#mail button{border-radius:12px;background:linear-gradient(150deg,transparent 49%,#e1b49b 50%,transparent 51%) left top/50% 100% no-repeat,linear-gradient(-150deg,transparent 49%,#e1b49b 50%,transparent 51%) right top/50% 100% no-repeat,#fff1d8;width:61%;height:37cqw;padding-top:21cqw}#mail p{color:white;font-size:5cqw}
+article{background:url(letter.webp) center/contain no-repeat;width:92cqw;aspect-ratio:4/5;display:grid;align-content:center;gap:6cqw;animation:unfold .38s ease-out;font-size:4cqw;line-height:1.7}h2,p{margin:0}article b{font-size:3.6cqw;color:#984e46} @keyframes unfold{from{opacity:0;transform:translateY(22%) rotate(-4deg)}}#consent,#account{background:#432f4c70}article{position:relative}.seal{position:absolute;left:75%;top:79%;width:17%;aspect-ratio:1;display:grid;place-items:center;border:.95cqw double currentColor;border-radius:50%;font:900 4.8cqw serif;color:#b32d30;transform:rotate(-9deg);animation:stamp .2s .43s backwards}.seal[lang=en]{font-size:3cqw}@keyframes stamp{from{opacity:0;transform:scale(1.6) rotate(-9deg)}70%{transform:scale(.93) rotate(-9deg)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}svg{display:none}}
+</style><main>
+<section id="intro"><svg viewBox="0 0 100 160" fill="none" stroke="#bf7b46" stroke-linecap="round" stroke-width="9"><path d="M50 0V91M42 93Q-5 120 32 150M58 93Q105 120 68 150"/><circle cx="50" cy="91" r="17" fill="#ffd67d"/></svg><img src="../../assets/dolls/mist_chinchilla.png" alt="안개 친칠라"><span>친칠라가 잠에서 깨는 중…</span></section>
+<section hidden id="title"><h1>클로 타운<small>CLAW TOWN</small></h1><button class="pink" data-next="consent">시작하기</button><button data-next="account">로그인 · 회원가입</button></section>
+<section hidden id="consent"><article><h2>처음 오셨나요?</h2><p>게스트도 첫 시작 전에<br>연령과 이용 동의를 확인해요.</p><p>화면 순서만 보는 시안이에요.<br>정보나 동의 기록을 남기지 않아요.</p></article><button data-next="mail">첫 우편 미리보기</button><button data-next="title">돌아가기</button></section>
+<section hidden id="account"><article><h2>계정 연결</h2><p>시안에서는 계정 정보를 받지 않아요.<br>시작하기로 첫 우편을 열어보세요.</p></article><button data-next="title">돌아가기</button></section>
+<section hidden id="mail"><p>시장님이 보낸 첫 편지예요.</p><button data-next="open">편지 열기</button></section>
+<section hidden id="open"><article><h2>성 관리인 임명장</h2><div>클로 타운의 새 이웃을<br>성 관리인으로 임명합니다.<br><br>첫 임무는 마을 한 바퀴입니다.<br>저도 첫날엔 길을 잃었거든요.</div><b>클로 타운 시장</b><span class="seal">시장</span></article><button data-next="intro">처음부터 다시 보기</button></section></main>
+<script>
+if(new URLSearchParams(location.search).get('seal')==='en'){
+ const seal=document.querySelector('.seal'); seal.lang='en';seal.textContent='MAYOR';
+}
+function show(id){
+ for(const el of document.querySelectorAll('section')) el.hidden=el.id!==id;
+ if(id==='intro')setTimeout(()=>show('title'),1250);
+ else document.querySelector('#'+id+' button').focus({preventScroll:true});
+}
+for(const b of document.querySelectorAll('button')) b.onclick=()=>show(b.dataset.next);
+show('intro')
+</script></html>
