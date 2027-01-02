@@ -76,10 +76,11 @@ function draw(choices) {
 }
 function show(title, text, edit=false) {
   q('h2').textContent = title;
+  orders.hidden=true;
   q('p').textContent = text;
   q('#editor').hidden = !edit;
   q('#close').textContent = edit ? t('취소','Cancel') : t('닫기','Close');
-  sheet.showModal();
+  if(!sheet.open) sheet.showModal();
 }
 sheet.onclose = () => draw(saved);
 q('#close').onclick = () => sheet.close();
@@ -93,6 +94,75 @@ q('#pins').onclick = e => {
   const off = q('#stage').classList.toggle('clean');
   e.currentTarget.setAttribute('aria-pressed',String(!off));
 };
+// Provisional test economy. Use the shop's own inventory and one atomic save.
+const supplies = [
+  ['cotton',5,'쿠션 속 채우기','Stuff cushions'],
+  ['thread',3,'깃발 수선','Mend flags'],
+  ['cloth',2,'식탁보 교체','Replace table linen'],
+  ['wood',2,'벤치 보수','Repair benches'],
+  ['paint',1,'난간 도색','Paint railings']
+];
+const orders=q('#orders');
+const today=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+function supplyState(){
+  const raw=localStorage.getItem(saveKey);
+  const s=raw===null?core.create('early',Date.now()%100000):core.upgrade(JSON.parse(raw));
+  if(!core.valid(s)||!Number.isFinite(s.sat)||!s.mats) throw Error();
+  const day=today();
+  if(!s.supply) s.supply={day,done:[],receipts:0};
+  const b=s.supply;
+  if(!Number.isSafeInteger(b.receipts)||b.receipts<0||!Array.isArray(b.done)||b.day>day) throw Error();
+  if(b.day!==day){ b.day=day; b.done=[]; }
+  return s;
+}
+function deliver(id,day){
+  try {
+    const s=supplyState(), b=s.supply;
+    const [,n]=supplies.find(row=>row[0]===id);
+    if(b.day!==day||b.done.includes(id)||!Number.isSafeInteger(s.mats[id])||s.mats[id]<n)
+      return board(t('목록을 갱신했어요.','List refreshed.'));
+    s.mats[id]-=n;
+    b.done.push(id);
+    b.receipts++;
+    s.sat+=10;
+    localStorage.setItem(saveKey,JSON.stringify(s));
+  } catch {
+    q('p').textContent=t('납품을 저장하지 못했어요.','Could not save delivery.');
+    return;
+  }
+  refresh();
+  board(t('납품 완료 · 확인증 +1 · 명성 경험치 +10','Delivered · +1 receipt · +10 fame XP'));
+}
+function board(message){
+  orders.replaceChildren();
+  let s;
+  try { s=supplyState(); } catch {
+    return show(t('의뢰 게시판','Requests'),t('시험 저장을 읽을 수 없어요.','Could not read test save.'));
+  }
+  const b=s.supply;
+  show(t('의뢰 게시판','Requests'),message||t('건당 확인증 1장 · 명성 경험치 10','Each delivery earns 1 receipt and 10 fame XP.'));
+  orders.hidden=false;
+  const balance=document.createElement('div'), icon=new Image();
+  icon.src='assets/cloland/supply/ledger_leaf.webp';
+  icon.alt='';
+  balance.append(icon,t('납품 확인증 ','Receipts ')+b.receipts+'  ·  '+b.done.length+'/5');
+  orders.append(balance);
+  for(const [id,n,ko,eng] of supplies){
+    const mat=window.ClolandShopConfig.mats[id], count=s.mats[id], done=b.done.includes(id);
+    const row=document.createElement('article'), info=document.createElement('div');
+    const amount=document.createElement('small'), btn=document.createElement('button');
+    amount.textContent=t(mat.ko,mat.en)+'  '+count+' / '+n;
+    info.append(t(ko,eng),amount);
+    btn.disabled=done||!Number.isSafeInteger(count)||count<n;
+    btn.textContent=done?t('완료','Done'):btn.disabled?t('부족','Short'):t('납품','Deliver');
+    btn.setAttribute('aria-label',t(ko,eng)+' '+btn.textContent);
+    btn.onclick=()=>deliver(id,b.day);
+    row.classList.toggle('done',done);
+    row.append(info,btn);
+    orders.append(row);
+  }
+  orders.append(t('시험판 재료 사용 · 매일 자정 갱신 (한국 시간)','Test supplies · Resets at midnight KST'));
+}
 const facilities = [
   ['전시실','Gallery',24,11,15],['연회장','Banquet',76,11,15],
   ['왕실 정원','Garden',50,27,15],['기념품점','Gift shop',23,32,24],
@@ -107,7 +177,8 @@ for (const [i,[ko,english,x,y,h]] of facilities.entries()) {
   b.appendChild(document.createElement('span')).textContent = title;
   b.onclick = () => {
     if (i===3) location.href = 'cloland-shop.html';
-    else show(title,t('시험판에서는 기념품점을 이용할 수 있어요.','The gift shop is open in this test build.'));
+    else if (i===5) board();
+    else show(title,t('시험판에서는 기념품점과 의뢰 게시판을 이용할 수 있어요.','The gift shop and request board are available.'));
   };
   q('#stage').appendChild(b);
 }

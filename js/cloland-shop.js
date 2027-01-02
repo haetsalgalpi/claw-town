@@ -18,10 +18,19 @@
   var s, saveBad = false, dirty = false;
   function load() { try { var o = K.upgrade(JSON.parse(read(C.saveKey))); return K.valid(o) ? o : null; } catch (e) { return null; } }
   function save() {
-    try { localStorage.setItem(C.saveKey, JSON.stringify(s)); saveBad = false; dirty = false; } catch (e) { saveBad = true; }
+    if (read(C.saveKey) !== lastSnapshot) {
+      $("saveWarn").firstChild.textContent = t('다른 화면에서 저장했어요', 'Save changed elsewhere');
+      $("saveWarn").querySelector('button').textContent = t('다시 열기', 'Reload');
+      saveBad = true; $('saveWarn').hidden = false; return false;
+    }
+    try { var next = JSON.stringify(s); localStorage.setItem(C.saveKey, next); lastSnapshot = next; saveBad = false; dirty = false; } catch (e) { saveBad = true; }
     $('saveWarn').hidden = !saveBad;
     return !saveBad;
   }
+  var lastSnapshot = read(C.saveKey);
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted && read(C.saveKey) !== lastSnapshot) location.reload();
+  });
   s = load() || K.create('early', Date.now() % 100000);
   /* 마을에서 들어오면 지금 진열대의 황수정 귀걸이 보너스를 그대로 쓴다 */
   try { var worn = sessionStorage.getItem('clawtown_cloland_test_bonus'); if (worn !== null) s.bonus = +worn || 0; } catch (e) {}
@@ -312,7 +321,7 @@
   $('menu').addEventListener('click', menuBox);
   $('alert').addEventListener('click', function () { var l = lowSlots()[0]; if (!l) return; ui.tab = 'show'; ACT.stand(l[0]); ui.slot = l[1]; drawTabs(); drawAll(true); });
   $('back').addEventListener('click', function () { save(); if (history.length > 1 && document.referrer.indexOf(location.origin) === 0) history.back(); else location.href = './'; });
-  $('saveWarn').querySelector('button').addEventListener('click', function () { if (save()) toast(t('저장했어요', 'Saved')); });
+  $('saveWarn').querySelector('button').addEventListener('click', function () { if (read(C.saveKey) !== lastSnapshot) return location.reload(); if (save()) toast(t('저장했어요', 'Saved')); });
 
   /* ---------- 시간 — 화면이 가려지면 멈추고, 돌아오면 그 자리에서 이어진다 ---------- */
   var lastAt = null, sinceSave = 0, sincePanel = 0;
