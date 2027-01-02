@@ -281,7 +281,7 @@ ok(!/growMs\s*[:=]\s*\d/.test(coreSrc) && !/900000/.test(coreSrc), 'core 에 수
 ok(!/(?:targetMin|targetMax|rateMlPerSec|maxMl|sweepMs|zoneMin|zoneMax)\s*[:=]\s*\d+(?:\.\d+)?\s*(?:[,}]|$)/m.test(kitchenSrc) && !/turns:\s*[1-9]/.test(kitchenSrc) && !/cuts:\s*[1-9]/.test(kitchenSrc), 'kitchen.js 에 엔진 수치 하드코딩 없음');
 
 /* ---------- 8) 화면 연결 · 캐시버스팅 · 구조(부제 없음) ---------- */
-['js/kitchen-data.js?v=Kitchen3', 'js/kitchen-core.js?v=Kitchen3', 'js/kitchen.js?v=Kitchen3', 'css/kitchen.css?v=Kitchen3', 'js/i18n-en.js?v=Kitchen3'].forEach(s => {
+['js/kitchen-data.js?v=Kitchen4', 'js/kitchen-core.js?v=Kitchen4', 'js/kitchen.js?v=Kitchen4', 'css/kitchen.css?v=Kitchen4', 'js/i18n-en.js?v=Kitchen4'].forEach(s => {
   ok(indexSrc.includes(s), 'index.html 로드 ' + s);
 });
 ok(indexSrc.indexOf('js/kitchen-data.js') < indexSrc.indexOf('js/game.js'), '데이터가 game.js 보다 먼저');

@@ -39,5 +39,8 @@
 - 만든 방법: `images` 로 흰 배경 수채화 원본을 만든 뒤, 바깥 흰 배경은 경계 플러드필로 지우고
   유리 2종(`mixing-bowl`·`measuring-cup`)은 흰색을 거리 기반으로 반투명하게 키잉해 RGBA WebP 로 저장했다.
   흰 배경 원본 PNG 는 `downloads/cooking/tools-raw/` 에 있다.
+- 손잡이 안쪽 구멍 투명화(2027-01-03, Kitchen4): 바깥 플러드필만으로는 남아 있던 내부 흰색 구멍 4개
+  (`pitcher-milk`·`pitcher-water` 손잡이, `cutting-board`·`serving-board` 손잡이 구멍)를 alpha=0으로 뚫고
+  경계 1~2px를 안티앨리어싱 처리했다. `measuring-cup` 손잡이 구멍은 처음부터 투명했다.
 - 미리보기(밝은 배경·어두운 배경 합성): `downloads/cooking/v2-screenshots/14-tools-sheet.png`
 - `scripts/build-www.mjs` 가 `assets/` 를 통째로 복사하므로 Android(Capacitor) 번들에도 같은 경로로 포함된다.
