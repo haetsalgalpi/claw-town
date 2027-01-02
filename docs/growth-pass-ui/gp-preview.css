@@ -29,7 +29,7 @@
 
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-.gp-demo{background:#EFE2D4;font-family:"GP Dodum",sans-serif;color:var(--gp-brown);display:flex;justify-content:center;min-height:100vh}
+.gp-demo{background:#EFE2D4;font-family:"GP Dodum",sans-serif;color:var(--gp-brown);display:flex;justify-content:center;min-height:100vh;min-height:100dvh}
 .gp-demo button{font:inherit;cursor:pointer}
 .gp-scroll{scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior:contain}
 .gp-scroll::-webkit-scrollbar{display:none;width:0;height:0}
@@ -186,10 +186,10 @@ html,body{margin:0;padding:0}
    2안 · 왼쪽 세로 레일 + 가로 카드  (preview-2-rows.html)
    ============================================================ */
 .gp2{
-  position:relative;width:100%;max-width:390px;height:844px;overflow:hidden;
+  position:relative;width:100%;max-width:390px;height:100vh;height:100dvh;overflow:hidden;
   background:linear-gradient(180deg,#FCF2E4 0%,#FAEDDC 100%);
   display:flex;flex-direction:column;
-  --row-h:78px;--row-gap:7px;--gp-slot:64px;
+  --row-h:78px;--row-gap:7px;--gp-slot:64px;--foot-h:98px;
 }
 .gp2 .gp-banner{height:178px}
 .gp2 .gp-banner-img{object-position:center 64%}
@@ -224,7 +224,7 @@ html,body{margin:0;padding:0}
 .gp2-head .h-free{display:grid;place-items:center;height:100%;letter-spacing:2px;border-right:1px solid rgba(200,150,90,.45)}
 .gp2-head .h-prem{display:grid;place-items:center;letter-spacing:2px}
 
-.gp2-scroll{position:relative;z-index:1;flex:1 1 auto;overflow-y:auto;padding-bottom:108px}
+.gp2-scroll{position:relative;z-index:1;flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:calc(var(--foot-h) + 10px)}
 .gp2-rows{
   position:relative;margin:0;padding:5px 0 0;list-style:none;
   display:flex;flex-direction:column;gap:var(--row-gap);
@@ -260,22 +260,23 @@ html,body{margin:0;padding:0}
 .gp2-row.is-current .gp2-card::before{content:"✦";position:absolute;left:55%;top:1px;font-size:11px;line-height:1;color:#FFE38F;text-shadow:0 0 4px #FFD267;pointer-events:none}
 .gp2-row.is-current .gp2-card::after{content:"✦";position:absolute;left:31%;bottom:2px;font-size:9px;line-height:1;color:#FFB9CD;text-shadow:0 0 4px #FFA9C2;pointer-events:none}
 
-/* 2안 하단 fixed 바 — 스크롤과 무관하게 390×844 안에 항상 표시 */
+/* 2안 하단 바 — flex-column의 flex:none 푸터(음수 margin-top으로 본문 위에 겹침)
+   height:100dvh 컨테이너의 맨 아래에 항상 붙어 844·568 등 어떤 화면 높이에서도 뷰포트 안에 표시 */
 .gp2-foot{
-  position:absolute;left:0;right:0;bottom:0;height:98px;z-index:5;
+  position:relative;z-index:5;flex:none;height:var(--foot-h);margin-top:calc(var(--foot-h) * -1);
   display:flex;align-items:flex-end;justify-content:space-between;padding:0 14px 14px;
   background:linear-gradient(180deg, rgba(250,237,220,0) 0%, rgba(251,236,222,.5) 16%, rgba(252,234,223,.88) 40%, rgba(252,232,222,.98) 72%, rgba(252,231,221,.99) 100%);
   pointer-events:none;
 }
 .gp2-foot-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom;display:block;z-index:0;pointer-events:none}
-.gp2-foot > *:not(.gp2-foot-bg){position:relative;z-index:1}
+.gp2-foot > *:not(.gp2-foot-bg){position:relative;z-index:1;pointer-events:auto}
 .gp2-claimall{width:176px;height:46px;font-size:17px;margin-right:8px}
 
 /* ============================================================
    1안 · 무료 | 중앙 레일 | 프리미엄  (preview-1-rail.html)
    ============================================================ */
 .gp1{
-  position:relative;width:100%;max-width:390px;height:844px;overflow:hidden;background:var(--gp-free-bg);
+  position:relative;width:100%;max-width:390px;height:100vh;height:100dvh;overflow:hidden;background:var(--gp-free-bg);
   display:flex;flex-direction:column;--row-h:82px;--gp-slot:70px;
 }
 .gp1 .gp-banner{height:196px}
@@ -314,7 +315,7 @@ html,body{margin:0;padding:0}
 .gp1-hspark--l{left:17%}
 .gp1-hspark--r{right:14%}
 
-.gp1-scroll{position:relative;z-index:1;flex:1 1 auto;overflow-y:auto}
+.gp1-scroll{position:relative;z-index:1;flex:1 1 auto;min-height:0;overflow-y:auto}
 .gp1-rows{
   position:relative;margin:0;padding:0;list-style:none;min-height:100%;
   background:linear-gradient(90deg, var(--gp-free-bg) 0 50%, #FEE9BC 50%, var(--gp-prem-bg) 100%);
@@ -370,6 +371,115 @@ html,body{margin:0;padding:0}
 .gp1-ubtn{width:100%;height:46px;font-size:15px}
 
 /* ============================================================
+   최종 확정안 · 하이브리드  (preview-final.html)
+   - 레인 바 / 본문 구조 = 1안 : [무료 1칸] | [중앙 레일 + 레벨 배지] | [프리미엄 2칸]
+   - 나머지 UI = 2안 : 핑크 입체 타이틀·390%·보물상자·해금 9,900원 배너,
+     성 실루엣 하단 바(← · 모두 받기), 부드러운 크림-골드 광택 행 톤
+   - height:100dvh(폴백 100vh) flex-column + 본문만 스크롤(min-height:0) + 푸터 flex:none
+   ============================================================ */
+.gpF{
+  position:relative;width:100%;max-width:390px;height:100vh;height:100dvh;overflow:hidden;
+  background:linear-gradient(180deg,#FCF2E4 0%,#FAEDDC 100%);
+  display:flex;flex-direction:column;
+  --row-h:80px;--row-gap:7px;--gp-slot:70px;--foot-h:98px;
+}
+/* 상단 배너 = 2안 그대로 (핑크 입체 로고 + Lv.35 캡슐 + 390% 리본 + 보물상자 + 해금 9,900원) */
+.gpF .gp-banner{height:178px}
+.gpF .gp-banner-img{object-position:center 64%}
+.gpF .gp-logo{width:180px}
+.gpF .gp-title{left:12px;top:6px}
+.gpF .gp-spark--3{top:40px;left:-6px;width:12px;height:12px}
+.gpF .gp-lvbar{height:24px;margin-top:0;padding:0 5px 0 8px;gap:4px}
+.gpF .gp-lvpill{font-size:13px}
+.gpF .gp-xp{width:80px;height:9px}
+.gpF .gp-gemchip{top:7px;right:9px;height:23px;font-size:12.5px}
+.gpF .gp-gemchip img{width:17px;height:17px}
+.gpF-chest{width:76px;height:76px;right:130px;bottom:3px}
+.gpF-pct{width:90px;right:145px;bottom:63px}
+.gpF-buy{position:absolute;z-index:3;right:9px;bottom:7px;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.gpF-buy .gp-tag{font-size:11px;margin-right:5px}
+.gpF-unlock{width:140px;height:39px;font-size:14px}
+
+/* 열 헤더 = 1안 2분할 탭(무료 스캘럽 | 프리미엄 리본 탭), 색감은 2안의 부드러운 크림-골드 */
+.gpF-head{position:relative;z-index:4;flex:none;height:40px;display:grid;grid-template-columns:44.6% 55.4%;font-family:"GP Jua",sans-serif;font-size:18px;line-height:1}
+.gpF-head-free{
+  position:relative;display:grid;place-items:center;letter-spacing:5px;padding-left:5px;padding-bottom:2px;color:#7A5738;
+  background:linear-gradient(180deg,#FFFEF9 0%,#FFF7E6 100%);
+  text-shadow:0 1px 0 #fff, 0 1.5px 1px rgba(170,120,80,.25);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+}
+.gpF-head-free::after{
+  content:"";position:absolute;left:0;right:0;bottom:-5px;height:6px;z-index:2;
+  background:radial-gradient(circle at 6px 0, #FFF7E6 5.4px, rgba(0,0,0,0) 6px);
+  background-size:12px 6px;background-repeat:repeat-x;
+  filter:drop-shadow(0 1px 0 rgba(206,176,140,.35));
+}
+.gpF-head-prem{
+  position:relative;display:grid;place-items:center;letter-spacing:4px;color:#6F441E;padding-bottom:2px;padding-left:18px;
+  text-shadow:0 1px 0 rgba(255,250,220,.95), 0 2px 1px rgba(150,90,30,.28);
+}
+.gpF-head-prem::before{
+  content:"";position:absolute;inset:0 0 -2px 0;
+  background:linear-gradient(180deg,#FEF0CC 0%,#F9DD9F 48%,#F2CE85 100%);
+  border-bottom:2px solid #DDB268;
+  clip-path:polygon(15px 0,100% 0,100% 100%,15px 100%,0 55%);
+}
+.gpF-head-prem > *{position:relative;z-index:1}
+.gpF-hspark{position:absolute;top:50%;transform:translateY(-52%);font-style:normal;font-size:12px;color:#FFF8DA;text-shadow:0 1px 0 rgba(190,130,50,.55);letter-spacing:0}
+.gpF-hspark--l{left:16%}
+.gpF-hspark--r{right:9%}
+
+/* 본문 = 1안 레인 바(무료 1칸 | 중앙 레일 | 프리미엄 2칸) + 2안 크림-골드 광택 카드 행 */
+.gpF-scroll{position:relative;z-index:1;flex:1 1 auto;min-height:0;overflow-y:auto}
+.gpF-rows{
+  position:relative;margin:0;padding:8px 8px calc(var(--foot-h) + 14px);list-style:none;min-height:100%;
+  display:flex;flex-direction:column;gap:var(--row-gap);
+}
+.gpF-rows::before{
+  content:"";position:absolute;left:50%;top:0;bottom:0;width:11px;margin-left:-5.5px;border-radius:6px;z-index:2;
+  background:linear-gradient(90deg,#D5C1AD,#E6D6C5 45%,#C9B39D);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.24);
+}
+.gpF-rows::after{
+  content:"";position:absolute;left:50%;top:0;width:11px;margin-left:-5.5px;border-radius:6px;z-index:2;
+  height:calc(8px + 2 * (var(--row-h) + var(--row-gap)) + var(--row-h) / 2);
+  background:linear-gradient(180deg,#F46789 0%,#FA85A3 38%,#FFC2B6 72%,#8FDCD2 100%);
+  box-shadow:0 0 9px rgba(244,103,137,.34), inset 0 1px 0 rgba(255,255,255,.55), inset 1px 0 0 rgba(255,255,255,.3);
+}
+.gpF-row{
+  position:relative;flex:none;display:grid;grid-template-columns:1fr 42px 1fr;align-items:center;height:var(--row-h);
+  border-radius:18px;border:1.5px solid #F6E0C2;
+  background:
+    linear-gradient(90deg, rgba(253,224,155,0) 0 50%, rgba(253,224,155,.36) 50% 100%),
+    linear-gradient(180deg,#FFFDF6 0%,#FFFAEF 56%,#FEF3E1 100%);
+  box-shadow:0 2px 0 rgba(206,165,115,.22), 0 4px 9px rgba(190,140,95,.09), inset 0 1.5px 0 rgba(255,255,255,.95);
+}
+.gpF-cell{position:relative;height:100%;display:grid;place-items:center}
+.gpF-cell > *{position:relative;z-index:1}
+.gpF-node{position:relative;z-index:3;height:100%;display:grid;place-items:center}
+.gpF-prem{display:flex;justify-content:center;align-items:center;gap:10px}
+.gpF-row.is-current{
+  border-color:#F4C886;
+  background:
+    linear-gradient(90deg, rgba(255,214,196,.15) 0 50%, rgba(255,214,140,.40) 50% 100%),
+    linear-gradient(180deg,#FFFDF0 0%,#FFF4D9 100%);
+  box-shadow:0 0 0 1.5px rgba(246,203,110,.52), 0 0 16px rgba(255,196,96,.55), 0 0 24px rgba(255,150,182,.26), 0 2px 0 rgba(206,165,115,.22), inset 0 1.5px 0 #fff;
+}
+.gpF-row.is-current::before{content:"✦";position:absolute;z-index:4;left:56%;top:2px;font-size:11px;line-height:1;color:#FFE38F;text-shadow:0 0 4px #FFD267;pointer-events:none}
+.gpF-row.is-current::after{content:"✦";position:absolute;z-index:4;left:40%;bottom:2px;font-size:9px;line-height:1;color:#FFB9CD;text-shadow:0 0 4px #FFA9C2;pointer-events:none}
+
+/* 하단 고정 바 = 2안 성 실루엣 구름 + ← + 넓은 골드 모두 받기 (해금 버튼은 배너에 있음) */
+.gpF-foot{
+  position:relative;z-index:5;flex:none;height:var(--foot-h);margin-top:calc(var(--foot-h) * -1);
+  display:flex;align-items:flex-end;justify-content:space-between;padding:0 14px 14px;
+  background:linear-gradient(180deg, rgba(250,237,220,0) 0%, rgba(251,236,222,.5) 16%, rgba(252,234,223,.88) 40%, rgba(252,232,222,.98) 72%, rgba(252,231,221,.99) 100%);
+  pointer-events:none;
+}
+.gpF-foot-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom;display:block;z-index:0;pointer-events:none}
+.gpF-foot > *:not(.gpF-foot-bg){position:relative;z-index:1;pointer-events:auto}
+.gpF-claimall{width:176px;height:46px;font-size:17px;margin-right:8px}
+
+/* ============================================================
    320px 이하 (초소형 기기)
    ============================================================ */
 @media (max-width:360px){
@@ -410,7 +520,7 @@ html,body{margin:0;padding:0}
   .gp1-ubtn{height:40px;font-size:13px}
   .gp1-utag{font-size:10px;padding:2px 7px 1px;margin-bottom:-6px}
 
-  .gp2{--row-h:70px;--row-gap:6px;--gp-slot:54px}
+  .gp2{--row-h:70px;--row-gap:6px;--gp-slot:54px;--foot-h:88px}
   .gp2 .gp-banner{height:168px}
   .gp2 .gp-logo{width:156px}
   .gp2 .gp-title{left:10px;top:4px}
@@ -431,7 +541,34 @@ html,body{margin:0;padding:0}
   .gp2-card{grid-template-columns:58px 1fr 64px;padding:0 6px 0 7px;border-radius:15px}
   .gp2-prem{gap:8px}
   .gp2-actbtn{width:60px;height:29px;font-size:12.5px}
-  .gp2-scroll{padding-bottom:96px}
-  .gp2-foot{height:88px;padding:0 10px 11px}
+  .gp2-scroll{padding-bottom:calc(var(--foot-h) + 8px)}
+  .gp2-foot{padding:0 10px 11px}
   .gp2-claimall{width:152px;height:40px;font-size:15px;margin-right:4px}
+
+  .gpF{--row-h:72px;--row-gap:6px;--gp-slot:58px;--foot-h:88px}
+  .gpF .gp-banner{height:168px}
+  .gpF .gp-logo{width:156px}
+  .gpF .gp-title{left:10px;top:4px}
+  .gpF .gp-lvbar{height:21px;padding:0 4px 0 7px;gap:3px;border-width:1.5px}
+  .gpF .gp-xp{width:68px;height:8px}
+  .gpF .gp-gemchip{top:6px;right:7px;height:21px;font-size:11.5px;padding:0 8px 0 4px}
+  .gpF .gp-gemchip img{width:15px;height:15px}
+  .gpF-chest{width:64px;height:64px;right:112px;bottom:2px}
+  .gpF-pct{width:78px;right:133px;bottom:56px}
+  .gpF-buy{right:7px;bottom:5px}
+  .gpF-buy .gp-tag{font-size:10px;padding:2px 7px 1px;margin-right:4px}
+  .gpF-unlock{width:118px;height:34px;font-size:12.5px}
+  .gpF-head{height:34px;font-size:15px}
+  .gpF-head-free{letter-spacing:4px;padding-left:4px}
+  .gpF-head-free::after{background-size:10px 5px;height:5px;bottom:-4px;background-image:radial-gradient(circle at 5px 0, #FFF7E6 4.4px, rgba(0,0,0,0) 5px)}
+  .gpF-head-prem{letter-spacing:3px;padding-left:14px}
+  .gpF-head-prem::before{clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 55%)}
+  .gpF-hspark{font-size:10px}
+  .gpF-rows{padding:7px 7px calc(var(--foot-h) + 12px)}
+  .gpF-rows::before,.gpF-rows::after{width:9px;margin-left:-4.5px}
+  .gpF-rows::after{height:calc(7px + 2 * (var(--row-h) + var(--row-gap)) + var(--row-h) / 2)}
+  .gpF-row{grid-template-columns:1fr 36px 1fr;border-radius:15px}
+  .gpF-prem{gap:8px}
+  .gpF-foot{padding:0 10px 11px}
+  .gpF-claimall{width:152px;height:40px;font-size:15px;margin-right:4px}
 }

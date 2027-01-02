@@ -9,11 +9,13 @@
   .hub{max-width:760px;margin:0 auto;padding:28px 18px 40px}
   .hub h1{font-family:"GP Jua",sans-serif;font-size:26px;color:#6D5032;margin:0 0 6px}
   .hub p{margin:0 0 18px;color:#8C6B4E;font-size:14px;line-height:1.6}
-  .hub-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .hub-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
   .hub-card{display:block;text-decoration:none;background:#FFF8E7;border:1px solid #F1D9BF;border-radius:18px;padding:18px;color:#6D5032;box-shadow:0 4px 0 rgba(200,160,120,.18);transition:transform .1s ease}
   .hub-card:hover{transform:translateY(-2px)}
   .hub-card b{display:block;font-family:"GP Jua",sans-serif;font-size:19px;margin-bottom:4px}
   .hub-card span{font-size:13px;color:#8C6B4E}
+  .hub-card--final{background:#FFF3E0;border:2px solid #F2C079}
+  .hub-card--final b{color:#B0425F}
   .hub-shot{display:block;width:100%;max-width:640px;margin:18px auto 0;border-radius:14px;border:1px solid #E7D2B8}
   .hub-links{margin-top:18px;font-size:13px;color:#8C6B4E}
   .hub-links a{color:#C2506E}
@@ -22,11 +24,13 @@
 <body class="gp-demo" style="display:block">
 <div class="hub">
   <h1>성장 패스 UI 키트</h1>
-  <p>같은 공용 에셋(<code>assets/ui/growth-pass/*.webp</code>)으로 1안·2안 두 구조를 모두 조립한 미리보기입니다.</p>
+  <p>같은 공용 에셋(<code>assets/ui/growth-pass/*.webp</code>)으로 최종 확정안(하이브리드)과 1안·2안 원안을 조립한 미리보기입니다.</p>
   <div class="hub-cards">
+    <a class="hub-card hub-card--final" href="preview-final.html"><b>최종 확정 · 하이브리드</b><span>1안 레인 바(무료 1칸 | 중앙 레일 | 프리미엄 2칸) + 2안 UI(핑크 타이틀·390%·보물상자·해금 9,900원·성 실루엣 하단 ←·모두 받기) · height:100dvh</span></a>
     <a class="hub-card" href="preview-1-rail.html"><b>1안 · 중앙 레일</b><span>무료 1칸 · 중앙 레일 · 프리미엄 2칸 · 하단 유리 바</span></a>
     <a class="hub-card" href="preview-2-rows.html"><b>2안 · 가로 카드 6줄</b><span>왼쪽 세로 레일 · 가로 카드 · 행 우측 완료/받기/자물쇠 · 하단 고정 바</span></a>
   </div>
+  <img class="hub-shot" src="screenshots/preview_final_390.webp" alt="성장 패스 최종 확정안 390px">
   <img class="hub-shot" src="screenshots/compare_1_vs_2.png" alt="성장 패스 1안·2안 390px 비교">
   <div class="hub-links">개발 가이드: <a href="README.md">README.md</a></div>
 </div>
