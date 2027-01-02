@@ -77,6 +77,7 @@ function draw(choices) {
 function show(title, text, edit=false) {
   q('h2').textContent = title;
   orders.hidden=true;
+  q('p').hidden=false;
   q('p').textContent = text;
   q('#editor').hidden = !edit;
   q('#close').textContent = edit ? t('취소','Cancel') : t('닫기','Close');
@@ -115,7 +116,11 @@ function supplyState(){
   if(b.day!==day){ b.day=day; b.done=[]; }
   return s;
 }
+function deliveryXP(s){
+  return Math.min(50,10*(1+Math.floor(core.fame(s)/10)));
+}
 function deliver(id,day){
+  let xp;
   try {
     const s=supplyState(), b=s.supply;
     const [,n]=supplies.find(row=>row[0]===id);
@@ -124,14 +129,16 @@ function deliver(id,day){
     s.mats[id]-=n;
     b.done.push(id);
     b.receipts++;
-    s.sat+=10;
+    xp=deliveryXP(s);
+    s.sat+=xp;
     localStorage.setItem(saveKey,JSON.stringify(s));
   } catch {
+    q('p').hidden=false;
     q('p').textContent=t('납품을 저장하지 못했어요.','Could not save delivery.');
     return;
   }
   refresh();
-  board(t('납품 완료 · 확인증 +1 · 명성 경험치 +10','Delivered · +1 receipt · +10 fame XP'));
+  board(t('납품 완료 · 확인증 +1 · 명성 경험치 +'+xp,'Delivered · +1 receipt · +'+xp+' fame XP'));
 }
 function board(message){
   orders.replaceChildren();
@@ -146,7 +153,7 @@ function board(message){
   icon.src='assets/cloland/supply/ledger_leaf.webp';
   icon.alt='';
   balance.append(icon,t('납품 확인증 ','Receipts ')+b.receipts+'  ·  '+b.done.length+'/5');
-  orders.append(balance);
+  orders.append(balance,reward);
   for(const [id,n,ko,eng] of supplies){
     const mat=window.ClolandShopConfig.mats[id], count=s.mats[id], done=b.done.includes(id);
     const row=document.createElement('article'), info=document.createElement('div');
